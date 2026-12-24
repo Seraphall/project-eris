@@ -1,7 +1,7 @@
 // The animals: what they look like, how they move, and how they react to ERIS and to the water.
 import * as T from 'three';
 import ERIS from './eris.js';
-import { COURT, PONDS, clamp, heightAt, lerp, random, solids, tablet } from './level.js';
+import { COURT, PONDS, clamp, heightAt, lerp, random, smooth, solids, tablet } from './level.js';
 import { covers } from './physics.js';
 import { PLANTS, blade, condense, merge, wetness } from './living.js';
 import { MACHINES } from './waterworks.js';
@@ -21,8 +21,8 @@ const BUILD = {
     for (const s of [-1, 1]) { add(head, ball(.032, 0), dark, [s * .115, .06, .1]); add(head, blade(.3, .08), leaf, [s * .08, .09, -.06], [-.7, 0, s * -.95]); }
     const legs = [[-.17, .34], [.17, .34], [-.17, -.36], [.17, -.36]].map(([x, z]) => { const l = group(g, [x, .62, z]); add(l, loft([[0, .17, .17, .05], [.34, .11, .11, .04], [.55, .1, .1, .03]]), hide, [0, 0, 0], [PI / 2, 0, 0]); add(l, cyl(.065, .075, .09, 6), dark, [0, -.575, 0]); return l; });
     condense(g);
-    return (t, v, s) => { const k = Math.min(1, v / .5), p = s.walked * 5.2; legs.forEach((l, i) => { l.rotation.x = Math.sin(p + (i === 0 || i === 3 ? 0 : PI)) * .5 * k; }); body.position.y = .72 + Math.abs(Math.sin(p)) * .03 * k; body.rotation.z = Math.sin(p) * .03 * k;
-      neck.rotation.x = lerp(neck.rotation.x, s.down ? 1.35 : s.treat ? (s.treat === 'eat' ? .95 : .6) + clamp((s.call?.drop || 0) * 1.7, -.5, .6) : s.alert ? -.15 : .1 + Math.sin(t * .8) * .05, .06); head.rotation.x = s.treat ? -.45 + Math.sin(t * (s.treat === 'eat' ? 9 : 2.4)) * .07 : s.down ? -.35 + Math.sin(t * 5) * .06 : 0; head.rotation.y = s.treat ? 0 : Math.sin(t * .6 + 1) * (s.down ? .1 : .35); head.rotation.z = s.treat === 'pet' ? Math.sin(t * 2.4) * .14 : 0; tail.rotation.y = Math.sin(t * (s.treat ? 8 : 2.1)) * (s.treat ? .45 : .3); };
+    return (t, v, s) => { const k = Math.min(1, v / .5), p = s.walked * 5.2; legs.forEach((l, i) => { l.rotation.x = Math.sin(p + (i === 0 || i === 3 ? 0 : PI)) * .5 * k; }); const z = s.sleep || 0; body.position.y = .72 - z * .4 + Math.abs(Math.sin(p)) * .03 * k + Math.sin(t * 1.1) * .012 * z; for (const l of legs) { l.position.y = .62 - z * .4; l.scale.y = 1 - z * .63; } body.rotation.z = Math.sin(p) * .03 * k;
+      neck.rotation.x = lerp(neck.rotation.x, z > .3 ? 1.05 : s.down ? 1.35 : s.treat ? (s.treat === 'eat' ? .95 : .6) + clamp((s.call?.drop || 0) * 1.7, -.5, .6) : s.alert ? -.15 : .1 + Math.sin(t * .8) * .05, .06); head.rotation.x = s.treat ? -.45 + Math.sin(t * (s.treat === 'eat' ? 9 : 2.4)) * .07 : z > .3 ? 0 : s.down ? -.35 + Math.sin(t * 5) * .06 : 0; head.rotation.y = s.treat || z > .3 ? 0 : Math.sin(t * .6 + 1) * (s.down ? .1 : .35); head.rotation.z = s.treat === 'pet' ? Math.sin(t * 2.4) * .14 : 0; tail.rotation.y = Math.sin(t * (s.treat ? 8 : 2.1)) * (s.treat ? .45 : .3); };
   },
   skitter(g) {
     const top = mat('#b5654a', { rough: .55, rim: .35 }), pale = mat('#f1cf9f', { rough: .7 }), dark = mat('#2b1f1d', { rough: .4 }), body = group(g, [0, .15, 0]);
@@ -44,7 +44,7 @@ const BUILD = {
     const wing = mat('#f7a8c4', { rough: .5, glow: .35, double: true }), tip = mat('#ffe9a8', { rough: .5, glow: .4, double: true }), dark = mat('#4b3350', { rough: .6 }), W = (pts, m, h) => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); q.computeVertexNormals(); return add(h, q, m); };
     add(g, loft([[-.13, .012, .012, .004], [0, .035, .035, .01], [.09, .03, .03, .01]]), dark);
     const wings = [-1, 1].map(s => { const h = group(g); W([0, 0, .06, s * .24, .02, .15, s * .26, .01, .01, 0, 0, .06, s * .26, .01, .01, 0, 0, -.03], wing, h); W([0, 0, -.01, s * .2, .01, -.05, s * .12, 0, -.19, 0, 0, -.01, s * .12, 0, -.19, 0, 0, -.07], tip, h); return { h, s }; });
-    return (t, v, q) => { for (const { h, s } of wings) h.rotation.z = s * (q?.treat ? .75 + Math.sin(t * 2.6) * .45 : .25 + Math.sin(t * 13) * .75); };
+    return (t, v, q) => { for (const { h, s } of wings) h.rotation.z = s * (q?.rest > .5 ? 1.1 + Math.sin(t * 1.3) * .12 : q?.treat ? .75 + Math.sin(t * 2.6) * .45 : .25 + Math.sin(t * 13) * .75); };
   },
 };
 // A stand-alone model of any log entry, with an optional pose function
@@ -81,18 +81,19 @@ export function buildLife(scene, water) {
   let herd = null;
   return {
     found, setFerns(list) { ferns.push(...list); },
-    update(dt, t, body, waterAt) {
+    // night: 0 by day to 1 after dark. Dewbacks lie down to sleep and petalwings settle on a flower; pond hoppers and mud skitters stay up.
+    update(dt, t, body, waterAt, night = 0) {
       const noise = Math.hypot(body.vx, body.vz), best = PONDS.filter(p => water.ponds[p.id] > .55).sort((a, b) => water.ponds[b.id] - water.ponds[a.id])[0]; if (!herd || !(water.ponds[herd.id] > .4)) herd = best;
       for (const a of all) {
-        const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz), T0 = t + a.seed; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; }       // a called animal squeezes past whatever holds it up for half a second
+        const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz), T0 = t + a.seed; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } if (a.id === 'dewback') { const z = night > .6 && !a.call && !a.scare && !(d < 2.6 && noise > .2) && a.v < .1 ? 1 : 0; a.sleep = clamp((a.sleep || 0) + Math.sign(z - (a.sleep || 0)) * dt * (z ? .5 : 2)); }       // a called animal squeezes past whatever holds it up for half a second
         if (a.call && a.id === 'dewback') { a.alert = false; come(a, 1.5, dt); }
         else if (a.call && a.id === 'skitter') come(a, 1.5, dt, PI / 2);
-        else if (a.call && a.id === 'petalwing') { const c = a.call, X = c.x - a.x, Y = c.y - a.g.position.y, Z = c.z - a.z, q = Math.hypot(X, Y, Z), k = Math.min(1, dt * (1.6 / Math.max(q, .01) + 1.5)); a.near = q < .12; a.x += X * k; a.z += Z * k; a.fly = a.g.position.y + Y * k; a.yaw = a.near ? c.yaw : Math.atan2(X, Z); a.cx = a.x; a.cz = a.z; }
+        else if (a.call && a.id === 'petalwing') { const c = a.call, X = c.x - a.x, Y = c.y - a.g.position.y, Z = c.z - a.z, q = Math.hypot(X, Y, Z), k = Math.min(1, dt * (1.6 / Math.max(q, .01) + 1.5)); a.near = q < .12; a.x += X * k; a.z += Z * k; a.fly = a.g.position.y + Y * k; a.yaw = a.near ? c.yaw : Math.atan2(X, Z); a.cx = a.x; a.cz = a.z; a.rest = 0; }
         else if (a.id === 'dewback') {
           if (!a.friend && d < (noise > 3.2 ? 6.5 : 1.7) && noise > .2) { a.scare = 1.6; a.tx = a.x + dx / d * 6; a.tz = a.z + dz / d * 6; if (!free(a.tx, a.tz, .7)) pick(a, a.x + dx / d * 4, a.z + dz / d * 4, 0, 4, .7); }
           a.scare = Math.max(0, (a.scare || 0) - dt);
           const home = herd || { x: 14, z: -21, r: 2 }, ang = a.slot * 1.05 + (herd ? 1 : 0), at = [home.x + Math.cos(ang) * (home.r + .5), home.z + Math.sin(ang) * (home.r + .5)];
-          if (!a.scare && a.wait < 0) { a.wait = 4 + Math.random() * 6; const far = Math.hypot(a.x - at[0], a.z - at[1]) > 5; pick(a, at[0], at[1], 0, far ? .8 : 3, .7); }
+          const far = Math.hypot(a.x - at[0], a.z - at[1]) > 5; if (!a.scare && a.wait < 0 && (night < .6 || far)) { a.wait = 4 + Math.random() * 6; pick(a, at[0], at[1], 0, far ? .8 : 3, .7); }
           const left = walk(a, a.scare ? 3.4 : herd && Math.hypot(a.x - at[0], a.z - at[1]) > 7 ? 1.9 : .75, dt, a.scare ? 7 : 2.5); a.down = !a.scare && left < .4 && Math.sin(T0 * .35) > -.3 && d > 3; a.alert = d < 7;
         } else if (a.id === 'skitter') {
           const wet = water.ponds[a.pond.id] > .12, r = wet ? [a.pond.r + .3, a.pond.r + 1.6] : [0, a.pond.r - 2];
@@ -105,11 +106,11 @@ export function buildLife(scene, water) {
           else if (a.wait < 0 || d < 1.3 && noise > 1.7) { const w = Math.atan2(a.z - a.pond.z, a.x - a.pond.x) + (Math.random() - .5) * .35, q = a.pond.r - .4 + Math.random() * 1.6; a.fx = a.x; a.fz = a.z; a.tx = a.pond.x + Math.cos(w) * q; a.tz = a.pond.z + Math.sin(w) * q; if (free(a.tx, a.tz, .3)) { a.hop = .01; a.yaw = Math.atan2(a.tx - a.x, a.tz - a.z); } else a.wait = 1; }
         } else {
           if (!a.flower || wetness(a.flower.x, a.flower.z) < .7) { a.flower = null; if (a.wait < 0) { a.wait = .7; const ok = ferns.filter(f => wetness(f.x, f.z) > .9); if (ok.length) a.flower = ok[Math.floor(Math.random() * ok.length)]; } a.on = !!a.flower; if (a.on) { a.cx = a.flower.x; a.cz = a.flower.z; } else continue; }
-          if (a.wait < 0) { a.wait = 6 + Math.random() * 8; const near = ferns.filter(f => Math.hypot(f.x - a.cx, f.z - a.cz) < 9 && wetness(f.x, f.z) > .9); if (near.length) a.flower = near[Math.floor(Math.random() * near.length)]; }
-          a.cx += clamp(a.flower.x - a.cx, -dt, dt); a.cz += clamp(a.flower.z - a.cz, -dt, dt); const px = a.x, pz = a.z; a.x = a.cx + Math.sin(T0 * .9) * .7 + Math.sin(T0 * 2.3) * .2; a.z = a.cz + Math.cos(T0 * .7) * .7; a.yaw = Math.atan2(a.x - px, a.z - pz);
+          if (a.wait < 0 && night < .6) { a.wait = 6 + Math.random() * 8; const near = ferns.filter(f => Math.hypot(f.x - a.cx, f.z - a.cz) < 9 && wetness(f.x, f.z) > .9); if (near.length) a.flower = near[Math.floor(Math.random() * near.length)]; }
+          a.cx += clamp(a.flower.x - a.cx, -dt, dt); a.cz += clamp(a.flower.z - a.cz, -dt, dt); const px = a.x, pz = a.z, still = night > .6 && Math.hypot(a.flower.x - a.cx, a.flower.z - a.cz) < .1; a.rest = clamp((a.rest || 0) + (still ? .4 : -.6) * dt); const out = 1 - smooth(0, 1, a.rest); a.x = a.cx + (Math.sin(T0 * .9) * .7 + Math.sin(T0 * 2.3) * .2) * out; a.z = a.cz + Math.cos(T0 * .7) * .7 * out; if (a.rest < .5) a.yaw = Math.atan2(a.x - px, a.z - pz);
         }
         const y = heightAt(a.x, a.z), sea = waterAt(a.x, a.z), wings = a.id === 'petalwing';
-        a.y = wings ? y + 1.15 + Math.sin(T0 * 1.7) * .3 : a.id === 'hopper' ? Math.max(y, sea - .06) : y + (solids.some(q => q.kind === 'channel' && covers(q, a.x, a.z, .2)) ? .22 : 0);
+        a.y = wings ? lerp(y + 1.15 + Math.sin(T0 * 1.7) * .3, a.flower ? a.flower.y - .4 + .9 * a.flower.size : y, smooth(0, 1, a.rest || 0)) : a.id === 'hopper' ? Math.max(y, sea - .06) : y + (solids.some(q => q.kind === 'channel' && covers(q, a.x, a.z, .2)) ? .22 : 0);
         a.g.position.x = a.x; a.g.position.z = a.z; if (a.call && wings) a.g.position.y = a.fly; else a.g.position.y += (a.y - a.g.position.y) * (Math.abs(a.y - a.g.position.y) > 2 ? 1 : Math.min(1, dt * 12)); a.g.rotation.y = a.yaw; a.pose(T0, a.v, a);
       }
       for (const a of all) { a.g.visible = a.on; Object.assign(a.target, { x: a.x, z: a.z, on: a.on, y: a.g.position.y + { dewback: .8 * (a.size || 1), skitter: .18, hopper: .2, petalwing: 0 }[a.id] }); }

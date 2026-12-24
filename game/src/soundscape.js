@@ -22,8 +22,8 @@ export function makeSoundscape({ water, works, life }) {
     }
   }
   return {
-    // film: during the landing only the wind and water are heard, not the animals
-    update(dt, body, yaw, film) {
+    // film: during the landing only the wind and water are heard, not the animals. night: 0 by day to 1 after dark
+    update(dt, body, yaw, film, night = 0) {
       sound.listen(body.x, body.z, yaw); if ((look -= dt) < 0) { look = .2; findWater(body); }
       const wet = wetness(body.x, body.z);
       sound.loop('wind', .8 - wet * .35); sound.loop('fall', 1, { at: SPRING, reach: 34 }); sound.loop('stream', near ? .9 : 0, { at: near || undefined, reach: 11 });
@@ -38,14 +38,14 @@ export function makeSoundscape({ water, works, life }) {
       if (inflow && (bubble -= dt) < 0) { bubble = rnd(.3, .8); sound.play('bubbles', { at: inflow, reach: 16 }); }
       if (film) return;
 
-      // Small voices in the grass where it is green, dry stalks where it is not
-      if ((tiny -= dt) < 0) { tiny = wet > .5 ? rnd(1.2, 4) : rnd(4, 10); const a = rnd(0, 6.3), at = { x: body.x + Math.sin(a) * 6, z: body.z + Math.cos(a) * 6 }; sound.play(wet > .5 ? Math.random() < .55 ? 'cricket' : 'peep' : 'rattle', { at, reach: 20, gain: rnd(.7, 1.5) }); }
+      // Small voices in the grass where it is green, dry stalks where it is not. After dark the crickets take over and the hoppers sing.
+      if ((tiny -= dt) < 0) { tiny = (wet > .5 ? rnd(1.2, 4) : rnd(4, 10)) * (1 - night * .5); const a = rnd(0, 6.3), at = { x: body.x + Math.sin(a) * 6, z: body.z + Math.cos(a) * 6 }; sound.play(Math.random() < night * (wet > .5 ? 1 : .6) ? 'cricket' : wet > .5 ? Math.random() < .55 ? 'cricket' : 'peep' : 'rattle', { at, reach: 20, gain: rnd(.7, 1.5) }); }
       for (const a of life.all) {
         if (!a.on) continue;
         if (a.id === 'hopper') { if (a.hop > 0 && !hopping.has(a)) { hopping.add(a); sound.play('hop', { at: a, reach: 10 }); } else if (!a.hop) hopping.delete(a); }
         const [least, most, reach] = TALK[a.id], size = a.size || 1; let w = wait.get(a) - dt;
         if (!a.scare) startled.delete(a); else if (!startled.has(a)) { startled.add(a); w = Math.min(w, .1); }
-        if (w < 0) { w = rnd(least, most); if (!a.treat) sound.play(a.id, { at: a, reach, pitch: (1 / size) ** .8 * (a.scare ? 1.25 : 1) }); } wait.set(a, w);
+        if (w < 0) { w = rnd(least, most) * (a.id === 'hopper' ? 1 - night * .55 : a.sleep > .5 ? 3 : 1); if (!a.treat) sound.play(a.id, { at: a, reach, pitch: (1 / size) ** .8 * (a.scare ? 1.25 : 1) }); } wait.set(a, w);
       }
     },
   };

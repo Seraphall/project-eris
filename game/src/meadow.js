@@ -8,6 +8,7 @@ import { buildWaterworks } from './waterworks.js';
 import { buildLife } from './life.js';
 import { buildDome } from './dome.js';
 import { spread, wetness } from './living.js';
+import { makeClock } from './clock.js';
 import { makeWater } from './water.js';
 import { makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
@@ -28,12 +29,13 @@ const READY = .6, SCAN = 1.7, USE = .95;                                        
 // breathe() lets the screen redraw between building steps. onScene() hands ERIS over from orbit. onLeave() goes back to the planet select. film: false goes straight to playing.
 export async function buildMeadow({ gl, eris, canvas, saves, slot, film, breathe, onReady, onLeave, onScene }) {
   const file = saves.read(slot) || { played: 0, skin: 'silver', meadow: {} }, saved = file.meadow, first = !landed(file), water = makeWater(CHANNELS); water.load(saved.water);
+  const sky = makeClock({ time: saved.time });
   const scene = new T.Scene(), world = buildWorld(scene); await breathe(); const works = buildWaterworks(scene, water); await breathe(); const life = buildLife(scene, water), dust = buildDust(scene), garden = buildDome(scene), voices = makeSoundscape({ water, works, life }), view = makeCamera(); await breathe();
   const home = [BASE.x - 2.6, BASE.z + 4.6], spot = first ? home : [saved.x, saved.z], body = makeBody(...spot);
   onScene(scene); life.setFerns(world.found.filter(f => f.id === 'bellfern'));
   const targets = [...world.found, ...works.found, ...life.found];
   let gone = false, played = file.played, ready = false, arrival = null;
-  const ui = makeUI({ store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); if (ready) store(); }, onToggle: () => input.release(), onReset: () => { gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, meadow: {} }); onLeave(); }, onLeave: () => { store(); gone = true; onLeave(); }, portrait: makePortraits(gl) });
+  const ui = makeUI({ store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); world.daylight.lamp.color.set(ERIS.skins[n].Eyes).lerp(new T.Color('#fff6e4'), .6); if (ready) store(); }, onToggle: () => input.release(), onReset: () => { gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, meadow: {} }); onLeave(); }, onLeave: () => { store(); gone = true; onLeave(); }, portrait: makePortraits(gl) });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => { if (arrival) return; if (on === false && !ui.state.open) ui.dismiss(); else ui.toggle(on === false ? '' : 'menu', on); }, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
   world.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
   for (const id of Array.isArray(saved.log) ? saved.log : []) if (Object.hasOwn(byId, id)) ui.learn(id, true);
@@ -48,7 +50,7 @@ export async function buildMeadow({ gl, eris, canvas, saves, slot, film, breathe
     if (me.air > .02) return 0; const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
     return clamp(floorAt(body.x + x * c + z * s, body.z - x * s + z * c, body.y) - body.y - me.lag, -.22, .3);
   };
-  const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, meadow: { water: water.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: body.x, z: body.z } }); };
+  const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, meadow: { time: sky.time, water: water.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: body.x, z: body.z } }); };
   const feel = (mood, sec, wait = .3) => { me.mood = mood; me.moodFor = sec; sound.chirp(mood, wait); };       // wait: seconds before ERIS says something about it
   // What is underfoot
   const underfoot = wet => wet ? 'water' : body.y > heightAt(body.x, body.z) + .06 ? 'stone' : wetness(body.x, body.z) > .5 ? 'grass' : 'dry';
@@ -109,7 +111,8 @@ export async function buildMeadow({ gl, eris, canvas, saves, slot, film, breathe
   }
 
   // Everything that moves by itself
-  function scenery(dt, wake) { works.update(dt, clock, wake, me.deployed); life.update(dt, clock, body, works.pondAt); garden.update(dt, clock, body, ui.log, works.built()); world.update(body, view.cam, me.health); voices.update(dt, body, view.yaw, !!arrival); pals.update(dt, view.cam, body); dust.update(dt); }
+  function scenery(dt, wake) { sky.step(dt); world.update({ time: sky.time, body, camera: view.cam, health: me.health, yaw: me.yaw, pixels: gl.getPixelRatio() }); const { night } = world.daylight.state;
+    works.update(dt, clock, wake, me.deployed); life.update(dt, clock, body, works.pondAt, night); garden.update(dt, clock, body, ui.log, works.built()); voices.update(dt, body, view.yaw, !!arrival, night); pals.update(dt, view.cam, body); dust.update(dt); }
   function arrive(dt) {
     input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
     eris.update(clock, { act: a.act, dt, dist: 0, face: a.face, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
@@ -192,6 +195,6 @@ export async function buildMeadow({ gl, eris, canvas, saves, slot, film, breathe
   eris.root.visible = true;       // the launch hides ERIS once it is inside the pod
   if (film) { arrival = makeArrival({ how: first ? 'land' : 'back', pod: works.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8 }); step(1 / 60); } else { store(); onReady(); if (first) ui.firstHint(); }
   // For automated tests
-  ERIS.game = { uses, pals, useOf, world, garden, body, me, view, ui, gl, water, life, targets, works, arrival: () => arrival };
+  ERIS.game = { sky, uses, pals, useOf, world, garden, body, me, view, ui, gl, water, life, targets, works, arrival: () => arrival };
   return { scene, cam: view.cam, step, size, tell: ui.tell, skip: () => arrival?.skip() };
 }
