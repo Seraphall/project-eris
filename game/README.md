@@ -37,7 +37,7 @@ npm test          # movement, puzzle, save and time of day tests
 | Target | Click something | Tap something |
 | Auto-target on or off | T, or ERIS's menu | ERIS's menu |
 | Scan | F | Scan button |
-| Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears in reach |
+| Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears left of Jump |
 | Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
 | Zoom | Mouse wheel | |
 | Close a message | Its X, or Escape | Its X |
