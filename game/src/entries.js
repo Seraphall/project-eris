@@ -14,4 +14,9 @@ export const ENTRIES = [
   { id: 'turbine', kind: 'Ancient machine', name: 'Turbine', where: 'Follow the glowing lines in the ground.', text: 'The first channel pours over this wheel, and the wheel powers every pump in the valley. If the water stopped coming here, so would the pumps.', view: [7.6, 2.6] },
   { id: 'tablet', kind: 'Ancient machine', name: 'Star tablet', where: 'At the very top of the ruins.', text: 'A map with four worlds, joined by lines. The meadow is marked with a drop of water and an arrow that points away from it, toward the others.', view: [1.75, .7] },
 ];
+// The worlds on the planet select, in the same order as WORLDS in space.js. Only planets with `open` can be landed on.
+export const PLANETS = [
+  { name: 'Sedgemere', open: true, text: 'A meadow world, once full of ponds. Something down there is still drinking them dry.', done: 'A meadow world with its water back. The green can be seen from orbit.' },
+  ...[1, 2, 3].map(() => ({ name: 'Uncharted world', open: false, text: 'The ship can see lights on the surface. ERIS cannot land here yet.' })),
+];
 export const byId = Object.fromEntries(ENTRIES.map(e => [e.id, e]));

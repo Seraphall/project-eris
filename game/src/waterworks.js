@@ -96,7 +96,7 @@ export function buildWaterworks(scene, water) {
   const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let open = 0, push = water.cleared ? 1 : 0, spin = 0;
   slideSlab(push, water.cleared);
   return {
-    found, pondAt: (x, z) => { for (const q of ponds) if (Math.hypot(x - q.p.x, z - q.p.z) < q.p.r + 1.5 && q.level > .03) return q.m.position.y; return -99; },
+    found, pod, lid: 0, pondAt: (x, z) => { for (const q of ponds) if (Math.hypot(x - q.p.x, z - q.p.z) < q.p.r + 1.5 && q.level > .03) return q.m.position.y; return -99; },
     update(dt, clock, wake, deployed) {
       for (const id in streams) { const { u, c } = streams[id], r = water.run[id]; u.head.value = r.head * c.length; u.tail.value = r.tail * c.length; }
       for (const id in gates) { const g = gates[id]; g.a += turnTo(g.a, g.angles[water.gates[id]]) * (1 - Math.exp(-dt * 4)); g.out.h.rotation.y = g.a; g.feed.w.visible = g.out.w.visible = water.fed(id); }
@@ -107,7 +107,7 @@ export function buildWaterworks(scene, water) {
         const s = smooth(.75, 1, k); q.pads.visible = s > 0; q.pads.position.y = q.m.position.y + .02; q.at.forEach((o, i) => { o.scale.setScalar(Math.max(.01, s)); o.position.y = Math.sin(clock * .9 + i * 2) * .012; q.spots[i].on = s > .6; q.spots[i].y = q.pads.position.y + .1; });
       });
       const want = water.cleared ? 1 : 0; push += Math.sign(want - push) * Math.min(Math.abs(want - push), dt / 1.3); slideSlab(span(push, 0, 1), water.cleared); fallen.position.x = slab.x; fallen.position.z = slab.z; fallen.position.y = lerp(slab.y1 - .62, heightAt(slab.x, slab.z) + .5, smooth(.4, 1, push));
-      open += Math.sign(deployed - open) * Math.min(Math.abs(deployed - open), dt / 3.2); base(open, clock); dome.off = open < .5;
+      open += Math.sign(deployed - open) * Math.min(Math.abs(deployed - open), dt / 3.2); base(open, clock, this.lid); dome.off = open < .5;
     },
     built: () => open >= 1,
     settle() { open = 9; push = 9; },
@@ -128,18 +128,18 @@ function turbineModel(g, stone, cap, bronze, power, glyph) {
   add(w, new T.TorusGeometry(2.05, .13, 5, 16), bronze, [0, 0, .5]); add(w, new T.TorusGeometry(2.05, .13, 5, 16), bronze, [0, 0, -.5]);
   add(w, merge([...Array(8)].flatMap((_, i) => { const a = i / 8 * Math.PI * 2; return [[box(.9, .1, 1.15, .02), [Math.cos(a) * 1.85, Math.sin(a) * 1.85, 0], [0, 0, a]], [box(1.6, .1, .14, .02), [Math.cos(a) * 1, Math.sin(a) * 1, 0], [0, 0, a]]]; })), bronze); return w;
 }
-// The landing pod. open runs 0 (just landed) to 1 (a working base)
-function podModel(g) {
+// The landing pod. The function it returns poses it: k runs from 0 (just landed) to 1 (a working base), lid from 0 (shut) to 1 (open)
+export function podModel(g) {
   const shell = mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .35, metal: .25 }), dark = mat('#17181b', { rough: .85, rim: .3 }), glow = mat('#80c0ff', { glow: 1.1 });
-  add(g, cyl(.95, 1.1, .5, 10), deep, [0, .65, 0]); add(g, cyl(.8, .95, 1.1, 10), dark, [0, 1.4, 0]); add(g, cyl(.5, .92, .4, 10), shell, [0, 2.1, 0]); add(g, cyl(.96, .96, .07, 10), glow, [0, .93, 0]);
+  add(g, cyl(.95, 1.1, .5, 10), deep, [0, .65, 0]); add(g, cyl(.8, .95, 1.1, 10), dark, [0, 1.4, 0]); const lid = group(g, [0, 1.92, -.9], 'lid'); add(lid, cyl(.5, .92, .4, 10), shell, [0, .18, .9]); add(g, cyl(.96, .96, .07, 10), glow, [0, .93, 0]);
   const legs = [0, 1, 2, 3].map(i => { const l = group(g); l.rotation.y = i * Math.PI / 2 + .78; add(l, box(.16, .16, .95, .03), dark, [0, .42, 1.15], [.6, 0, 0]); add(l, cyl(.26, .32, .12, 8), deep, [0, .06, 1.6]); return l; });
   const petals = [0, 1, 2, 3, 4].map(i => { const h = group(g); h.rotation.y = i * Math.PI * .4; const p = group(h, [0, .92, .93]); add(p, loft([[0, 1.05, .1, .03], [1, 1, .1, .03], [1.25, .7, .08, .03]]), shell, [0, 0, 0], [-Math.PI / 2, 0, 0]); add(p, box(.5, .06, .03, .01), glow, [0, .6, .06]); return p; });
   const mast = group(g, [0, 2.2, 0]); add(mast, cyl(.05, .07, 1.5, 6), deep, [0, .75, 0]); const dish = group(mast, [0, 1.55, 0]); add(dish, cyl(.7, .16, .26, 10, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .12, .14], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.08, 0), glow, [0, .32, .34]);
   const lab = group(g, [dome.x - BASE.x, 0, dome.z - BASE.z]), R = dome.r - .13; add(lab, cyl(R + .13, R + .25, .4, 16), deep, [0, .12, 0]); add(lab, cyl(R + .16, R + .16, .06, 16), glow, [0, .3, 0]);
   const glass = add(lab, new T.SphereGeometry(R, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), ERIS.glass('#bff3ee'), [0, .32, 0]); for (let i = 0; i < 3; i++) add(lab, new T.TorusGeometry(R + .01, .045, 4, 18, Math.PI), shell, [0, .32, 0], [0, i * Math.PI / 3, 0]);
   const tube = add(g, cyl(.42, .42, 1.7, 8), deep, [(dome.x - BASE.x) * .4, .45, (dome.z - BASE.z) * .4], [0, 0, 0]); tube.rotation.set(0, -Math.atan2(dome.z - BASE.z, dome.x - BASE.x), Math.PI / 2, 'YXZ');
-  return (k, t) => {
-    petals.forEach((p, i) => { p.rotation.x = span(k, i * .04, .35 + i * .04) * 1.95; }); const up = span(k, .25, .6); mast.scale.set(1, Math.max(.02, up), 1); mast.visible = up > 0; dish.rotation.y = t * .5;
+  return (k, t, open = 0) => {
+    lid.rotation.x = -open * 1.9; petals.forEach((p, i) => { p.rotation.x = span(k, i * .04, .35 + i * .04) * 1.95; }); const up = span(k, .25, .6); mast.scale.set(1, Math.max(.02, up), 1); mast.visible = up > 0; dish.rotation.y = t * .5;
     const l = span(k, .4, .8); lab.visible = tube.visible = l > 0; lab.scale.set(Math.max(.01, l), Math.max(.01, span(k, .5, .95)), Math.max(.01, l)); tube.scale.y = Math.max(.01, l); glass.visible = l > .1;
   };
 }

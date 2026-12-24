@@ -3,13 +3,31 @@
 <head>
 <meta charset="utf-8">
 <title>Project ERIS</title>
-<meta name="claude:search" content="A 3D exploration and puzzle game that runs in the browser. You steer ERIS, a small silver robot with a screen for a face, through a low-poly meadow that is drying out. Scan plants, animals and ancient machines to fill a collection log, then turn stone water gates to refill the ponds and bring the valley back to life. Works with touch, or with keyboard and mouse.">
+<meta name="claude:search" content="A 3D exploration and puzzle game that runs in the browser. You launch ERIS, a small silver robot with a screen for a face, from a ship in orbit, then steer it through a low-poly meadow that is drying out. Scan plants, animals and ancient machines to fill a collection log, then turn stone water gates to refill the ponds and bring the valley back to life. Works with touch, or with keyboard and mouse.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0e11">
 </head>
-<body>
+<body class="front">
 <canvas id="view" tabindex="0" aria-label="Game view"></canvas>
 <div id="mark" hidden aria-hidden="true"><svg viewBox="0 0 80 80"><path d="M4 20V10a6 6 0 0 1 6-6h10M60 4h10a6 6 0 0 1 6 6v10M76 60v10a6 6 0 0 1-6 6H60M20 76H10a6 6 0 0 1-6-6V60"/><circle cx="40" cy="40" r="27" pathLength="100"/></svg><span></span></div>
+<main id="front">
+  <section id="home">
+    <h1><small>Project</small>ERIS</h1>
+    <p>Ecosystem Research and Identification Scanner</p>
+    <nav aria-label="Main menu"><button id="resume" class="main" hidden>Continue<small></small></button><button id="fresh">New game</button><button id="load" hidden>Load game</button></nav>
+  </section>
+  <section id="slots" hidden>
+    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
+    <h2></h2><p></p><ul></ul>
+  </section>
+  <section id="planets" hidden>
+    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
+    <div id="planet"><div aria-live="polite"><h2></h2><p></p><dl></dl></div><button id="launch" class="main"></button></div>
+    <nav aria-label="Planets"><button id="prev" aria-label="Previous planet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><span id="dots"></span><button id="next" aria-label="Next planet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button></nav>
+  </section>
+</main>
+<div id="flash" aria-hidden="true"><i></i></div>
+<button id="skip" hidden>Skip</button>
 <section id="goal"><p role="status"></p><div id="drops" hidden></div><div id="bag" hidden></div></section>
 <div id="card" role="status"></div>
 <div id="acts"><button id="use" hidden><kbd>E</kbd><span></span></button><button id="scan" hidden aria-label="Scan"><kbd>F</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.4"/></svg><span>Scan</span></button></div>
@@ -33,7 +51,7 @@
   <h2>Colour <span id="skin"></span></h2><div id="skins" class="row"></div>
   <h2 class="keys">Controls</h2>
   <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel</dd><dt>Log</dt><dd>L</dd><dt>This menu</dt><dd>C</dd></dl>
-  <h2>Progress</h2><p class="note">Saved on this device as you play.</p><button id="reset">Start over</button>
+  <h2>Progress</h2><p class="note">Saved on this device as you play.</p><div class="row"><button id="leave">Return to the ship</button><button id="reset">Start over</button></div>
 </aside>
 <script type="module" src="/src/main.js"></script>
 </body>

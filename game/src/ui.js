@@ -6,11 +6,9 @@ import { BAG } from './pals.js';
 const $ = s => document.querySelector(s), { FACES, draw, W, H } = ERIS.faces;
 const POSES = { '': 'Auto', proud: 'Proud', point: 'Point', reach: 'Reach out', sit: 'Sit' };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-export const save = { read() { try { const s = JSON.parse(store.get('eris.meadow')); return s && typeof s === 'object' ? s : {}; } catch { return {}; } }, write(s) { store.set('eris.meadow', JSON.stringify(s)); } };
 
 // portrait(id, known) returns a canvas picture of a log entry
-export function makeUI({ onSkin, onToggle, onReset, portrait }) {
+export function makeUI({ store, skin, onSkin, onToggle, onReset, onLeave, portrait }) {
   const panels = { menu: $('#menu'), log: $('#log') }, state = { open: '', side: 0, bottom: 0, face: '', pose: '', skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'), tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tc = tmp.getContext('2d');
   const mark = (sel, key, v) => document.querySelectorAll(sel).forEach(e => e.setAttribute('aria-pressed', e.dataset[key] === v));
@@ -20,7 +18,7 @@ export function makeUI({ onSkin, onToggle, onReset, portrait }) {
   function setFace(f) { state.face = f; mark('[data-face]', 'face', f); }
   function setPose(p) { if (state.pose === p) return; state.pose = p; mark('[data-pose]', 'pose', p); }
   function setSkin(n) {
-    if (!Object.hasOwn(ERIS.skins, n)) n = 'silver'; const v = ERIS.skins[n]; state.skin = n; onSkin(n); store.set('eris.skin', n);
+    if (!Object.hasOwn(ERIS.skins, n)) n = 'silver'; const v = ERIS.skins[n]; state.skin = n; onSkin(n);
     $('#skin').textContent = v.label; mark('[data-skin]', 'skin', n); document.documentElement.style.setProperty('--eye', v.Eyes);
     document.querySelectorAll('[data-face] canvas').forEach(c => { draw(tc, c.parentNode.dataset.face || 'neutral', { t: .1, eyes: v.Eyes, alert: v.Alert }); c.getContext('2d').drawImage(tmp, 0, 0, c.width, c.height); });
     draw(tc, 'neutral', { eyes: v.Eyes }); icon.drawImage(tmp, 0, 0, 128, 170);
@@ -28,9 +26,11 @@ export function makeUI({ onSkin, onToggle, onReset, portrait }) {
   $('#faces').append(...['', ...Object.keys(FACES)].map(f => { const c = el('canvas', { width: 80, height: 106 }), e = make('face', f); if (f) e.append(c); e.append(f ? FACES[f].label : 'Auto'); e.onclick = () => setFace(f); return e; }));
   $('#poses').append(...Object.entries(POSES).map(([p, label]) => { const e = make('pose', p, label); e.onclick = () => setPose(p); return e; }));
   $('#skins').append(...Object.entries(ERIS.skins).map(([n, v]) => { const e = make('skin', n); e.className = 'dot'; e.title = v.label; e.setAttribute('aria-label', v.label); e.style.background = `radial-gradient(circle, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.onclick = () => setSkin(n); return e; }));
-  setFace(''); mark('[data-pose]', 'pose', ''); setSkin(store.get('eris.skin') || 'silver');
+  setFace(''); mark('[data-pose]', 'pose', ''); setSkin(skin);
   const reset = $('#reset'); let sure = 0;
   reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Tap again to erase this planet'; setTimeout(() => { reset.textContent = 'Start over'; }, 4000); };
+
+  $('#leave').onclick = onLeave;
 
   const auto = $('#auto'), setAuto = on => { state.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); };
   auto.onclick = () => setAuto(!state.auto); setAuto(state.auto);
