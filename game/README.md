@@ -8,6 +8,8 @@ The game opens on a ship in orbit: title, saves, planet select, then the launch 
 | --- | --- |
 | ![The dry meadow](docs/dry.jpg) | ![The meadow with its water back](docs/healed.jpg) |
 
+![The meadow at night](docs/night.jpg)
+
 Built with [Three.js](https://threejs.org) and Vite. It runs in the browser on phones and PC, and the build is a single HTML file that can later be wrapped as a phone or desktop app.
 
 ## Run it
@@ -17,7 +19,7 @@ cd game
 npm install
 npm run dev       # also prints an address for phones on the same network
 npm run build     # writes dist/index.html, one self-contained file
-npm test          # movement and collision tests
+npm test          # movement, water, save and time of day tests
 ```
 
 ## Controls
@@ -51,6 +53,16 @@ npm test          # movement and collision tests
 - Dewbacks come over for seeds and mud skitters for juice. After that they are friends: dewbacks can be petted and skitters wave back.
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
+
+## Day and night
+
+A day on Sedgemere lasts 12 minutes: nearly 8 with the sun up and a little over 4 of night. ERIS first lands in the morning, and the time of day is saved with the game.
+
+- Shadows follow the sun. After dark the ringed moon lights the valley, stars come out, and ERIS carries a soft lamp in its eye colour.
+- Dewbacks lie down to sleep and petalwings settle on bellferns. Both can still be scanned and befriended. Pond hoppers and crickets are louder.
+- Fireflies come out over land that has its water back.
+- `src/clock.js` sets the length of the day, how much of it is light, and the landing time. The colours are in `MEADOW_SKY` in `src/daylight.js`.
+- To use it on another planet, make a clock with `makeClock`, call `buildDaylight(scene, colours)`, and pass the time to its `update` every frame. `makeClock({ fixed: .8 })` holds a planet at one time. A planet with its own lights can leave both files out.
 
 ## Sound
 
@@ -87,7 +99,9 @@ Progress is saved in the browser. "Start over" in ERIS's menu clears this planet
 - `src/level.js`: ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping and collisions, with no rendering
 - `src/water.js`: the water puzzle, with no rendering
-- `src/world.js`: ground, ruins, plants, sky and light
+- `src/clock.js`: the time of day, with no rendering
+- `src/daylight.js`: sky, sun, moon, stars, fog and ERIS's lamp
+- `src/world.js`: ground, ruins, plants and fireflies
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
