@@ -71,7 +71,7 @@ export function buildLife(scene, water) {
   function walk(a, speed, dt, rate = 4, side = 0) {
     const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), want = d > .15 ? speed : 0; a.v += (want - a.v) * (1 - Math.exp(-dt * 5));
     if (d > .15) { const t = Math.atan2(dx, dz) + side - a.yaw; a.yaw += Math.atan2(Math.sin(t), Math.cos(t)) * (1 - Math.exp(-dt * rate)); }
-    const h = a.yaw - side, X = a.x + Math.sin(h) * a.v * dt, Z = a.z + Math.cos(h) * a.v * dt; if (free(X, Z, .3)) { a.x = X; a.z = Z; a.walked += a.v * dt; } else { a.v = 0; a.tx = a.x; a.tz = a.z; a.wait = 0; } return d;
+    const h = a.yaw - side, X = a.x + Math.sin(h) * a.v * dt, Z = a.z + Math.cos(h) * a.v * dt; if (free(X, Z, .3) || a.call && a.stuck > .5 || !free(a.x, a.z, .3)) { a.x = X; a.z = Z; a.walked += a.v * dt; } else { a.v = 0; a.tx = a.x; a.tz = a.z; a.wait = 0; if (a.call) a.stuck += dt; } return d;
   }
   // Called over by ERIS: go to the spot, then turn to face it
   function come(a, speed, dt, side = 0) {
@@ -84,7 +84,7 @@ export function buildLife(scene, water) {
     update(dt, t, body, waterAt) {
       const noise = Math.hypot(body.vx, body.vz), best = PONDS.filter(p => water.ponds[p.id] > .55).sort((a, b) => water.ponds[b.id] - water.ponds[a.id])[0]; if (!herd || !(water.ponds[herd.id] > .4)) herd = best;
       for (const a of all) {
-        const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz), T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false;
+        const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz), T0 = t + a.seed; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; }       // a called animal squeezes past whatever holds it up for half a second
         if (a.call && a.id === 'dewback') { a.alert = false; come(a, 1.5, dt); }
         else if (a.call && a.id === 'skitter') come(a, 1.5, dt, PI / 2);
         else if (a.call && a.id === 'petalwing') { const c = a.call, X = c.x - a.x, Y = c.y - a.g.position.y, Z = c.z - a.z, q = Math.hypot(X, Y, Z), k = Math.min(1, dt * (1.6 / Math.max(q, .01) + 1.5)); a.near = q < .12; a.x += X * k; a.z += Z * k; a.fly = a.g.position.y + Y * k; a.yaw = a.near ? c.yaw : Math.atan2(X, Z); a.cx = a.x; a.cz = a.z; }
