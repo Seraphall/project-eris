@@ -5,7 +5,7 @@ import { PONDS, smooth } from './level.js';
 
 const { mat, cyl } = ERIS;
 export const feet = { value: new T.Vector3() };                                          // where ERIS stands
-const reach = { value: PONDS.map(p => new T.Vector3(p.x, p.z, 0)) };                     // how far each pond's water has spread: x, z, radius
+export const reach = { value: PONDS.map(p => new T.Vector3(p.x, p.z, 0)) };                     // how far each pond's water has spread: x, z, radius
 const beds = { value: PONDS.map(p => new T.Vector4(p.x, p.z, p.r, 0)) };                 // x, z, radius, how full
 export const col = c => ({ value: new T.Color(c) });
 
@@ -14,7 +14,7 @@ export const wetness = (x, z) => reach.value.reduce((k, v) => Math.max(k, smooth
 export function spread(ponds, healed, dt) {
   PONDS.forEach((p, i) => { const v = reach.value[i], want = healed ? 95 : ponds[p.id] * 27; v.z += Math.sign(want - v.z) * Math.min(Math.abs(want - v.z), dt * (healed ? 9 : 5)); beds.value[i].w = ponds[p.id]; });
 }
-const WET = `uniform vec3 uReach[3];float wetAt(vec2 p){float k=0.;for(int i=0;i<3;i++)k=max(k,1.-smoothstep(uReach[i].z-8.,uReach[i].z,distance(p,uReach[i].xy)));return k;}`;
+export const WET = `uniform vec3 uReach[3];float wetAt(vec2 p){float k=0.;for(int i=0;i<3;i++)k=max(k,1.-smoothstep(uReach[i].z-8.,uReach[i].z,distance(p,uReach[i].xy)));return k;}`;
 
 // shrink: how much smaller when dry (1 hides it). bend: leans away from ERIS. ground: adds cracked mud in the pond beds.
 export function living(color, o, { shrink = 0, bend = false, ground = false } = {}) {

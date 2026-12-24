@@ -2,14 +2,13 @@
 import * as T from 'three';
 import ERIS from './eris.js';
 import { BASE, COURT, PONDS, TURBINE, dome, hash, heightAt, nearChannel, noise, random, smooth, solids, terrain } from './level.js';
-import { PLANTS, bake, col, feet, living } from './living.js';
+import { PLANTS, WET, bake, feet, living, reach } from './living.js';
+import { buildDaylight, dark } from './daylight.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS;
-const C = { sky: '#7fb4bb', haze: '#eef2cf', fog: '#d3e3c2', ground: ['#a7c479', '#b9d089', '#93b468'], sand: '#dccf9c', leaf: '#4f9150', stone: '#5d6b69', cap: '#93a39c', glyph: '#35d9b0', rock: '#8fa08a' };
+const C = { ground: ['#a7c479', '#b9d089', '#93b468'], sand: '#dccf9c', leaf: '#4f9150', stone: '#5d6b69', cap: '#93a39c', glyph: '#35d9b0', rock: '#8fa08a' };
 export function buildWorld(scene) {
-  ERIS.uniforms.uRim.value.set('#e4ecff');
-  scene.fog = new T.Fog(C.fog, 24, 92);
-  const rnd = random(5);
+  const daylight = buildDaylight(scene), rnd = random(5);
 
   // --- Ground, one flat colour per triangle
   {
@@ -86,7 +85,7 @@ export function buildWorld(scene) {
 
   const some = (id, list, y, o) => {
     const { made, ms } = plant(PLANTS[id], list, o);
-    list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], pick: full => {       // picked threadgrass loses its seeds, a squeezed thirstbulb sags
+    list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], pick: full => {       // picked threadgrass loses its seeds, a squeezed thirstbulb sags
       for (const m of id === 'threadgrass' ? made.slice(1) : made) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(id === 'threadgrass' ? S.setScalar(.01) : S.set(.92, .55, .92))); m.instanceMatrix.needsUpdate = true; }
     } }));
   };
@@ -99,36 +98,17 @@ export function buildWorld(scene) {
   const bank = PONDS.flatMap(p => [...Array(46)].map(() => { const a = rnd() * 6.283, r = p.r + (rnd() - .35) * 1.3, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; return nearChannel(x, z)[0] > 1 && Math.hypot(x - p.pump[0], z - p.pump[1]) > 1.4 ? [x, heightAt(x, z) - .05, z, .7 + rnd() * .6, rnd() * 6.3, (rnd() - .5) * .15] : null; }).filter(Boolean));
   plant(PLANTS.reed, bank, { alive: { shrink: 1, bend: true } });
 
-  // --- Sky, motes and light
-  const sky = add(scene, new T.SphereGeometry(200, 24, 16), shader('varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    `varying vec3 d;uniform vec3 a,b,p;uniform float uTime;
-     float h(vec3 q){return fract(sin(dot(q,vec3(12.98,78.2,37.7)))*43758.5);}
-     void main(){vec3 n=normalize(d);vec3 c=mix(b,a,smoothstep(-.02,.62,n.y));vec3 m=normalize(vec3(.5,.34,-.8));float r=distance(n,m);
-       float disc=smoothstep(.205,.2,r),lit=smoothstep(.02,.24,distance(n,m+vec3(-.09,-.06,.12))),cr=step(.62,h(floor(n*22.)))*.12;
-       c=mix(c,mix(mix(b,a,.45),p,lit*.85-cr*lit),disc*.8);
-       float w=abs(dot(n-m,normalize(vec3(.25,.9,-.2)))),e=length(n-m);c=mix(c,p,smoothstep(.02,.012,w)*smoothstep(.36,.34,e)*smoothstep(.24,.25,e)*.55);
-       gl_FragColor=vec4(c,1.);
-       #include <colorspace_fragment>
-     }`, { a: col(C.sky), b: col(C.haze), p: col('#ffffff') }, { side: T.BackSide, transparent: false }));
-  sky.renderOrder = -1; sky.frustumCulled = false;
+  // --- Motes by day. After dark they are fireflies, and most of them keep to land that has recovered.
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([...Array(80)].flatMap(() => [rnd() * 20, rnd() * 5, rnd() * 20]), 3));
-  const motes = new T.Points(pg, shader(`uniform float uTime;uniform vec3 uFeet;varying float k;void main(){vec3 p=position;p.y+=sin(uTime*.5+p.x*3.)*.3;p.x+=sin(uTime*.3+p.z)*.4;
-      p.xz=mod(p.xz-uFeet.xz,20.)-10.+uFeet.xz;p.y+=uFeet.y;k=.5+.5*sin(uTime*1.3+position.z*9.);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(12.,46./-m.z);gl_Position=projectionMatrix*m;}`,
-    `varying float k;void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(1.,1.,1.,.25+k*.5);}`, { uFeet: feet })); motes.frustumCulled = false; scene.add(motes);
-  const sun = new T.DirectionalLight('#fff8ea', 2.4); sun.castShadow = true; sun.shadow.normalBias = .03; sun.shadow.bias = -.0006;
-  const HALF = 13; Object.assign(sun.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF, near: 1, far: 60 });
-  scene.add(sun, sun.target, new T.HemisphereLight('#eef3ff', '#7b8580', 1.6));
-
-  const fogDry = new T.Color('#e6dcb4'), fogLush = new T.Color(C.fog), skyDry = new T.Color('#a9bfae'), skyLush = new T.Color(C.sky);
+  const motes = new T.Points(pg, shader(`uniform float uTime,uDark;uniform vec3 uFeet;varying float k;${WET}void main(){vec3 p=position;p.y+=sin(uTime*.5+p.x*3.)*.3;p.x+=sin(uTime*.3+p.z)*.4;
+      p.xz=mod(p.xz-uFeet.xz,20.)-10.+uFeet.xz;p.y+=uFeet.y;k=.5+.5*sin(uTime*1.3+position.z*9.);
+      k=mix(.25+k*.5,smoothstep(.45,1.,k)*step(fract(position.x*7.3),mix(.12,1.,wetAt(p.xz))),uDark);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(mix(12.,40.,uDark),mix(46.,170.,uDark)/-m.z);gl_Position=projectionMatrix*m;}`,
+    `uniform float uDark;varying float k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;
+      gl_FragColor=vec4(mix(vec3(1.),mix(vec3(.75,1.,.3),vec3(1.,1.,.8),smoothstep(.35,.1,r)),uDark),k*mix(1.,smoothstep(.34,.22,r)+pow(1.-r,2.)*.4,uDark));}`, { uFeet: feet, uReach: reach, uDark: dark })); motes.frustumCulled = false; scene.add(motes);
   return {
-    sun, found,
-    update(body, camera, health) {
-      feet.value.set(body.x, body.y, body.z); sky.position.copy(camera.position);
-      scene.fog.color.lerpColors(fogDry, fogLush, health); sky.material.uniforms.a.value.lerpColors(skyDry, skyLush, health);
-      // Move the shadow area in whole texels so shadow edges stay still
-      const s = HALF * 2 / sun.shadow.mapSize.x * 4, x = Math.round(body.x / s) * s, y = Math.round(body.y / s) * s, z = Math.round(body.z / s) * s;
-      sun.target.position.set(x, y, z); sun.position.set(x - 13, y + 18, z - 3);
-    },
+    daylight, sun: daylight.sun, found,
+    // at: { time, body, camera, health, yaw, pixels }, passed on to the daylight
+    update(at) { feet.value.set(at.body.x, at.body.y, at.body.z); daylight.update(at); },
   };
 }
 function top(g) { g.computeBoundingBox(); return g.boundingBox.max.y; }
