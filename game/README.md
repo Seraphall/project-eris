@@ -22,12 +22,12 @@ npm test          # movement and collision tests
 
 | | PC | Phone |
 | --- | --- | --- |
-| Move | WASD or arrows | Left thumb; push further to run |
+| Move | WASD or arrows | Joystick; push further to run |
 | Run | Shift | |
 | Jump | Space, hold to go higher | Jump button, hold to go higher |
 | Scan | F | Scan button |
 | Use: gates, slab, base | E | Button that appears when something is in reach |
-| Look | Drag, or click to lock the mouse | Drag on the right |
+| Look | Drag, or click to lock the mouse | Drag anywhere that isn't a button or the joystick |
 | Zoom | Mouse wheel | |
 | Collection log | L, or the book button | Book button |
 | ERIS's face, pose and colour | C, or the face button | Face button |
@@ -42,6 +42,8 @@ npm test          # movement and collision tests
 
 Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings and glass lilies only appear where there is some. The log has 13 entries: five plants, four animals and four ancient machines, one of them at the top of the ruins.
 
+The ecodome at the base starts empty. A small living copy of everything ERIS scans appears in it, one by one, when ERIS comes back to the base.
+
 Progress is saved in the browser. "Start over" in ERIS's menu clears it.
 
 ## Files
@@ -54,6 +56,7 @@ Progress is saved in the browser. "Start over" in ERIS's menu clears it.
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
+- `src/dome.js`: what lives in the ecodome
 - `src/entries.js`: names and notes in the collection log
 - `src/portraits.js`: pictures for the log
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu

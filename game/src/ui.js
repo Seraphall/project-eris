@@ -71,7 +71,7 @@ export function makeUI({ onSkin, onToggle, onReset, portrait }) {
   const rects = Object.fromEntries(Object.keys(NAMES).map(p => [p, document.querySelector(`#c-${p} rect`)])), use = $('#use'), scan = $('#scan'), aim = $('#mark'), ring = aim.querySelector('circle'), tag = aim.querySelector('span');
 
   const hint = $('#hint');
-  const say = () => { hint.textContent = state.touch ? 'Left thumb moves ERIS. Drag on the right to look around.' : 'WASD to move, Shift to run, Space to jump. Drag to look around.'; };
+  const say = () => { hint.textContent = state.touch ? 'The joystick moves ERIS. Drag anywhere else to look around.' : 'WASD to move, Shift to run, Space to jump. Drag to look around.'; };
   function touch() { if (state.touch) return; state.touch = true; document.body.classList.add('touch'); $('#touch').hidden = false; say(); }
   if (matchMedia('(pointer: coarse)').matches) touch(); else say();
   return {

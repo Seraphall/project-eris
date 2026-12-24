@@ -13,7 +13,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #hint.gone, #card.on ~ #hint, #acts:has(#use:not([hidden])) ~ #hint { opacity: 0; }
 
 #stick, #jump { position: fixed; border-radius: 50%; background: rgba(12, 14, 17, .3); border: 2px solid rgba(255, 255, 255, .5); }
-#stick { left: calc(98px + var(--l)); top: calc(100% - 108px - var(--b)); width: 124px; height: 124px; margin: -62px; pointer-events: none; }
+#stick { left: calc(98px + var(--l)); top: calc(100% - 108px - var(--b)); width: 124px; height: 124px; margin: -62px; touch-action: none; }
+#stick::before { content: ''; position: absolute; inset: -20px; border-radius: 50%; }
 #stick i { position: absolute; inset: 32px; border-radius: 50%; background: rgba(255, 255, 255, .72); }
 #stick.on i { background: var(--eye); }
 #jump { right: calc(34px + var(--r)); bottom: calc(60px + var(--b)); width: 88px; height: 88px; touch-action: none; }

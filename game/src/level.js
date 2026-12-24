@@ -45,7 +45,7 @@ export function nearChannel(x, z) {  // distance to the closest channel, and its
 function shape(x, z) {
   let h = .8 - z * .052 + (noise(x * .085 + 40, z * .085 + 9) - .45) * 2.4 + (noise(x * .33, z * .33) - .5) * .35;
   const flat = (p, r, soft) => { h = lerp(h, p.y, smooth(r + soft, r, Math.hypot(x - p.x, z - p.z))); };
-  flat(COURT, COURT.r, 6); flat(BASE, 5, 5); flat(TURBINE, 4.5, 5);
+  flat(COURT, COURT.r, 6); flat(BASE, 7.6, 4); flat(TURBINE, 4.5, 5);
   for (const p of PONDS) flat(p, p.r + 1, 5);
   const [d, y] = nearChannel(x, z); h = lerp(h, y, smooth(5, 1.5, d));
   for (const p of PONDS) { const d = Math.hypot(x - p.x, z - p.z) + (noise(x * .4, z * .4) - .5) * 1.4; h -= DEEP * smooth(p.r, p.r - 3.4, d); }
@@ -88,7 +88,7 @@ for (const c of CHANNELS) for (const { p, q, len } of c.legs) solids.push({ type
 for (const id in GATES) { const g = GATES[id]; solids.push({ type: 'cyl', kind: 'gate', x: g.x, z: g.z, r: 1.45, y0: g.y - 1, y1: g.y + .25 }, { type: 'cyl', kind: 'vane', x: g.x, z: g.z, r: .3, y0: g.y - 1, y1: g.y + 1.7 }); }
 for (const p of PONDS) solids.push({ type: 'cyl', kind: 'pump', x: p.pump[0], z: p.pump[1], r: 1, y0: p.y - 1, y1: p.y + 3.2 });
 solids.push({ type: 'box', kind: 'turbine', x: TURBINE.x, z: TURBINE.z, yaw: 0, hx: 2.4, hz: 1.5, y0: TURBINE.y - 1, y1: TURBINE.y + 5 });
-export const pod = { type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.y - 1, y1: BASE.y + 2.5 }, dome = { type: 'cyl', kind: 'dome', x: BASE.x + 4.1, z: BASE.z - 1.2, r: 1.75, y0: BASE.y - 1, y1: BASE.y + 1.9, off: true };
+export const pod = { type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.y - 1, y1: BASE.y + 2.5 }, dome = { type: 'cyl', kind: 'dome', x: BASE.x + 4.9, z: BASE.z - 1.4, r: 2.45, y0: BASE.y - 1, y1: BASE.y + 2.6, off: true };
 solids.push(pod, dome);
 const [TX, TZ] = place(-1.2, 6.35); export const tablet = { type: 'cyl', kind: 'tablet', x: TX, z: TZ, r: .45, y0: COURT.y + 4.6, y1: COURT.y + 5.9 };
 solids.push(tablet);
@@ -98,7 +98,7 @@ export const slab = { type: 'box', kind: 'slab', x: B.x, z: B.z, yaw: Math.atan2
 export function slideSlab(k, side = 1) { slab.x = slab.home[0] + slab.push[0] * k * side; slab.z = slab.home[1] + slab.push[1] * k * side; }
 solids.push(slab);
 
-const clear = (x, z, gap) => Math.hypot(x - BASE.x, z - BASE.z) > 8 && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r + 2 && Math.hypot(x - TURBINE.x, z - TURBINE.z) > 6.5 && nearChannel(x, z)[0] > 2.6
+const clear = (x, z, gap) => Math.hypot(x - BASE.x, z - BASE.z) > 9 && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r + 2 && Math.hypot(x - TURBINE.x, z - TURBINE.z) > 6.5 && nearChannel(x, z)[0] > 2.6
   && PONDS.every(p => Math.hypot(x - p.x, z - p.z) > p.r + 1.8) && Math.hypot(x - slab.home[0], z - slab.home[1]) > 6 && solids.every(s => s.type === 'box' || Math.hypot(x - s.x, z - s.z) > s.r + gap);
 const rnd = random(11);
 function scatter(n, gap, max, make) { let tries = 0; for (let got = 0; got < n && tries++ < n * 40;) { const a = rnd() * Math.PI * 2, r = 6 + (max - 6) * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (clear(x, z, gap)) { solids.push(make(x, z, heightAt(x, z))); got++; } } }

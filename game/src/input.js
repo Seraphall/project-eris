@@ -5,9 +5,9 @@ const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
 const REACH = 58;      // how far the thumb travels for full speed, in pixels
 
 export function makeInput(canvas, { stick, knob, jump, use, scan, onMenu, onLog, onTouch }) {
-  const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, moved = 0;
-  const reset = () => { keys.clear(); held = false; letGo(); };
-  const letGo = () => { stickId = null; tilt = [0, 0]; stick.classList.remove('on'); stick.style.left = stick.style.top = knob.style.transform = ''; };
+  const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0;
+  const reset = () => { keys.clear(); held = false; drag = null; letGo(); };
+  const letGo = () => { stickId = null; tilt = [0, 0]; stick.classList.remove('on'); knob.style.transform = ''; };
   const typing = e => e.target.closest?.('input, select, textarea');
 
   addEventListener('keydown', e => {
@@ -29,27 +29,24 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, onMenu, onLog,
   canvas.addEventListener('pointerdown', e => {
     canvas.focus({ preventScroll: true });
     if (e.pointerType === 'mouse') { if (e.button === 0 && !lock()) { drag = e.pointerId; moved = 0; canvas.setPointerCapture(e.pointerId); } return; }
-    onTouch(); canvas.setPointerCapture(e.pointerId);
-    if (stickId === null && e.clientX < innerWidth * .45) {
-      stickId = e.pointerId; origin = [e.clientX, e.clientY]; stick.classList.add('on'); stick.style.left = `${e.clientX}px`; stick.style.top = `${e.clientY}px`;
-    } else if (drag === null) drag = e.pointerId;
-    last.set(e.pointerId, [e.clientX, e.clientY]);
+    onTouch(); if (drag !== null) return; drag = e.pointerId; canvas.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY];
   });
-  const last = new Map();
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { if (lock() || drag === e.pointerId) { look[0] += e.movementX * .0028; look[1] += e.movementY * .0024; moved += Math.abs(e.movementX) + Math.abs(e.movementY); } return; }
-    if (e.pointerId === stickId) {
-      let x = e.clientX - origin[0], y = e.clientY - origin[1]; const d = Math.hypot(x, y);
-      if (d > REACH) { x *= REACH / d; y *= REACH / d; }
-      tilt = [x / REACH, -y / REACH]; knob.style.transform = `translate(${x}px, ${y}px)`;
-    } else if (e.pointerId === drag) { const p = last.get(e.pointerId) || [e.clientX, e.clientY]; look[0] += (e.clientX - p[0]) * .0075; look[1] += (e.clientY - p[1]) * .0055; }
-    last.set(e.pointerId, [e.clientX, e.clientY]);
+    if (e.pointerId === drag) { look[0] += (e.clientX - last[0]) * .0075; look[1] += (e.clientY - last[1]) * .0055; last = [e.clientX, e.clientY]; }
   });
   const up = e => {
-    last.delete(e.pointerId); if (e.pointerId === stickId) letGo();
     if (e.pointerId === drag) { drag = null; if (e.type === 'pointerup' && e.pointerType === 'mouse' && moved < 4) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
+  // The joystick stays put. Its centre is neutral, wherever the thumb lands on it.
+  const push = e => {
+    if (e.pointerId !== stickId) return; let x = e.clientX - origin[0], y = e.clientY - origin[1]; const d = Math.hypot(x, y); if (d > REACH) { x *= REACH / d; y *= REACH / d; }
+    tilt = [x / REACH, -y / REACH]; knob.style.transform = `translate(${x}px, ${y}px)`;
+  };
+  stick.addEventListener('pointerdown', e => { e.preventDefault(); if (stickId !== null) return; onTouch(); stickId = e.pointerId; stick.setPointerCapture(e.pointerId); const r = stick.getBoundingClientRect(); origin = [r.left + r.width / 2, r.top + r.height / 2]; stick.classList.add('on'); push(e); });
+  stick.addEventListener('pointermove', push);
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(n, e => { if (e.pointerId === stickId) letGo(); });
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoom += Math.sign(e.deltaY) * Math.min(1, Math.abs(e.deltaY) / 60); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault());
   jump.addEventListener('pointerdown', e => { e.preventDefault(); onTouch(); jump.setPointerCapture(e.pointerId); pressed = held = true; jump.classList.add('on'); });

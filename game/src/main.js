@@ -6,6 +6,7 @@ import { floorAt, makeBody, stepBody } from './physics.js';
 import { buildDust, buildWorld } from './world.js';
 import { buildWaterworks } from './waterworks.js';
 import { buildLife } from './life.js';
+import { buildDome } from './dome.js';
 import { spread } from './living.js';
 import { makeWater } from './water.js';
 import { makePortraits } from './portraits.js';
@@ -22,7 +23,7 @@ function start() {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
   const saved = save.read(), water = makeWater(CHANNELS); water.load(saved.water);
-  const scene = new T.Scene(), world = buildWorld(scene), works = buildWaterworks(scene, water), life = buildLife(scene, water), dust = buildDust(scene), eris = ERIS.designs.eris(), view = makeCamera();
+  const scene = new T.Scene(), world = buildWorld(scene), works = buildWaterworks(scene, water), life = buildLife(scene, water), dust = buildDust(scene), garden = buildDome(scene), eris = ERIS.designs.eris(), view = makeCamera();
   const home = [BASE.x - 2.6, BASE.z + 4.6], spot = Number.isFinite(saved.x) && Number.isFinite(saved.z) ? [saved.x, saved.z] : home, body = makeBody(...spot);
   scene.add(eris.root); life.setFerns(world.found.filter(f => f.id === 'bellfern'));
   const targets = [...world.found, ...works.found, ...life.found];
@@ -35,7 +36,7 @@ function start() {
   // Open on ERIS's face, with the valley and the waterfall behind
   const me = { yaw: .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, mood: '', moodFor: 0, deployed: saved.deployed ? 1 : 0, act: null, target: null, pulse: -1, health: 0 };
   let clock = 0, pixels = Math.min(devicePixelRatio || 1, 2), W = 0, H = 0, sinceSave = 0;
-  view.yaw = innerWidth < innerHeight ? -.26 : -.06; if (me.deployed) works.settle(); for (let i = 0; i < 60; i++) spread(water.ponds, water.healed, 1);
+  view.yaw = innerWidth < innerHeight ? -.26 : -.06; if (me.deployed) { works.settle(); garden.settle(ui.log); } for (let i = 0; i < 60; i++) spread(water.ponds, water.healed, 1);
 
   function size() {
     const w = innerWidth, h = innerHeight; if (w === W && h === H || !w || !h) return; W = w; H = h;
@@ -51,7 +52,7 @@ function start() {
 
   // What the Use button would do here
   function usable() {
-    if (!me.deployed && near(BASE, 3.9)) return { text: 'Set up base', at: BASE, run() { me.deployed = 1; ui.tell('Base is ready', 'Everything ERIS scans is kept in the log. Look around and find out what happened here.'); feel('happy', 3); } };
+    if (!me.deployed && near(BASE, 3.9)) return { text: 'Set up base', at: BASE, run() { me.deployed = 1; ui.tell('Base is ready', 'Everything ERIS scans goes in the log and gets a place in the ecodome. Look around and find out what happened here.'); feel('happy', 3); } };
     for (const id in GATES) if (near(GATES[id], 3) && Math.abs(body.y - GATES[id].y) < 1.5) return { text: 'Turn the gate', at: GATES[id], run() { water.turn(id); } };
     if (!water.cleared && near(slab, 2.4)) return { text: 'Push the slab', at: { x: slab.x, z: slab.z }, run() { water.cleared = (body.x - slab.x) * slab.push[0] + (body.z - slab.z) * slab.push[1] > 0 ? -1 : 1; feel('angry', 1.3); } };
     return null;
@@ -137,7 +138,7 @@ function start() {
     eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: me.air ? 13 : 9, swap: .55, beam });
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch, menu, snap);
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
-    works.update(dt, clock, wet * smooth(.1, 1, v) + wet * .25, me.deployed); life.update(dt, clock, body, works.pondAt); world.update(body, view.cam, me.health); dust.update(dt);
+    works.update(dt, clock, wet * smooth(.1, 1, v) + wet * .25, me.deployed); life.update(dt, clock, body, works.pondAt); garden.update(dt, clock, body, ui.log, works.built()); world.update(body, view.cam, me.health); dust.update(dt);
 
     let at = null; const t = me.target; if (t) { view.cam.updateMatrixWorld(); to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) at = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
     ui.refresh({ goalText: goal(), ponds: me.deployed && (ui.log.has('pump') || water.power < 1) ? water.ponds : null, useText: thing?.text, target: t, busy, name: t && ui.log.has(t.id) ? byId[t.id].name : '', at });
@@ -155,7 +156,7 @@ function start() {
   }
   size(); step(1 / 60, true); gl.render(scene, view.cam); canvas.focus({ preventScroll: true }); requestAnimationFrame(loop);
   // For automated tests: stop the clock and step by hand
-  ERIS.game = { body, me, view, ui, gl, water, life, targets, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw: () => { size(); gl.render(scene, view.cam); } };
+  ERIS.game = { garden, body, me, view, ui, gl, water, life, targets, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw: () => { size(); gl.render(scene, view.cam); } };
 }
 
 try { start(); } catch (e) { console.error(e); const h = $('#hint'); h.className = ''; h.textContent = 'The game needs WebGL 2 to run. Try an up-to-date browser with hardware acceleration turned on.'; }

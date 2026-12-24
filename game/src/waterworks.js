@@ -109,6 +109,7 @@ export function buildWaterworks(scene, water) {
       const want = water.cleared ? 1 : 0; push += Math.sign(want - push) * Math.min(Math.abs(want - push), dt / 1.3); slideSlab(span(push, 0, 1), water.cleared); fallen.position.x = slab.x; fallen.position.z = slab.z; fallen.position.y = lerp(slab.y1 - .62, heightAt(slab.x, slab.z) + .5, smooth(.4, 1, push));
       open += Math.sign(deployed - open) * Math.min(Math.abs(deployed - open), dt / 3.2); base(open, clock); dome.off = open < .5;
     },
+    built: () => open >= 1,
     settle() { open = 9; push = 9; },
   };
 }
@@ -134,13 +135,12 @@ function podModel(g) {
   const legs = [0, 1, 2, 3].map(i => { const l = group(g); l.rotation.y = i * Math.PI / 2 + .78; add(l, box(.16, .16, .95, .03), dark, [0, .42, 1.15], [.6, 0, 0]); add(l, cyl(.26, .32, .12, 8), deep, [0, .06, 1.6]); return l; });
   const petals = [0, 1, 2, 3, 4].map(i => { const h = group(g); h.rotation.y = i * Math.PI * .4; const p = group(h, [0, .92, .93]); add(p, loft([[0, 1.05, .1, .03], [1, 1, .1, .03], [1.25, .7, .08, .03]]), shell, [0, 0, 0], [-Math.PI / 2, 0, 0]); add(p, box(.5, .06, .03, .01), glow, [0, .6, .06]); return p; });
   const mast = group(g, [0, 2.2, 0]); add(mast, cyl(.05, .07, 1.5, 6), deep, [0, .75, 0]); const dish = group(mast, [0, 1.55, 0]); add(dish, cyl(.7, .16, .26, 10, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .12, .14], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.08, 0), glow, [0, .32, .34]);
-  const lab = group(g, [dome.x - BASE.x, 0, dome.z - BASE.z]); add(lab, cyl(1.75, 1.85, .4, 12), deep, [0, .12, 0]); add(lab, cyl(1.78, 1.78, .06, 12), glow, [0, .3, 0]);
-  const glass = add(lab, new T.SphereGeometry(1.62, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), ERIS.glass('#bff3ee'), [0, .32, 0]); for (let i = 0; i < 3; i++) add(lab, new T.TorusGeometry(1.63, .04, 4, 14, Math.PI), shell, [0, .32, 0], [0, i * Math.PI / 3, 0]);
-  const sprouts = [[0, 0, .95], [.75, .3, .7], [-.6, .55, .8], [-.3, -.8, .75], [.5, -.6, .6]].map(([x, z, k], i) => { const s = group(lab, [x, .3, z]); for (const [geo, c, o] of PLANTS[i % 2 ? 'thirstbulb' : 'bellfern']) add(s, geo, mat(c, o)); s.userData.k = k; return s; });
+  const lab = group(g, [dome.x - BASE.x, 0, dome.z - BASE.z]), R = dome.r - .13; add(lab, cyl(R + .13, R + .25, .4, 16), deep, [0, .12, 0]); add(lab, cyl(R + .16, R + .16, .06, 16), glow, [0, .3, 0]);
+  const glass = add(lab, new T.SphereGeometry(R, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), ERIS.glass('#bff3ee'), [0, .32, 0]); for (let i = 0; i < 3; i++) add(lab, new T.TorusGeometry(R + .01, .045, 4, 18, Math.PI), shell, [0, .32, 0], [0, i * Math.PI / 3, 0]);
   const tube = add(g, cyl(.42, .42, 1.7, 8), deep, [(dome.x - BASE.x) * .4, .45, (dome.z - BASE.z) * .4], [0, 0, 0]); tube.rotation.set(0, -Math.atan2(dome.z - BASE.z, dome.x - BASE.x), Math.PI / 2, 'YXZ');
   return (k, t) => {
     petals.forEach((p, i) => { p.rotation.x = span(k, i * .04, .35 + i * .04) * 1.95; }); const up = span(k, .25, .6); mast.scale.set(1, Math.max(.02, up), 1); mast.visible = up > 0; dish.rotation.y = t * .5;
-    const l = span(k, .4, .8); lab.visible = tube.visible = l > 0; lab.scale.set(Math.max(.01, l), Math.max(.01, span(k, .5, .95)), Math.max(.01, l)); tube.scale.y = Math.max(.01, l); sprouts.forEach((s, i) => s.scale.setScalar(Math.max(.01, s.userData.k * span(k, .7 + i * .03, 1)))); glass.visible = l > .1;
+    const l = span(k, .4, .8); lab.visible = tube.visible = l > 0; lab.scale.set(Math.max(.01, l), Math.max(.01, span(k, .5, .95)), Math.max(.01, l)); tube.scale.y = Math.max(.01, l); glass.visible = l > .1;
   };
 }
 // Stand-alone models for the collection log
