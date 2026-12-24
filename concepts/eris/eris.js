@@ -170,6 +170,10 @@ ERIS.designs.eris = function () {
     sit: { hip: [0, .13, -.06], tilt: [-.12, 0, 0], bend: [.42, 0, 0], look: [.42, .1, .06], ear: [0, .75], hand: [[-.07, .2, .2], [.08, .2, .21]], elbow: [[-1, -.1, -.2], [1, -.1, -.2]], dir: [[.5, -.6, .6], [-.5, -.6, .6]], back: [[-.5, .5, .7], [.5, .5, .7]], curl: [[.6, .6, .3], [.6, .6, .3]], foot: [[.13, .035, .2], [-.13, .035, .3]], knee: [[-1, .55, .5], [1, .55, .5]] },
     reach: { hip: [0, .27, -.1], tilt: [.12, -.1, 0], bend: [.3, -.08, 0], look: [.1, -.05, .05], ear: [0, 0], hand: [[-.17, .5, .4], [.18, .33, .2]], elbow: [[-.7, -.6, -.2], [1, .1, -.4]], dir: [[.05, -.3, 1], [-.35, -.55, .7]], back: [[-.1, 1, .25], [.3, .8, .5]], curl: [[.4, .55, .2], [.4, .5, .2]], foot: [[-.12, 0, .08], [.14, 0, -.02]], knee: [[-.35, .6, 1], [.4, .3, 1]] },
     scan: { hip: [0, .565, -.03], tilt: [.04, .22, 0], bend: [.1, .12, 0], look: [.2, .28, .06], ear: [0, -.1], hand: [[-.27, .7, .1], [.33, .845, .24]], elbow: [[-.8, 0, -1], [.7, -1, -.3]], dir: [[-.1, -1, .3], [.44, -.32, .85]], back: [[-1, 0, .2], [.1, 1, .4]], foot: [[-.13, 0, -.12], [.13, 0, .1]], curl: [[.5, .6, .3], [.1, .1, .1]] },
+    // In-game movement
+    run: { bend: [.1, 0, 0], look: [-.1, 0, 0], ear: [0, .2], hand: [[-.25, .83, .13], [.25, .83, .13]], elbow: [[-.5, -.4, -1], [.5, -.4, -1]], dir: [[.15, .25, 1], [-.15, .25, 1]], back: [[-1, .2, 0], [1, .2, 0]], curl: [[.9, 1, .5], [.9, 1, .5]] },
+    jump: { bend: [-.06, 0, 0], look: [-.14, 0, 0], ear: [0, -.1], hand: [[-.36, .86, .06], [.36, .86, .06]], elbow: [[-.4, -.3, -1], [.4, -.3, -1]], dir: [[-.8, -.3, .4], [.8, -.3, .4]], back: [[-.3, 1, 0], [.3, 1, 0]], foot: [[-.1, .2, -.2], [.105, .27, .14]] },
+    fall: { bend: [.1, 0, 0], look: [.16, 0, 0], ear: [0, -.25], hand: [[-.38, 1.06, .04], [.38, 1.06, .04]], elbow: [[-.3, -1, -.6], [.3, -1, -.6]], dir: [[-.8, .5, .2], [.8, .5, .2]], back: [[.4, 1, 0], [-.4, 1, 0]], curl: [[0, .1, 0], [0, .1, 0]], foot: [[-.12, .09, -.08], [.125, .05, .1]] },
   };
   const full = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, { ...base, ...p }]));
   const copy = p => Array.isArray(p) ? p.map(copy) : p, now = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, copy(v)]));
@@ -180,23 +184,25 @@ ERIS.designs.eris = function () {
   const place = (o, a, b, pole) => { o.position.copy(a); face(o, Y.subVectors(b, a).clone(), pole); };
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
-  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', proud: 'happy', sit: 'speechless' };
+  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral' };
   // Recolouring: every part fades to its new colour. Works with any object shaped like the entries in skins.js.
   let skin = ERIS.skins.silver, fade = 1;
   const tint = {}; for (const [n, ms] of Object.entries({ Shell: [suit], Accent: [deep], Hands: [white, cuffM], Joints: [under], Eyes: [glow] })) tint[n] = ms.map(m => m.color).concat(n === 'Eyes' ? [glow.emissive, bm.uniforms.c.value, holo.uniforms.c.value] : []);
   const goal = new THREE.Color();
   function setSkin(v) { skin = typeof v === 'string' ? ERIS.skins[v] : v; fade = 0; drawn = ''; }
   let mood = null, since = 9, drawn = '', roll = 0, nod = 0, tr = 0, twitch = 0;
-  const STEP = .62;
-  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place
+  // Gait. Walking always has a foot down. Running keeps each foot down for a shorter part of the cycle, so both leave the ground.
+  const STEP = .62, reachOf = run => lerp(STEP, .66, run), down = run => lerp(1, .6, run);
+  const pace = run => STEP * down(run) / reachOf(run);     // multiply distance travelled by this before adding it to `dist`, so feet don't slide
+  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change
     if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
-    const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, T = full[act];
-    for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * 7));
+    const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, run = s.run || 0, T = full[act];
+    for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * (s.rate || 7)));
     const want = act === 'scan' ? 1 : 0; tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / 1.5);
-    const ph = s.dist / STEP * PI, sw = Math.sin(ph) * go, breathe = Math.sin(t * 1.7);
+    const ph = s.dist / STEP * PI, sw = -Math.cos(ph) * go * (1 + run * .5), breathe = Math.sin(t * 1.7);
 
-    pelvis.position.set(now.hip[0], now.hip[1] + Math.abs(Math.cos(ph)) * .028 * go - .012 * go, now.hip[2]);
-    pelvis.rotation.set(now.tilt[0] + go * .06, now.tilt[1] - sw * .12, now.tilt[2] + sw * .03);
+    pelvis.position.set(now.hip[0], now.hip[1] + (Math.abs(Math.sin(ph + run * .7 * PI)) * lerp(.045, .09, run) - .07) * go - (s.crouch || 0), now.hip[2]);
+    pelvis.rotation.set(now.tilt[0] + go * (.06 + run * .16), now.tilt[1] - sw * .12, now.tilt[2] + sw * .03);
     chest.rotation.set(now.bend[0] + breathe * .012 + go * .05, now.bend[1] + sw * .24, now.bend[2] - sw * .03);
     const calm = act === 'rest' ? 1 : .3;
     neck.rotation.set(now.look[0] * .3, now.look[1] * .3, 0);
@@ -230,10 +236,11 @@ ERIS.designs.eris = function () {
     for (const l of legs) {
       const i = l.s > 0 ? 1 : 0, foot = v3(now.foot[i]);
       if (go > .01) {
-        const p = (((ph / PI + i) % 2) + 2) % 2, air = Math.max(0, p - 1);
-        const z = p < 1 ? lerp(STEP / 2, -STEP / 2, p) : lerp(-STEP / 2, STEP / 2, air * air * (3 - 2 * air));
-        foot.lerp(V(l.s * .075, Math.sin(air * PI) * .15, z), go);
+        const p = (((ph / PI + i) % 2) + 2) % 2, c = down(run), half = reachOf(run) / 2, air = Math.max(0, (p - c) / (2 - c));
+        const z = p < c ? lerp(half, -half, p / c) : lerp(-half, half, air * air * (3 - 2 * air));
+        foot.lerp(V(l.s * .075, Math.sin(air * PI) * lerp(.13, .3, run), z - run * .06), go);
       }
+      if (s.ground) foot.y += s.ground(foot.x, foot.z);
       const hip = out(pelvis, V(l.s * .083, -.035, 0)), pole = v3(now.knee[i]).normalize(), k = joint(hip, foot, L.thigh, L.shin, pole);
       place(l.th, hip, k, pole); place(l.sh, k, foot, pole); l.kn.position.copy(k);
     }
@@ -275,5 +282,5 @@ ERIS.designs.eris = function () {
     rock.position.y = -.2 + now.rock[0] * .29; rock.visible = now.rock[0] > .02;
   }
   setSkin('silver');
-  return { root, update, setSkin, focus: .86, size: 1.22, speed: 1.0, poses: ['rest', 'go', 'scan', 'reach', 'point', 'proud', 'sit'] };
+  return { root, update, setSkin, pace, focus: .86, size: 1.22, speed: 1.0, poses: ['rest', 'go', 'scan', 'reach', 'point', 'proud', 'sit'] };
 };

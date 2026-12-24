@@ -1,6 +1,6 @@
 // Shared modelling kit: low-poly geometry helpers, materials and shaders.
 // Every robot faces +z, stands on y = 0, and uses 1 unit = 1 metre.
-const ERIS = { designs: {} };
+const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game can import these files as modules
 {
   const T = THREE;
   const U = ERIS.uniforms = {
