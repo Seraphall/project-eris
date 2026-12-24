@@ -26,7 +26,8 @@ export function makeArrival({ how, pod, works, dust, body, me, cam, tall }) {
         const u = Math.max(0, t - TOUCH); pod.scale.y = t > TOUCH ? 1 - Math.exp(-u * 7) * Math.sin(u * 20) * .1 : 1;
         works.lid = span(t, LID, LID + .4) * (1 - span(t, OUT + .5, OUT + 1.1));
         const up = span(t, PEEK, PEEK + .35), j = clamp((t - LEAP) / (OUT - LEAP)), hx = body.x, hz = body.z, hy = heightAt(hx, hz); a.hidden = t < PEEK;
-        a.x = lerp(x0, hx, j); a.z = lerp(z0, hz, j); a.y = j > 0 ? lerp(y0 + 1.35, hy, j) + Math.sin(j * Math.PI) * 1.9 : y0 + .45 + up * .9; a.yaw = face + (t < LEAP ? Math.sin((t - PEEK) * 4.2) * .55 * up : 0);
+        // clear of the rim before moving out over it
+        const go = clamp((j - .08) / .92), top = y0 + 3.05; a.x = lerp(x0, hx, go); a.z = lerp(z0, hz, go); a.y = j > .4 ? lerp(top, hy, ((j - .4) / .6) ** 2) : j > 0 ? lerp(y0 + 1.35, top, 1 - (1 - j / .4) ** 2) : y0 + .45 + up * .9; a.yaw = face + (t < LEAP ? Math.sin((t - PEEK) * 4.2) * .55 * up : 0);
         a.act = j > 0 && j < 1 ? j < .5 ? 'jump' : 'fall' : t > OUT + .75 && t < END - .5 ? 'proud' : 'rest'; a.face = t < LEAP - .35 ? 'surprised' : t < END - .6 ? 'happy' : '';
         a.crouch = t < LEAP ? span(t, LEAP - .25, LEAP) * .14 : Math.max(0, .17 * (1 - (t - OUT) * 3)) * (j >= 1);
         if (j >= 1 && !out) { out = true; dust.puff(hx, hy, hz, 12, 2.6); }

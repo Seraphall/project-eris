@@ -181,6 +181,7 @@ export async function buildMeadow({ gl, eris, canvas, saves, slot, film, breathe
   }
 
   size(innerWidth, innerHeight); step(1 / 60, true); played = file.played; ready = true;
+  eris.root.visible = true;       // the launch hides ERIS once it is inside the pod
   if (film) { arrival = makeArrival({ how: first ? 'land' : 'back', pod: works.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8 }); step(1 / 60); } else { store(); onReady(); if (first) ui.firstHint(); }
   // For automated tests
   ERIS.game = { uses, pals, useOf, world, garden, body, me, view, ui, gl, water, life, targets, works, arrival: () => arrival };

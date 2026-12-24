@@ -106,11 +106,12 @@ export function buildSpace(eris) {
   const tall = () => s.w / s.h < .8, wide = () => clamp((s.w / s.h - .8) / .8);
 
   // The launch, in seconds. ERIS hops in, the pod lifts off, then it falls toward the planet.
-  const HOP = .7, SHUT = 1.75, LIFT = 2.7, FALL = 5.5, END = 9.1;
+  const HOP = .7, AIR = .95, SHUT = 2, LIFT = 2.75, FALL = 5.5, END = 9.1;
   function launch(t, clock) {
-    const jump = clamp((t - HOP) / .85), hopping = t > HOP && jump < 1;
-    if (t < HOP + .85) place(0, lerp(.02, .5, jump) + Math.sin(jump * Math.PI) * 1.75, lerp(3.7, 0, jump), Math.PI); else eris.root.visible = false;
-    act.act = hopping ? (jump < .5 ? 'jump' : 'fall') : 'rest'; act.face = t < HOP ? 'happy' : 'alert'; act.crouch = t < HOP ? span(t, HOP - .3, HOP) * .13 : 0;
+    const jump = clamp((t - HOP) / AIR), hopping = t > HOP && jump < 1, TOP = 2.95, IN = 1.12;
+    // Up and over the rim, then straight down onto the pod's floor, where ERIS sits so the lid can close
+    const y = jump < .55 ? lerp(.02, TOP, 1 - (1 - jump / .55) ** 2) : lerp(TOP, IN, ((jump - .55) / .45) ** 2); place(0, y - smooth(SHUT, SHUT + .3, t) * .2, lerp(3.7, 0, Math.min(1, jump / .88)), Math.PI); if (t > SHUT + .4) eris.root.visible = false;
+    act.act = hopping ? (jump < .5 ? 'jump' : 'fall') : jump === 1 ? 'sit' : 'rest'; act.face = t < HOP ? 'happy' : 'alert'; act.crouch = t < HOP ? span(t, HOP - .3, HOP) * .13 : 0;
     pose(0, clock, t < SHUT ? span(t, .05, .5) : 1 - span(t, SHUT, SHUT + .4));
     const rise = Math.max(0, t - LIFT), away = clamp((t - FALL) / (END - FALL)), lift = rise ** 2 * .75 + smooth(0, .8, rise) * .35;
     pod.position.copy(home); pod.quaternion.identity(); let f = smooth(LIFT - .45, LIFT, t) * .75, h = 0;

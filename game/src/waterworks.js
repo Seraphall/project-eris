@@ -131,7 +131,8 @@ function turbineModel(g, stone, cap, bronze, power, glyph) {
 // The landing pod. The function it returns poses it: k runs from 0 (just landed) to 1 (a working base), lid from 0 (shut) to 1 (open)
 export function podModel(g) {
   const shell = mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .35, metal: .25 }), dark = mat('#17181b', { rough: .85, rim: .3 }), glow = mat('#80c0ff', { glow: 1.1 });
-  add(g, cyl(.95, 1.1, .5, 10), deep, [0, .65, 0]); add(g, cyl(.8, .95, 1.1, 10), dark, [0, 1.4, 0]); const lid = group(g, [0, 1.92, -.9], 'lid'); add(lid, cyl(.5, .92, .4, 10), shell, [0, .18, .9]); add(g, cyl(.96, .96, .07, 10), glow, [0, .93, 0]);
+  add(g, cyl(.95, 1.1, .5, 10), deep, [0, .65, 0]); add(g, cyl(.86, .9, 1.1, 10, true), mat('#17181b', { rough: .85, rim: .3, double: true }), [0, 1.4, 0]); add(g, cyl(.88, .88, .04, 10), dark, [0, .98, 0]);       // hollow, with a floor for ERIS
+  const lid = group(g, [0, 1.92, -.9], 'lid'); add(lid, cyl(.5, .92, .4, 10), shell, [0, .18, .9]); add(g, cyl(.96, .96, .07, 10), glow, [0, .93, 0]);
   const legs = [0, 1, 2, 3].map(i => { const l = group(g); l.rotation.y = i * Math.PI / 2 + .78; add(l, box(.16, .16, .95, .03), dark, [0, .42, 1.15], [.6, 0, 0]); add(l, cyl(.26, .32, .12, 8), deep, [0, .06, 1.6]); return l; });
   const petals = [0, 1, 2, 3, 4].map(i => { const h = group(g); h.rotation.y = i * Math.PI * .4; const p = group(h, [0, .92, .93]); add(p, loft([[0, 1.05, .1, .03], [1, 1, .1, .03], [1.25, .7, .08, .03]]), shell, [0, 0, 0], [-Math.PI / 2, 0, 0]); add(p, box(.5, .06, .03, .01), glow, [0, .6, .06]); return p; });
   const mast = group(g, [0, 2.2, 0]); add(mast, cyl(.05, .07, 1.5, 6), deep, [0, .75, 0]); const dish = group(mast, [0, 1.55, 0]); add(dish, cyl(.7, .16, .26, 10, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .12, .14], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.08, 0), glow, [0, .32, .34]);
