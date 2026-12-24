@@ -27,9 +27,9 @@ Three.js, running in the browser on mobile and PC. It can be wrapped as an app l
 
 ## Planets
 
-1. **The drying meadow** (playable). Ancient pumps still drain the river. The player stops them and redirects the water.
+1. **Sedgemere, the drying meadow** (playable; the name is a draft). Ancient pumps still drain the river. The player stops them and redirects the water.
 
 ## Still to decide
 
 - The next planets
-- How ERIS travels between planets
+- The other three worlds on the planet select, which are placeholders

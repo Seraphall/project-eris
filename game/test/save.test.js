@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { health, landed, makeSaves } from '../src/save.js';
+
+const disk = (o = {}) => ({ o, getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); }, removeItem: k => { delete o[k]; } });
+
+test('progress from before slots moves into slot 1 with its colour', () => {
+  const d = disk({ 'eris.meadow': JSON.stringify({ x: 3, z: 4, log: ['gate'], deployed: 1 }), 'eris.skin': 'ember' }), s = makeSaves(d);
+  assert.deepEqual(s.read(1).meadow.log, ['gate']); assert.equal(s.read(1).skin, 'ember'); assert.equal(landed(s.read(1)), true);
+  assert.equal(d.o['eris.meadow'], undefined); assert.equal(s.latest(), 1); assert.equal(s.empty(), 2);
+  assert.deepEqual(makeSaves(d).all().map(o => !!o.save), [true, false, false]);
+});
+test('an erased old save does not use up a slot', () => { const s = makeSaves(disk({ 'eris.meadow': '{}' })); assert.equal(s.latest(), undefined); assert.equal(s.empty(), 1); });
+test('slots are separate, and the latest one is the last written', () => {
+  let t = 100; const s = makeSaves(disk(), () => t++); s.create(1); s.create(2); assert.equal(s.latest(), 2);
+  s.write(1, { ...s.read(1), played: 9 }); assert.equal(s.latest(), 1); assert.equal(s.read(2).played, 0);
+  s.remove(1); assert.equal(s.read(1), null); assert.equal(s.latest(), 2);
+});
+test('damaged saves and blocked storage do not break the game', () => {
+  const s = makeSaves(disk({ 'eris.slot.1': '{oops', 'eris.slot.2': '[]', 'eris.slot.3': '{"meadow":7}' })); assert.equal(s.read(1), null); assert.equal(s.read(2), null); assert.equal(landed(s.read(3)), false);
+  const no = () => { throw new Error('blocked'); }, b = makeSaves({ getItem: no, setItem: no, removeItem: no }); b.create(1); assert.equal(b.latest(), 1); assert.equal(health(b.read(1)), 0);
+});
+test('the next screen is only read once', () => { const s = makeSaves(disk()); s.next({ slot: 2, to: 'planets' }); assert.equal(s.next().slot, 2); assert.equal(s.next(), null); });
+test('the planet turns green with the ponds', () => {
+  assert.equal(health({ meadow: { water: { healed: true } } }), 1); const half = health({ meadow: { water: { ponds: { east: 1, west: 0, south: 0 } } } }); assert.ok(half > .1 && half < .5);
+});

@@ -1,6 +1,8 @@
 # The game
 
-ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back.
+The game opens on a ship in orbit: title, saves, planet select, then the launch and landing. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back.
+
+![The title screen](docs/title.jpg)
 
 | Before | After |
 | --- | --- |
@@ -34,6 +36,13 @@ npm test          # movement and collision tests
 | Collection log | L, or the book button | Book button |
 | ERIS's face, pose and colour | C, or the face button | Face button |
 
+## Before the landing
+
+- Title: Continue, New game or Load game. There are three saves, each with its own ERIS colour. Progress from before there were saves moves into the first one.
+- Planet select: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. The other three worlds are placeholders that match the map on the star tablet.
+- The first trip plays the launch and the landing. Later trips fly the camera down to where ERIS was left. Skip or Escape ends either one, and devices set to reduce motion go straight to the planet.
+- "Return to the ship" in ERIS's menu goes back to planet select.
+
 ## Plants and animals
 
 - Threadgrass gives seeds and thirstbulbs give juice. Picked plants grow back once ERIS has moved on.
@@ -53,11 +62,17 @@ Plants recover outward from each pond as it fills. The dewback herd moves to wat
 
 The ecodome at the base starts empty. A small living copy of everything ERIS scans appears in it, one by one, when ERIS comes back to the base.
 
-Progress is saved in the browser. "Start over" in ERIS's menu clears it.
+Progress is saved in the browser. "Start over" in ERIS's menu clears this planet in the current save.
 
 ## Files
 
-- `src/main.js`: the game loop, and how movement drives ERIS's animation
+- `src/main.js`: starts the game, runs the loop and hands over from orbit to the planet
+- `src/front.js`: the title, saves and planet select screens
+- `src/space.js`: the ship, the planets, and the launch
+- `src/flight.js`: thruster flames and re-entry heat
+- `src/arrive.js`: the landing
+- `src/save.js`: the three saves, with no rendering
+- `src/meadow.js`: the first planet's game loop, and how movement drives ERIS's animation
 - `src/level.js`: ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping and collisions, with no rendering
 - `src/water.js`: the water puzzle, with no rendering
@@ -66,7 +81,7 @@ Progress is saved in the browser. "Start over" in ERIS's menu clears it.
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
 - `src/dome.js`: what lives in the ecodome
-- `src/entries.js`: names and notes in the collection log
+- `src/entries.js`: names and notes in the collection log and planet select
 - `src/portraits.js`: pictures for the log
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu
 - `src/eris.js`: loads ERIS from `../concepts/eris`, so the game and the viewer share one model
