@@ -4,6 +4,7 @@ import ERIS from './eris.js';
 import { clamp, lerp, random, smooth } from './level.js';
 import { podModel } from './waterworks.js';
 import { makeFlight } from './flight.js';
+import { makeCues, sound } from './sound.js';
 
 const { mat, shader, add, group, loft, box, cyl, span } = ERIS, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -107,7 +108,9 @@ export function buildSpace(eris) {
 
   // The launch, in seconds. ERIS hops in, the pod lifts off, then it falls toward the planet.
   const HOP = .7, AIR = .95, SHUT = 2, LIFT = 2.75, FALL = 5.5, END = 9.1;
+  const launchCues = () => makeCues([[.05, 'lid'], [HOP - .1, 'chirp', 'happy'], [HOP, 'jump'], [HOP + AIR, 'land', { ground: 'stone', hard: .7 }], [SHUT, 'lid'], [LIFT - .8, 'clamps'], [LIFT - .4, 'ignite'], [FALL, 'swoosh', { pitch: .6, gain: 1.4 }]]); let cue = null;
   function launch(t, clock) {
+    cue(t);
     const jump = clamp((t - HOP) / AIR), hopping = t > HOP && jump < 1, TOP = 2.95, IN = 1.12;
     // Up and over the rim, then straight down onto the pod's floor, where ERIS sits so the lid can close
     const y = jump < .55 ? lerp(.02, TOP, 1 - (1 - jump / .55) ** 2) : lerp(TOP, IN, ((jump - .55) / .45) ** 2); place(0, y - smooth(SHUT, SHUT + .3, t) * .2, lerp(3.7, 0, Math.min(1, jump / .88)), Math.PI); if (t > SHUT + .4) eris.root.visible = false;
@@ -131,7 +134,7 @@ export function buildSpace(eris) {
     scene, cam, state: s, worlds, sun,
     size(w, h, pixels) { s.w = w; s.h = h; px.value = pixels; cam.aspect = w / h; },
     setHealth: k => meadow.paint(k),
-    go(mode) { s.mode = mode; s.t = 0; s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
+    go(mode) { s.mode = mode; s.t = 0; if (mode === 'launch') cue = launchCues(); if (mode === 'dive') sound.play('dive'); s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
     react(face, sec = 1.4) { s.face = face; s.faceFor = sec; },
     ends: () => s.mode === 'launch' ? END : 1.9,
     // How white the screen is, from 0 to 1

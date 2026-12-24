@@ -109,7 +109,7 @@ export function buildWaterworks(scene, water) {
       const want = water.cleared ? 1 : 0; push += Math.sign(want - push) * Math.min(Math.abs(want - push), dt / 1.3); slideSlab(span(push, 0, 1), water.cleared); fallen.position.x = slab.x; fallen.position.z = slab.z; fallen.position.y = lerp(slab.y1 - .62, heightAt(slab.x, slab.z) + .5, smooth(.4, 1, push));
       open += Math.sign(deployed - open) * Math.min(Math.abs(deployed - open), dt / 3.2); base(open, clock, this.lid); dome.off = open < .5;
     },
-    built: () => open >= 1,
+    built: () => open >= 1, spin: () => spin,       // spin: how far the turbine has turned, in radians
     settle() { open = 9; push = 9; },
   };
 }

@@ -143,3 +143,13 @@ body.front, body.film { background: #06100f; }
 @media (orientation: portrait) and (max-height: 700px) { #planets { background: linear-gradient(transparent 34%, rgba(4, 12, 11, .82) 56%); } }
 #saves .saves li { background: rgba(255, 255, 255, .08); } #saves .note { margin: 14px 0 0; } #home .main small { white-space: normal; }
 @media (orientation: portrait) and (max-height: 700px) { .saves li > button:first-child { min-height: 84px !important; padding-top: 8px !important; padding-bottom: 8px !important; } }
+
+/* Sound: the slider in ERIS's menu and the button on the title */
+#volume { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: -8px 0 -6px; background: none; cursor: pointer; border-radius: 22px; }
+#volume::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--eye) var(--full, 80%), rgba(255, 255, 255, .2) 0); } #volume::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--eye) var(--full, 80%), rgba(255, 255, 255, .2) 0); }
+#volume::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: #fff; } #volume::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; }
+#mute { position: absolute; top: calc(20px + var(--t)); right: calc(20px + var(--r)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--glass); } #front #mute svg { stroke-width: 2; } #mute.off .waves, #mute:not(.off) .cross { display: none; }
+
+/* Messages close with their own button. Everything else on them lets drags through to the camera. */
+#card { visibility: hidden; transition: opacity .3s, translate .3s, visibility .3s; } #card.on { visibility: visible; } body.menu #card.on { visibility: hidden; }
+#card div { flex: 1; min-width: 0; } #card button { flex: none; align-self: flex-start; width: 44px; height: 44px; margin: -6px -6px 0 -10px; display: grid; place-items: center; border-radius: 50%; pointer-events: none; } #card.on button { pointer-events: auto; } #card svg { width: 24px; fill: none; stroke: #c5ced9; stroke-width: 2.2; stroke-linecap: round; }

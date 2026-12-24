@@ -3,6 +3,7 @@ import * as T from 'three';
 import ERIS from './eris.js';
 import { BASE, clamp, heightAt, lerp, smooth } from './level.js';
 import { makeFlight } from './flight.js';
+import { makeCues } from './sound.js';
 
 const { span } = ERIS, DOWN = 3.1, TOUCH = 6.1, LID = 6.7, PEEK = 7.2, LEAP = 8.35, OUT = 9.25, END = 11.2, SWOOP = 3.4;
 
@@ -10,13 +11,14 @@ const { span } = ERIS, DOWN = 3.1, TOUCH = 6.1, LID = 6.7, PEEK = 7.2, LEAP = 8.
 export function makeArrival({ how, pod, works, dust, body, me, cam, tall }) {
   const flight = makeFlight(pod), eye = new T.Vector3(), look = new T.Vector3(), q = new T.Quaternion(), M = new T.Matrix4(), UP = new T.Vector3(0, 1, 0);
   const x0 = BASE.x, y0 = BASE.y, z0 = BASE.z, end = how === 'land' ? END : SWOOP, face = Math.atan2(body.x - x0, body.z - z0); let t = 0, hit = false, out = false, puff = 0;
-  flight.set(0, 0);
+  if (how !== 'land') flight.set(0, 0);       // the roar of re-entry carries on through the white
+  const cue = makeCues(how === 'land' ? [[DOWN - .6, 'ignite', { gain: .7 }], [TOUCH, 'touchdown'], [LID, 'lid'], [PEEK + .2, 'chirp', 'surprised'], [LEAP, 'jump'], [OUT, 'land', { ground: 'dry', hard: 1 }], [OUT + .8, 'chirp', 'happy']] : [[SWOOP * .5, 'chirp', 'neutral'], [SWOOP * .72, 'chirp', 'happy']]);
   const a = {
     over: false, act: 'rest', face: '', crouch: 0, hidden: how === 'land',
     skip() { t = end; },
     // Moves the pod and ERIS. Returns false once the player takes over.
     step(dt, clock) {
-      t += dt;
+      t += dt; if (t < end) cue(t);
       if (how === 'land') {
         const fall = clamp(t / DOWN), sink = clamp((t - DOWN) / (TOUCH - DOWN)), far = (1 - fall) ** 1.6, h = t < DOWN ? 15 + far * 58 : 15 * (1 - sink) ** 2;
         pod.position.set(x0 + far * 62, y0 + h, z0 - far * 105); pod.rotation.set(-far * .6, 0, -far * .35); if (t >= DOWN) pod.rotation.x = Math.sin(t * 3.1) * .035 * (1 - sink);
