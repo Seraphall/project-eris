@@ -1,0 +1,7 @@
+{
+  "name": "eris-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "export": "node export-glb.mjs" },
+  "dependencies": { "playwright-core": "^1.50.0", "three": "0.160.0" }
+}

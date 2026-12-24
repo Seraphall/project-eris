@@ -1,0 +1,161 @@
+// Shared modelling kit: low-poly geometry helpers, materials and shaders.
+// Every robot faces +z, stands on y = 0, and uses 1 unit = 1 metre.
+const ERIS = { designs: {} };
+{
+  const T = THREE;
+  const U = ERIS.uniforms = {
+    uTime: { value: 0 },
+    uPulse: { value: -1 },                       // scan pulse radius, below 0 is off
+    uPulseAt: { value: new T.Vector3() },
+    uPulseCol: { value: new T.Color('#7af0e0') },
+    uRim: { value: new T.Color('#ffd9a0') },
+  };
+
+  // Adds a rim light, optional wind sway, and the world-space scan pulse to a standard material.
+  function inject(m, { rim = 0.5, sway = 0, pulse = false }) {
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, U);
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uTime;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          #if ${sway ? 1 : 0}
+          float ph = 0.;
+          #ifdef USE_INSTANCING
+          ph = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .9;
+          #endif
+          float k = max(position.y, 0.); k *= k * ${sway.toFixed(3)};
+          transformed.x += sin(uTime * 1.6 + ph) * k;
+          transformed.z += cos(uTime * 1.1 + ph) * k * .6;
+          #endif`)
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          vec4 ww = vec4(transformed, 1.);
+          #ifdef USE_INSTANCING
+          ww = instanceMatrix * ww;
+          #endif
+          vW = (modelMatrix * ww).xyz;`);
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;')
+        .replace('#include <opaque_fragment>', `
+          float rimK = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
+          outgoingLight += uRim * rimK * ${rim.toFixed(3)};
+          #if ${pulse ? 1 : 0}
+          if (uPulse > 0.) {
+            float d = distance(vW, uPulseAt);
+            float edge = smoothstep(.55, 0., abs(d - uPulse));
+            float inside = step(d, uPulse) * smoothstep(9., 1., d);
+            vec2 g = abs(fract(vW.xz * 2.) - .5);
+            float line = smoothstep(.46, .5, max(g.x, g.y));
+            outgoingLight += uPulseCol * (edge * .45 + inside * line * .4);
+          }
+          #endif
+          #include <opaque_fragment>`);
+    };
+    m.customProgramCacheKey = () => `eris${rim}|${sway}|${pulse}`;
+    return m;
+  }
+  const cache = {};
+  function mat(color, o = {}) {
+    const key = color + JSON.stringify(o);
+    return cache[key] ||= inject(new T.MeshStandardMaterial({
+      color, flatShading: true, roughness: o.rough ?? 0.65, metalness: o.metal ?? 0.05,
+      emissive: o.glow ? color : '#000', emissiveIntensity: o.glow ?? 0,
+      side: o.double ? T.DoubleSide : T.FrontSide,
+    }), o);
+  }
+
+  const shader = (vertexShader, fragmentShader, uniforms, extra) =>
+    new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uTime: U.uTime, ...uniforms }, transparent: true, depthWrite: false, ...extra });
+  const VERT = `varying vec3 vN,vV,vP;varying vec2 vUv;void main(){vUv=uv;vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-m.xyz);gl_Position=projectionMatrix*m;}`;
+
+  // Fresnel glass
+  const glass = c => shader(VERT, `varying vec3 vN,vV;uniform vec3 c;void main(){
+      vec3 n=normalize(cross(dFdx(vV),dFdy(vV)));float f=pow(1.-abs(dot(normalize(vN),vV)),2.);
+      gl_FragColor=vec4(mix(c,vec3(1.),f*.7),.16+f*.6);
+      #include <colorspace_fragment>
+    }`, { c: { value: new T.Color(c) } }, { side: T.DoubleSide });
+  // Energy shield with scrolling hex-like bands
+  const shield = c => shader(VERT, `varying vec3 vN,vV,vP;uniform vec3 c;uniform float uTime,k;void main(){
+      float f=pow(1.-abs(dot(normalize(vN),vV)),1.6);
+      float b=smoothstep(.44,.5,abs(fract(vP.y*5.-uTime*.35)-.5));
+      gl_FragColor=vec4(c,(f*.55+b*.25+.05)*k);
+      #include <colorspace_fragment>
+    }`, { c: { value: new T.Color(c) }, k: { value: 0 } }, { side: T.DoubleSide, blending: T.AdditiveBlending });
+  // Scan beam: uv.y runs from the lens (1) to the target (0)
+  const beam = c => shader(VERT, `varying vec2 vUv;uniform vec3 c;uniform float uTime,k;void main(){
+      float s=.45+.55*smoothstep(.3,.5,abs(fract(vUv.y*7.+uTime*1.4)-.5));
+      gl_FragColor=vec4(c,s*k*(.12+.5*vUv.y));
+      #include <colorspace_fragment>
+    }`, { c: { value: new T.Color(c) }, k: { value: 0 } }, { side: T.DoubleSide, blending: T.AdditiveBlending });
+
+  // Lofted hull: a stack of chamfered rectangles along z. Ring: [z, width, height, chamfer, yOffset, topScale]
+  function loft(rings) {
+    const R = rings.map(([z, w, h, c = 0.05, y = 0, t = 1]) => {
+      const a = w / 2, b = h / 2, q = Math.min(c, a * .98, b * .98);
+      return [[a, -b + q], [a * t, b - q], [(a - q) * t, b], [-(a - q) * t, b], [-a * t, b - q], [-a, -b + q], [-a + q, -b], [a - q, -b]]
+        .map(p => [p[0], p[1] + y, z]);
+    });
+    const v = [], tri = (a, b, c) => v.push(...a, ...b, ...c);
+    for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < 8; j++) {
+      const k = (j + 1) % 8;
+      tri(R[i][j], R[i][k], R[i + 1][k]); tri(R[i][j], R[i + 1][k], R[i + 1][j]);
+    }
+    const f = R.at(-1), b = R[0];
+    for (let j = 1; j < 7; j++) { tri(f[0], f[j], f[j + 1]); tri(b[0], b[j + 1], b[j]); }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  const box = (w, h, d, c = 0.04) => loft([[-d / 2, w - c * 2, h - c * 2, c], [-d / 2 + c, w, h, c], [d / 2 - c, w, h, c], [d / 2, w - c * 2, h - c * 2, c]]);
+  const cyl = (r1, r2, h, n = 8, open = false) => new T.CylinderGeometry(r1, r2, h, n, 1, open);
+  // Limb of a set length, running from its own origin along +z
+  const limb = (len, w0, w1, c = 0.03) => loft([[0, w0 * .7, w0 * .7, c], [len * .08, w0, w0, c], [len * .92, w1, w1, c], [len, w1 * .7, w1 * .7, c]]);
+
+  function add(parent, geo, material, p = [0, 0, 0], r = [0, 0, 0], name) {
+    const m = new T.Mesh(geo, material);
+    m.position.set(...p); m.rotation.set(...r);
+    m.castShadow = m.receiveShadow = !material.isShaderMaterial;
+    if (name) m.name = name;
+    parent.add(m); return m;
+  }
+  function group(parent, p = [0, 0, 0], name) {
+    const g = new T.Group(); g.position.set(...p); if (name) g.name = name; parent.add(g); return g;
+  }
+  // Round lens: housing, glowing iris and a highlight, facing +z
+  function lens(parent, r, p, dark, glow) {
+    const g = group(parent, p, 'lens');
+    add(g, cyl(r, r * 1.12, r * .7, 10), dark, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    add(g, cyl(r * .78, r * .78, .02, 10), mat('#0d1a20', { rough: .2 }), [0, 0, r * .36], [Math.PI / 2, 0, 0]);
+    const iris = add(g, cyl(r * .48, r * .48, .02, 10), glow, [0, 0, r * .4], [Math.PI / 2, 0, 0], 'iris');
+    add(g, cyl(r * .13, r * .13, .02, 6), mat('#ffffff', { glow: 1 }), [r * .3, r * .32, r * .44], [Math.PI / 2, 0, 0]);
+    return { g, iris };
+  }
+
+  const Z = new T.Vector3(0, 0, 1), d = new T.Vector3();
+  function aim(m, a, b) { m.position.copy(a); m.quaternion.setFromUnitVectors(Z, d.subVectors(b, a).normalize()); }
+  // Two-bone IK. Returns the joint position, bent toward `pole`.
+  function joint(a, b, l1, l2, pole) {
+    const dir = new T.Vector3().subVectors(b, a), D = Math.min(dir.length(), (l1 + l2) * .999);
+    dir.normalize();
+    const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    const up = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+    return a.clone().addScaledVector(dir, x).addScaledVector(up, h);
+  }
+  // Turn an object toward a point given in robot space, by k (0 rest, 1 fully aimed)
+  const q0 = new T.Quaternion(), w = new T.Vector3();
+  function gaze(o, root, target, k, rest) {
+    root.updateWorldMatrix(true, true);
+    o.lookAt(root.localToWorld(w.copy(target)));
+    q0.copy(o.quaternion);
+    o.quaternion.copy(rest).slerp(q0, k);
+  }
+  // Beam cone from a parent's lens along +z
+  function cone(parent, len, r, material, p) {
+    const m = add(parent, cyl(.03, r, len, 12, true), material, p, [-Math.PI / 2, 0, 0], 'beam');
+    m.position.z += len / 2; m.visible = false; return m;
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const span = (t, a, b) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+  Object.assign(ERIS, { mat, glass, shield, beam, shader, loft, box, cyl, limb, add, group, lens, aim, joint, gaze, cone, lerp, span,
+    target: new T.Vector3(1.9, .75, 2.7) });    // where the specimen stands
+}
