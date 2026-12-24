@@ -2,14 +2,16 @@
 import ERIS from './eris.js';
 import { ENTRIES, byId } from './entries.js';
 import { BAG } from './pals.js';
+import { saveInto } from './front.js';
+import { nameOf } from './save.js';
 
 const $ = s => document.querySelector(s), { FACES, draw, W, H } = ERIS.faces;
 const POSES = { '': 'Auto', proud: 'Proud', point: 'Point', reach: 'Reach out', sit: 'Sit' };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // portrait(id, known) returns a canvas picture of a log entry
-export function makeUI({ store, skin, onSkin, onToggle, onReset, onLeave, portrait }) {
-  const panels = { menu: $('#menu'), log: $('#log') }, state = { open: '', side: 0, bottom: 0, face: '', pose: '', skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
+export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, portrait }) {
+  const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves') }, state = { open: '', side: 0, bottom: 0, face: '', pose: '', skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'), tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tc = tmp.getContext('2d');
   const mark = (sel, key, v) => document.querySelectorAll(sel).forEach(e => e.setAttribute('aria-pressed', e.dataset[key] === v));
   const make = (key, v, label) => { const e = el('button'); e.dataset[key] = v; if (label) e.append(label); return e; };
@@ -30,7 +32,8 @@ export function makeUI({ store, skin, onSkin, onToggle, onReset, onLeave, portra
   const reset = $('#reset'); let sure = 0;
   reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Tap again to erase this planet'; setTimeout(() => { reset.textContent = 'Start over'; }, 4000); };
 
-  $('#leave').onclick = onLeave;
+  $('#leave').onclick = onLeave; $('#keep').onclick = () => toggle('saves', true);
+  function save(n) { const ok = onSave(n); toggle('', false); if (ok) tell('Game saved', `Kept in ${nameOf(n).toLowerCase()}.`, { sec: 3 }); else tell('Not saved', 'This browser is not letting the game store anything.'); }
 
   const auto = $('#auto'), setAuto = on => { state.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); };
   auto.onclick = () => setAuto(!state.auto); setAuto(state.auto);
@@ -41,7 +44,7 @@ export function makeUI({ store, skin, onSkin, onToggle, onReset, onLeave, portra
     const want = on ? name : ''; if (want === state.open) return; state.open = want; measure();
     for (const n in panels) { panels[n].inert = n !== want; panels[n].classList.toggle('on', n === want); }
     document.body.classList.toggle('menu', !!want); $('#open').setAttribute('aria-expanded', want === 'menu'); $('#book').setAttribute('aria-expanded', want === 'log');
-    if (want === 'log') { $('#book').classList.remove('new'); fill(); } onToggle(want);
+    if (want === 'log') { $('#book').classList.remove('new'); fill(); } if (want === 'saves') saveInto(panels.saves.querySelector('ul'), saves, save); onToggle(want);
     (want ? panels[want].querySelector('.done') : $('#view')).focus({ preventScroll: true });
   }
   $('#open').onclick = () => toggle('menu', true); $('#book').onclick = () => toggle('log', true); addEventListener('resize', measure);

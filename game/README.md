@@ -38,7 +38,7 @@ npm test          # movement and collision tests
 
 ## Before the landing
 
-- Title: Continue, New game or Load game. There are three saves, each with its own ERIS colour. Progress from before there were saves moves into the first one.
+- Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
 - Planet select: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. The other three worlds are placeholders that match the map on the star tablet.
 - The first trip plays the launch and the landing. Later trips fly the camera down to where ERIS was left. Skip or Escape ends either one, and devices set to reduce motion go straight to the planet.
 - "Return to the ship" in ERIS's menu goes back to planet select.
@@ -62,7 +62,7 @@ Plants recover outward from each pond as it fills. The dewback herd moves to wat
 
 The ecodome at the base starts empty. A small living copy of everything ERIS scans appears in it, one by one, when ERIS comes back to the base.
 
-Progress is saved in the browser. "Start over" in ERIS's menu clears this planet in the current save.
+Progress is saved in the browser. "Start over" in ERIS's menu clears this planet in the autosave. Manual saves stay as they are.
 
 ## Files
 
@@ -71,7 +71,7 @@ Progress is saved in the browser. "Start over" in ERIS's menu clears this planet
 - `src/space.js`: the ship, the planets, and the launch
 - `src/flight.js`: thruster flames and re-entry heat
 - `src/arrive.js`: the landing
-- `src/save.js`: the three saves, with no rendering
+- `src/save.js`: the autosave and three manual saves, with no rendering
 - `src/meadow.js`: the first planet's game loop, and how movement drives ERIS's animation
 - `src/level.js`: ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping and collisions, with no rendering

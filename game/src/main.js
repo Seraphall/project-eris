@@ -5,7 +5,7 @@ import ERIS from './eris.js';
 import { buildSpace } from './space.js';
 import { buildMeadow } from './meadow.js';
 import { makeFront } from './front.js';
-import { health, makeSaves } from './save.js';
+import { AUTO, health, makeSaves } from './save.js';
 
 const $ = s => document.querySelector(s), canvas = $('#view'), flash = $('#flash'), skip = $('#skip');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;       // no camera flights for people who asked for less motion
@@ -21,14 +21,14 @@ function start() {
   });
   // --- The trip down
   function go() {
-    if (busy) return; busy = true; const s = saves.read(front.slot); front.show(''); front.stop(); document.body.className = 'film'; space.go(Number.isFinite(s?.meadow.x) ? 'dive' : 'launch');
+    if (busy) return; busy = true; const s = saves.read(AUTO); front.show(''); front.stop(); document.body.className = 'film'; space.go(Number.isFinite(s?.meadow.x) ? 'dive' : 'launch');
     if (calm) return land(false); skip.hidden = false; skip.focus({ preventScroll: true });
   }
   const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
   async function land(film) {       // the planet is built behind the white of the atmosphere
     if (space.state.mode === 'gone') return; space.state.mode = 'gone'; skip.hidden = true; flash.style.opacity = 1; flash.classList.add('wait'); await frame();
     try {
-      const old = space, made = await buildMeadow({ gl, eris, canvas, saves, slot: front.slot, film, breathe: frame, onReady: ready, onLeave: () => { saves.next({ slot: front.slot, to: 'planets' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
+      const old = space, made = await buildMeadow({ gl, eris, canvas, saves, slot: AUTO, film, breathe: frame, onReady: ready, onLeave: () => { saves.next({ to: 'planets' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
       await gl.compileAsync(made.scene, made.cam); W = 0; game = made; space = null; size(); game.step(1 / 60); draw(); await frame(); last = performance.now();
       flash.classList.remove('wait'); flash.classList.add('clear'); flash.style.opacity = 0; if (film && document.body.className.includes('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
     } catch (e) { fail(e); }
@@ -59,7 +59,7 @@ function start() {
     if (hold) return; requestAnimationFrame(loop); const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
     pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw();
   }
-  const next = saves.next(); if (next && saves.read(next.slot)) front.open(next.slot); else front.show('home', true);
+  const next = saves.next(); if (next && saves.read(AUTO)) front.open(); else front.show('home', true);
   size(); step(1 / 60); draw(); requestAnimationFrame(loop);
   // For automated tests: stop the clock and step by hand
   ERIS.app = { front, saves, space: () => space, playing: () => !!game, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { health, landed, makeSaves } from '../src/save.js';
+import { AUTO, health, landed, makeSaves } from '../src/save.js';
 
 const disk = (o = {}) => ({ o, getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); }, removeItem: k => { delete o[k]; } });
 
@@ -8,7 +8,7 @@ test('progress from before slots moves into slot 1 with its colour', () => {
   const d = disk({ 'eris.meadow': JSON.stringify({ x: 3, z: 4, log: ['gate'], deployed: 1 }), 'eris.skin': 'ember' }), s = makeSaves(d);
   assert.deepEqual(s.read(1).meadow.log, ['gate']); assert.equal(s.read(1).skin, 'ember'); assert.equal(landed(s.read(1)), true);
   assert.equal(d.o['eris.meadow'], undefined); assert.equal(s.latest(), 1); assert.equal(s.empty(), 2);
-  assert.deepEqual(makeSaves(d).all().map(o => !!o.save), [true, false, false]);
+  assert.deepEqual(makeSaves(d).all().map(o => !!o.save), [false, true, false, false]);
 });
 test('an erased old save does not use up a slot', () => { const s = makeSaves(disk({ 'eris.meadow': '{}' })); assert.equal(s.latest(), undefined); assert.equal(s.empty(), 1); });
 test('slots are separate, and the latest one is the last written', () => {
@@ -16,6 +16,13 @@ test('slots are separate, and the latest one is the last written', () => {
   s.write(1, { ...s.read(1), played: 9 }); assert.equal(s.latest(), 1); assert.equal(s.read(2).played, 0);
   s.remove(1); assert.equal(s.read(1), null); assert.equal(s.latest(), 2);
 });
+test('manual saves are copies, and continue picks the newest of all', () => {
+  let t = 100; const s = makeSaves(disk(), () => t++), at = played => ({ made: 5, played, skin: 'ocean', meadow: { x: 1, z: 2 } });
+  s.write(AUTO, at(10)); assert.equal(s.unsaved(), true); assert.equal(s.copy(AUTO, 2), true); assert.equal(s.unsaved(), false); assert.equal(s.latest(), 2);
+  s.write(AUTO, at(500)); assert.equal(s.latest(), AUTO); assert.equal(s.unsaved(), true); assert.equal(s.read(2).played, 10);
+  s.copy(2, AUTO); assert.equal(s.read(AUTO).played, 10); assert.equal(s.unsaved(), false); assert.equal(s.copy(3, AUTO), false); assert.equal(s.read(AUTO).played, 10);
+});
+test('a game that never landed is not worth keeping', () => { const s = makeSaves(disk()); assert.equal(s.unsaved(), false); s.create(AUTO); assert.equal(s.unsaved(), false); });
 test('damaged saves and blocked storage do not break the game', () => {
   const s = makeSaves(disk({ 'eris.slot.1': '{oops', 'eris.slot.2': '[]', 'eris.slot.3': '{"meadow":7}' })); assert.equal(s.read(1), null); assert.equal(s.read(2), null); assert.equal(landed(s.read(3)), false);
   const no = () => { throw new Error('blocked'); }, b = makeSaves({ getItem: no, setItem: no, removeItem: no }); b.create(1); assert.equal(b.latest(), 1); assert.equal(health(b.read(1)), 0);

@@ -18,7 +18,7 @@
   </section>
   <section id="slots" hidden>
     <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
-    <h2></h2><p></p><ul></ul>
+    <h2></h2><p></p><ul class="saves"></ul><button id="drop" hidden>Go on without it</button>
   </section>
   <section id="planets" hidden>
     <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
@@ -43,15 +43,19 @@
   <article id="entry" hidden></article>
   <div id="entries"></div>
 </aside>
+<aside id="saves" class="panel" aria-label="Save game" inert>
+  <header><h1>Save game</h1><button class="done">Done</button></header>
+  <p class="note">Pick where to keep this game.</p><ul class="saves"></ul>
+</aside>
 <aside id="menu" class="panel" aria-label="ERIS" inert>
-  <header><h1>ERIS</h1><button class="done">Done</button></header>
+  <header><h1>ERIS</h1><button id="keep">Save game</button><button class="done">Done</button></header>
   <button id="auto" role="switch" aria-checked="true"><span>Auto-target<small>ERIS picks the nearest thing to scan or use. Tapping something always targets it, and tapping it again uses it.</small></span><i></i></button>
   <h2>Expression</h2><div id="faces" class="grid"></div>
   <h2>Pose</h2><div id="poses" class="row"></div>
   <h2>Colour <span id="skin"></span></h2><div id="skins" class="row"></div>
   <h2 class="keys">Controls</h2>
   <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel</dd><dt>Log</dt><dd>L</dd><dt>This menu</dt><dd>C</dd></dl>
-  <h2>Progress</h2><p class="note">Saved on this device as you play.</p><div class="row"><button id="leave">Return to the ship</button><button id="reset">Start over</button></div>
+  <h2>Progress</h2><p class="note">The autosave keeps up as you play. Save game keeps a separate copy.</p><div class="row"><button id="leave">Return to the ship</button><button id="reset">Start over</button></div>
 </aside>
 <script type="module" src="/src/main.js"></script>
 </body>

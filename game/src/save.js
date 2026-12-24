@@ -1,6 +1,8 @@
-// Three save slots, kept in the browser. No rendering, so the tests can use it.
+// The autosave and three manual saves, kept in the browser. No rendering, so the tests can use it.
+// Play always runs on the autosave. Saving copies it into a slot, and loading copies a slot back over it.
 // A save is { made, last, played, skin, meadow: { water, log, deployed, x, z, ... } }; `meadow` stays empty until ERIS has landed.
-export const SLOTS = [1, 2, 3];
+export const SLOTS = [1, 2, 3], AUTO = 'auto';
+export const nameOf = n => n === AUTO ? 'Autosave' : `Save ${n}`;
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 
 export function makeSaves(disk, now = Date.now) {
@@ -16,7 +18,10 @@ export function makeSaves(disk, now = Date.now) {
     write(n, o) { return set(key(n), JSON.stringify({ ...o, last: now() })); },
     create(n) { s.write(n, { made: now(), played: 0, skin: 'silver', meadow: {} }); return n; },
     remove(n) { drop(key(n)); },
-    all: () => SLOTS.map(n => ({ n, save: s.read(n) })),
+    copy(from, to) { const o = s.read(from); return !!o && s.write(to, o); },
+    // True when the autosave holds a game that no manual save has, give or take half a minute
+    unsaved() { const a = s.read(AUTO); return landed(a) && !SLOTS.some(n => { const o = s.read(n); return landed(o) && o.made === a.made && Math.abs(a.played - o.played) < 30; }); },
+    all: () => [AUTO, ...SLOTS].map(n => ({ n, save: s.read(n) })),
     empty: () => SLOTS.find(n => !s.read(n)),
     latest: () => s.all().filter(o => o.save).sort((a, b) => b.save.last - a.save.last)[0]?.n,
     // Where to go after the page reloads, read once
