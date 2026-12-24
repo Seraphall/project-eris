@@ -2,8 +2,8 @@
   const { lerp } = ERIS, $ = s => document.querySelector(s), T = THREE;
   const INFO = {
     eris: { name: 'ERIS', kind: 'Built from your concept art', plant: 'Meadow bellfern',
-      say: 'A small scout with a blank white mask, so the ears and posture do all the talking. Tap Ears to try the moods from your sketch.',
-      facts: [['Scanner', 'The left hand folds away, the cuff opens and a lens slides out. The fingers then lock around it.'], ['Ears', 'They sweep back when relaxed, curl down when sad and spring up when alert.'], ['Hands', 'Two fingers and a thumb on a half-sphere palm, as in the sketch you ticked.'], ['Legs', 'Taper to points with no feet, and the wavy knee seam is kept.'], ['Colours', 'Dark green suit, lighter crown, and white mask, cuffs and hands, taken from the painting.']],
+      say: 'A small scout with a charcoal body, a silver head and a screen for a face. On Auto, the expression follows the pose.',
+      facts: [['Scanner', 'The left hand folds away, the cuff opens and a lens slides out. The fingers then lock around it.'], ['Expressions', 'All eight faces from your art, with matching ears and floating symbols.'], ['Hands', 'Two fingers and a thumb on a half-sphere palm, as in the sketch you ticked.'], ['Legs', 'Taper to points with no feet, and the wavy knee seam is kept.'], ['Colours', 'Charcoal grey body, with a silver head, cuffs and hands.']],
       page: ['#e3eecb', '#14291f', '#1d6243', '#fff'] },
     trundle: { name: 'Trundle', kind: 'Six-wheeled field lab', plant: 'Copper urnplant',
       say: 'A small truck that carries its own greenhouse. It looks like it cares about whatever it is hauling.',
@@ -19,7 +19,7 @@
       page: ['#fff1cc', '#1f2b40', '#b93a12', '#fff'] },
   };
   const KEYS = ['trundle', 'halo', 'stilt'];
-  const LABEL = { rest: 'Idle', go: 'Walk', scan: 'Scan', reach: 'Reach out', point: 'Point', proud: 'Proud', sit: 'Sit', base: 'Set up base' }, OLD = ['rest', 'go', 'scan', 'base'], MOODS = ['', 'sad', 'alert'];
+  const LABEL = { rest: 'Idle', go: 'Walk', scan: 'Scan', reach: 'Reach out', point: 'Point', proud: 'Proud', sit: 'Sit', base: 'Set up base' }, OLD = ['rest', 'go', 'scan', 'base'];
   const cv = $('#cv'), gl = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, .1, 300);
@@ -40,7 +40,7 @@
     yaw = all ? Math.PI / 2 : n === 'eris' ? .62 : 1.05; pitch = all ? .1 : .13; zoom = 1; spin = !still && !all;
     const list = bots[n]?.poses || OLD; if (!list.includes(act) || all && act === 'go') act = 'rest';
     $('#acts').replaceChildren(...list.map(a => { const e = document.createElement('button'); e.dataset.act = a; e.textContent = a === 'go' && n !== 'eris' ? 'Travel' : LABEL[a]; e.onclick = () => setAct(a); return e; }));
-    if (n === 'eris') { const e = document.createElement('button'), say = () => e.textContent = 'Ears: ' + (mood || 'auto'); e.id = 'ears'; say(); e.onclick = () => { mood = MOODS[(MOODS.indexOf(mood) + 1) % 3]; say(); }; $('#acts').append(e); }
+    $('#mood').hidden = n !== 'eris';
     const p = (INFO[n] || INFO.trundle).page; ['--bg', '--ink', '--hot', '--on'].forEach((v, i) => document.documentElement.style.setProperty(v, p[i]));
     document.querySelectorAll('[data-pick]').forEach(e => e.setAttribute('aria-pressed', e.dataset.pick === n));
     text(n); setAct(act);
@@ -57,8 +57,15 @@
     act = a;
     document.querySelectorAll('[data-act]').forEach(e => { e.setAttribute('aria-pressed', e.dataset.act === a); if (e.dataset.act === 'go') e.disabled = pick === 'all'; });
   }
+  function setFace(f) { mood = f; document.querySelectorAll('[data-face]').forEach(e => e.setAttribute('aria-pressed', e.dataset.face === f)); }
+  $('#faces').replaceChildren(...['', ...Object.keys(ERIS.faces.FACES)].map(f => {
+    const e = document.createElement('button'); e.dataset.face = f; e.onclick = () => setFace(f);
+    if (f) { const c = document.createElement('canvas'); c.width = ERIS.faces.W; c.height = ERIS.faces.H; ERIS.faces.draw(c.getContext('2d'), f, { t: .1 }); e.append(c); }
+    e.append(f ? ERIS.faces.FACES[f].label : 'Auto'); return e;
+  }));
+  setFace('');
   document.querySelectorAll('[data-pick]').forEach(e => e.onclick = () => show(e.dataset.pick));
-  $('#in').onclick = () => zoom = Math.max(.55, zoom * .85); $('#out').onclick = () => zoom = Math.min(1.7, zoom / .85);
+  $('#in').onclick = () => zoom = Math.max(pick === 'eris' ? .4 : .55, zoom * .85); $('#out').onclick = () => zoom = Math.min(1.7, zoom / .85);
 
   // Drag to turn, pinch to zoom. Vertical swipes on a phone still scroll the page.
   const pts = new Map(); let gap = 0;
@@ -67,7 +74,7 @@
     const p = pts.get(e.pointerId); if (!p) return;
     if (pts.size === 1) { yaw -= (e.clientX - p[0]) * .008; pitch = Math.min(.9, Math.max(-.02, pitch + (e.clientY - p[1]) * .005)); }
     pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom = Math.min(1.7, Math.max(.55, zoom * gap / g)); gap = g; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom = Math.min(1.7, Math.max(pick === 'eris' ? .4 : .55, zoom * gap / g)); gap = g; }
   };
   cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); gap = 0; };
   cv.onkeydown = e => { const d = { ArrowLeft: -.15, ArrowRight: .15 }[e.key]; if (d) { yaw += d; spin = false; e.preventDefault(); } };
@@ -76,16 +83,17 @@
     const all = pick === 'all', b = all ? { focus: 1.45, size: 2.1 } : bot(pick), asp = cam.aspect;
     const wide = all ? 6.2 : b.size * (1 + k.base * .42 + k.scan * .12), half = Math.tan(cam.fov * Math.PI / 360);
     const need = Math.max((all ? 2.6 : wide * .86) / half, wide * (all ? 1 : .82) / (half * asp)) * zoom;
-    at.r = lerp(at.r, need, f); at.y = lerp(at.y, b.focus - (pick === 'stilt' ? k.base * .35 : pick === 'eris' && act === 'sit' ? .42 : pick === 'eris' && act === 'reach' ? .3 : 0), f);
+    at.r = lerp(at.r, need, f); const near = pick === 'eris' ? Math.min(1, Math.max(0, (1 - zoom) / .5)) * .42 : 0;     // zooming in moves up to the face
+    at.y = lerp(at.y, b.focus + near - (pick === 'stilt' ? k.base * .35 : pick === 'eris' && act === 'sit' ? .42 : pick === 'eris' && act === 'reach' ? .3 : 0), f);
     look.set((all ? 0 : k.scan * b.size * .24), at.y, all ? 0 : k.scan * b.size * .3);
     const tilt = pitch + (pick === 'stilt' ? k.base * .3 : k.base * .08);
     cam.position.set(look.x + Math.sin(yaw) * Math.cos(tilt) * at.r, Math.max(.35, at.y + Math.sin(tilt) * at.r), look.z + Math.cos(yaw) * Math.cos(tilt) * at.r);
     cam.lookAt(look);
   }
-  let W = 0, H = 0, B = 0;
+  let W = 0, H = 0;
   function size() {
-    const w = cv.clientWidth, h = cv.clientHeight; if (w === W && h === H && B === $('#bar').offsetHeight || !w || !h) return;
-    W = w; H = h; B = $('#bar').offsetHeight; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, 0, $('#bar').offsetHeight * .42, w, h); cam.updateProjectionMatrix(); aimCam(1);
+    const w = cv.clientWidth, h = cv.clientHeight; if (w === W && h === H || !w || !h) return;
+    W = w; H = h; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, 0, 0, w, h); cam.updateProjectionMatrix(); aimCam(1);
   }
   let pulse = 0;
   function step(t, dt) {
@@ -104,7 +112,7 @@
     $('#log').classList.toggle('on', k.scan > (pick === 'eris' ? .985 : .9) && pick !== 'all'); if (INFO[pick]) $('#found').textContent = INFO[pick].plant;
     if (spin) yaw = (pick === 'eris' ? .62 + k.scan * .65 : 1.05) + Math.sin(t * .22) * .3;
     world.update(t, dist);
-    if (pick === 'eris') bot(pick).update(t, { act: act === 'go' ? 'go' : here || act === 'rest' ? act : 'rest', go: k.go, dist, dt, mood });
+    if (pick === 'eris') bot(pick).update(t, { act: act === 'go' ? 'go' : here || act === 'rest' ? act : 'rest', go: k.go, dist, dt, face: mood, view: cam.position });
     KEYS.forEach((q, i) => { if (pick === 'all' || q === pick) bot(q).update(t + (pick === 'all' ? i * 1.3 : 0), { ...k, dist }); });
     aimCam(1 - Math.exp(-dt * 3));
   }
@@ -118,6 +126,6 @@
   }
   // Used by the export and screenshot scripts
   ERIS.view = { show, setAct, bot, k, set: o => { if (o.yaw != null) { yaw = o.yaw; spin = false; } if (o.pitch != null) pitch = o.pitch; if (o.zoom) zoom = o.zoom; },
-    mood: m => mood = m, shot(sec) { size(); for (let i = 0; i < sec * 20; i++) { clock += .05; step(clock, .05); } aimCam(1); gl.render(scene, cam); } };
+    face: setFace, shot(sec) { size(); for (let i = 0; i < sec * 20; i++) { clock += .05; step(clock, .05); } aimCam(1); gl.render(scene, cam); } };
   size(); show('eris'); $('#wait').remove(); requestAnimationFrame(loop);
 }

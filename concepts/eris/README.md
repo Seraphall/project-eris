@@ -1,13 +1,15 @@
 # ERIS
 
-Built from [Koji's sketch](reference/sketch.png) and [painting](reference/painting.jpg).
+Built from [Koji's sketch](reference/sketch.png), [painting](reference/painting.jpg) and [expression sheet](reference/expressions.png). Charcoal grey body, silver head and hands, and a screen for a face.
+
+![The eight expressions](previews/eris-expressions.jpg)
 
 | Idle | Scanning | Pointing | Sitting |
 | --- | --- | --- | --- |
 | ![Idle](previews/eris.jpg) | ![Scanning](previews/eris-scan.jpg) | ![Pointing](previews/eris-point.jpg) | ![Sitting](previews/eris-sit.jpg) |
 
 - **Scanner:** the left hand folds, the cuff opens, a lens slides out and the fingers lock around it.
-- **Ears:** relaxed, sad and alert, on top of whatever pose ERIS is in.
+- **Expressions:** neutral, happy, love, surprised, confused, speechless, angry and alert. Each one sets the visor, the ears and any floating symbols, and works with every pose.
 - **Poses:** idle, walk, scan, reach out, point, proud, sit.
 
 ## Earlier concepts
@@ -29,6 +31,7 @@ Open `index.html` in a browser (it loads three.js from a CDN, so you need to be 
 ## Files
 
 - `eris.js`: ERIS, posed with inverse kinematics
+- `faces.js`: the visor expressions, drawn on a canvas
 - `trundle.js`, `halo.js`, `stilt.js`: the earlier robots, built and animated in code
 - `kit.js`: geometry helpers, materials and shaders
 - `world.js`: test planets

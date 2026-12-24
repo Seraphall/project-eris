@@ -15,7 +15,7 @@ The puzzle is working out the right fix for each problem. The collection log is 
 
 ## ERIS
 
-A small humanoid scout with a blank white mask and moving ears that show its mood. One hand transforms into the scanner. See [the design](../concepts/eris/README.md).
+A small humanoid scout with a charcoal body and a silver head. Its face is a screen, and its expressions and moving ears show its mood. One hand transforms into the scanner. See [the design](../concepts/eris/README.md).
 
 ## Style
 

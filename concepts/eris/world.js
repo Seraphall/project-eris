@@ -2,7 +2,7 @@
 {
   const { mat, shader, add, group, loft, box, cyl } = ERIS, T = THREE, R = 22;
   const BIOMES = {
-    eris: { sky: ['#86b4b0', '#eaf2d2'], fog: '#d3e3c2', ground: ['#a7c479', '#b9d089', '#93b468'], sun: '#fff4d6', sunI: 2.5, hemi: ['#e2f2e6', '#56704a', 1.5], rim: '#eaffdc', pulse: '#2fd6a4',
+    eris: { sky: ['#86b4b0', '#eaf2d2'], fog: '#d3e3c2', ground: ['#a7c479', '#b9d089', '#93b468'], sun: '#fff8ea', sunI: 2.4, hemi: ['#eef3ff', '#7b8580', 1.6], rim: '#e4ecff', pulse: '#2fd6a4',
       leaf: '#4f9150', accent: '#fdf3e3', stone: '#5d6b69', glyph: '#35d9b0', planet: '#ffffff', stars: 0, amp: 1.2, mote: '#ffffff', at: [.98, 1.5], stops: 32, near: 2.2 },
     trundle: { sky: ['#e8823f', '#ffd7a1'], fog: '#fbc88f', ground: ['#c25a33', '#d77743', '#a94a2e'], sun: '#fff0d0', sunI: 2.7, hemi: ['#ffd2a0', '#7a3550', 1.5], rim: '#ffc890', pulse: '#5ff0dc',
       leaf: '#1c8a80', accent: '#f9b13c', stone: '#5a3344', glyph: '#ff5136', planet: '#f7e0c4', stars: 0, amp: 1.5, mote: '#ffe9c9' },

@@ -2,8 +2,8 @@
 // The left hand folds away and becomes the scanner.
 ERIS.designs.eris = function () {
   const { mat, beam, shader, box, cyl, add, group, joint, cone, lerp, span } = ERIS, V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
-  const suit = mat('#2c5a43', { rough: .55 }), cap = mat('#4b8a5b', { rough: .5 }), deep = mat('#1f4435', { rough: .6 }), under = mat('#14231f', { rough: .85 }),
-    white = mat('#eef3f1', { rough: .35 }), mask = mat('#f4f8f7', { rough: .25, glow: .16 }), grey = mat('#8fa39c', { rough: .45, metal: .25 }), glow = mat('#7dffd0', { glow: 1.2 });
+  const suit = mat('#43464b', { rough: .5 }), deep = mat('#333539', { rough: .55 }), under = mat('#17181b', { rough: .85 }),
+    white = mat('#e6eaf2', { rough: .3, metal: .1, rim: .2 }), silver = mat('#e2e7f0', { rough: .28, metal: .1, rim: .2 }), steel = mat('#a3abb8', { rough: .35, metal: .25 }), grey = mat('#8d95a1', { rough: .45, metal: .25 }), glow = mat('#80c0ff', { glow: 1.1 });
   const root = new THREE.Group(); root.name = 'ERIS';
 
   // Rounded plate: stacked ellipses along y. Ring: [y, rx, rz, zOffset, wave(angle) => dy]. Angle 0 faces +z.
@@ -32,46 +32,46 @@ ERIS.designs.eris = function () {
   const neck = group(chest, [0, C(1.012), -.012], 'neck');
   add(neck, cyl(.043, .05, .12, 10), under, [0, .035, 0]);
   add(neck, cyl(.054, .058, .022, 10), deep, [0, .012, 0]);
-  const head = group(neck, [0, .075, 0], 'head');
+  const head = group(neck, [0, .09, 0], 'head');
   // Skull profile by height: [y, half width, front z, back z]
-  const prof = [[-.05, .062, .165, .075], [-.02, .092, .185, .03], [.05, .122, .198, -.05], [.13, .15, .205, -.125], [.21, .171, .206, -.172], [.29, .18, .2, -.19], [.36, .168, .177, -.18], [.41, .136, .138, -.146], [.445, .088, .085, -.095], [.462, .03, .02, -.035]];
-  const at = y => { let i = 0; while (i < prof.length - 2 && y > prof[i + 1][0]) i++; const a = prof[i], b = prof[i + 1], t = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0]))); return a.map((v, j) => lerp(v, b[j], t)); };
-  const front = (x, y) => { const [, w, f, b] = at(y), q = Math.min(.97, Math.abs(x) / w); return (f + b) / 2 + (f - b) / 2 * Math.sqrt(1 - q * q); };
-  const slice = (list, grow = 0, wave) => list.map(y => { const [, w, f, b] = at(y); return [y, w + grow, (f - b) / 2 + grow, (f + b) / 2, wave && y === list[0] ? wave : undefined]; });
-  add(head, shell(slice(prof.map(p => p[0])), 16), suit, [0, 0, 0], [0, 0, 0], 'skull');
-  add(head, shell([...slice([.335], .007, a => .035 * Math.cos(a) - .01), ...slice([.375, .41, .445, .462], .009)], 16), cap, [0, 0, 0], [0, 0, 0], 'crown');
-  // Mask outline: wide rounded brow narrowing to a small chin
-  const MASK = [[-.032, .03], [-.027, .052], [-.005, .072], [.05, .091], [.12, .108], [.19, .122], [.25, .13], [.3, .127], [.335, .112], [.36, .085], [.375, .045]];
+  const prof = [[-.03, .06, .11, .05], [0, .085, .14, .02], [.06, .115, .163, -.05], [.13, .148, .176, -.12], [.2, .172, .18, -.17], [.28, .186, .172, -.195], [.35, .18, .15, -.187], [.41, .153, .108, -.158], [.455, .102, .05, -.108], [.476, .035, -.01, -.05]];
+  add(head, shell(prof.map(([y, w, f, b]) => [y, w, (f - b) / 2, (f + b) / 2]), 16), silver, [0, 0, 0], [0, 0, 0], 'skull');
+  add(head, shell([[-.066, .04, .034, .118], [-.05, .046, .04, .118], [-.02, .062, .054, .11], [.03, .092, .075, .09]], 8), steel, [0, 0, 0], [0, 0, 0], 'chin');
+  // Visor: egg-shaped screen, wide at the brow and narrow at the chin. [y, half width, front z]
+  const VISOR = [[0, .056, .163], [.012, .072, .17], [.045, .091, .184], [.09, .111, .198], [.14, .131, .209], [.19, .149, .215], [.24, .162, .216], [.29, .168, .211], [.335, .163, .2], [.375, .146, .183], [.408, .117, .162], [.43, .083, .144], [.443, .04, .131]];
   function plate(grow, lift, m, name) {
-    const cols = 8, v = [], rows = MASK.map(([y, w], i) => {
-      const yy = y + (i === 0 ? -grow : i === MASK.length - 1 ? grow : (y - .17) * grow * 3);
-      return [...Array(cols + 1)].map((_, j) => { const x = (j / cols * 2 - 1) * (w + grow); return [x, yy, front(x, Math.min(yy, .4)) * .55 + front(0, yy) * .45 - Math.abs(x) * .1 + lift]; });
-    });
+    const cols = 12, v = [], rows = VISOR.map(([y, w, z], i) => [...Array(cols + 1)].map((_, j) => { const x = (j / cols * 2 - 1) * (w + grow); return [x, y + (i === 0 ? -grow : i === VISOR.length - 1 ? grow : (y - .2) * grow * 2.5), z - x * x * 4.3 + lift]; }));
     const quad = (a, b, c, d) => v.push(...a, ...b, ...c, ...a, ...c, ...d);
     for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < cols; j++) quad(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]);
     const rim = [...rows[0], ...rows.slice(1).map(r => r[cols]), ...[...rows.at(-1)].reverse().slice(1), ...rows.slice(1, -1).reverse().map(r => r[0])];
-    rim.forEach((p, i) => { const q = rim[(i + 1) % rim.length], back = o => [o[0] * .97, o[1], o[2] - .07]; quad(back(p), back(q), q, p); });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+    rim.forEach((p, i) => { const q = rim[(i + 1) % rim.length], back = o => [o[0] * .96, o[1], o[2] - .045]; quad(back(p), back(q), q, p); });
+    const g = new THREE.BufferGeometry(), uv = []; for (let i = 0; i < v.length; i += 3) uv.push(.5 + v[i] / (W / S), v[i + 1] / (H / S));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
     return add(head, g, m, [0, 0, 0], [0, 0, 0], name);
   }
-  plate(.013, .004, under, 'mask_rim'); plate(0, .016, mask, 'mask');
+  const { FACES, draw, W, H, S } = ERIS.faces, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const screenM = mat('#202124', { rough: .5, metal: .05, rim: .12, visor: 1 }); screenM.emissive.set('#ffffff'); screenM.emissiveIntensity = .95; screenM.emissiveMap = tex;
+  plate(.008, .003, under, 'visor_seal'); plate(0, .013, screenM, 'visor');
   for (const s of [-1, 1]) {
-    const pod = group(head, [s * .143, .125, -.05], 'ear_pod'); pod.rotation.set(-.35, 0, s * .06);
-    add(pod, shell([[-.1, .02, .022], [-.075, .034, .05], [-.01, .046, .068], [.055, .042, .062], [.095, .018, .024]], 8), deep);
-    add(pod, cyl(.036, .044, .02, 8), suit, [s * .044, -.005, 0], [0, 0, s * -PI / 2]);
+    // Teardrop pods reach from the jaw up toward the ears
+    const pod = group(head, [s * .15, .098, -.012], 'ear_pod'); pod.rotation.set(-.78, 0, s * .16);
+    add(pod, shell([[-.135, .012, .02], [-.115, .026, .044], [-.05, .042, .072], [.02, .046, .08], [.08, .04, .068], [.118, .022, .036]], 10), silver);
+    add(pod, cyl(.021, .025, .012, 10), steel, [s * .043, .045, 0], [0, 0, s * -PI / 2]);
+    add(head, cyl(.05, .055, .05, 10), under, [s * .165, .3, -.095], [0, 0, PI / 2], 'ear_mount');
   }
   // Ears are re-shaped every frame, so they can bend as well as turn: [distance, half length, half width]
-  const EAR = [[-.05, .135, .046], [.02, .122, .043], [.1, .094, .035], [.185, .062, .025], [.27, .032, .014], [.36, .003, .002]], EN = 8;
+  const EAR = [[-.055, .03, .016], [-.035, .066, .03], [.02, .094, .04], [.09, .1, .04], [.17, .082, .032], [.26, .047, .02], [.35, .004, .003]], EN = 10;
   const ears = [-1, 1].map(s => {
-    const g = shell(EAR.map(([y, l, w]) => [y, w, l]), EN), m = add(head, g, suit, [s * .1, .375, -.055], [0, 0, 0], s > 0 ? 'ear_left' : 'ear_right');
-    m.frustumCulled = false; return { m, s };
+    const g = shell(EAR.map(([y, l, w]) => [y, w, l]), EN), m = add(head, g, silver, [s * .196, .315, -.09], [0, s * -.5, 0], s > 0 ? 'ear_left' : 'ear_right');
+    m.frustumCulled = false; m.scale.set(1.1, 1.12, 1.12); return { m, s };
   });
   function shapeEar({ m, s }, lift, curl) {
-    let a = lerp(1.25, .05, lift), y = -.05 * Math.cos(a), z = .05 * Math.sin(a), prev = EAR[0][0];
+    let a = lerp(1.32, .12, lift), y = -.055 * Math.cos(a), z = .055 * Math.sin(a), prev = EAR[0][0];
     const R = EAR.map(([d, l, w], i) => {
       const step = d - prev; prev = d; if (i) { a += curl * .3 * i / 2; y += Math.cos(a) * step; z -= Math.sin(a) * step; }
-      return [...Array(EN)].map((_, j) => { const t = j / EN * PI * 2, u = Math.cos(t) * l, c = lerp(a, .35, i ? .25 : .7);
-        return [Math.sin(t) * w + s * i * .006 * (1 + lift), y + Math.sin(c) * u, z + Math.cos(c) * u]; });
+      return [...Array(EN)].map((_, j) => { const t = j / EN * PI * 2, u = Math.cos(t) * l, c = a;
+        return [Math.sin(t) * w + s * i * (.003 + .006 * lift), y + Math.sin(c) * u, z + Math.cos(c) * u]; });
     });
     const p = m.geometry.attributes.position; let k = 0; const put = q => p.setXYZ(k++, q[0], q[1], q[2]);
     for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < EN; j++) { const n = (j + 1) % EN; [R[i][j], R[i][n], R[i + 1][n], R[i][j], R[i + 1][n], R[i + 1][j]].forEach(put); }
@@ -137,10 +137,24 @@ ERIS.designs.eris = function () {
   // A rock to rest a foot on in the pointing pose
   const rock = add(root, new THREE.DodecahedronGeometry(.15, 0), mat('#7e8f84', { rough: .95 }), [-.15, -.2, .2], [.4, .3, 0], 'rock');
 
+  // Floating symbols that face the camera, beside the head as in the art
+  const navy = mat('#164f7d', { rough: .5, glow: .25 }), pink = mat('#eaa0b7', { rough: .5, glow: .3 }), hot = mat('#f04848', { glow: .5 }), plain = mat('#ffffff', { glow: .4 });
+  const fx = group(root, [0, 0, 0], 'symbols'), FX = { hearts: group(fx), bangs: group(fx), dots: group(fx), anger: group(head) };
+  const ext = (sh, d) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: d * .4, bevelSize: d * .4, bevelSegments: 1, curveSegments: 5 }); g.translate(0, 0, -d / 2); return g; };
+  const hs = new THREE.Shape(); hs.moveTo(0, -.05); hs.bezierCurveTo(-.03, -.025, -.058, 0, -.055, .025); hs.bezierCurveTo(-.05, .055, -.012, .055, 0, .025); hs.bezierCurveTo(.012, .055, .05, .055, .055, .025); hs.bezierCurveTo(.058, 0, .03, -.025, 0, -.05);
+  const hg = ext(hs, .016); [[0, 0, 1, .25], [.075, .085, .42, -.25], [-.035, -.09, .62, .7]].forEach(([x, y, k, r]) => { const m = add(FX.hearts, hg, pink, [x, y, 0], [0, 0, r]); m.scale.setScalar(k); });
+  const bang = (h, w) => { const q = new THREE.Shape(); q.moveTo(-w * .42, 0); q.lineTo(w * .42, 0); q.lineTo(w, h); q.lineTo(-w, h); return ext(q, .014); };
+  [[.03, .01, .15, .021, .5], [-.045, -.065, .1, .014, .82]].forEach(([x, y, h, w, r]) => { const g = group(FX.bangs, [x, y, 0]); g.rotation.z = r; add(g, bang(h, w), navy, [0, .03, 0]); add(g, ball(w * .85), navy); });
+  for (let i = 0; i < 3; i++) add(FX.dots, ball(.015), navy, [i * .043 - .02, i * .02, 0]);
+  const vein = (o, w) => { const q = new THREE.Shape(); q.moveTo(o, .05); q.lineTo(o, o); q.lineTo(.05, o); q.lineTo(.05, o + w); q.lineTo(o + w, o + w); q.lineTo(o + w, .05); return q; };
+  [[-.13, .372, .137, -.85], [.1, .392, .178, .5]].forEach(([x, y, z, r]) => { const g = group(FX.anger, [x, y, z]); g.rotation.set(-.45, r, .5); g.scale.setScalar(.8);
+    for (let i = 0; i < 4; i++) { add(g, ext(vein(.007, .02), .004), plain, [0, 0, 0], [0, 0, i * PI / 2]); add(g, ext(vein(.012, .01), .006), hot, [0, 0, .005], [0, 0, i * PI / 2]); } });
+  for (const g of Object.values(FX)) { g.visible = false; g.traverse(o => o.castShadow = false); }
+
   // --- Poses in robot space. Index 0 is the right side (-x), 1 the left (+x).
   // hand: wrist position; elbow, knee: bend direction; dir, back: where the hand points and where its back faces; curl: [index, other finger, thumb]
   const base = {
-    hip: [0, .62, 0], tilt: [0, 0, 0], bend: [0, 0, 0], look: [.04, 0, 0], ear: [.36, .06], rock: [0],
+    hip: [0, .62, 0], tilt: [0, 0, 0], bend: [0, 0, 0], look: [.04, 0, 0], ear: [0, .06], rock: [0],
     hand: [[-.3, .665, .05], [.3, .665, .05]], elbow: [[-.6, 0, -1], [.6, 0, -1]], dir: [[-.22, -1, .12], [.22, -1, .12]], back: [[-1, 0, .1], [1, 0, .1]],
     curl: [[.18, .3, .1], [.18, .3, .1]], foot: [[-.1, 0, -.035], [.105, 0, .04]], knee: [[-.12, 0, 1], [.12, 0, 1]],
   };
@@ -148,11 +162,11 @@ ERIS.designs.eris = function () {
   const pr = hipHand(-1), pl = hipHand(1);
   const POSES = {
     rest: {}, go: {},
-    proud: { hip: [0, .612, 0], bend: [-.1, 0, 0], look: [-.1, .12, 0], ear: [.42, .1], hand: [pr.hand, pl.hand], elbow: [pr.elbow, pl.elbow], dir: [pr.dir, pl.dir], back: [pr.back, pl.back], curl: [pr.curl, pl.curl], foot: [[-.2, 0, 0], [.2, 0, 0]], knee: [[-.4, 0, 1], [.4, 0, 1]] },
-    point: { hip: [.03, .605, -.02], tilt: [0, -.12, 0], bend: [-.08, -.1, 0], look: [-.04, -.25, 0], ear: [.42, .1], rock: [1], hand: [[-.34, 1.03, .3], pl.hand], elbow: [[-.4, -1, 0], pl.elbow], dir: [[-.45, .16, .9], pl.dir], back: [[-.2, 1, .1], pl.back], curl: [[0, 1.45, .75], pl.curl], foot: [[-.17, .215, .2], [.17, 0, -.06]], knee: [[-.35, .5, 1], [.2, 0, 1]] },
-    sit: { hip: [0, .13, -.06], tilt: [-.12, 0, 0], bend: [.42, 0, 0], look: [.42, .1, .06], ear: [.12, .75], hand: [[-.07, .2, .2], [.08, .2, .21]], elbow: [[-1, -.1, -.2], [1, -.1, -.2]], dir: [[.5, -.6, .6], [-.5, -.6, .6]], back: [[-.5, .5, .7], [.5, .5, .7]], curl: [[.6, .6, .3], [.6, .6, .3]], foot: [[.13, .035, .2], [-.13, .035, .3]], knee: [[-1, .55, .5], [1, .55, .5]] },
-    reach: { hip: [0, .27, -.1], tilt: [.12, -.1, 0], bend: [.3, -.08, 0], look: [.1, -.05, .05], ear: [.72, 0], hand: [[-.17, .5, .4], [.18, .33, .2]], elbow: [[-.7, -.6, -.2], [1, .1, -.4]], dir: [[.05, -.3, 1], [-.35, -.55, .7]], back: [[-.1, 1, .25], [.3, .8, .5]], curl: [[.4, .55, .2], [.4, .5, .2]], foot: [[-.12, 0, .08], [.14, 0, -.02]], knee: [[-.35, .6, 1], [.4, .3, 1]] },
-    scan: { hip: [0, .565, -.03], tilt: [.04, .22, 0], bend: [.1, .12, 0], look: [.2, .28, .06], ear: [.95, -.1], hand: [[-.27, .7, .1], [.33, .845, .24]], elbow: [[-.8, 0, -1], [.7, -1, -.3]], dir: [[-.1, -1, .3], [.44, -.32, .85]], back: [[-1, 0, .2], [.1, 1, .4]], foot: [[-.13, 0, -.12], [.13, 0, .1]], curl: [[.5, .6, .3], [.1, .1, .1]] },
+    proud: { hip: [0, .612, 0], bend: [-.1, 0, 0], look: [-.1, .12, 0], ear: [0, .1], hand: [pr.hand, pl.hand], elbow: [pr.elbow, pl.elbow], dir: [pr.dir, pl.dir], back: [pr.back, pl.back], curl: [pr.curl, pl.curl], foot: [[-.2, 0, 0], [.2, 0, 0]], knee: [[-.4, 0, 1], [.4, 0, 1]] },
+    point: { hip: [.03, .605, -.02], tilt: [0, -.12, 0], bend: [-.08, -.1, 0], look: [-.04, -.25, 0], ear: [0, .1], rock: [1], hand: [[-.34, 1.03, .3], pl.hand], elbow: [[-.4, -1, 0], pl.elbow], dir: [[-.45, .16, .9], pl.dir], back: [[-.2, 1, .1], pl.back], curl: [[0, 1.45, .75], pl.curl], foot: [[-.17, .215, .2], [.17, 0, -.06]], knee: [[-.35, .5, 1], [.2, 0, 1]] },
+    sit: { hip: [0, .13, -.06], tilt: [-.12, 0, 0], bend: [.42, 0, 0], look: [.42, .1, .06], ear: [0, .75], hand: [[-.07, .2, .2], [.08, .2, .21]], elbow: [[-1, -.1, -.2], [1, -.1, -.2]], dir: [[.5, -.6, .6], [-.5, -.6, .6]], back: [[-.5, .5, .7], [.5, .5, .7]], curl: [[.6, .6, .3], [.6, .6, .3]], foot: [[.13, .035, .2], [-.13, .035, .3]], knee: [[-1, .55, .5], [1, .55, .5]] },
+    reach: { hip: [0, .27, -.1], tilt: [.12, -.1, 0], bend: [.3, -.08, 0], look: [.1, -.05, .05], ear: [0, 0], hand: [[-.17, .5, .4], [.18, .33, .2]], elbow: [[-.7, -.6, -.2], [1, .1, -.4]], dir: [[.05, -.3, 1], [-.35, -.55, .7]], back: [[-.1, 1, .25], [.3, .8, .5]], curl: [[.4, .55, .2], [.4, .5, .2]], foot: [[-.12, 0, .08], [.14, 0, -.02]], knee: [[-.35, .6, 1], [.4, .3, 1]] },
+    scan: { hip: [0, .565, -.03], tilt: [.04, .22, 0], bend: [.1, .12, 0], look: [.2, .28, .06], ear: [0, -.1], hand: [[-.27, .7, .1], [.33, .845, .24]], elbow: [[-.8, 0, -1], [.7, -1, -.3]], dir: [[-.1, -1, .3], [.44, -.32, .85]], back: [[-1, 0, .2], [.1, 1, .4]], foot: [[-.13, 0, -.12], [.13, 0, .1]], curl: [[.5, .6, .3], [.1, .1, .1]] },
   };
   const full = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, { ...base, ...p }]));
   const copy = p => Array.isArray(p) ? p.map(copy) : p, now = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, copy(v)]));
@@ -163,10 +177,10 @@ ERIS.designs.eris = function () {
   const place = (o, a, b, pole) => { o.position.copy(a); face(o, Y.subVectors(b, a).clone(), pole); };
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
-  const MOOD = { sad: [.02, 1.15], alert: [1.12, -.12] };
-  let tr = 0, twitch = 0;
+  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', proud: 'happy', sit: 'speechless' };
+  let mood = null, since = 9, drawn = '', roll = 0, nod = 0, tr = 0, twitch = 0;
   const STEP = .62;
-  function update(t, s) {     // s: { act, go, dist, dt, mood }; without dt the pose snaps into place
+  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, T = full[act];
     for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * 7));
     const want = act === 'scan' ? 1 : 0; tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / 1.5);
@@ -177,10 +191,26 @@ ERIS.designs.eris = function () {
     chest.rotation.set(now.bend[0] + breathe * .012 + go * .05, now.bend[1] + sw * .24, now.bend[2] - sw * .03);
     const calm = act === 'rest' ? 1 : .3;
     neck.rotation.set(now.look[0] * .3, now.look[1] * .3, 0);
-    head.rotation.set(now.look[0] * .7 - go * .08 + Math.sin(t * .9) * .03, now.look[1] * .7 - sw * .1 + Math.sin(t * .5) * .22 * calm * (1 - go), now.look[2] + Math.sin(t * .63) * .05 * calm);
+    head.rotation.set(now.look[0] * .7 - go * .08 + Math.sin(t * .9) * .03, now.look[1] * .7 - sw * .1 + (.12 + Math.sin(t * .5) * .18) * calm * (1 - go), now.look[2] + Math.sin(t * .63) * .05 * calm);
 
-    // Ears carry the emotion; now and then one flicks
-    const m = MOOD[s.mood] || now.ear; twitch = t % 5.2 < .22 ? Math.sin(t % 5.2 / .22 * PI) : 0;
+    // Expression: explicit, or whatever suits the pose. Eyes squash shut for a moment on every change.
+    const next = FACES[s.face] ? s.face : act === 'scan' && tr === 1 ? 'happy' : AUTO[act]; if (next !== mood) { mood = next; since = s.dt == null ? 9 : 0; } since += dt;
+    const F = FACES[mood], fresh = Math.min(1, since / .16), wink = t % 4.3 < .13 && !['happy', 'love', 'alert'].includes(mood) ? .08 : 1;
+    const o = Math.round(Math.min(fresh, wink) * 8) / 8, gl = Math.round(Math.sin(t * .5) * Math.sin(t * .23) * 6) / 6, busy = { alert: 12, angry: 20, confused: 14, speechless: 5 }[mood], tick = busy ? Math.floor(t * busy) / busy : 0, key = mood + o + gl + tick;
+    if (key !== drawn) { drawn = key; draw(ctx, mood, { open: o, look: gl, t: tick }); tex.needsUpdate = true; }
+    roll = lerp(roll, F.tilt || 0, 1 - Math.exp(-dt * 8)); nod = lerp(nod, F.nod || 0, 1 - Math.exp(-dt * 8)); head.rotation.z += roll; head.rotation.x += nod;
+    head.updateWorldMatrix(true, false);
+    const view = s.view ? root.worldToLocal(s.view.clone()) : V(1.5, 1.4, 3), hc = out(head, V(0, .3, 0)), to = V(view.x - hc.x, 0, view.z - hc.z).normalize();
+    fx.position.set(hc.x - to.z * .27 + to.x * .1, hc.y + .14, hc.z + to.x * .27 + to.z * .1); fx.rotation.y = Math.atan2(to.x, to.z);
+    const pop = since < .35 ? span(since, 0, .2) * (1 + .35 * Math.sin(span(since, .08, .35) * PI)) : 1;
+    for (const [n, g] of Object.entries(FX)) { g.visible = F.fx === n; if (g.visible && n !== 'anger') g.scale.setScalar(Math.max(.01, pop)); }
+    if (F.fx === 'hearts') FX.hearts.children.forEach((h, i) => { h.position.y = [0, .085, -.09][i] + Math.sin(t * 2.2 + i * 1.7) * .012; });
+    if (F.fx === 'bangs') FX.bangs.rotation.z = Math.sin(t * 22) * .05 * Math.max(0, 1 - since);
+    if (F.fx === 'dots') FX.dots.children.forEach((d, i) => d.position.y = i * .02 + Math.max(0, Math.sin(t * 4 - i * .8)) * .014);
+    if (F.fx === 'anger') FX.anger.children.forEach((g, i) => g.scale.setScalar((.8 + Math.sin(t * 9 + i) * .07) * pop));
+
+    // Ears follow the expression; now and then one flicks
+    const m = [F.ears, now.ear[1]]; twitch = t % 5.2 < .22 ? Math.sin(t % 5.2 / .22 * PI) : 0;
     ears.forEach((e, i) => { e.l = lerp(e.l ?? m[0], m[0], 1 - Math.exp(-dt * 9)); e.c = lerp(e.c ?? m[1], m[1], 1 - Math.exp(-dt * 6));
       shapeEar(e, e.l + Math.sin(t * 1.3 + i) * .02 + (i ? twitch * .22 : 0) - go * (.1 + .05 * Math.cos(ph * 2)), e.c + go * .12 * Math.sin(ph * 2 + 1)); });
 

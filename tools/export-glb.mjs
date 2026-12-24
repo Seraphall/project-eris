@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, '../concepts/eris'), three = path.join(here, 'node_modules/three');
 const page = `<!DOCTYPE html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
-<script src="/three/build/three.min.js"></script>${['kit', 'eris', 'trundle', 'halo', 'stilt'].map(f => `<script src="/src/${f}.js"></script>`).join('')}
+<script src="/three/build/three.min.js"></script>${['kit', 'faces', 'eris', 'trundle', 'halo', 'stilt'].map(f => `<script src="/src/${f}.js"></script>`).join('')}
 <script type="module">import { GLTFExporter } from '/three/examples/jsm/exporters/GLTFExporter.js'; window.GLTFExporter = GLTFExporter;</script>`;
 const server = http.createServer((q, r) => {
   if (q.url === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end(page);
@@ -40,7 +40,7 @@ try {
         }
         if (o.geometry.index) o.geometry = o.geometry.toNonIndexed();
         o.geometry.computeVertexNormals();       // keep the faceted look in every engine
-        o.geometry.deleteAttribute('uv');
+        if (!o.material.emissiveMap) o.geometry.deleteAttribute('uv');       // only the visor is textured
       });
       drop.forEach(o => o.removeFromParent());
       const buf = new Uint8Array(await new GLTFExporter().parseAsync(bot.root, { binary: true }));
