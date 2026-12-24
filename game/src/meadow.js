@@ -110,7 +110,7 @@ export async function buildMeadow({ gl, eris, canvas, saves, slot, film, breathe
     input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
     eris.update(clock, { act: a.act, dt, dist: 0, face: a.face, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
     view.update({ x: body.x, y: body.y, z: body.z, yaw: me.yaw, speed: 0 }, dt, false, ui.state); a.film(clock); scenery(dt, 0);
-    if (a.over) { arrival = null; r.visible = true; store(); onReady(); }
+    if (a.over) { arrival = null; r.visible = true; store(); onReady(); if (first) ui.firstHint(); }
   }
 
   function step(dt, snap) {
@@ -181,7 +181,7 @@ export async function buildMeadow({ gl, eris, canvas, saves, slot, film, breathe
   }
 
   size(innerWidth, innerHeight); step(1 / 60, true); played = file.played; ready = true;
-  if (film) { arrival = makeArrival({ how: first ? 'land' : 'back', pod: works.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8 }); step(1 / 60); } else { store(); onReady(); }
+  if (film) { arrival = makeArrival({ how: first ? 'land' : 'back', pod: works.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8 }); step(1 / 60); } else { store(); onReady(); if (first) ui.firstHint(); }
   // For automated tests
   ERIS.game = { uses, pals, useOf, world, garden, body, me, view, ui, gl, water, life, targets, works, arrival: () => arrival };
   return { scene, cam: view.cam, step, size, skip: () => arrival?.skip() };

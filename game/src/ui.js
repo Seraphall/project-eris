@@ -70,6 +70,7 @@ export function makeUI({ store, skin, onSkin, onToggle, onReset, onLeave, portra
     const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); words.append(el('p', { textContent: text }));
     card.replaceChildren(...(id ? [portrait(id, true)] : []), words); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
   }
+  let tagWide = 0;
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
   const goal = $('#goal p'), drops = $('#drops'), NAMES = { east: 'East', west: 'West', south: 'South' }, DROP = 'M12 2C8 8 4 12.5 4 18a8 8 0 0 0 16 0C20 12.5 16 8 12 2Z';
   drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="#6fd8e0" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
@@ -79,17 +80,27 @@ export function makeUI({ store, skin, onSkin, onToggle, onReset, onLeave, portra
   const items = Object.fromEntries([...bagEl.children].map(e => [e.dataset.item, e]));
 
   const hint = $('#hint');
-  const say = () => { hint.textContent = state.touch ? 'The joystick moves ERIS. Drag anywhere else to look around.' : 'WASD to move, Shift to run, Space to jump. Drag to look around.'; };
+  const say = () => { hint.firstElementChild.textContent = state.touch ? 'The joystick moves ERIS. Drag anywhere else to look around.' : 'WASD to move, Shift to run, Space to jump. Drag to look around.'; };
   function touch() { if (state.touch) return; state.touch = true; document.body.classList.add('touch'); $('#touch').hidden = false; say(); }
   if (matchMedia('(pointer: coarse)').matches) touch(); else say();
+  const hideHint = () => hint.classList.add('gone');
+  hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
   return {
-    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setPose, setFace, setSkin, hideHint: () => hint.classList.add('gone'),
+    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setPose, setFace, setSkin, hideHint,
+    // How to move and look: shown once, on the first landing on this device
+    firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame
     refresh({ goalText, ponds, bag, useText, target, ready, locked, busy, name, at }) {
       text(goal, goalText); drops.hidden = !ponds; if (ponds) for (const p in ponds) { const y = (26 - ponds[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.values(bag).some(Boolean); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       use.hidden = !useText; if (useText) text(use.lastElementChild, useText); scan.hidden = !target || !ready;
-      aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; text(tag, name || ''); }
+      aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 
+        if (tag.textContent !== (name || '')) { tag.textContent = name || ''; tagWide = tag.offsetWidth / 2 + 10; }
+        tag.style.translate = `calc(-50% + ${(Math.max(Math.min(at[0], innerWidth - tagWide), tagWide) - at[0]).toFixed(1)}px) 4px`;       // keep the words on screen
+        // The big interact button says the same thing, so the words give way when they would run under it
+        const u = useText && state.touch && name ? use.getBoundingClientRect() : null, mid = Math.max(Math.min(at[0], innerWidth - tagWide), tagWide);
+        tag.style.opacity = u && at[1] + 64 > u.top && at[1] + 38 < u.bottom && mid + tagWide > u.left && mid - tagWide < u.right ? 0 : 1;
+      }
     },
   };
 }
