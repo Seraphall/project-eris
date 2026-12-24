@@ -2,8 +2,8 @@
   const { lerp } = ERIS, $ = s => document.querySelector(s), T = THREE;
   const INFO = {
     eris: { name: 'ERIS', kind: 'Built from your concept art', plant: 'Meadow bellfern',
-      say: 'A small scout with a charcoal body, a silver head and a screen for a face. On Auto, the expression follows the pose.',
-      facts: [['Scanner', 'The left hand folds away, the cuff opens and a lens slides out. The fingers then lock around it.'], ['Expressions', 'All eight faces from your art, with matching ears and floating symbols.'], ['Hands', 'Two fingers and a thumb on a half-sphere palm, as in the sketch you ticked.'], ['Legs', 'Taper to points with no feet, and the wavy knee seam is kept.'], ['Colours', 'Charcoal grey body, with a silver head, cuffs and hands.']],
+      say: 'A small scout with a silver body, dark joints and a screen for a face. On Auto, the expression follows the pose.',
+      facts: [['Scanner', 'The left hand folds away, the cuff opens and a lens slides out. The fingers then lock around it.'], ['Expressions', 'All eight faces from your art, with matching ears and floating symbols.'], ['Hands', 'Two fingers and a thumb on a half-sphere palm, as in the sketch you ticked.'], ['Legs', 'Taper to points with no feet, and the wavy knee seam is kept.'], ['Colours', 'Silver from head to toe, with steel accents and dark joints.']],
       page: ['#e3eecb', '#14291f', '#1d6243', '#fff'] },
     trundle: { name: 'Trundle', kind: 'Six-wheeled field lab', plant: 'Copper urnplant',
       say: 'A small truck that carries its own greenhouse. It looks like it cares about whatever it is hauling.',

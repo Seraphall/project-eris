@@ -2,7 +2,7 @@
 // The left hand folds away and becomes the scanner.
 ERIS.designs.eris = function () {
   const { mat, beam, shader, box, cyl, add, group, joint, cone, lerp, span } = ERIS, V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
-  const suit = mat('#43464b', { rough: .5 }), deep = mat('#333539', { rough: .55 }), under = mat('#17181b', { rough: .85 }),
+  const suit = mat('#e2e7f0', { rough: .28, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .35, metal: .25 }), under = mat('#17181b', { rough: .85 }),
     white = mat('#e6eaf2', { rough: .3, metal: .1, rim: .2 }), silver = mat('#e2e7f0', { rough: .28, metal: .1, rim: .2 }), steel = mat('#a3abb8', { rough: .35, metal: .25 }), grey = mat('#8d95a1', { rough: .45, metal: .25 }), glow = mat('#80c0ff', { glow: 1.1 });
   const root = new THREE.Group(); root.name = 'ERIS';
 

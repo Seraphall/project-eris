@@ -1,6 +1,6 @@
 # ERIS
 
-Built from [Koji's sketch](reference/sketch.png), [painting](reference/painting.jpg) and [expression sheet](reference/expressions.png). Charcoal grey body, silver head and hands, and a screen for a face.
+Built from [Koji's sketch](reference/sketch.png), [painting](reference/painting.jpg) and [expression sheet](reference/expressions.png). Silver body, dark joints, and a screen for a face.
 
 ![The eight expressions](previews/eris-expressions.jpg)
 
