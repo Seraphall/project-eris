@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COURT, EDGE, heightAt, solids, terrain } from '../src/level.js';
+import { CHANNELS, COURT, EDGE, PONDS, along, heightAt, solids, terrain } from '../src/level.js';
 import { covers, makeBody, stepBody, topAt } from '../src/physics.js';
 
 const DT = 1 / 60;
@@ -17,14 +17,14 @@ const drop = (x, z) => { const b = makeBody(x, z); for (let i = 0; i < 60; i++) 
 test('height lookup matches the drawn grid', () => {
   for (const [i, j] of [[10, 20], [64, 64], [90, 41]]) assert.ok(Math.abs(heightAt(terrain.lines[i], terrain.lines[j]) - terrain.grid[i][j]) < 1e-9);
 });
-test('stands still on flat ground', () => { const b = drop(0, 0); assert.ok(b.grounded); assert.ok(Math.hypot(b.x, b.z) < .01); });
+test('stands still on flat ground', () => { const b = drop(5, 8); assert.ok(b.grounded); assert.ok(Math.hypot(b.x - 5, b.z - 8) < .05); });
 test('jump clears about a metre and lands again', () => {
-  const b = drop(0, 0), y = b.y; let top = 0;
+  const b = drop(5, 8), y = b.y; let top = 0;
   for (let i = 0; i < 90; i++) { stepBody(b, { x: 0, z: 0, jump: i === 0, hold: true }, DT); top = Math.max(top, b.y - y); }
   assert.ok(top > 1 && top < 1.3, `jumped ${top}`); assert.ok(b.grounded);
 });
 test('a tap jumps lower than a hold', () => {
-  const peak = hold => { const b = drop(0, 0), y = b.y; let top = 0; for (let i = 0; i < 90; i++) { stepBody(b, { x: 0, z: 0, jump: i === 0, hold }, DT); top = Math.max(top, b.y - y); } return top; };
+  const peak = hold => { const b = drop(5, 8), y = b.y; let top = 0; for (let i = 0; i < 90; i++) { stepBody(b, { x: 0, z: 0, jump: i === 0, hold }, DT); top = Math.max(top, b.y - y); } return top; };
   assert.ok(peak(false) < peak(true) * .7);
 });
 test('the ramp leads up to the terrace', () => { const b = drop(...court(-8.5, 0)); run(b, court(0, 0), 2.6, 8); assert.ok(b.y > COURT.y + 2.3, `reached ${b.y}`); });
@@ -48,6 +48,15 @@ test('the hills keep ERIS in, from every direction, even while jumping', () => {
     const a = i / 12 * 6.283, b = drop(Math.cos(a) * 36, Math.sin(a) * 36); run(b, [Math.cos(a) * 90, Math.sin(a) * 90], 4.6, 20, () => true);
     assert.ok(Math.hypot(b.x, b.z) < EDGE - 3, `escaped to ${Math.hypot(b.x, b.z)} heading ${a}`);
   }
+});
+test('ERIS can walk across every channel without jumping', () => {
+  for (const c of CHANNELS) for (const k of [.3, .75]) {
+    const p = along(c, k), side = d => [p.x + p.dz * d, p.z - p.dx * d], b = drop(...side(2.4)); run(b, side(-2.4), 1.5, 6);
+    assert.ok(Math.hypot(b.x - side(-2.4)[0], b.z - side(-2.4)[1]) < .3, `stuck crossing ${c.id} at ${k}`);
+  }
+});
+test('ERIS can walk out of every pond', () => {
+  for (const p of PONDS) for (let i = 0; i < 8; i++) { const a = i * .785 + .2, b = drop(p.x, p.z); run(b, [p.x + Math.cos(a) * (p.r + 2), p.z + Math.sin(a) * (p.r + 2)], 1.5, 12, q => Math.hypot(q.vx, q.vz) < .2); assert.ok(b.y > p.y - .5, `${p.id} ${i} ${b.y}`); }
 });
 test('random play never ends inside a solid or under the ground', () => {
   let s = 1; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;

@@ -10,6 +10,7 @@ export function topAt(s, x, z) {
 }
 // Is a point over the solid's footprint, grown by `pad`?
 export function covers(s, x, z, pad = 0) {
+  if (s.off) return false;
   if (s.type === 'cyl') return Math.hypot(x - s.x, z - s.z) < s.r + pad;
   const [lx, lz] = local(s, x, z); return Math.abs(lx) < s.hx + pad && Math.abs(lz) < s.hz + pad;
 }

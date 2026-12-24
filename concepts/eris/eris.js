@@ -170,10 +170,13 @@ ERIS.designs.eris = function () {
     sit: { hip: [0, .13, -.06], tilt: [-.12, 0, 0], bend: [.42, 0, 0], look: [.42, .1, .06], ear: [0, .75], hand: [[-.07, .2, .2], [.08, .2, .21]], elbow: [[-1, -.1, -.2], [1, -.1, -.2]], dir: [[.5, -.6, .6], [-.5, -.6, .6]], back: [[-.5, .5, .7], [.5, .5, .7]], curl: [[.6, .6, .3], [.6, .6, .3]], foot: [[.13, .035, .2], [-.13, .035, .3]], knee: [[-1, .55, .5], [1, .55, .5]] },
     reach: { hip: [0, .27, -.1], tilt: [.12, -.1, 0], bend: [.3, -.08, 0], look: [.1, -.05, .05], ear: [0, 0], hand: [[-.17, .5, .4], [.18, .33, .2]], elbow: [[-.7, -.6, -.2], [1, .1, -.4]], dir: [[.05, -.3, 1], [-.35, -.55, .7]], back: [[-.1, 1, .25], [.3, .8, .5]], curl: [[.4, .55, .2], [.4, .5, .2]], foot: [[-.12, 0, .08], [.14, 0, -.02]], knee: [[-.35, .6, 1], [.4, .3, 1]] },
     scan: { hip: [0, .565, -.03], tilt: [.04, .22, 0], bend: [.1, .12, 0], look: [.2, .28, .06], ear: [0, -.1], hand: [[-.27, .7, .1], [.33, .845, .24]], elbow: [[-.8, 0, -1], [.7, -1, -.3]], dir: [[-.1, -1, .3], [.44, -.32, .85]], back: [[-1, 0, .2], [.1, 1, .4]], foot: [[-.13, 0, -.12], [.13, 0, .1]], curl: [[.5, .6, .3], [.1, .1, .1]] },
+    // Meeting animals in the game: palm up to offer something, palm down to pet
+    offer: { hip: [0, .58, -.02], tilt: [.06, -.1, 0], bend: [.12, -.08, 0], look: [.12, -.04, .06], ear: [0, .1], hand: [[-.17, .88, .32], [.27, .68, .06]], elbow: [[-.6, -.8, -.2], [.6, 0, -1]], dir: [[.05, .05, 1], [.22, -1, .12]], back: [[-.1, -1, .1], [1, 0, .1]], curl: [[.15, .2, .1], [.2, .3, .1]], foot: [[-.12, 0, .06], [.12, 0, -.08]], knee: [[-.2, .2, 1], [.2, .1, 1]] },
+    pet: { hip: [0, .58, -.02], tilt: [.06, -.1, 0], bend: [.12, -.08, 0], look: [.12, -.04, .1], ear: [0, .1], hand: [[-.16, 1, .32], [.27, .68, .06]], elbow: [[-.7, -.7, -.2], [.6, 0, -1]], dir: [[.05, -.2, 1], [.22, -1, .12]], back: [[-.1, 1, .25], [1, 0, .1]], curl: [[.3, .4, .15], [.2, .3, .1]], foot: [[-.12, 0, .06], [.12, 0, -.08]], knee: [[-.2, .2, 1], [.2, .1, 1]] },
     // In-game movement
-    run: { bend: [.1, 0, 0], look: [-.1, 0, 0], ear: [0, .2], hand: [[-.25, .83, .13], [.25, .83, .13]], elbow: [[-.5, -.4, -1], [.5, -.4, -1]], dir: [[.15, .25, 1], [-.15, .25, 1]], back: [[-1, .2, 0], [1, .2, 0]], curl: [[.9, 1, .5], [.9, 1, .5]] },
-    jump: { bend: [-.06, 0, 0], look: [-.14, 0, 0], ear: [0, -.1], hand: [[-.36, .86, .06], [.36, .86, .06]], elbow: [[-.4, -.3, -1], [.4, -.3, -1]], dir: [[-.8, -.3, .4], [.8, -.3, .4]], back: [[-.3, 1, 0], [.3, 1, 0]], foot: [[-.1, .2, -.2], [.105, .27, .14]] },
-    fall: { bend: [.1, 0, 0], look: [.16, 0, 0], ear: [0, -.25], hand: [[-.38, 1.06, .04], [.38, 1.06, .04]], elbow: [[-.3, -1, -.6], [.3, -1, -.6]], dir: [[-.8, .5, .2], [.8, .5, .2]], back: [[.4, 1, 0], [-.4, 1, 0]], curl: [[0, .1, 0], [0, .1, 0]], foot: [[-.12, .09, -.08], [.125, .05, .1]] },
+    run: { bend: [.1, 0, 0], look: [-.1, 0, 0], ear: [0, .2], curl: [[.9, 1, .5], [.9, 1, .5]] },     // the arms are swung from the shoulder in update()
+    jump: { bend: [.04, 0, 0], look: [-.12, 0, 0], ear: [0, -.1], hand: [[-.25, .83, .2], [.25, .83, .2]], elbow: [[-.45, -.35, -1], [.45, -.35, -1]], dir: [[.12, -.15, 1], [-.12, -.15, 1]], back: [[-1, .25, 0], [1, .25, 0]], curl: [[.7, .8, .4], [.7, .8, .4]], foot: [[-.1, .2, -.2], [.105, .27, .14]] },
+    fall: { bend: [.09, 0, 0], look: [.14, 0, 0], ear: [0, -.25], hand: [[-.275, .72, .1], [.275, .72, .1]], elbow: [[-.55, -.1, -1], [.55, -.1, -1]], dir: [[-.12, -.75, .6], [.12, -.75, .6]], back: [[-1, .1, .1], [1, .1, .1]], curl: [[.35, .45, .2], [.35, .45, .2]], foot: [[-.12, .09, -.08], [.125, .05, .1]] },
   };
   const full = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, { ...base, ...p }]));
   const copy = p => Array.isArray(p) ? p.map(copy) : p, now = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, copy(v)]));
@@ -184,7 +187,7 @@ ERIS.designs.eris = function () {
   const place = (o, a, b, pole) => { o.position.copy(a); face(o, Y.subVectors(b, a).clone(), pole); };
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
-  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral' };
+  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral' };
   // Recolouring: every part fades to its new colour. Works with any object shaped like the entries in skins.js.
   let skin = ERIS.skins.silver, fade = 1;
   const tint = {}; for (const [n, ms] of Object.entries({ Shell: [suit], Accent: [deep], Hands: [white, cuffM], Joints: [under], Eyes: [glow] })) tint[n] = ms.map(m => m.color).concat(n === 'Eyes' ? [glow.emissive, bm.uniforms.c.value, holo.uniforms.c.value] : []);
@@ -194,11 +197,11 @@ ERIS.designs.eris = function () {
   // Gait. Walking always has a foot down. Running keeps each foot down for a shorter part of the cycle, so both leave the ground.
   const STEP = .62, reachOf = run => lerp(STEP, .66, run), down = run => lerp(1, .6, run);
   const pace = run => STEP * down(run) / reachOf(run);     // multiply distance travelled by this before adding it to `dist`, so feet don't slide
-  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change
+  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres
     if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, run = s.run || 0, T = full[act];
     for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * (s.rate || 7)));
-    const want = act === 'scan' ? 1 : 0; tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / 1.5);
+    const want = act === 'scan' ? 1 : 0; tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / (s.swap || 1.5));
     const ph = s.dist / STEP * PI, sw = -Math.cos(ph) * go * (1 + run * .5), breathe = Math.sin(t * 1.7);
 
     pelvis.position.set(now.hip[0], now.hip[1] + (Math.abs(Math.sin(ph + run * .7 * PI)) * lerp(.045, .09, run) - .07) * go - (s.crouch || 0), now.hip[2]);
@@ -248,12 +251,18 @@ ERIS.designs.eris = function () {
       const i = a.s > 0 ? 1 : 0, sh = out(chest, V(a.s * .166, C(.968), -.004)), w = v3(now.hand[i]);
       if (act === 'rest') w.y += breathe * .004;
       w.z -= a.s * sw * .17; w.y += Math.abs(sw) * .04; w.x += Math.sin(ph * 2) * .004 * go;
-      if (act === 'reach' && !i) { w.x += Math.sin(t * 2.4) * .03; w.z += Math.cos(t * 2.4) * .012; }     // stroking motion
+      if ((act === 'reach' || act === 'pet') && !i) { w.x += Math.sin(t * 2.4) * .03; w.z += Math.cos(t * 2.4) * .012; }     // stroking motion
+      // Running: swing the upper arm from the shoulder with the elbow held bent, which also fixes which way the elbow points
+      const pole = v3(now.elbow[i]).normalize(), d = v3(now.dir[i]); d.z -= a.s * sw * .5 * (1 - run);
+      if (run * go > .001) {
+        const th = -.32 + a.s * Math.cos(ph) * .8, be = th + 1.55 + .2 * Math.sin(th), up = V(a.s * .2, -Math.cos(th), Math.sin(th)).normalize(), fo = V(a.s * -.16, -Math.cos(be), Math.sin(be)).normalize(), k = run * go;
+        const chord = up.clone().multiplyScalar(L.arm).addScaledVector(fo, L.fore), out = up.clone().multiplyScalar(L.arm); out.addScaledVector(chord, -out.dot(chord) / chord.lengthSq()).normalize();
+        w.lerp(chord.add(sh), k); pole.lerp(out, k).normalize(); d.normalize().lerp(fo, k);
+      }
       const r = w.clone().sub(sh); if (r.length() > .372) w.copy(sh).addScaledVector(r.normalize(), .372);
-      const pole = v3(now.elbow[i]).normalize(), e = joint(sh, w, L.arm, L.fore, pole);
+      const e = joint(sh, w, L.arm, L.fore, pole);
       place(a.up, sh, e, pole); place(a.fo, e, w, pole); a.cuff.position.copy(e); a.cuff.quaternion.copy(a.fo.quaternion); a.el.position.copy(e);
       a.disc.position.copy(e); X.crossVectors(Y.subVectors(w, sh), pole).normalize(); a.disc.quaternion.setFromUnitVectors(V(0, 1, 0), X);
-      const d = v3(now.dir[i]); d.z -= a.s * sw * .5;
       a.hand.position.copy(w); face(a.hand, d, v3(now.back[i]));
 
       // Hand to scanner: fingers fold, the cuff opens, the palm slides back, the lens comes out, the fingers lock around it
@@ -276,7 +285,7 @@ ERIS.designs.eris = function () {
     const outK = span(tr, .35, .75), on = span(tr, .9, 1);
     gun.visible = outK > .01; gun.scale.setScalar(Math.max(.01, lerp(.55, 1.08, outK))); gun.position.z = lerp(-.06, 0, outK);
     collar.rotation.z = t * 2.4 * on + outK * 3; iris.scale.setScalar(.7 + on * .35 + Math.sin(t * 5) * .05 * on);
-    ray.visible = on > .02; bm.uniforms.k.value = on; ray.rotation.y = t;
+    ray.visible = on > .02; ray.scale.set(1, s.beam || 1, 1); ray.position.z = .11 + (s.beam || 1) / 2; bm.uniforms.k.value = on; ray.rotation.y = t;
     screen.visible = on > .02; holo.uniforms.k.value = on * .9;
     if (screen.visible) { screen.position.copy(arm.hand.position).add(V(.02, .17, -.06)); face(screen, V(.55, .15, 1), V(0, 1, 0)); screen.scale.y = on; }
     rock.position.y = -.2 + now.rock[0] * .29; rock.visible = now.rock[0] > .02;

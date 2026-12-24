@@ -2,26 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Project ERIS prototype</title>
-<meta name="claude:search" content="A playable 3D game prototype that runs in the browser. You steer ERIS, a small silver robot with a screen for a face, around a low-poly meadow with a pond, trees and stone ruins to climb and jump on. Works with touch, or with keyboard and mouse. A menu changes the robot's expression, pose and colour.">
+<title>Project ERIS</title>
+<meta name="claude:search" content="A 3D exploration and puzzle game that runs in the browser. You steer ERIS, a small silver robot with a screen for a face, through a low-poly meadow that is drying out. Scan plants, animals and ancient machines to fill a collection log, then turn stone water gates to refill the ponds and bring the valley back to life. Works with touch, or with keyboard and mouse.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0e11">
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="mark" hidden aria-hidden="true"><svg viewBox="0 0 80 80"><path d="M4 20V10a6 6 0 0 1 6-6h10M60 4h10a6 6 0 0 1 6 6v10M76 60v10a6 6 0 0 1-6 6H60M20 76H10a6 6 0 0 1-6-6V60"/><circle cx="40" cy="40" r="27" pathLength="100"/></svg><span></span></div>
+<section id="goal"><p role="status"></p><div id="drops" hidden></div><div id="bag" hidden></div></section>
+<div id="card" role="status"></div>
+<div id="acts"><button id="use" hidden><kbd>E</kbd><span></span></button><button id="scan" hidden aria-label="Scan"><kbd>F</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.4"/></svg><span>Scan</span></button></div>
 <p id="hint" role="status"></p>
 <div id="touch" hidden>
   <div id="stick" aria-hidden="true"><i></i></div>
   <button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14.5 12 7.5l7 7"/></svg></button>
 </div>
 <button id="open" aria-label="Change ERIS's look" aria-expanded="false" aria-controls="menu"><canvas width="128" height="170"></canvas></button>
-<aside id="menu" aria-label="ERIS" inert>
-  <header><h1>ERIS</h1><button id="close">Done</button></header>
+<button id="book" aria-label="Collection log" aria-expanded="false" aria-controls="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6c3.5-.2 6.5.3 8.5 1.8 2-1.5 5-2 8.5-1.8V4.7C17 4.5 14 5 12 6.5Zm0 0v13.6"/></svg><b></b></button>
+<aside id="log" class="panel" aria-label="Collection log" inert>
+  <header><h1>Log</h1><button class="done">Done</button></header>
+  <article id="entry" hidden></article>
+  <div id="entries"></div>
+</aside>
+<aside id="menu" class="panel" aria-label="ERIS" inert>
+  <header><h1>ERIS</h1><button class="done">Done</button></header>
+  <button id="auto" role="switch" aria-checked="true"><span>Auto-target<small>ERIS picks the nearest thing to scan or use. Tapping something always targets it, and tapping it again uses it.</small></span><i></i></button>
   <h2>Expression</h2><div id="faces" class="grid"></div>
   <h2>Pose</h2><div id="poses" class="row"></div>
   <h2>Colour <span id="skin"></span></h2><div id="skins" class="row"></div>
   <h2 class="keys">Controls</h2>
-  <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Look</dt><dd>Drag, or click to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel</dd><dt>This menu</dt><dd>C</dd></dl>
+  <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel</dd><dt>Log</dt><dd>L</dd><dt>This menu</dt><dd>C</dd></dl>
+  <h2>Progress</h2><p class="note">Saved on this device as you play.</p><button id="reset">Start over</button>
 </aside>
 <script type="module" src="/src/main.js"></script>
 </body>
