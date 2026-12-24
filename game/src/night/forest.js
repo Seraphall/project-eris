@@ -1,0 +1,72 @@
+// The second planet: a forest that lived in the dark until ancient lamps came on and never went out.
+// ../play.js runs it; this file says what is in it and what happens there.
+import { FOREST } from '../entries.js';
+import { sound } from '../sound.js';
+import { BEHIND, EYES, FOREST_LAND, GROVES, MIRRORS, WELL } from './level.js';
+import { makeLight } from './light.js';
+import { lampAt, setLight } from './flora.js';
+import { buildWorld } from './world.js';
+import { buildWorks } from './works.js';
+import { buildLife, modelOf } from './life.js';
+import { makeVoices } from './voices.js';
+
+const GROVE = { near: 'middle', west: 'western', east: 'eastern' };
+const WOKE = { near: 'Nightbells are opening, and the moonharts have noticed.', west: 'Something is digging its way up near a burrow.', east: 'A hushowl has come back to hunt.' };
+
+export const forest = {
+  id: 'forest', entries: FOREST, land: FOREST_LAND, modelOf,
+  gauges: { names: { near: 'Middle', west: 'West', east: 'East' }, path: 'M15.5 2.5A12 12 0 1 0 22.5 19 10 10 0 0 1 15.5 2.5Z', colour: '#b9c8ff' },       // moons that fill as the groves go dark
+  portraits: { Plant: '#1d3d4a', Animal: '#2c2f52', 'Ancient machine': '#39405c' },
+  reach: { veilwood: 7, lamp: 8, eye: 6, mirror: 5.5, well: 5.5, moonhart: 7, duskwing: 7.5, hushowl: 9, emberfly: 6 },
+  size: { veilwood: [1, 3.8, 1.5], lamp: [.7, 2.8, 2], eye: [.8, 1.2, 1.7], mirror: [.7, .9, 1.7], well: [1.1, .8, .9], moonhart: [.65, .8, .9], duskwing: [.4, .2, .2], hushowl: [.4, .3, .4], emberfly: [.5, .3, .3], nightbell: [.4, .3, .6] },
+  dome: { green: '#2f6a58', places: {
+    veilwood: [0, 0, .3], hushcap: [.5, .95, .75], nightbell: [2.2, .95, .68], starmoss: [3.5, 1, .9], glarevine: [5, 1.05, .6],
+    lamp: [1.3, 1.75, .17], eye: [2.6, 1.75, .24], mirror: [3.7, 1.75, .25], well: [4.7, 1.72, .27], plate: [6.05, 1.8, .42],
+    moonhart: [0, 1.42, .32, { walk: .22 }], glintmole: [0, .62, .55, { walk: .25 }], hushowl: [5.5, 1.35, .5], duskwing: [0, .7, .75, { fly: 1.25 }], emberfly: [2, .8, .8, { fly: .85 }],
+  } },
+  words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. It should be dark here. Find out why it isn\'t.', complete: 'ERIS has met everything that lives in this forest.' },
+
+  async build({ scene, saved, breathe }) {
+    const light = makeLight({ mirrors: MIRRORS, eyes: EYES, behind: BEHIND, well: WELL }); light.load(saved.light);
+    const world = buildWorld(scene); await breathe(); const works = buildWorks(scene, light); await breathe(); const life = buildLife(scene, light, world.found), voices = makeVoices({ light, life }), targets = [...world.found, ...works.found, ...life.found]; await breathe();
+    const wild = () => light.healed ? 1 : GROVES.reduce((k, g) => k + 1 - light.lit[g.id], 0) / 3, dark = () => GROVES.filter(g => light.dark(g.id)).length;
+    const mirror = k => works.mirrors[k].target, once = new Set();
+    return {
+      light, world, sun: world.sun, pod: works.pod, works, life, targets,
+      settle() { setLight(light.lit, wild()); }, save: () => ({ light: light.save() }), health: wild, waterAt: () => -99, ground: (x, z) => lampAt(x, z) > .5 ? 'dry' : 'grass',
+      onSkin(skin) { world.lantern.color.set(skin.Eyes).lerp(world.sun.color.clone().set('#fff6e4'), .6); },
+      // The first glintmole to be won over hands ERIS the prism
+      onFriend(a) { if (a.id !== 'glintmole' || light.have || light.prism) return ''; light.have = true; sound.play('prism', { wait: .5 }); return 'It pushed its favourite treasure over to ERIS: a glass prism.'; },
+      uses: ({ me, feel, ui }) => [
+        { text: 'Fit the prism', at: mirror('m2'), r: 3, on: () => !!me.deployed && light.have && !light.stuck('m2'), run() { light.have = false; light.prism = true; sound.play('prism'); feel('love', 3, .6); ui.tell('The prism fits', 'The light splits in two and leaves in both directions, toward the west and the east.', { sec: 9 }); } },
+        ...Object.keys(MIRRORS).map(k => ({ text: 'Turn the mirror', at: mirror(k), r: 3, on: () => !!me.deployed && !light.stuck(k) && !(k === 'm2' && light.have), run() { light.click(k); sound.play('mirror', { at: MIRRORS[k] }); } })),
+        { text: 'Stand the mirror up', at: mirror('m4'), r: 3.4, on: () => !!me.deployed && !light.raised, run() { light.raised = true; sound.play('raise', { at: MIRRORS.m4 }); feel('happy', 1.6, .7); } },
+        { text: 'Open the shutter', at: targets.find(t => t.id === 'well'), r: 2.8, on: () => !!me.deployed && !light.open, run() { light.open = true; sound.play('shutter', { at: WELL }); feel('surprised', 2.6, .9); ui.tell('The moonwell is awake', 'It gathers the moonlight into one beam and sends it down to a mirror near the base.', { sec: 9 }); } },
+      ],
+      goal({ ui }) {
+        const has = id => ui.log.has(id), n = dark(), far = light.dark('west') || light.dark('east');
+        if (light.healed) return ui.log.size === FOREST.length ? 'The forest is glowing, and the log is complete.' : `The forest is dark again. Finish the log: ${ui.log.size} of ${FOREST.length}.`;
+        if (light.prism) return `The prism splits the light. Bring it to both far groves: ${n} of 3 dark.`;
+        if (light.have) return light.dark('near') ? 'Fit the prism into the middle mirror.' : 'Darken the middle grove, then fit the prism into its mirror.';
+        if (light.open) return far ? 'The beam only goes one way at a time. Find something that could split it.' : n ? 'One grove is dark. Pass the light on to the groves beyond it.' : 'Turn the mirrors until the moonlight reaches a dawn eye.';
+        if (has('eye')) return 'Find a light the dawn eyes would take for morning. Try the stepped ruins.';
+        if (has('lamp')) return 'Find what tells the lamps when to sleep.';
+        return 'Find out why it is so bright. Scan the ancient machines.';
+      },
+      meters: ({ ui }) => ui.log.has('lamp') || light.open ? { near: 1 - light.lit.near, west: 1 - light.lit.west, east: 1 - light.lit.east } : null,
+      step(dt, { ui, feel, store }) {
+        for (const e of light.step(dt)) {
+          if (e.eye) sound.play(e.sees ? 'dawn' : 'lampon', { at: EYES[e.eye], reach: 60 });
+          else if (e.healed) { ui.tell('The forest is dark again', 'Every eye saw the morning at once, and the lamps have shut down for good. Look up, then take another look around.', { sec: 13 }); feel('love', 6, 5.4); sound.play('healed', { pitch: .75 }); store(); }
+          else if (e.grove) { sound.play('lampout', { at: GROVES.find(g => g.id === e.grove), reach: 70 }); if (!light.healed && !once.has(e.grove)) { once.add(e.grove); ui.tell(`The ${GROVE[e.grove]} grove is dark`, `Its eye thinks morning has come, so the lamps went to sleep. ${WOKE[e.grove]}`, { sec: 9 }); feel('happy', 3, 1.4); } store(); }
+        }
+        setLight(light.lit, wild());
+      },
+      // Everything that moves by itself
+      scenery(dt, { gl, clock, me, body, view, film }) {
+        works.update(dt, clock, me.deployed, { h: view.h, pixels: gl.getPixelRatio() }); life.update(dt, clock, body); voices.update(dt, body, view.yaw, film);
+        world.update(dt, { body, camera: view.cam, yaw: me.yaw, lit: light.lit, wild: wild(), done: light.healed ? 1 : 0 });
+      },
+    };
+  },
+};

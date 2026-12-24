@@ -1,13 +1,13 @@
 // The screens before the landing: title, saves and planet select. The 3D behind them is space.js.
 import ERIS from './eris.js';
-import { ENTRIES, PLANETS } from './entries.js';
-import { PONDS } from './level.js';
+import { PLANETS } from './entries.js';
 import { AUTO, landed, nameOf } from './save.js';
 import { sound } from './sound.js';
 
 const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const scanned = s => Array.isArray(s.meadow.log) ? s.meadow.log.filter(id => ENTRIES.some(e => e.id === id)).length : 0;
+const scanned = (s, p) => `${Array.isArray(s[p.id].log) ? p.entries.filter(e => s[p.id].log.includes(e.id)).length : 0} of ${p.entries.length}`;
+const lastAt = s => Math.max(0, PLANETS.findIndex(p => p.id === s?.at)), where = s => { const p = PLANETS[lastAt(s)]; return `${p.name}, ${scanned(s, p)} scanned`; };       // the planet visited last
 const skinOf = s => ERIS.skins[Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver'];
 function length(sec) { const m = Math.round(sec / 60); return m < 1 ? 'Just started' : m < 60 ? `${m} min played` : `${Math.floor(m / 60)} h ${m % 60} min played`; }
 const day = ms => { const d = new Date(ms), now = new Date(), gap = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5); return gap <= 0 ? 'today' : gap === 1 ? 'yesterday' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' }); };
@@ -16,7 +16,7 @@ const day = ms => { const d = new Date(ms), now = new Date(), gap = Math.round((
 export function twice(b, ask, run) { let sure = 0; b.onclick = () => { if (Date.now() - sure < 4000) return run(); sure = Date.now(); const back = ask(); setTimeout(() => { if (b.isConnected) back(); }, 4000); }; }
 // One line in a list of saves
 export function saveRow({ n, save: s }) {
-  const face = el('canvas', { width: 96, height: 128 }), title = el('b', { textContent: nameOf(n) }), info = el('span', { textContent: s ? landed(s) ? `${PLANETS[0].name}, ${scanned(s)} of ${ENTRIES.length} scanned` : 'Waiting in orbit' : 'Empty' }), b = el('button', {}, face, el('span', {}, title, info));
+  const face = el('canvas', { width: 96, height: 128 }), title = el('b', { textContent: nameOf(n) }), info = el('span', { textContent: s ? landed(s) ? where(s) : 'Waiting in orbit' : 'Empty' }), b = el('button', {}, face, el('span', {}, title, info));
   if (s) { const v = skinOf(s), tmp = el('canvas', { width: W, height: H }); draw(tmp.getContext('2d'), 'neutral', { eyes: v.Eyes, t: .1 }); face.getContext('2d').drawImage(tmp, 0, 0, 96, 128); face.style.setProperty('--shell', v.Shell); info.after(el('span', { textContent: `${length(s.played)}, ${day(s.last)}` })); }
   return { b, title, row: el('li', {}, b) };
 }
@@ -29,7 +29,7 @@ export function saveInto(list, saves, run, off) {
   }));
 }
 
-// onScreen(name) and onPick(index) move the camera, onSlot(n) shows a save's colour and planet, onGo() starts the trip down
+// onScreen(name) and onPick(index) move the camera, onSlot(n) shows a save's colour and planet, onGo(planet) starts the trip down
 export function makeFront({ saves, onScreen, onPick, onSlot, onGo }) {
   const home = $('#home'), slots = $('#slots'), planets = $('#planets'), all = { home, slots, planets }; let now = '', pick = 0, after = null;      // after: what to do once the last game is kept or let go
 
@@ -37,7 +37,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo }) {
     now = name; for (const n in all) all[n].hidden = n !== name;
     if (name === 'home') {
       const n = saves.latest(), s = n && saves.read(n); $('#resume').hidden = !s; $('#load').hidden = !s; $('#fresh').classList.toggle('main', !s);
-      if (s) { $('#resume small').textContent = landed(s) ? `${nameOf(n)}, ${PLANETS[0].name}, ${scanned(s)} of ${ENTRIES.length} scanned` : `${nameOf(n)}, waiting in orbit`; } onSlot(n || 0);
+      if (s) { $('#resume small').textContent = landed(s) ? `${nameOf(n)}, ${where(s)}` : `${nameOf(n)}, waiting in orbit`; } onSlot(n || 0);
     }
     if (name === 'slots') list(); if (name === 'planets') planet();
     if (name) { onScreen(name); if (!keep) (name === 'home' ? $(s0()) : name === 'planets' ? $('#launch') : slots.querySelector('li button:enabled') || slots.querySelector('.back')).focus({ preventScroll: true }); }
@@ -55,16 +55,16 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo }) {
   }
   // The autosave is about to be replaced. If it holds the only copy of a game, offer to keep it first.
   function keep(run, from) { if (!saves.unsaved()) return run(); after = run; after.from = from; show('slots'); }
-  function open() { pick = 0; after = null; onSlot(AUTO); show('planets'); }
+  function open() { pick = lastAt(saves.read(AUTO)); after = null; onSlot(AUTO); show('planets'); }
   function load(n, straight) {
-    const run = () => { if (n !== AUTO) saves.copy(n, AUTO); if (straight && landed(saves.read(AUTO))) onGo(); else open(); };
+    const run = () => { if (n !== AUTO) saves.copy(n, AUTO); const s = saves.read(AUTO), p = PLANETS[lastAt(s)]; if (straight && landed(s, p.id)) { pick = lastAt(s); onPick(pick); onGo(p); } else open(); };
     if (n === AUTO) run(); else keep(run, n);
   }
 
   function planet() {
-    const p = PLANETS[pick], s = saves.read(AUTO) || saves.read(saves.create(AUTO)), down = landed(s), w = s.meadow.water, b = $('#launch'); onPick(pick);
-    planets.querySelector('h2').textContent = p.name; planets.querySelector('p').textContent = w?.healed && p.done || p.text;
-    const facts = p.open ? [['Scanned', `${scanned(s)} of ${ENTRIES.length}`], ...(down ? [['Ponds full', `${w?.healed ? PONDS.length : Object.values(w?.ponds || {}).filter(k => k >= 1).length} of ${PONDS.length}`]] : [])] : [];
+    const p = PLANETS[pick], s = saves.read(AUTO) || saves.read(saves.create(AUTO)), down = p.open && landed(s, p.id), b = $('#launch'); onPick(pick);
+    planets.querySelector('h2').textContent = p.name; planets.querySelector('p').textContent = p.open && p.healed(s[p.id]) ? p.done : p.text;
+    const facts = []; if (p.open) facts.push(['Scanned', scanned(s, p)]); if (down) { const [what, n, all] = p.repaired(s[p.id]); facts.push([what, `${n} of ${all}`]); }
     planets.querySelector('dl').replaceChildren(...facts.flatMap(([a, c]) => [el('dt', { textContent: a }), el('dd', { textContent: c })]));
     b.textContent = !p.open ? 'Out of reach' : down ? 'Return to ERIS' : 'Launch ERIS'; b.disabled = !p.open;
     $('#prev').disabled = pick === 0; $('#next').disabled = pick === PLANETS.length - 1; [...$('#dots').children].forEach((d, i) => d.setAttribute('aria-current', i === pick));
@@ -77,7 +77,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo }) {
   $('#load').onclick = () => { after = null; show('slots'); };
   $('#drop').onclick = () => after();
   for (const b of document.querySelectorAll('.back')) b.onclick = () => show('home');
-  $('#prev').onclick = () => move(pick - 1); $('#next').onclick = () => move(pick + 1); $('#launch').onclick = () => onGo();
+  $('#prev').onclick = () => move(pick - 1); $('#next').onclick = () => move(pick + 1); $('#launch').onclick = () => onGo(PLANETS[pick]);
 
   function key(e) {
     if (!now || e.ctrlKey || e.metaKey || e.altKey) return;

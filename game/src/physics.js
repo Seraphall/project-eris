@@ -1,5 +1,6 @@
 // Walking, running and jumping for one upright body. No renderer needed.
-import { EDGE, clamp, heightAt, solids as levelSolids } from './level.js';
+import { clamp } from './level.js';
+import { heightAt, land } from './land.js';
 
 export const RADIUS = .24, TALL = 1.6, STEP_UP = .34, GRAVITY = 15, JUMP = 5.9, STEEP = 1.05;
 
@@ -15,7 +16,7 @@ export function covers(s, x, z, pad = 0) {
   const [lx, lz] = local(s, x, z); return Math.abs(lx) < s.hx + pad && Math.abs(lz) < s.hz + pad;
 }
 // Highest surface under a point that a body with its feet at `feet` can stand on
-export function floorAt(x, z, feet, solids = levelSolids) {
+export function floorAt(x, z, feet, solids = land.solids) {
   let y = heightAt(x, z);
   for (const s of solids) if (covers(s, x, z, .08)) { const t = topAt(s, x, z); if (t <= feet + STEP_UP && t > y) y = t; }
   return y;
@@ -36,7 +37,7 @@ function pushOut(b, s) {
   const c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [ox * c + oz * n, -ox * n + oz * c];
 }
 
-export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, solids: levelSolids });
+export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, solids: land.solids });
 
 // wish: { x, z } target velocity in m/s, jump: pressed this frame, hold: jump still held
 export function stepBody(b, wish, dt) {
@@ -60,7 +61,7 @@ export function stepBody(b, wish, dt) {
     b.x += p[0]; b.z += p[1]; const d = Math.hypot(...p); if (!d) continue;
     const nx = p[0] / d, nz = p[1] / d, into = b.vx * nx + b.vz * nz; if (into < 0) { b.vx -= nx * into; b.vz -= nz * into; }
   }
-  const r = Math.hypot(b.x, b.z); if (r > EDGE) { b.x *= EDGE / r; b.z *= EDGE / r; }
+  const r = Math.hypot(b.x, b.z); if (r > land.edge) { b.x *= land.edge / r; b.z *= land.edge / r; }
 
   b.y += b.vy * dt;
   const floor = floorAt(b.x, b.z, b.grounded ? b.y : b.y - STEP_UP + .12 + Math.max(0, -b.vy * dt));
