@@ -47,6 +47,7 @@ body.menu :is(#touch, #hint, #open, #book, #acts, #mark, #card) { visibility: hi
 #drops { display: flex; gap: 14px; margin-top: 8px; } #drops span { display: flex; align-items: center; gap: 5px; font-size: 14px; color: #c5ced9; } #drops svg { width: 17px; height: 22px; display: block; }
 body.menu #goal { visibility: hidden; }
 
+#bag { display: flex; gap: 14px; margin-top: 8px; } #bag span { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #c5ced9; } #bag i { width: 11px; height: 15px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; } #bag b { color: #fff; font-weight: 600; } #bag[hidden], #bag span[hidden] { display: none; }
 #book { position: fixed; top: calc(14px + var(--t)); right: calc(80px + var(--r)); width: 52px; height: 68px; border-radius: 26px; background: var(--glass); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 #book svg, #scan svg { width: 27px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } #book b { font-weight: 600; font-size: 14px; line-height: 1.1; }
 #book.new { background: var(--eye); color: #0c0e11; }

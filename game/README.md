@@ -28,11 +28,18 @@ npm test          # movement and collision tests
 | Target | Click something | Tap something |
 | Auto-target on or off | T, or ERIS's menu | ERIS's menu |
 | Scan | F | Scan button |
-| Interact: gates, slab, base | E, or click the target again | Tap the target again, or the button that appears in reach |
+| Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears in reach |
 | Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
 | Zoom | Mouse wheel | |
 | Collection log | L, or the book button | Book button |
 | ERIS's face, pose and colour | C, or the face button | Face button |
+
+## Plants and animals
+
+- Threadgrass gives seeds and thirstbulbs give juice. Picked plants grow back once ERIS has moved on.
+- Dewbacks come over for seeds and mud skitters for juice. After that they are friends: dewbacks can be petted and skitters wave back.
+- Petalwings, which arrive once plants recover, land on ERIS's hand.
+- Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
 
 ## How the meadow works
 

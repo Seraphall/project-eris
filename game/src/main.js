@@ -13,6 +13,7 @@ import { makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
 import { makeInput } from './input.js';
 import { ENTRIES, byId } from './entries.js';
+import { makePals } from './pals.js';
 import { makeUI, save } from './ui.js';
 
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s), canvas = $('#view');
@@ -47,10 +48,11 @@ function start() {
     if (me.air > .02) return 0; const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
     return clamp(floorAt(body.x + x * c + z * s, body.z - x * s + z * c, body.y) - body.y - me.lag, -.22, .3);
   };
-  const store = () => { if (!erased) save.write({ water: water.save(), log: [...ui.log], deployed: me.deployed, x: body.x, z: body.z }); };
+  const store = () => { if (!erased) save.write({ water: water.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: body.x, z: body.z }); };
   const feel = (mood, sec) => { me.mood = mood; me.moodFor = sec; };
   const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r;
 
+  const pals = makePals({ life, eris, ui, scene, saved });
   // Things ERIS can interact with. Gates can be scanned too, so they share the scan target.
   const uses = [
     { text: 'Set up base', at: { ...BASE, y: BASE.y + 1.2 }, r: 3.9, on: () => !me.deployed, run() { me.deployed = 1; ui.tell('Base is ready', 'Everything ERIS scans goes in the log and gets a place in the ecodome. Look around and find out what happened here.'); feel('happy', 3); } },
@@ -58,9 +60,9 @@ function start() {
     { text: 'Push the slab', at: { x: slab.x, y: slab.y1 - .5, z: slab.z }, r: 2.4, on: () => !!me.deployed && !water.cleared, run() { water.cleared = (body.x - slab.x) * slab.push[0] + (body.z - slab.z) * slab.push[1] > 0 ? -1 : 1; feel('angry', 1.3); } },
   ];
   const [setUp] = uses, block = uses.at(-1); Object.assign(setUp.at, { id: 'pod', only: setUp }); Object.assign(block.at, { id: 'slab', only: block });       // these two can't be scanned
-  const useOf = t => uses.find(u => u.at === t), canUse = u => !!u && u.on() && near(u.at, u.r);
+  const useOf = t => t ? uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && near(u.at, u.r) && Math.abs(u.at.y - body.y) < 2.6;
   // What the interact button does here: the tapped thing first, then whatever is closest. With auto-target off, only the tapped thing.
-  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? uses.find(canUse) || null : null;
+  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? uses.find(canUse) || (canUse(useOf(me.target)) ? useOf(me.target) : null) : null;
   // The best thing to scan: close, near the middle of the view, new things first
   const to = new T.Vector3();
   function aimAt() {
@@ -71,6 +73,12 @@ function start() {
       const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) - (t === me.target ? .12 : 0); if (score < low) { low = score; best = t; }
     }
     return best;
+  }
+  // The note under a tapped target
+  function tip(t) {
+    const u = useOf(t); if (me.act) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
+    if (t !== me.lock) return ''; if (canUse(u)) return `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;
+    return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
   // What was tapped on screen, if anything. Tapping targets it until something else, or empty ground, is tapped.
   // Tapping the target again interacts with it.
@@ -108,12 +116,13 @@ function start() {
 
     // Actions: using something holds ERIS still, and moving off cancels a scan
     const thing = me.act || menu.open || !body.grounded ? null : usable(); if (!me.act) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
-    if (thing && (i.use || me.poke && thing.at === me.lock)) me.act = { kind: 'use', t: 0, thing };
+    if (thing && (i.use || me.poke && thing.at === me.lock)) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing };
     else if (me.target && i.scan && !me.act && body.grounded && inReach(me.target)) me.act = { kind: 'scan', t: 0 };
     me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
-      act0.t += dt; const p = act0.kind === 'use' ? act0.thing.at : me.target, want = Math.atan2(p.x - body.x, p.z - body.z) - (act0.kind === 'scan' ? .48 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left
+      act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = Math.atan2(p.x - body.x, p.z - body.z) - (act0.kind === 'scan' ? .48 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left
       if (act0.kind === 'use') { wish = { x: 0, z: 0 }; if (act0.t > .5 && !act0.done) { act0.done = true; act0.thing.run(); store(); } if (act0.t > USE) me.act = null; }
+      else if (act0.kind === 'meet') { const was = act0.done; if (pals.step(act0, dt, body, i.power > .15 || i.jump || menu.open)) wish = { x: 0, z: 0 }; else me.act = null; if (act0.done && !was) store(); }
       else {
         busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1);
         if (i.power > .15 || i.jump || menu.open || p.on === false || !near(p, (REACH[p.id] || 4.8) + 2)) { me.act = null; busy = 0; }
@@ -149,7 +158,7 @@ function start() {
     const foot = Math.floor(me.phase / .62); if (foot !== me.foot) { me.foot = foot; if (moving && run > .5 && !wet) dust.puff(body.x, body.y, body.z, 3, .7); }
 
     if (v > .3 || !body.grounded || me.act) { me.still = 0; if (!menu.open) ui.setPose(''); if (v > .3 && (me.walked += dt) > 3) ui.hideHint(); } else me.still += dt;
-    const act = me.air > .05 ? body.vy > 0 ? 'jump' : 'fall' : me.act ? me.act.kind === 'scan' ? 'scan' : 'reach' : me.go > .1 ? run > .4 ? 'run' : 'go' : menu.pose || (me.still > 25 && !menu.open && !wet ? 'sit' : 'rest');
+    const act = me.air > .05 ? body.vy > 0 ? 'jump' : 'fall' : me.act ? me.act.kind === 'scan' ? 'scan' : me.act.pose || 'reach' : me.go > .1 ? run > .4 ? 'run' : 'go' : menu.pose || (me.still > 25 && !menu.open && !wet ? 'sit' : 'rest');
     me.moodFor -= dt; const face = menu.face || (me.moodFor > 0 ? me.mood : act === 'reach' && !menu.pose ? 'neutral' : '');
 
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.updateMatrixWorld();
@@ -157,10 +166,10 @@ function start() {
     eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: 9, swap: .55, beam });
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch, menu, snap);
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
-    works.update(dt, clock, wet * smooth(.1, 1, v) + wet * .25, me.deployed); life.update(dt, clock, body, works.pondAt); garden.update(dt, clock, body, ui.log, works.built()); world.update(body, view.cam, me.health); dust.update(dt);
+    works.update(dt, clock, wet * smooth(.1, 1, v) + wet * .25, me.deployed); life.update(dt, clock, body, works.pondAt); garden.update(dt, clock, body, ui.log, works.built()); world.update(body, view.cam, me.health); pals.update(dt, view.cam, body); dust.update(dt);
 
     let at = null; const t = me.target; if (t) { view.cam.updateMatrixWorld(); to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) at = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
-    ui.refresh({ goalText: goal(), ponds: me.deployed && (ui.log.has('pump') || water.power < 1) ? water.ponds : null, useText: thing?.text, target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', t !== me.lock || me.act ? '' : canUse(useOf(t)) ? `Tap again to ${useOf(t).text.toLowerCase()}`.replace('Tap', ui.state.touch ? 'Tap' : 'Click') : t.only || !inReach(t) ? 'Move closer' : ''].filter(Boolean).join(': ') : '', at });
+    ui.refresh({ goalText: goal(), ponds: me.deployed && (ui.log.has('pump') || water.power < 1) ? water.ponds : null, bag: pals.bag, useText: me.act ? '' : thing?.text, target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', tip(t)].filter(Boolean).join(': ') : '', at });
     if ((sinceSave += dt) > 4) { sinceSave = 0; store(); }
   }
 
@@ -175,7 +184,7 @@ function start() {
   }
   size(); step(1 / 60, true); gl.render(scene, view.cam); canvas.focus({ preventScroll: true }); requestAnimationFrame(loop);
   // For automated tests: stop the clock and step by hand
-  ERIS.game = { uses, garden, body, me, view, ui, gl, water, life, targets, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw: () => { size(); gl.render(scene, view.cam); } };
+  ERIS.game = { uses, pals, useOf, world, garden, body, me, view, ui, gl, water, life, targets, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw: () => { size(); gl.render(scene, view.cam); } };
 }
 
 try { start(); } catch (e) { console.error(e); const h = $('#hint'); h.className = ''; h.textContent = 'The game needs WebGL 2 to run. Try an up-to-date browser with hardware acceleration turned on.'; }

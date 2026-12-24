@@ -1,6 +1,7 @@
 // Everything on top of the 3D view: the goal, prompts, the scan marker, the collection log and ERIS's menu.
 import ERIS from './eris.js';
 import { ENTRIES, byId } from './entries.js';
+import { BAG } from './pals.js';
 
 const $ = s => document.querySelector(s), { FACES, draw, W, H } = ERIS.faces;
 const POSES = { '': 'Auto', proud: 'Proud', point: 'Point', reach: 'Reach out', sit: 'Sit' };
@@ -47,9 +48,10 @@ export function makeUI({ onSkin, onToggle, onReset, portrait }) {
   document.querySelectorAll('.done').forEach(b => { b.onclick = () => toggle('', false); });
 
   // --- Collection log
+  let friends = () => null;       // friends(id) returns [how many are friends, how many there are]
   function show(id) {
     const e = byId[id], known = log.has(id), box = $('#entry'); box.hidden = false;
-    box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where }));
+    box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })); const f = known && friends(id); if (f) box.append(el('p', { className: 'friends', textContent: `Friends with ERIS: ${f[0]} of ${f[1]}` }));
     panels.log.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function fill() {
@@ -73,15 +75,19 @@ export function makeUI({ onSkin, onToggle, onReset, portrait }) {
   drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="#6fd8e0" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
   const rects = Object.fromEntries(Object.keys(NAMES).map(p => [p, document.querySelector(`#c-${p} rect`)])), use = $('#use'), scan = $('#scan'), aim = $('#mark'), ring = aim.querySelector('circle'), tag = aim.querySelector('span');
 
+  const bagEl = $('#bag'); bagEl.innerHTML = Object.entries(BAG).map(([k, [label, c]]) => `<span data-item="${k}"><i style="background:${c}"></i>${label} <b></b></span>`).join('');
+  const items = Object.fromEntries([...bagEl.children].map(e => [e.dataset.item, e]));
+
   const hint = $('#hint');
   const say = () => { hint.textContent = state.touch ? 'The joystick moves ERIS. Drag anywhere else to look around.' : 'WASD to move, Shift to run, Space to jump. Drag to look around.'; };
   function touch() { if (state.touch) return; state.touch = true; document.body.classList.add('touch'); $('#touch').hidden = false; say(); }
   if (matchMedia('(pointer: coarse)').matches) touch(); else say();
   return {
-    state, log, setAuto, learn, tell, toggle, touch, setPose, setFace, setSkin, hideHint: () => hint.classList.add('gone'),
+    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setPose, setFace, setSkin, hideHint: () => hint.classList.add('gone'),
     // Once per frame
-    refresh({ goalText, ponds, useText, target, ready, locked, busy, name, at }) {
+    refresh({ goalText, ponds, bag, useText, target, ready, locked, busy, name, at }) {
       text(goal, goalText); drops.hidden = !ponds; if (ponds) for (const p in ponds) { const y = (26 - ponds[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
+      bagEl.hidden = !Object.values(bag).some(Boolean); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       use.hidden = !useText; if (useText) text(use.lastElementChild, useText); scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; text(tag, name || ''); }
     },

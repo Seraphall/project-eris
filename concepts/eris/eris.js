@@ -170,6 +170,9 @@ ERIS.designs.eris = function () {
     sit: { hip: [0, .13, -.06], tilt: [-.12, 0, 0], bend: [.42, 0, 0], look: [.42, .1, .06], ear: [0, .75], hand: [[-.07, .2, .2], [.08, .2, .21]], elbow: [[-1, -.1, -.2], [1, -.1, -.2]], dir: [[.5, -.6, .6], [-.5, -.6, .6]], back: [[-.5, .5, .7], [.5, .5, .7]], curl: [[.6, .6, .3], [.6, .6, .3]], foot: [[.13, .035, .2], [-.13, .035, .3]], knee: [[-1, .55, .5], [1, .55, .5]] },
     reach: { hip: [0, .27, -.1], tilt: [.12, -.1, 0], bend: [.3, -.08, 0], look: [.1, -.05, .05], ear: [0, 0], hand: [[-.17, .5, .4], [.18, .33, .2]], elbow: [[-.7, -.6, -.2], [1, .1, -.4]], dir: [[.05, -.3, 1], [-.35, -.55, .7]], back: [[-.1, 1, .25], [.3, .8, .5]], curl: [[.4, .55, .2], [.4, .5, .2]], foot: [[-.12, 0, .08], [.14, 0, -.02]], knee: [[-.35, .6, 1], [.4, .3, 1]] },
     scan: { hip: [0, .565, -.03], tilt: [.04, .22, 0], bend: [.1, .12, 0], look: [.2, .28, .06], ear: [0, -.1], hand: [[-.27, .7, .1], [.33, .845, .24]], elbow: [[-.8, 0, -1], [.7, -1, -.3]], dir: [[-.1, -1, .3], [.44, -.32, .85]], back: [[-1, 0, .2], [.1, 1, .4]], foot: [[-.13, 0, -.12], [.13, 0, .1]], curl: [[.5, .6, .3], [.1, .1, .1]] },
+    // Meeting animals in the game: palm up to offer something, palm down to pet
+    offer: { hip: [0, .58, -.02], tilt: [.06, -.1, 0], bend: [.12, -.08, 0], look: [.12, -.04, .06], ear: [0, .1], hand: [[-.17, .88, .32], [.27, .68, .06]], elbow: [[-.6, -.8, -.2], [.6, 0, -1]], dir: [[.05, .05, 1], [.22, -1, .12]], back: [[-.1, -1, .1], [1, 0, .1]], curl: [[.15, .2, .1], [.2, .3, .1]], foot: [[-.12, 0, .06], [.12, 0, -.08]], knee: [[-.2, .2, 1], [.2, .1, 1]] },
+    pet: { hip: [0, .58, -.02], tilt: [.06, -.1, 0], bend: [.12, -.08, 0], look: [.12, -.04, .1], ear: [0, .1], hand: [[-.16, 1, .32], [.27, .68, .06]], elbow: [[-.7, -.7, -.2], [.6, 0, -1]], dir: [[.05, -.2, 1], [.22, -1, .12]], back: [[-.1, 1, .25], [1, 0, .1]], curl: [[.3, .4, .15], [.2, .3, .1]], foot: [[-.12, 0, .06], [.12, 0, -.08]], knee: [[-.2, .2, 1], [.2, .1, 1]] },
     // In-game movement
     run: { bend: [.1, 0, 0], look: [-.1, 0, 0], ear: [0, .2], curl: [[.9, 1, .5], [.9, 1, .5]] },     // the arms are swung from the shoulder in update()
     jump: { bend: [.04, 0, 0], look: [-.12, 0, 0], ear: [0, -.1], hand: [[-.25, .83, .2], [.25, .83, .2]], elbow: [[-.45, -.35, -1], [.45, -.35, -1]], dir: [[.12, -.15, 1], [-.12, -.15, 1]], back: [[-1, .25, 0], [1, .25, 0]], curl: [[.7, .8, .4], [.7, .8, .4]], foot: [[-.1, .2, -.2], [.105, .27, .14]] },
@@ -184,7 +187,7 @@ ERIS.designs.eris = function () {
   const place = (o, a, b, pole) => { o.position.copy(a); face(o, Y.subVectors(b, a).clone(), pole); };
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
-  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral' };
+  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral' };
   // Recolouring: every part fades to its new colour. Works with any object shaped like the entries in skins.js.
   let skin = ERIS.skins.silver, fade = 1;
   const tint = {}; for (const [n, ms] of Object.entries({ Shell: [suit], Accent: [deep], Hands: [white, cuffM], Joints: [under], Eyes: [glow] })) tint[n] = ms.map(m => m.color).concat(n === 'Eyes' ? [glow.emissive, bm.uniforms.c.value, holo.uniforms.c.value] : []);
@@ -248,7 +251,7 @@ ERIS.designs.eris = function () {
       const i = a.s > 0 ? 1 : 0, sh = out(chest, V(a.s * .166, C(.968), -.004)), w = v3(now.hand[i]);
       if (act === 'rest') w.y += breathe * .004;
       w.z -= a.s * sw * .17; w.y += Math.abs(sw) * .04; w.x += Math.sin(ph * 2) * .004 * go;
-      if (act === 'reach' && !i) { w.x += Math.sin(t * 2.4) * .03; w.z += Math.cos(t * 2.4) * .012; }     // stroking motion
+      if ((act === 'reach' || act === 'pet') && !i) { w.x += Math.sin(t * 2.4) * .03; w.z += Math.cos(t * 2.4) * .012; }     // stroking motion
       // Running: swing the upper arm from the shoulder with the elbow held bent, which also fixes which way the elbow points
       const pole = v3(now.elbow[i]).normalize(), d = v3(now.dir[i]); d.z -= a.s * sw * .5 * (1 - run);
       if (run * go > .001) {
