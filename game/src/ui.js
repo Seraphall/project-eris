@@ -66,10 +66,12 @@ export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, 
   count();
 
   // --- Messages
-  const card = $('#card'); let timer = 0;
+  const card = $('#card'), shut = $('#hint button').cloneNode(true); let timer = 0; shut.setAttribute('aria-label', 'Dismiss message');
+  function dismiss() { if (!card.classList.contains('on')) return; clearTimeout(timer); card.classList.remove('on'); sound.play('close'); $('#view').focus({ preventScroll: true }); }
+  shut.onclick = dismiss;
   function tell(title, text, { kind, id, sec = 7 } = {}) {
     const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); words.append(el('p', { textContent: text }));
-    card.replaceChildren(...(id ? [portrait(id, true)] : []), words); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
+    card.replaceChildren(...(id ? [portrait(id, true)] : []), words, shut); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
   }
   let tagWide = 0;
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
@@ -87,7 +89,7 @@ export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, 
   const hideHint = () => hint.classList.add('gone');
   hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
   return {
-    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint,
+    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss,
     // How to move and look: shown once, on the first landing on this device
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame

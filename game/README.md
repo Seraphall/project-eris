@@ -33,6 +33,7 @@ npm test          # movement and collision tests
 | Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears in reach |
 | Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
 | Zoom | Mouse wheel | |
+| Close a message | Its X, or Escape | Its X |
 | Collection log | L, or the book button | Book button |
 | ERIS's colour, sound, saving and settings | C, or the face button | Face button |
 | Sound on or off | M, or the speaker on the title | Speaker on the title |
