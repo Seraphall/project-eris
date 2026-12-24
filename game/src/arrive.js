@@ -1,7 +1,8 @@
 // The landing: the pod comes down through the sky and settles at the base, then ERIS jumps out. Runs before the player has control.
 import * as T from 'three';
 import ERIS from './eris.js';
-import { BASE, clamp, heightAt, lerp, smooth } from './level.js';
+import { clamp, lerp, smooth } from './level.js';
+import { heightAt, land } from './land.js';
 import { makeFlight } from './flight.js';
 import { makeCues } from './sound.js';
 
@@ -10,7 +11,7 @@ const { span } = ERIS, DOWN = 3.1, TOUCH = 6.1, LID = 6.7, PEEK = 7.2, LEAP = 8.
 // how: 'land' for the first arrival, 'back' when ERIS is already on the ground
 export function makeArrival({ how, pod, works, dust, body, me, cam, tall }) {
   const flight = makeFlight(pod), eye = new T.Vector3(), look = new T.Vector3(), q = new T.Quaternion(), M = new T.Matrix4(), UP = new T.Vector3(0, 1, 0);
-  const x0 = BASE.x, y0 = BASE.y, z0 = BASE.z, end = how === 'land' ? END : SWOOP, face = Math.atan2(body.x - x0, body.z - z0); let t = 0, hit = false, out = false, puff = 0;
+  const { x: x0, y: y0, z: z0 } = land.base, end = how === 'land' ? END : SWOOP, face = Math.atan2(body.x - x0, body.z - z0); let t = 0, hit = false, out = false, puff = 0;
   if (how !== 'land') flight.set(0, 0);       // the roar of re-entry carries on through the white
   const cue = makeCues(how === 'land' ? [[DOWN - .6, 'ignite', { gain: .7 }], [TOUCH, 'touchdown'], [LID, 'lid'], [PEEK + .2, 'chirp', 'surprised'], [LEAP, 'jump'], [OUT, 'land', { ground: 'dry', hard: 1 }], [OUT + .8, 'chirp', 'happy']] : [[SWOOP * .5, 'chirp', 'neutral'], [SWOOP * .72, 'chirp', 'happy']]);
   const a = {

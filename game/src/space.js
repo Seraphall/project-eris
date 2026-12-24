@@ -17,7 +17,7 @@ const SUN = V(.86, .42, -.36).normalize();        // direction toward the star
 // `dry` and `lush` hold the colours for low ground, shore, plains (3) and heights. Worlds that can't be visited yet have no `lush`.
 export const WORLDS = [
   { id: 'meadow', at: [-200, -66, 420], r: 150, seed: 3, rough: 1, sky: '#ffdf9e', lushSky: '#a6ecdc', dry: ['#8a5a3c', '#c79a62', '#dcb469', '#cb9d57', '#b98a4c', '#efdcae'], lush: ['#2b9da6', '#dccf9c', '#a7c479', '#8db75f', '#4f9150', '#d9e6bd'], lamps: '#ff8a4a' },
-  { id: 'two', at: [-800, 20, 470], r: 112, seed: 11, rough: 1.5, sky: '#5f8f86', dry: ['#16262a', '#1d3331', '#26433a', '#20392f', '#2d4c3d', '#3f6152'], lamps: '#ffd27a' },
+  { id: 'forest', at: [-800, 20, 470], r: 112, seed: 11, rough: 1.5, sky: '#5f8f86', dry: ['#122233', '#1a3444', '#1d434e', '#193a4a', '#2a4c62', '#466a80'], lamps: '#ffd27a', lushSky: '#7fd8e8', lush: ['#123a52', '#1f7f86', '#2a5f63', '#2f9c94', '#5b57a6', '#8fd6cf'], night: true },
   { id: 'three', at: [-1470, -70, 560], r: 178, seed: 23, rough: .7, sky: '#6d93a8', dry: ['#1f3f52', '#2a5064', '#41626a', '#4d6a68', '#58736c', '#7e938c'], lamps: '#35d9b0' },
   { id: 'four', at: [-2150, 45, 480], r: 128, seed: 37, rough: 1.9, sky: '#a5827c', dry: ['#3a2a30', '#49343a', '#5c4245', '#6b4d4b', '#543c42', '#8b7470'], lamps: '#35d9b0' },
 ];
@@ -37,7 +37,7 @@ function buildWorld(scene, w) {
       const kind = h < .43 ? 0 : h < .458 ? 1 : h > .66 || Math.abs(q.y) > .9 ? 5 : r < .5 ? 2 : r < .8 ? 3 : 4, patch = noise3(q.x * 3 + 9, q.y * 3, q.z * 3) * .75 + r * .1;
       k.copy(dry[kind]).lerp(lush[kind], health >= 1 ? 1 : smooth(patch - .06, patch + .05, health * .95)).multiplyScalar(kind < 2 ? .9 + r * .2 : 1); for (let j = 0; j < 3; j++) c.setXYZ(i + j, k.r, k.g, k.b);
     }
-    c.needsUpdate = true; air.uniforms.c.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); clouds.count = Math.round(clouds.instanceMatrix.count * (w.lush ? .35 + .65 * health : .8));
+    c.needsUpdate = true; air.uniforms.c.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); clouds.count = Math.round(clouds.instanceMatrix.count * (w.night ? .5 : w.lush ? .35 + .65 * health : .8)); if (w.night) lamps.count = Math.round(L * (1 - health));
   }
   // Air: a thin glow that fades out away from the star
   const air = shader('varying vec3 n,v,w;void main(){vec4 m=modelMatrix*vec4(position,1.);w=normalize(mat3(modelMatrix)*normal);v=normalize(cameraPosition-m.xyz);n=w;gl_Position=projectionMatrix*viewMatrix*m;}',
@@ -45,7 +45,7 @@ function buildWorld(scene, w) {
       #include <colorspace_fragment>
     }`, { c: { value: new T.Color(w.sky) }, s: { value: SUN } }, { side: T.BackSide, blending: T.AdditiveBlending }); add(root, new T.SphereGeometry(w.r * 1.105, 48, 32), air);
   // Clouds: flat puffs gathered in streaks
-  const N = 130, clouds = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat(w.lush ? '#fff8ea' : '#8fa3a0', { rough: 1, rim: .1, glow: w.lush ? .22 : .04 }), N), o = new T.Object3D(); let lat = 0, lon = 0;
+  const N = 130, clouds = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat(w.lush && !w.night ? '#fff8ea' : '#8fa3a0', { rough: 1, rim: .1, glow: w.lush && !w.night ? .22 : .04 }), N), o = new T.Object3D(); let lat = 0, lon = 0;
   for (let i = 0; i < N; i++) { if (i % 7 === 0) { lat = Math.asin(rnd() * 1.7 - .85); lon = rnd() * 6.283; } const a = lat + (rnd() - .5) * .13, b = lon + (i % 7) * .085 + rnd() * .05, s = w.r * (.028 + rnd() * .038); o.position.set(Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)); o.up.set(0, 1, 0); o.lookAt(0, 0, 0); o.position.multiplyScalar(w.r * 1.075); o.scale.set(s * 2.3, s * .85, s * .2); o.updateMatrix(); clouds.setMatrixAt(i, o.matrix); }
   clouds.frustumCulled = false; const sky = group(root); sky.add(clouds);
   // What the ancients left switched on: lines of lamps, just visible from orbit
@@ -99,7 +99,7 @@ export function buildSpace(eris) {
   const pod = group(scene, [0, .12, 0], 'pod'), pose = podModel(pod), flight = makeFlight(pod), home = pod.position.clone(); flight.set(0, 0);
   scene.add(eris.root); const head = eris.root.getObjectByName('head');
 
-  const eye = V(), look = V(), wantEye = V(), wantLook = V(), up = V(0, 1, 0), meadow = worlds[0], DIR = meadow.pos.clone().normalize(), TURN = new T.Quaternion().setFromUnitVectors(up, DIR.clone().negate());
+  const eye = V(), look = V(), wantEye = V(), wantLook = V(), up = V(0, 1, 0), DIR = V(), TURN = new T.Quaternion(); let goal = worlds[0];       // goal: the planet the pod or the signal is heading for
   const s = { mode: 'title', t: 0, pick: 0, shift: [0, 0], w: 1, h: 1, fresh: true, face: '', faceFor: 0 };
   const act = { act: 'sit', face: 'neutral', view: null };
   const place = (x, y, z, yaw) => { eris.root.position.set(x, y, z); eris.root.rotation.set(0, yaw, 0); eris.root.visible = true; };
@@ -119,7 +119,7 @@ export function buildSpace(eris) {
     const rise = Math.max(0, t - LIFT), away = clamp((t - FALL) / (END - FALL)), lift = rise ** 2 * .75 + smooth(0, .8, rise) * .35;
     pod.position.copy(home); pod.quaternion.identity(); let f = smooth(LIFT - .45, LIFT, t) * .75, h = 0;
     if (t < FALL) { pod.position.y += lift; pod.position.z += Math.max(0, rise - 1) ** 2 * 1.1; pod.rotation.x = smooth(1, 2.4, rise) * .5; }
-    else { const d = lerp(45, meadow.pos.length() - meadow.r * 1.03, away ** 1.5); pod.position.copy(DIR).multiplyScalar(d); pod.quaternion.copy(TURN); f = .5 * (1 - smooth(0, .25, away)); h = smooth(.3, .85, away); }
+    else { const d = lerp(45, goal.pos.length() - goal.r * 1.03, away ** 1.5); pod.position.copy(DIR).multiplyScalar(d); pod.quaternion.copy(TURN); f = .5 * (1 - smooth(0, .25, away)); h = smooth(.3, .85, away); }
     flight.set(f, h);
     const jit = h * .05 + (t < FALL ? f * .012 : 0), j = k => Math.sin(clock * 61 * k + k) * jit;
     if (t < LIFT - .3) tall() ? cut([8.8, 2.7, 6.6], [0, 1.45, 2.15]) : cut([5.9, 2.1, 6.6], [-.2, 1.65, 1.3]);
@@ -128,13 +128,13 @@ export function buildSpace(eris) {
     eye.x += j(1); eye.y += j(1.3); cam.fov = (tall() ? 54 : 40) + (t >= FALL ? away * 16 : 0);
   }
   // Going back to ERIS, who is already down there: only the signal travels
-  function dive(t) { const k = smooth(0, 1.9, t); cam.fov = (tall() ? 54 : 40) + k * 22; eye.lerpVectors(s.from, meadow.pos, k ** 2.2 * .62); look.copy(meadow.pos); }
+  function dive(t) { const k = smooth(0, 1.9, t); cam.fov = (tall() ? 54 : 40) + k * 22; eye.lerpVectors(s.from, goal.pos, k ** 2.2 * .62); look.copy(goal.pos); }
 
   return {
     scene, cam, state: s, worlds, sun,
     size(w, h, pixels) { s.w = w; s.h = h; px.value = pixels; cam.aspect = w / h; },
-    setHealth: k => meadow.paint(k),
-    go(mode) { s.mode = mode; s.t = 0; if (mode === 'launch') cue = launchCues(); if (mode === 'dive') sound.play('dive'); s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
+    setHealth: (i, k) => worlds[i].paint(k),
+    go(mode) { s.mode = mode; s.t = 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(); if (mode === 'dive') sound.play('dive'); s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
     react(face, sec = 1.4) { s.face = face; s.faceFor = sec; },
     ends: () => s.mode === 'launch' ? END : 1.9,
     // How white the screen is, from 0 to 1

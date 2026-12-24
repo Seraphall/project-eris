@@ -2,11 +2,11 @@
 import * as T from 'three';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
-import { modelOf } from './life.js';
 
-export function makePortraits(gl) {
+// modelOf(id) builds the model. bg holds a background colour for each kind.
+export function makePortraits(gl, modelOf, bg = { Plant: '#cfe0b4', Animal: '#f0d9b0', 'Ancient machine': '#b5d3cf' }) {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 60), dark = new T.MeshBasicMaterial({ color: '#46545a', side: T.DoubleSide }), done = {}, SIZE = 240;
-  const sun = new T.DirectionalLight('#fff8ea', 2.6); sun.position.set(3, 6, 5); scene.add(sun, new T.HemisphereLight('#eef3ff', '#7b8580', 1.7)); const bg = { Plant: '#cfe0b4', Animal: '#f0d9b0', 'Ancient machine': '#b5d3cf' };
+  const sun = new T.DirectionalLight('#fff8ea', 2.6); sun.position.set(3, 6, 5); scene.add(sun, new T.HemisphereLight('#eef3ff', '#7b8580', 1.7));
   return (id, known) => {
     const key = id + known, copy = () => { const c = document.createElement('canvas'); c.width = c.height = SIZE; c.getContext('2d').drawImage(done[key], 0, 0); return c; }; if (done[key]) return copy();
     const e = byId[id], [tall, mid, up = .3] = e.view, { g, pose } = modelOf(id), r = tall * 2.1, a = e.kind === 'Animal' ? .75 : .5; pose?.(1.2, 0, { walked: 0 }); scene.add(g);

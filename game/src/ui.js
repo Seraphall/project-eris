@@ -1,6 +1,6 @@
 // Everything on top of the 3D view: the goal, prompts, the scan marker, the collection log and ERIS's menu.
 import ERIS from './eris.js';
-import { ENTRIES, byId } from './entries.js';
+import { byId } from './entries.js';
 import { BAG } from './pals.js';
 import { saveInto } from './front.js';
 import { nameOf } from './save.js';
@@ -9,8 +9,9 @@ import { sound } from './sound.js';
 const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
+// entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
 // portrait(id, known) returns a canvas picture of a log entry
-export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, portrait }) {
+export function makeUI({ entries: ENTRIES, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, portrait }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'), tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tc = tmp.getContext('2d');
   const mark = (sel, key, v) => document.querySelectorAll(sel).forEach(e => e.setAttribute('aria-pressed', e.dataset[key] === v));
@@ -75,8 +76,8 @@ export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, 
   }
   let tagWide = 0;
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
-  const goal = $('#goal p'), drops = $('#drops'), NAMES = { east: 'East', west: 'West', south: 'South' }, DROP = 'M12 2C8 8 4 12.5 4 18a8 8 0 0 0 16 0C20 12.5 16 8 12 2Z';
-  drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="#6fd8e0" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
+  const goal = $('#goal p'), drops = $('#drops'), { names: NAMES, path: DROP, colour } = gauges;
+  drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="${colour}" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
   const rects = Object.fromEntries(Object.keys(NAMES).map(p => [p, document.querySelector(`#c-${p} rect`)])), use = $('#use'), scan = $('#scan'), aim = $('#mark'), ring = aim.querySelector('circle'), tag = aim.querySelector('span');
 
   const bagEl = $('#bag'); bagEl.innerHTML = Object.entries(BAG).map(([k, [label, c]]) => `<span data-item="${k}"><i style="background:${c}"></i>${label} <b></b></span>`).join('');
@@ -93,8 +94,8 @@ export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, 
     // How to move and look: shown once, on the first landing on this device
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame
-    refresh({ goalText, ponds, bag, useText, target, ready, locked, busy, name, at }) {
-      text(goal, goalText); drops.hidden = !ponds; if (ponds) for (const p in ponds) { const y = (26 - ponds[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
+    refresh({ goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
+      text(goal, goalText); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.values(bag).some(Boolean); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       use.hidden = !useText; if (useText) text(use.lastElementChild, useText); scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 

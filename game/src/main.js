@@ -3,22 +3,26 @@ import './style.css';
 import * as T from 'three';
 import ERIS from './eris.js';
 import { buildSpace } from './space.js';
-import { buildMeadow } from './meadow.js';
+import { play } from './play.js';
+import { meadow } from './meadow.js';
+import { forest } from './night/forest.js';
+import { PLANETS } from './entries.js';
 import { makeFront } from './front.js';
-import { AUTO, health, makeSaves } from './save.js';
+import { AUTO, health, landed, makeSaves } from './save.js';
 import { sound } from './sound.js';
 
+const GROUND = { meadow, forest };       // the planets that can be landed on
 const $ = s => document.querySelector(s), canvas = $('#view'), flash = $('#flash'), skip = $('#skip');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;       // no camera flights for people who asked for less motion
 
 function start() {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves);
-  const eris = ERIS.designs.eris(); let space = buildSpace(eris), game = null, clock = 0, busy = false, painted = -1; space.state.calm = calm;
+  const eris = ERIS.designs.eris(); let space = buildSpace(eris), game = null, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = calm;
 
   const front = makeFront({
     saves, onGo: go, onScreen: name => { if (space.state.mode !== (name === 'planets' ? 'planets' : 'title')) space.go(name === 'planets' ? 'planets' : 'title'); }, onPick: i => { space.state.pick = i; },
-    onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', k = health(s); eris.setSkin(v); document.documentElement.style.setProperty('--eye', ERIS.skins[v].Eyes); if (k !== painted) space.setHealth(painted = k); },
+    onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', ok = PLANETS.filter(p => p.open); eris.setSkin(v); document.documentElement.style.setProperty('--eye', ERIS.skins[v].Eyes); for (const p of ok) { const k = health(s, p.id); if (k !== painted[p.id]) space.setHealth(PLANETS.indexOf(p), painted[p.id] = k); } },
   });
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #planets nav *, #mute, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
@@ -26,15 +30,15 @@ function start() {
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); game?.tell(`Sound ${sound.volume ? 'on' : 'off'}`, 'Press M to switch it. The volume is in ERIS\'s menu.', { sec: 3 }); } });
 
   // --- The trip down
-  function go() {
-    if (busy) return; busy = true; const s = saves.read(AUTO); front.show(''); front.stop(); document.body.className = 'film'; space.go(Number.isFinite(s?.meadow.x) ? 'dive' : 'launch');
+  function go(p) {
+    if (busy) return; busy = true; planet = GROUND[p.id]; const s = saves.read(AUTO); front.show(''); front.stop(); document.body.className = 'film'; space.go(landed(s, planet.id) ? 'dive' : 'launch');
     if (calm) return land(false); skip.hidden = false; skip.focus({ preventScroll: true });
   }
   const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
-  async function land(film) {       // the planet is built behind the white of the atmosphere
+  async function land(film) {       // the ground is built behind the white of the atmosphere
     if (space.state.mode === 'gone') return; space.state.mode = 'gone'; skip.hidden = true; sound.loop('ship', 0); if (!film) sound.hush(); flash.style.opacity = 1; flash.classList.add('wait'); await frame();
     try {
-      const old = space, made = await buildMeadow({ gl, eris, canvas, saves, slot: AUTO, film, breathe: frame, onReady: ready, onLeave: () => { saves.next({ to: 'planets' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
+      const old = space, made = await play(planet, { gl, eris, canvas, saves, slot: AUTO, film, breathe: frame, onReady: ready, onLeave: () => { saves.next({ to: 'planets' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
       await gl.compileAsync(made.scene, made.cam); W = 0; game = made; space = null; size(); game.step(1 / 60); draw(); await frame(); last = performance.now();
       flash.classList.remove('wait'); flash.classList.add('clear'); flash.style.opacity = 0; if (film && document.body.className.includes('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
     } catch (e) { fail(e); }

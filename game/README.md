@@ -1,6 +1,6 @@
 # The game
 
-The game opens on a ship in orbit: title, saves, planet select, then the launch and landing. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back.
+The game opens on a ship in orbit: title, saves, planet select, then the launch and landing. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back. A second planet is a night forest whose ancient lamps never switch off.
 
 ![The title screen](docs/title.jpg)
 
@@ -9,6 +9,10 @@ The game opens on a ship in orbit: title, saves, planet select, then the launch 
 | ![The dry meadow](docs/dry.jpg) | ![The meadow with its water back](docs/healed.jpg) |
 
 ![The meadow at night](docs/night.jpg)
+
+| The forest under the lamps | The forest in the dark |
+| --- | --- |
+| ![Lamps lighting a grove](docs/forest-lit.jpg) | ![The same place, glowing by itself](docs/forest-dark.jpg) |
 
 Built with [Three.js](https://threejs.org) and Vite. It runs in the browser on phones and PC, and the build is a single HTML file that can later be wrapped as a phone or desktop app.
 
@@ -19,7 +23,7 @@ cd game
 npm install
 npm run dev       # also prints an address for phones on the same network
 npm run build     # writes dist/index.html, one self-contained file
-npm test          # movement, water, save and time of day tests
+npm test          # movement, puzzle, save and time of day tests
 ```
 
 ## Controls
@@ -43,7 +47,7 @@ npm test          # movement, water, save and time of day tests
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
-- Planet select: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. The other three worlds are placeholders that match the map on the star tablet.
+- Planet select: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Both can be visited from the start, and each keeps its own progress in a save. The other two worlds are placeholders that match the map on the star tablet.
 - The first trip plays the launch and the landing. Later trips fly the camera down to where ERIS was left. Skip or Escape ends either one, and devices set to reduce motion go straight to the planet.
 - "Return to the ship" in ERIS's menu goes back to planet select.
 
@@ -52,6 +56,7 @@ npm test          # movement, water, save and time of day tests
 - Threadgrass gives seeds and thirstbulbs give juice. Picked plants grow back once ERIS has moved on.
 - Dewbacks come over for seeds and mud skitters for juice. After that they are friends: dewbacks can be petted and skitters wave back.
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
+- In the forest, hushcaps give spores and nightbells give nectar. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
 
 ## Day and night
@@ -87,6 +92,28 @@ The ecodome at the base starts empty. A small living copy of everything ERIS sca
 
 Progress is saved in the browser. "Start over" in ERIS's menu clears this planet in the autosave. Manual saves stay as they are.
 
+## How the night forest works
+
+*Spoilers.* One side of Gloamwold never sees its star. The lamps were built to burn until dawn, so they never went out. Each of the three lit groves has a dawn eye that puts its lamps to sleep when light falls on it.
+
+1. Climb the stepped ruins and open the moonwell's shutter. It sends a beam to the first mirror.
+2. Turn the first mirror to the middle grove's eye. Lamplight drowns a beam, so the light only goes on through a grove that is already dark. The eye is clear, and the beam continues to the middle mirror.
+3. The middle mirror can send the beam west or east, but not both. The eastern mirror has fallen over and has to be stood up.
+4. When the western grove is dark, glintmoles come out of their burrow. Give one hushcap spores and it hands over a prism.
+5. Fit the prism in the middle mirror. It splits the beam, and with all three groves dark at once the lamps shut down for good.
+
+A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, glintmoles in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 15 entries: five plants, five animals and five ancient machines.
+
+The forest does not use the day and night cycle, because its star never rises.
+
+## Adding a planet
+
+`src/play.js` runs any planet. A planet is an object that says what is in it and what happens there; its shape is described at the top of that file. `src/meadow.js` and `src/night/forest.js` are the two examples. To add one:
+
+- List its log entries in `src/entries.js` and fill in its line in `PLANETS`
+- Add its id to `PLANETS` in `src/save.js`, and how far it has recovered to `health`
+- Add it to `GROUND` in `src/main.js`, and give its world in `src/space.js` a set of `lush` colours
+
 ## Files
 
 - `src/main.js`: starts the game, runs the loop and hands over from orbit to the planet
@@ -95,8 +122,11 @@ Progress is saved in the browser. "Start over" in ERIS's menu clears this planet
 - `src/flight.js`: thruster flames and re-entry heat
 - `src/arrive.js`: the landing
 - `src/save.js`: the autosave and three manual saves, with no rendering
-- `src/meadow.js`: the first planet's game loop, and how movement drives ERIS's animation
-- `src/level.js`: ground shape and solid objects, with no rendering
+- `src/play.js`: the game loop on any planet: controls, scanning, interacting, saving, and how movement drives ERIS's animation
+- `src/land.js`: the ground and solid objects of the planet ERIS is on
+- `src/meadow.js`: the first planet, what is in it and what happens there
+- `src/night/`: the second planet. `forest.js` puts it together, `level.js` is the ground, `light.js` the puzzle (both without rendering), `flora.js` the plants and the shader that makes them glow, `world.js` the look, sky and light, `works.js` the machines and beams, `life.js` the animals and `voices.js` the sounds
+- `src/level.js`: the meadow's ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping and collisions, with no rendering
 - `src/water.js`: the water puzzle, with no rendering
 - `src/clock.js`: the time of day, with no rendering

@@ -31,3 +31,9 @@ test('the next screen is only read once', () => { const s = makeSaves(disk()); s
 test('the planet turns green with the ponds', () => {
   assert.equal(health({ meadow: { water: { healed: true } } }), 1); const half = health({ meadow: { water: { ponds: { east: 1, west: 0, south: 0 } } } }); assert.ok(half > .1 && half < .5);
 });
+test('each planet keeps its own progress, and an old save still opens on the meadow', () => {
+  const s = makeSaves(disk({ 'eris.slot.1': JSON.stringify({ made: 1, last: 2, played: 3, skin: 'silver', meadow: { x: 1, z: 2, log: ['gate'] } }) })), old = s.read(1);
+  assert.equal(old.at, 'meadow'); assert.equal(landed(old, 'meadow'), true); assert.equal(landed(old, 'forest'), false); assert.deepEqual(old.forest, {});
+  s.write(1, { ...old, at: 'forest', forest: { x: 5, z: 6, light: { lit: { near: 0, west: 1, east: 1 } } } }); s.copy(1, 2); const both = s.read(2);
+  assert.equal(both.at, 'forest'); assert.deepEqual(both.meadow.log, ['gate']); assert.equal(landed(both, 'forest'), true); assert.ok(Math.abs(health(both, 'forest') - .25) < 1e-9); assert.equal(health(both), 0);
+});
