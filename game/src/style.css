@@ -9,8 +9,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #d3e3c2; col
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--eye); outline-offset: 3px; }
 
-#hint { position: fixed; left: 50%; bottom: calc(26px + var(--b)); translate: -50% 0; margin: 0; padding: 10px 18px; width: max-content; max-width: calc(100% - 32px); border-radius: 22px; background: var(--glass); text-align: center; text-wrap: balance; pointer-events: none; transition: opacity .6s; }
-#hint.gone, #card.on ~ #hint, #acts:has(#use:not([hidden])) ~ #hint { opacity: 0; }
+#hint { position: fixed; left: 50%; bottom: calc(26px + var(--b)); translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 18px; width: max-content; max-width: calc(100% - 32px); border-radius: 22px; background: var(--glass); pointer-events: none; transition: opacity .4s, visibility .4s; }
+#hint p { margin: 0; line-height: 1.3; text-wrap: balance; } #hint button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; pointer-events: auto; } #hint svg { width: 24px; fill: none; stroke: #c5ced9; stroke-width: 2.2; stroke-linecap: round; }
+#hint.gone, body:has(#card.on) #hint { opacity: 0; visibility: hidden; }
+#top { display: contents; }
 
 #stick, #jump { position: fixed; border-radius: 50%; background: rgba(12, 14, 17, .3); border: 2px solid rgba(255, 255, 255, .5); }
 #stick { left: calc(98px + var(--l)); top: calc(100% - 108px - var(--b)); width: 124px; height: 124px; margin: -62px; touch-action: none; }
@@ -30,7 +32,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 h1 { font-size: 30px; font-weight: 600; line-height: 1; margin: 0; }
 h2 { font-size: 16px; font-weight: 600; margin: 22px 0 10px; }
 h2 span { font-weight: 500; color: #aeb8c4; margin-left: 6px; }
-.done, .row button:not(.dot) { min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(255, 255, 255, .1); }
+.done, #keep, .row button:not(.dot) { min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(255, 255, 255, .1); }
+#keep { margin-left: auto; margin-right: 8px; } #drop { flex: none; min-height: 54px; margin-top: 12px; margin-bottom: auto; border-radius: 27px; background: rgba(255, 255, 255, .14); font-size: 17px; font-weight: 600; } #slots:has(#drop:not([hidden])) .saves { margin-bottom: 0; }
 .done { background: var(--eye); color: #0c0e11; font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 8px 2px; border-radius: 14px; background: rgba(255, 255, 255, .07); font-size: 14px; }
@@ -44,10 +47,10 @@ body.menu :is(#touch, #hint, #open, #book, #acts, #mark, #card) { visibility: hi
 
 #goal { position: fixed; left: calc(16px + var(--l)); top: calc(14px + var(--t)); max-width: min(340px, calc(100% - 168px)); padding: 10px 16px; border-radius: 20px; background: var(--glass); pointer-events: none; }
 #goal p { margin: 0; line-height: 1.3; text-wrap: pretty; }
-#drops { display: flex; gap: 14px; margin-top: 8px; } #drops span { display: flex; align-items: center; gap: 5px; font-size: 14px; color: #c5ced9; } #drops svg { width: 17px; height: 22px; display: block; }
+#drops { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } #drops span { display: flex; align-items: center; gap: 5px; font-size: 14px; color: #c5ced9; } #drops svg { width: 17px; height: 22px; display: block; }
 body.menu #goal { visibility: hidden; }
 
-#bag { display: flex; gap: 14px; margin-top: 8px; } #bag span { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #c5ced9; } #bag i { width: 11px; height: 15px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; } #bag b { color: #fff; font-weight: 600; } #bag[hidden], #bag span[hidden] { display: none; }
+#bag { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } #bag span { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #c5ced9; } #bag i { width: 11px; height: 15px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; } #bag b { color: #fff; font-weight: 600; } #bag[hidden], #bag span[hidden] { display: none; }
 #book { position: fixed; top: calc(14px + var(--t)); right: calc(80px + var(--r)); width: 52px; height: 68px; border-radius: 26px; background: var(--glass); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 #book svg, #scan svg { width: 27px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } #book b { font-weight: 600; font-size: 14px; line-height: 1.1; }
 #book.new { background: var(--eye); color: #0c0e11; }
@@ -78,17 +81,22 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
 #entry p, .note { user-select: text; -webkit-user-select: text; } .note { margin: 0 0 10px; font-size: 15px; color: #aeb8c4; } 
 
 @media (max-width: 640px) and (orientation: portrait) {
-  .panel { top: auto; left: 0; width: auto; height: 48%; padding: 14px 16px calc(18px + var(--b)); border-radius: 22px 22px 0 0; translate: 0 100%; }
-  .touch #hint { bottom: calc(254px + var(--b)); }
+  .panel { top: auto; left: 0; width: auto; height: auto; max-height: 80%; padding: 14px 16px calc(18px + var(--b)); border-radius: 22px 22px 0 0; translate: 0 100%; }
+  .touch #hint { bottom: calc(318px + var(--b)); }
+  /* The goal and messages share one column, so a message always starts below the goal, however tall that is */
+  #top { position: fixed; left: calc(14px + var(--l)); right: calc(14px + var(--r)); top: calc(14px + var(--t)); display: grid; grid-template-rows: minmax(72px, auto) auto; gap: 10px; align-items: start; justify-items: start; pointer-events: none; }
+  #goal, #card { position: static; } #goal { max-width: calc(100% - 134px); transition: opacity .3s; }
   #log { height: 66%; } #log .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
-  #card { left: 14px; right: 14px; width: auto; } #card canvas { width: 76px; height: 76px; }
+  #card { width: 100%; max-width: none; } #card canvas { width: 76px; height: 76px; }
   h1 { font-size: 26px; } h2 { margin: 16px 0 8px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; } .grid button { min-height: 82px; font-size: 13px; letter-spacing: -.03em; }
-  #poses button { padding: 0 11px; font-size: 15px; } #poses { gap: 6px; justify-content: space-between; }
   #skins { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } .dot { width: 100%; height: auto; aspect-ratio: 1; }
 }
-@media (max-height: 480px) { .touch #hint { bottom: calc(16px + var(--b)); } .touch #acts #use { bottom: calc(40px + var(--b)); } #goal { max-width: 300px; } #card { top: calc(14px + var(--t)); right: calc(146px + var(--r)); width: min(330px, calc(100% - 476px)); } }
-@media (max-width: 370px) { #goal { font-size: 14px; padding: 9px 12px; } #card { top: calc(108px + var(--t)); } }
+@media (max-height: 480px) { .touch #hint { bottom: calc(104px + var(--b)); } .touch #acts #use { bottom: calc(40px + var(--b)); } #goal { max-width: 300px; } #card { top: calc(14px + var(--t)); right: calc(146px + var(--r)); width: min(330px, calc(100% - 476px)); } }
+@media (max-width: 370px) { #goal { font-size: 14px; padding: 9px 12px; } #drops, #bag { column-gap: 8px !important; } #drops span, #bag span { font-size: 13px; gap: 3px; } #drops svg { width: 12px; } #bag i { width: 9px; height: 12px; } #home nav button { padding: 8px 14px !important; font-size: 16px !important; white-space: nowrap; } #hint { font-size: 15px; } }
+/* Short phones have no room for both, so the goal steps aside while a message is up */
+@media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) { #top { grid-template-rows: 72px auto; } body:has(#card.on) #goal { opacity: 0; } #card { gap: 12px; } #card canvas { width: 60px; height: 60px; } #card p { font-size: 14px; line-height: 1.3; } #card div { align-self: start; } }
+@media (max-width: 340px) and (orientation: portrait) { #card { padding: 10px; gap: 10px; } #card canvas { width: 48px !important; height: 48px !important; } #card h3 { font-size: 17px; } #card p { font-size: 13px !important; margin-top: 2px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Before the landing: title, saves and planet select. The HUD waits until ERIS is down. */
@@ -108,12 +116,12 @@ body.front, body.film { background: #06100f; }
 #front .main { background: var(--eye); color: #0c0e11; } .main small { display: block; font-size: 14px; font-weight: 500; line-height: 1.2; }
 #front button:hover:not(:disabled) { filter: brightness(1.12); }
 .back { align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px 0 10px; border-radius: 22px; background: var(--glass); font-weight: 600; }
-#slots { background: rgba(4, 12, 11, .62); } #front #slots > * { width: min(480px, 100%); margin-left: auto; margin-right: auto; } #front #slots h2 { margin-top: auto; } #front #slots .back { width: auto; margin-left: 0; }
-#slots ul { list-style: none; margin-top: 20px; margin-bottom: auto; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-#slots li { display: flex; border-radius: 24px; background: var(--glass); } #slots li > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 12px 16px; text-align: left; border-radius: 24px; } #slots li button:disabled { cursor: default; color: #aeb8c4; }
-#slots canvas { flex: none; width: 48px; height: 64px; border-radius: 24px 24px 22px 22px / 24px 24px 36px 36px; box-shadow: 0 0 0 3px var(--shell, #46545a); background: #000; }
-#slots b { display: block; font-size: 18px; font-weight: 600; } #slots span span { display: block; font-size: 15px; line-height: 1.3; color: #c5ced9; }
-#slots .erase { min-width: 64px; padding: 0 14px; font-size: 15px; font-weight: 600; color: #c5ced9; border-radius: 24px; } #slots .erase.sure, #slots .sure b { color: #ffb08a; }
+#slots { background: rgba(4, 12, 11, .62); overflow-y: auto; pointer-events: auto !important; } #front #slots > * { width: min(480px, 100%); margin-left: auto; margin-right: auto; } #front #slots h2 { margin-top: auto; } #front #slots .back { width: auto; margin-left: 0; }
+.saves { list-style: none; margin: 16px 0 auto; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.saves li { display: flex; border-radius: 24px; background: var(--glass); } .saves li > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 12px 16px; text-align: left; border-radius: 24px; } .saves li button:disabled { cursor: default; color: #aeb8c4; }
+.saves canvas { flex: none; width: 48px; height: 64px; border-radius: 24px 24px 22px 22px / 24px 24px 36px 36px; box-shadow: 0 0 0 3px var(--shell, #46545a); background: #000; }
+.saves b { display: block; font-size: 18px; font-weight: 600; } .saves span span { display: block; font-size: 15px; line-height: 1.3; color: #c5ced9; }
+.saves .erase { min-width: 64px; padding: 0 14px; font-size: 15px; font-weight: 600; color: #c5ced9; border-radius: 24px; } .saves .erase.sure, .saves .sure b { color: #ffb08a; }
 #planets { justify-content: space-between; }
 #planet { width: min(360px, 100%); margin-left: max(0px, 5vw); } #planet h2 { font-size: 46px; } #planet p { font-size: 17px; }
 #planet dl { margin: 18px 0 0; font-size: 16px; } #planet dl:empty { display: none; } #planet dt { color: #bcd2cb; } #planet dd { font-weight: 600; }
@@ -124,10 +132,14 @@ body.front, body.film { background: #06100f; }
 #flash { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: #fff1cf; display: grid; place-items: center; } #flash.clear { transition: opacity .9s; }
 #flash i { width: 72px; height: 72px; border-radius: 50%; border: 6px solid rgba(190, 120, 50, .2); border-top-color: #c9782f; opacity: 0; } #flash.wait i { animation: spin 1s linear infinite, arrive .4s .5s backwards; opacity: 1; } @keyframes spin { to { rotate: 360deg; } }
 @media (orientation: portrait) and (max-width: 800px) {
-  #home { justify-content: space-between; } #home h1 { font-size: min(31vw, 180px); margin-top: 12px; } #home p { margin: 14px 0 auto; font-size: 17px; } #home nav { width: 100%; max-width: 420px; }
+  #home { justify-content: space-between; } #home h1 { font-size: min(31vw, 180px); margin-top: 12px; } #home p { margin: 14px 0 auto; font-size: 17px; } #home nav { width: 100%; max-width: 420px; flex-flow: row wrap; } #home nav button { flex: 1 1 30%; } #home nav .main { flex-basis: 100%; }
+  .saves li > button:first-child { gap: 12px !important; padding-right: 6px !important; } .saves span span { font-size: 14px; }
   #planets .back { margin-bottom: auto; } #planets { justify-content: flex-end; gap: 18px; } #planet { margin: 0 auto; width: min(420px, 100%); } #planet h2 { font-size: 38px; } #launch { margin-top: 18px; } #planet dl { margin-top: 12px; }
 }
 @media (max-height: 480px) { #home h1 { font-size: 84px; } #home p { margin-top: 10px; font-size: 15px; } #home nav { margin-top: 14px; gap: 7px; } #home nav button { min-height: 44px; padding: 4px 20px; font-size: 16px; }
-  #front section { padding-top: calc(14px + var(--t)); padding-bottom: calc(14px + var(--b)); } #slots { overflow-y: auto; pointer-events: auto !important; } #planet { margin-left: 0; } #planet h2 { font-size: 30px; } #planet p { font-size: 15px; } #planet dl { margin-top: 8px; font-size: 15px; } #launch { margin-top: 10px; min-height: 46px; } #planets nav { position: absolute; right: calc(24px + var(--r)); bottom: calc(14px + var(--b)); } }
+  #front section { padding-top: calc(14px + var(--t)); padding-bottom: calc(14px + var(--b)); } #planet { margin-left: 0; } #planet h2 { font-size: 30px; } #planet p { font-size: 15px; } #planet dl { margin-top: 8px; font-size: 15px; } #launch { margin-top: 10px; min-height: 46px; } #planets nav { position: absolute; right: calc(24px + var(--r)); bottom: calc(14px + var(--b)); } }
 @media (orientation: portrait) and (max-width: 800px) { #home { background: linear-gradient(rgba(4, 12, 11, .8), rgba(4, 12, 11, .5) 26%, transparent 42%); } }
 #front #slots p { max-width: none; }
+@media (orientation: portrait) and (max-height: 700px) { #planets { background: linear-gradient(transparent 34%, rgba(4, 12, 11, .82) 56%); } }
+#saves .saves li { background: rgba(255, 255, 255, .08); } #saves .note { margin: 14px 0 0; } #home .main small { white-space: normal; }
+@media (orientation: portrait) and (max-height: 700px) { .saves li > button:first-child { min-height: 84px !important; padding-top: 8px !important; padding-bottom: 8px !important; } }
