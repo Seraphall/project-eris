@@ -73,6 +73,8 @@ export const EFFECTS = {
   },
   jump(s) { s.tone([230, 640], { len: .17, gain: .05, type: 'sawtooth', cut: 1600 }); s.hiss([500, 1500], { len: .16, gain: .07, attack: .02 }); },
   land(s, { ground = 'grass', hard = 1 }) { s.tone([170, 58], { len: .16, gain: .3 * hard }); s.tone([320, 210], { at: .03, len: .13, gain: .03, type: 'sawtooth', cut: 1200 }); EFFECTS.step(s, { ground, hard: 1.5 * hard }); },
+  grab(s) { s.hiss(s.rnd(1500, 1900), { len: .05, gain: .2, q: .9 }); s.hiss(s.rnd(1900, 2300), { at: .035, len: .04, gain: .13, q: .9 }); s.tone([210, 95], { len: .1, gain: .2 }); s.grains(4, .16, [1800, 4200], { at: .05, gain: .06, len: .02 }); },
+  climb(s) { s.tone([170, 300, 420], { len: .42, hold: .26, attack: .05, gain: .045, type: 'sawtooth', cut: 1500, fm: [.5, .1] }); s.hiss([500, 900], { at: .06, len: .3, gain: .05, attack: .1, q: 1.2 }); },
   splash(s, { hard = 1 }) { s.hiss([500, 2200, 900], { len: .5, gain: .2 * hard, attack: .02, q: .6, echo: .15 }); for (let i = 0; i < 5; i++) bubble(s, s.rnd(280, 760), .08 + i * .06, .05 * hard); },
   servo(s) { s.tone([210, 330, 290], { len: .24, hold: .12, attack: .03, gain: .035, type: 'sawtooth', cut: 1500, fm: [.5, .1] }); },
 
@@ -150,7 +152,7 @@ export const EFFECTS = {
 };
 // The balance between effects, set by measuring them. Anything not listed plays at 1.
 export const MIX = {
-  tap: 3, open: 2.6, close: 2.8, swoosh: 1.5, lock: 2, step: 2.3, jump: 3.6, land: 1.4, splash: 2, cancel: 3, pump: 2, paddle: 3, bubbles: 1.8, seeds: 1.4, juice: 1.3, pop: 1.7,
+  grab: 1.6, climb: 3, tap: 3, open: 2.6, close: 2.8, swoosh: 1.5, lock: 2, step: 2.3, jump: 3.6, land: 1.4, splash: 2, cancel: 3, pump: 2, paddle: 3, bubbles: 1.8, seeds: 1.4, juice: 1.3, pop: 1.7,
   munch: 3.2, skitter: 3, slurp: 1.6, hopper: 1.7, hop: 2.6, petalwing: 1.3, cricket: 1.8, peep: 2.4, rattle: 4, ship: .5, hum: .6, turbine: .8, scan: .7, wind: 1.1,
   duskwing: 2.6, drip: 2.2, glintmole: 1.8, hushowl: .7, emberfly: 1.5, mirror: 1.4, lamp: .55, beam: .5,
 };

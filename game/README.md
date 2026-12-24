@@ -33,6 +33,7 @@ npm test          # movement, puzzle, save and time of day tests
 | Move | WASD or arrows | Joystick; push further to run |
 | Run | Shift | |
 | Jump | Space, hold to go higher | Jump button, hold to go higher |
+| Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go |
 | Target | Click something | Tap something |
 | Auto-target on or off | T, or ERIS's menu | ERIS's menu |
 | Scan | F | Scan button |
@@ -58,6 +59,12 @@ npm test          # movement, puzzle, save and time of day tests
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
 - In the forest, hushcaps give spores and nightbells give nectar. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
+
+## Ledges
+
+A jump that falls short of a platform catches its edge. Keep pushing toward it and ERIS climbs up. Let go of the controls and ERIS hangs there until you push, jump, or pull away to drop. From flat ground, ERIS can get up about 2.4 metres.
+
+Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the fallen slab. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress, so later climbing can build on it.
 
 ## Day and night
 
@@ -127,7 +134,7 @@ The forest does not use the day and night cycle, because its star never rises.
 - `src/meadow.js`: the first planet, what is in it and what happens there
 - `src/night/`: the second planet. `forest.js` puts it together, `level.js` is the ground, `light.js` the puzzle (both without rendering), `flora.js` the plants and the shader that makes them glow, `world.js` the look, sky and light, `works.js` the machines and beams, `life.js` the animals and `voices.js` the sounds
 - `src/level.js`: the meadow's ground shape and solid objects, with no rendering
-- `src/physics.js`: walking, jumping and collisions, with no rendering
+- `src/physics.js`: walking, jumping, ledges and collisions, with no rendering
 - `src/water.js`: the water puzzle, with no rendering
 - `src/clock.js`: the time of day, with no rendering
 - `src/daylight.js`: sky, sun, moon, stars, fog and ERIS's lamp

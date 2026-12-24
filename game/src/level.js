@@ -71,10 +71,10 @@ export function makeGround(shape) {
 }
 export const { terrain, heightAt } = makeGround(shape);
 
-// Solids. box: half sizes hx, hz, turned by yaw, from y0 up to y1. A ramp is a box whose top runs from `low` at local -x up to y1 at +x.
+// Solids. `grab` means ERIS can hold its edges and climb up. box: half sizes hx, hz, turned by yaw, from y0 up to y1. A ramp is a box whose top runs from `low` at local -x up to y1 at +x.
 const solids = [];
 const place = (lx, lz) => { const c = Math.cos(COURT.yaw), s = Math.sin(COURT.yaw); return [COURT.x + lx * c + lz * s, COURT.z - lx * s + lz * c]; };
-function block(lx, lz, w, d, top, o = {}) { const [x, z] = place(lx, lz); solids.push({ type: 'box', kind: 'block', x, z, yaw: COURT.yaw, hx: w / 2, hz: d / 2, y0: COURT.y - .6, y1: COURT.y + top, ...o }); }
+function block(lx, lz, w, d, top, o = {}) { const [x, z] = place(lx, lz); solids.push({ type: 'box', kind: 'block', grab: true, x, z, yaw: COURT.yaw, hx: w / 2, hz: d / 2, y0: COURT.y - .6, y1: COURT.y + top, ...o }); }
 block(0, 0, 5, 4.4, 2.4);                                    // main terrace
 block(-5, 0, 5, 2, 2.4, { low: COURT.y });                   // ramp up
 [[0, -4.4, .27], [0, -3.85, .54], [0, -3.3, .81], [0, -2.75, 1.08]].forEach(([x, z, h]) => block(x - 1.4, z + .3, 2, .56, h));   // stairs
@@ -99,7 +99,7 @@ const [TX, TZ] = place(-1.2, 6.35); export const tablet = { type: 'cyl', kind: '
 solids.push(tablet);
 // The fallen slab in the south channel. Pushing it slides it sideways, clear of the water, on the side away from ERIS.
 const CS = CHANNELS.at(-1), B = along(CS, CS.block + .035);
-export const slab = { type: 'box', kind: 'slab', x: B.x, z: B.z, yaw: Math.atan2(-B.dz, B.dx), hx: .55, hz: 1.35, y0: B.y - 1, y1: B.y + 1.15, home: [B.x, B.z], push: [B.dz * 2.5, -B.dx * 2.5] };
+export const slab = { type: 'box', kind: 'slab', grab: true, x: B.x, z: B.z, yaw: Math.atan2(-B.dz, B.dx), hx: .55, hz: 1.35, y0: B.y - 1, y1: B.y + 1.15, home: [B.x, B.z], push: [B.dz * 2.5, -B.dx * 2.5] };
 export function slideSlab(k, side = 1) { slab.x = slab.home[0] + slab.push[0] * k * side; slab.z = slab.home[1] + slab.push[1] * k * side; }
 solids.push(slab);
 

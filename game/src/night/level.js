@@ -53,7 +53,7 @@ export const { terrain, heightAt } = makeGround(shape);
 // --- Solids, in the same form as the meadow's
 const solids = [];
 export const place = (lx, lz) => { const c = Math.cos(COURT.yaw), s = Math.sin(COURT.yaw); return [COURT.x + lx * c + lz * s, COURT.z - lx * s + lz * c]; };
-function block(lx, lz, w, d, top) { const [x, z] = place(lx, lz); solids.push({ type: 'box', kind: 'block', x, z, yaw: COURT.yaw, hx: w / 2, hz: d / 2, y0: COURT.y - .6, y1: COURT.y + top }); }
+function block(lx, lz, w, d, top) { const [x, z] = place(lx, lz); solids.push({ type: 'box', kind: 'block', grab: true, x, z, yaw: COURT.yaw, hx: w / 2, hz: d / 2, y0: COURT.y - .6, y1: COURT.y + top }); }
 export const STEPS = [[-1.2, 5, .85], [2, 5.1, 1.75], [4.9, 3.4, 2.65], [5, .2, 3.55], [0, 0, TOP], [-4.7, -.4, TOP]];       // the way up, then across to the tablet
 STEPS.forEach(([x, z, h], i) => { const w = i === 4 ? 5 : 2.4; block(x, z, w, w, h); });
 const cyl = (kind, p, r, y0, y1, o) => { const s = { type: 'cyl', kind, x: p.x, z: p.z, r, y0, y1, ...o }; solids.push(s); return s; };
