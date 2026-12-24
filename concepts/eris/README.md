@@ -9,7 +9,7 @@ Built from [Koji's sketch](reference/sketch.png), [painting](reference/painting.
 | ![Idle](previews/eris.jpg) | ![Scanning](previews/eris-scan.jpg) | ![Pointing](previews/eris-point.jpg) | ![Sitting](previews/eris-sit.jpg) |
 
 - **Scanner:** the left hand folds, the cuff opens, a lens slides out and the fingers lock around it.
-- **Expressions:** neutral, happy, love, surprised, confused, speechless, angry and alert. Each one sets the visor, the ears and any floating symbols, and works with every pose.
+- **Expressions:** neutral, happy, love, surprised, confused, speechless, angry and alert. Each one sets the visor, the ears (solid plates that turn on a hinge) and any floating symbols, and works with every pose.
 - **Colour variants:** silver, charcoal, forest, ocean, ember, sunflower, blossom and twilight. Each sets the shell, accents, hands, joints and eyes; the scanner light follows the eyes.
 - **Poses:** idle, walk, scan, reach out, point, proud, sit. The game adds run, jump and fall.
 

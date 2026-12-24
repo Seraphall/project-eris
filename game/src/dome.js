@@ -12,7 +12,7 @@ const { mat, add, group, cyl } = ERIS, FLOOR = .34;
 // Ways to move: { walk: metres a second, side: true if it walks sideways }, { fly: height } or { hop: true }.
 export function buildDome(scene, { places: PLACES, modelOf, green: lush = '#86b35c' }) {
   const { base: BASE, dome } = land, root = group(scene, [dome.x, BASE.y + FLOOR, dome.z], 'ecodome'), soil = mat('#80634a', { rough: 1, id: 'soil' }), bare = new T.Color('#80634a'), rich = new T.Color(lush), items = {}, here = []; let wait = 0, green = 0;
-  add(root, cyl(dome.r - .16, dome.r - .16, .06, 16), soil, [0, .02, 0]).castShadow = false;
+  add(root, cyl(dome.r - .24, dome.r - .24, .06, 48), soil, [0, .02, 0]).castShadow = false;
   function place(id, grown) {
     const [a, r, size, move = {}] = PLACES[id], { g, pose } = modelOf(id), spot = group(root, [Math.sin(a) * r, .05, Math.cos(a) * r], id); if (!pose) bake(g); spot.rotation.y = a;
     if (id === 'lily') { add(spot, cyl(.58, .58, .02, 12), mat('#4fbcc0', { rough: .15, glow: .15 }), [0, .012, 0]); add(spot, new T.TorusGeometry(.6, .05, 4, 12), mat('#8fa08a', { rough: .95 }), [0, .01, 0], [Math.PI / 2, 0, 0]); g.position.y = .04; }

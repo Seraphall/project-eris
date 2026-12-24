@@ -62,25 +62,23 @@ ERIS.designs.eris = function () {
     add(pod, cyl(.021, .025, .012, 10), steel, [s * .043, .045, 0], [0, 0, s * -PI / 2]);
     add(head, cyl(.05, .055, .05, 10), under, [s * .165, .3, -.095], [0, 0, PI / 2], 'ear_mount');
   }
-  // Ears are re-shaped every frame, so they can bend as well as turn: [distance, half length, half width]
-  const EAR = [[-.055, .03, .016], [-.035, .066, .03], [.02, .094, .04], [.09, .1, .04], [.17, .082, .032], [.26, .047, .02], [.35, .004, .003]], EN = 10;
+  // Ears are rigid plates on a hinge. They only turn at the base, never bend. Rows: [distance along the ear, half length, half width]
+  const plates = rows => {      // six-sided, with flat faces and bevelled edges
+    const v = [], R = rows.map(([y, l, w]) => [[0, l], [w, l * .5], [w, -l * .5], [0, -l], [-w, -l * .5], [-w, l * .5]].map(([x, z]) => [x, y, z])), tri = (...p) => p.forEach(q => v.push(...q));
+    for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < 6; j++) { const k = (j + 1) % 6; tri(R[i][j], R[i][k], R[i + 1][k]); tri(R[i][j], R[i + 1][k], R[i + 1][j]); }
+    for (let j = 1; j < 5; j++) { tri(R[0][0], R[0][j + 1], R[0][j]); tri(R.at(-1)[0], R.at(-1)[j], R.at(-1)[j + 1]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
+  };
   const ears = [-1, 1].map(s => {
-    const g = shell(EAR.map(([y, l, w]) => [y, w, l]), EN), m = add(head, g, silver, [s * .196, .315, -.09], [0, s * -.5, 0], s > 0 ? 'ear_left' : 'ear_right');
-    m.frustumCulled = false; m.scale.set(.88, .82, .82); return { m, s };
+    const turn = group(head, [s * .196, .315, -.09]), m = group(turn, [0, 0, 0], s > 0 ? 'ear_left' : 'ear_right'); turn.rotation.y = s * -.5; turn.scale.set(.88, .82, .82);
+    add(m, plates([[-.05, .04, .016], [-.03, .068, .028], [.006, .082, .031]]), silver);                                            // collar
+    add(m, plates([[0, .068, .021], [.022, .074, .021]]), under);                                                                    // dark joint line
+    add(m, plates([[.016, .088, .032], [.085, .098, .034], [.17, .08, .029], [.26, .045, .019], [.345, .006, .005]]), silver);       // blade
+    add(m, plates([[.045, .044, .037], [.09, .05, .0385], [.165, .041, .034], [.232, .019, .0265]]), deep);                          // raised panel on both faces
+    add(m, cyl(.03, .03, .078, 10), steel, [0, -.012, 0], [0, 0, PI / 2]);                                                           // hinge
+    return { m, s };
   });
-  function shapeEar({ m, s }, lift, curl) {
-    let a = lerp(1.32, .12, lift), y = -.055 * Math.cos(a), z = .055 * Math.sin(a), prev = EAR[0][0];
-    const R = EAR.map(([d, l, w], i) => {
-      const step = d - prev; prev = d; if (i) { a += curl * .3 * i / 2; y += Math.cos(a) * step; z -= Math.sin(a) * step; }
-      return [...Array(EN)].map((_, j) => { const t = j / EN * PI * 2, u = Math.cos(t) * l, c = a;
-        return [Math.sin(t) * w + s * i * (.003 + .006 * lift), y + Math.sin(c) * u, z + Math.cos(c) * u]; });
-    });
-    const p = m.geometry.attributes.position; let k = 0; const put = q => p.setXYZ(k++, q[0], q[1], q[2]);
-    for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < EN; j++) { const n = (j + 1) % EN; [R[i][j], R[i][n], R[i + 1][n], R[i][j], R[i + 1][n], R[i + 1][j]].forEach(put); }
-    const mid = r => [0, 1, 2].map(i => r.reduce((q, v) => q + v[i], 0) / EN), b = mid(R[0]), t = mid(R.at(-1));
-    for (let j = 0; j < EN; j++) { const n = (j + 1) % EN; [b, R[0][n], R[0][j], t, R.at(-1)[j], R.at(-1)[n]].forEach(put); }
-    p.needsUpdate = true;
-  }
+  function poseEar({ m, s }, lift, back) { m.rotation.set(-lerp(1.32, .12, lift) - back * .35, 0, -s * (.04 + .09 * lift)); }
 
   // --- Limbs, all placed by two-bone IK. Geometry runs along +z with +y toward the bend.
   const L = { arm: .2, fore: .175, thigh: .275, shin: .325 };
@@ -231,10 +229,10 @@ ERIS.designs.eris = function () {
       vg.scale.setScalar(Math.max(.01, .85 * span(u, 0, .13) * (1 + .4 * Math.sin(span(u, .04, .3) * PI)) * (1 - span(u, HOP - .1, HOP))));
     }
 
-    // Ears follow the expression; now and then one flicks
+    // Ears follow the expression, turning like servos; now and then one flicks
     const m = [F.ears, now.ear[1]]; twitch = t % 5.2 < .22 ? Math.sin(t % 5.2 / .22 * PI) : 0;
-    ears.forEach((e, i) => { e.l = lerp(e.l ?? m[0], m[0], 1 - Math.exp(-dt * 9)); e.c = lerp(e.c ?? m[1], m[1], 1 - Math.exp(-dt * 6));
-      shapeEar(e, e.l + Math.sin(t * 1.3 + i) * .02 + (i ? twitch * .22 : 0) - go * (.1 + .05 * Math.cos(ph * 2)), e.c + go * .12 * Math.sin(ph * 2 + 1)); });
+    ears.forEach((e, i) => { e.l = lerp(e.l ?? m[0], m[0], 1 - Math.exp(-dt * 13)); e.c = lerp(e.c ?? m[1], m[1], 1 - Math.exp(-dt * 6));
+      poseEar(e, e.l + (i ? twitch * .22 : 0) - go * .1, e.c); });
 
     for (const l of legs) {
       const i = l.s > 0 ? 1 : 0, foot = v3(now.foot[i]);
