@@ -194,11 +194,11 @@ ERIS.designs.eris = function () {
   // Gait. Walking always has a foot down. Running keeps each foot down for a shorter part of the cycle, so both leave the ground.
   const STEP = .62, reachOf = run => lerp(STEP, .66, run), down = run => lerp(1, .6, run);
   const pace = run => STEP * down(run) / reachOf(run);     // multiply distance travelled by this before adding it to `dist`, so feet don't slide
-  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change
+  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres
     if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, run = s.run || 0, T = full[act];
     for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * (s.rate || 7)));
-    const want = act === 'scan' ? 1 : 0; tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / 1.5);
+    const want = act === 'scan' ? 1 : 0; tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / (s.swap || 1.5));
     const ph = s.dist / STEP * PI, sw = -Math.cos(ph) * go * (1 + run * .5), breathe = Math.sin(t * 1.7);
 
     pelvis.position.set(now.hip[0], now.hip[1] + (Math.abs(Math.sin(ph + run * .7 * PI)) * lerp(.045, .09, run) - .07) * go - (s.crouch || 0), now.hip[2]);
@@ -276,7 +276,7 @@ ERIS.designs.eris = function () {
     const outK = span(tr, .35, .75), on = span(tr, .9, 1);
     gun.visible = outK > .01; gun.scale.setScalar(Math.max(.01, lerp(.55, 1.08, outK))); gun.position.z = lerp(-.06, 0, outK);
     collar.rotation.z = t * 2.4 * on + outK * 3; iris.scale.setScalar(.7 + on * .35 + Math.sin(t * 5) * .05 * on);
-    ray.visible = on > .02; bm.uniforms.k.value = on; ray.rotation.y = t;
+    ray.visible = on > .02; ray.scale.set(1, s.beam || 1, 1); ray.position.z = .11 + (s.beam || 1) / 2; bm.uniforms.k.value = on; ray.rotation.y = t;
     screen.visible = on > .02; holo.uniforms.k.value = on * .9;
     if (screen.visible) { screen.position.copy(arm.hand.position).add(V(.02, .17, -.06)); face(screen, V(.55, .15, 1), V(0, 1, 0)); screen.scale.y = on; }
     rock.position.y = -.2 + now.rock[0] * .29; rock.visible = now.rock[0] > .02;

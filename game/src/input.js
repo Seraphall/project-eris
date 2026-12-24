@@ -4,8 +4,8 @@ import { clamp } from './level.js';
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const REACH = 58;      // how far the thumb travels for full speed, in pixels
 
-export function makeInput(canvas, { stick, knob, jump, onMenu, onTouch }) {
-  const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, held = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, moved = 0;
+export function makeInput(canvas, { stick, knob, jump, use, scan, onMenu, onLog, onTouch }) {
+  const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, moved = 0;
   const reset = () => { keys.clear(); held = false; letGo(); };
   const letGo = () => { stickId = null; tilt = [0, 0]; stick.classList.remove('on'); stick.style.left = stick.style.top = knob.style.transform = ''; };
   const typing = e => e.target.closest?.('input, select, textarea');
@@ -13,10 +13,13 @@ export function makeInput(canvas, { stick, knob, jump, onMenu, onTouch }) {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
     if (e.code === 'KeyC' && !e.repeat) return onMenu();
+    if (e.code === 'KeyL' && !e.repeat) return onLog();
     if (e.code === 'Escape') return onMenu(false);
     if (e.code === 'Space' && e.target.closest?.('button')) return;       // let a focused button take its own press
     if (MOVE[e.code] || e.code === 'Space') e.preventDefault();
     if (e.code === 'Space' && !e.repeat) pressed = held = true;
+    if (e.code === 'KeyE' && !e.repeat) using = true;
+    if (e.code === 'KeyF' && !e.repeat) scanning = true;
     keys.add(e.code);
   });
   addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') held = false; });
@@ -53,6 +56,8 @@ export function makeInput(canvas, { stick, knob, jump, onMenu, onTouch }) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) jump.addEventListener(n, () => { held = false; jump.classList.remove('on'); });
   jump.addEventListener('click', e => { if (e.detail === 0) pressed = true; });       // keyboard or switch access
 
+  use.addEventListener('click', () => { using = true; canvas.focus({ preventScroll: true }); }); scan.addEventListener('click', () => { scanning = true; canvas.focus({ preventScroll: true }); });
+
   return {
     release() { if (lock()) document.exitPointerLock(); reset(); },
     read() {
@@ -62,7 +67,7 @@ export function makeInput(canvas, { stick, knob, jump, onMenu, onTouch }) {
         x = clamp(x, -1, 1); y = clamp(y, -1, 1); const d = Math.hypot(x, y); if (d) { x /= d; y /= d; }
         power = d ? keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1 : .6 : 0;
       } else if (power > 0) { x /= power; y /= power; power = clamp((power - .12) / .8); }
-      const out = { x, y, power, look: [...look], zoom, jump: pressed, hold: held }; look[0] = look[1] = zoom = 0; pressed = false; return out;
+      const out = { x, y, power, look: [...look], zoom, jump: pressed, hold: held, use: using, scan: scanning }; look[0] = look[1] = zoom = 0; pressed = using = scanning = false; return out;
     },
   };
 }

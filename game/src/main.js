@@ -1,28 +1,41 @@
 import './style.css';
 import * as T from 'three';
 import ERIS from './eris.js';
-import { COURT, POND, clamp, smooth } from './level.js';
+import { BASE, CHANNELS, GATES, PONDS, clamp, slab, smooth } from './level.js';
 import { floorAt, makeBody, stepBody } from './physics.js';
 import { buildDust, buildWorld } from './world.js';
+import { buildWaterworks } from './waterworks.js';
+import { buildLife } from './life.js';
+import { spread } from './living.js';
+import { makeWater } from './water.js';
+import { makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
 import { makeInput } from './input.js';
-import { makeUI } from './ui.js';
+import { ENTRIES, byId } from './entries.js';
+import { makeUI, save } from './ui.js';
 
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s), canvas = $('#view');
+const REACH = { belltree: 7, turbine: 9, pump: 7, gate: 5.5, dewback: 6.5, petalwing: 6 };       // how far the scanner reaches, 4.8 m for the rest
+const READY = .6, SCAN = 1.7, USE = .95;                                                         // seconds until the scanner is out, until a scan ends, and for a push or turn
 
 function start() {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
-  const scene = new T.Scene(), world = buildWorld(scene), dust = buildDust(scene), eris = ERIS.designs.eris(), view = makeCamera(), body = makeBody(0, 0);
-  scene.add(eris.root);
-  const ui = makeUI({ onSkin: n => eris.setSkin(n), onToggle: () => input.release() });
-  const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), onMenu: ui.toggle, onTouch: ui.touch });
+  const saved = save.read(), water = makeWater(CHANNELS); water.load(saved.water);
+  const scene = new T.Scene(), world = buildWorld(scene), works = buildWaterworks(scene, water), life = buildLife(scene, water), dust = buildDust(scene), eris = ERIS.designs.eris(), view = makeCamera();
+  const home = [BASE.x - 2.6, BASE.z + 4.6], spot = Number.isFinite(saved.x) && Number.isFinite(saved.z) ? [saved.x, saved.z] : home, body = makeBody(...spot);
+  scene.add(eris.root); life.setFerns(world.found.filter(f => f.id === 'bellfern'));
+  const targets = [...world.found, ...works.found, ...life.found];
+  let erased = false;
+  const ui = makeUI({ onSkin: n => eris.setSkin(n), onToggle: () => input.release(), onReset: () => { erased = true; save.write({}); location.reload(); }, portrait: makePortraits(gl) });
+  const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onMenu: on => ui.toggle(on === false ? '' : 'menu', on), onLog: () => ui.toggle('log'), onTouch: ui.touch });
   world.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
+  for (const id of Array.isArray(saved.log) ? saved.log : []) if (Object.hasOwn(byId, id)) ui.learn(id, true);
 
-  // Open on ERIS's face, with the ruins behind
-  view.yaw = Math.atan2(-COURT.x, -COURT.z);
-  const me = { yaw: view.yaw + .35, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0 };
-  let clock = 0, pixels = Math.min(devicePixelRatio || 1, 2), W = 0, H = 0;
+  // Open on ERIS's face, with the valley and the waterfall behind
+  const me = { yaw: .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, mood: '', moodFor: 0, deployed: saved.deployed ? 1 : 0, act: null, target: null, pulse: -1, health: 0 };
+  let clock = 0, pixels = Math.min(devicePixelRatio || 1, 2), W = 0, H = 0, sinceSave = 0;
+  view.yaw = innerWidth < innerHeight ? -.26 : -.06; if (me.deployed) works.settle(); for (let i = 0; i < 60; i++) spread(water.ponds, water.healed, 1);
 
   function size() {
     const w = innerWidth, h = innerHeight; if (w === W && h === H || !w || !h) return; W = w; H = h;
@@ -32,14 +45,66 @@ function start() {
     if (me.air > .02) return 0; const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
     return clamp(floorAt(body.x + x * c + z * s, body.z - x * s + z * c, body.y) - body.y - me.lag, -.22, .3);
   };
+  const store = () => { if (!erased) save.write({ water: water.save(), log: [...ui.log], deployed: me.deployed, x: body.x, z: body.z }); };
+  const feel = (mood, sec) => { me.mood = mood; me.moodFor = sec; };
+  const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r;
+
+  // What the Use button would do here
+  function usable() {
+    if (!me.deployed && near(BASE, 3.9)) return { text: 'Set up base', at: BASE, run() { me.deployed = 1; ui.tell('Base is ready', 'Everything ERIS scans is kept in the log. Look around and find out what happened here.'); feel('happy', 3); } };
+    for (const id in GATES) if (near(GATES[id], 3) && Math.abs(body.y - GATES[id].y) < 1.5) return { text: 'Turn the gate', at: GATES[id], run() { water.turn(id); } };
+    if (!water.cleared && near(slab, 2.4)) return { text: 'Push the slab', at: { x: slab.x, z: slab.z }, run() { water.cleared = (body.x - slab.x) * slab.push[0] + (body.z - slab.z) * slab.push[1] > 0 ? -1 : 1; feel('angry', 1.3); } };
+    return null;
+  }
+  // The best thing to scan: close, near the middle of the view, new things first
+  const to = new T.Vector3();
+  function aimAt() {
+    const f = view.cam.getWorldDirection(new T.Vector3()); let best = null, low = 9;
+    for (const t of targets) {
+      if (t.on === false) continue; const d = Math.hypot(t.x - body.x, t.z - body.z); if (d > (REACH[t.id] || 4.8) || Math.abs(t.y - body.y) > 5) continue;
+      to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to); if (off > .62) continue;
+      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) - (t === me.target ? .12 : 0); if (score < low) { low = score; best = t; }
+    }
+    return best;
+  }
+  function goal() {
+    const has = id => ui.log.has(id), n = PONDS.filter(p => water.full[p.id]).length;
+    if (!me.deployed) return 'Set up a base at the landing pod.';
+    if (water.healed) return ui.log.size === ENTRIES.length ? 'The meadow is thriving, and the log is complete.' : `The meadow is alive again. Finish the log: ${ui.log.size} of ${ENTRIES.length}.`;
+    if (water.power > 0 && Object.values(water.ponds).some(k => k > .05)) return 'The pumps are draining the ponds.';
+    if (water.power === 0) return `Bring water back to the ponds: ${n} of 3 full.`;
+    if (has('turbine')) return 'Stop the water that drives the turbine.';
+    if (has('pump')) return 'Find what powers the pumps.';
+    return 'Find out why the meadow is drying. Scan the ancient machines.';
+  }
 
   function step(dt, snap) {
     clock += dt; ERIS.uniforms.uTime.value = clock;
     const i = input.read(), menu = ui.state;
     if (!menu.open) { view.look(...i.look); view.zoom = clamp(view.zoom * 1.12 ** i.zoom, 2.2, 10); }
-    const wet = body.y < POND.level - .05 && Math.hypot(body.x - POND.x, body.z - POND.z) < POND.r + 3 ? smooth(0, .4, POND.level - body.y) : 0;
+    const sea = works.pondAt(body.x, body.z), wet = body.y < sea - .05 ? smooth(0, .4, sea - body.y) : 0;
     const top = (i.power < .5 ? WALK * i.power / .5 : WALK + (SPRINT - WALK) * (i.power - .5) / .5 * (i.power < .7 ? 1.75 : 1)) * (1 - wet * .45), sin = Math.sin(view.yaw), cos = Math.cos(view.yaw);
-    const wish = menu.open ? { x: 0, z: 0 } : { x: (i.x * cos - i.y * sin) * top, z: (-i.x * sin - i.y * cos) * top, jump: i.jump, hold: i.hold };
+    let wish = menu.open ? { x: 0, z: 0 } : { x: (i.x * cos - i.y * sin) * top, z: (-i.x * sin - i.y * cos) * top, jump: i.jump, hold: i.hold };
+
+    // Actions: using something holds ERIS still, and moving off cancels a scan
+    const thing = me.act || menu.open || !body.grounded ? null : usable(); if (!me.act) me.target = menu.open || !me.deployed ? null : aimAt();
+    if (thing && i.use) me.act = { kind: 'use', t: 0, thing };
+    else if (me.target && i.scan && !me.act && body.grounded) me.act = { kind: 'scan', t: 0 };
+    let busy = 0; const act0 = me.act;
+    if (act0) {
+      act0.t += dt; const p = act0.kind === 'use' ? act0.thing.at : me.target, want = Math.atan2(p.x - body.x, p.z - body.z) - (act0.kind === 'scan' ? .48 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left
+      if (act0.kind === 'use') { wish = { x: 0, z: 0 }; if (act0.t > .5 && !act0.done) { act0.done = true; act0.thing.run(); store(); } if (act0.t > USE) me.act = null; }
+      else {
+        busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1);
+        if (i.power > .15 || i.jump || menu.open || p.on === false || !near(p, (REACH[p.id] || 4.8) + 2)) { me.act = null; busy = 0; }
+        else { wish = { x: 0, z: 0 }; if (act0.t >= SCAN && !act0.done) {
+          act0.done = true; me.pulse = .1; ERIS.uniforms.uPulseAt.value.set(p.x, p.y, p.z); ERIS.uniforms.uPulseCol.value.set(ERIS.skins[menu.skin].Eyes);
+          const e = byId[p.id], fresh = ui.learn(p.id); ui.tell(e.name, e.text, { kind: e.kind + (fresh ? ', new' : ''), id: p.id, sec: 9 }); feel(e.kind === 'Animal' ? 'love' : e.kind === 'Plant' ? 'happy' : fresh ? 'surprised' : 'neutral', 2.4);
+          if (fresh && ui.log.size === ENTRIES.length) setTimeout(() => ui.tell('Log complete', 'ERIS has met everything that lives in this valley.'), 9200); store();
+        } if (act0.t > SCAN + .5) me.act = null; }
+      }
+      if (me.act) me.yaw += Math.atan2(Math.sin(want), Math.cos(want)) * (1 - Math.exp(-dt * 9));
+    }
 
     const n = Math.ceil(dt * 60 - .01) || 1; let hit = 0;
     for (let k = 0; k < n; k++) {
@@ -47,6 +112,13 @@ function start() {
       if (was && body.grounded && Math.abs(body.y - y) > .1) me.lag += y - body.y;      // glide over stairs
     }
     me.lag *= Math.exp(-dt * 14); me.air = body.grounded ? 0 : me.air + dt;
+
+    // The valley
+    for (const e of water.step(dt)) {
+      if (e.healed) { ui.tell('The meadow is alive again', 'All three ponds are full and the pumps are still. New life is moving in, so take another look around.', { sec: 12 }); feel('love', 6); store(); }
+      else if (e.full && !water.healed) { ui.tell(`The ${e.pond} pond is full`, 'With the pumps off, the water stays. Plants nearby are recovering.'); feel('happy', 3); store(); }
+    }
+    spread(water.ponds, water.healed, dt); me.health += (PONDS.reduce((k, p) => k + water.ponds[p.id], 0) / 3 - me.health) * (snap ? 1 : 1 - Math.exp(-dt));
 
     const v = Math.hypot(body.vx, body.vz), run = smooth(1.9, 3.7, v), moving = body.grounded || me.air < .06;
     if (v > .25 && (wish.x || wish.z)) { const d = Math.atan2(wish.x, wish.z) - me.yaw; me.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 11)); }
@@ -56,13 +128,20 @@ function start() {
     me.dip *= Math.exp(-dt * 7); me.crouch += (me.dip - me.crouch) * (1 - Math.exp(-dt * 26));
     const foot = Math.floor(me.phase / .62); if (foot !== me.foot) { me.foot = foot; if (moving && run > .5 && !wet) dust.puff(body.x, body.y, body.z, 3, .7); }
 
-    if (v > .3 || !body.grounded) { me.still = 0; if (!menu.open) ui.setPose(''); if ((me.walked += dt) > 3) ui.hideHint(); } else me.still += dt;
-    const act = me.air > .05 ? body.vy > 0 ? 'jump' : 'fall' : me.go > .1 ? run > .4 ? 'run' : 'go' : menu.pose || (me.still > 25 && !menu.open && !wet ? 'sit' : 'rest');
+    if (v > .3 || !body.grounded || me.act) { me.still = 0; if (!menu.open) ui.setPose(''); if (v > .3 && (me.walked += dt) > 3) ui.hideHint(); } else me.still += dt;
+    const act = me.air > .05 ? body.vy > 0 ? 'jump' : 'fall' : me.act ? me.act.kind === 'scan' ? 'scan' : 'reach' : me.go > .1 ? run > .4 ? 'run' : 'go' : menu.pose || (me.still > 25 && !menu.open && !wet ? 'sit' : 'rest');
+    me.moodFor -= dt; const face = menu.face || (me.moodFor > 0 ? me.mood : act === 'reach' && !menu.pose ? 'neutral' : '');
 
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.updateMatrixWorld();
-    eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face: menu.face, view: view.cam.position, crouch: me.crouch, ground, rate: me.air ? 13 : 9 });
+    const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z) - .5, .6, 5) : 1;
+    eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: me.air ? 13 : 9, swap: .55, beam });
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch, menu, snap);
-    world.update(body, view.cam, wet * smooth(.1, 1, v) + wet * .25); dust.update(dt);
+    if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
+    works.update(dt, clock, wet * smooth(.1, 1, v) + wet * .25, me.deployed); life.update(dt, clock, body, works.pondAt); world.update(body, view.cam, me.health); dust.update(dt);
+
+    let at = null; const t = me.target; if (t) { view.cam.updateMatrixWorld(); to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) at = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
+    ui.refresh({ goalText: goal(), ponds: me.deployed && (ui.log.has('pump') || water.power < 1) ? water.ponds : null, useText: thing?.text, target: t, busy, name: t && ui.log.has(t.id) ? byId[t.id].name : '', at });
+    if ((sinceSave += dt) > 4) { sinceSave = 0; store(); }
   }
 
   // If the device can't keep up, draw fewer pixels
@@ -76,7 +155,7 @@ function start() {
   }
   size(); step(1 / 60, true); gl.render(scene, view.cam); canvas.focus({ preventScroll: true }); requestAnimationFrame(loop);
   // For automated tests: stop the clock and step by hand
-  ERIS.game = { body, me, view, ui, gl, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw: () => { size(); gl.render(scene, view.cam); } };
+  ERIS.game = { body, me, view, ui, gl, water, life, targets, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw: () => { size(); gl.render(scene, view.cam); } };
 }
 
 try { start(); } catch (e) { console.error(e); const h = $('#hint'); h.className = ''; h.textContent = 'The game needs WebGL 2 to run. Try an up-to-date browser with hardware acceleration turned on.'; }

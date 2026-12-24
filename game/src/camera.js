@@ -4,7 +4,9 @@ import { clamp, heightAt, solids } from './level.js';
 import { covers, topAt } from './physics.js';
 
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const blocked = (x, y, z) => y < heightAt(x, z) + .22 || solids.some(s => s.kind !== 'tree' && y > s.y0 && covers(s, x, z, .22) && y < topAt(s, x, z) + .22);
+const blocked = (x, y, z) => y < heightAt(x, z) + .22 || solids.some(s => s.kind === 'tree'
+  ? y > s.ground + 3.1 * s.size && y < s.ground + 6.2 * s.size && Math.hypot(x - s.x, z - s.z) < 2.1 * s.size      // the canopy; a trunk is too thin to matter
+  : y > s.y0 && covers(s, x, z, .22) && y < topAt(s, x, z) + .22);
 
 export function makeCamera() {
   const cam = new T.PerspectiveCamera(46, 1, .1, 420), at = new T.Vector3(), aim = new T.Vector3();
@@ -16,7 +18,7 @@ export function makeCamera() {
     update(p, dt, follow, menu, snap) {
       const f = r => snap ? 1 : 1 - Math.exp(-dt * r); o.idle += dt;
       let want = o.zoom;
-      if (menu.open) { o.yaw += turn(o.yaw, p.yaw + .4) * f(4); o.pitch += (.1 - o.pitch) * f(4); want = o.tall ? 4 : 3.4; }
+      if (menu.open === 'menu') { o.yaw += turn(o.yaw, p.yaw + .4) * f(4); o.pitch += (.1 - o.pitch) * f(4); want = o.tall ? 4 : 3.4; }
       else if (follow && o.idle > .9 && p.speed > .8) { o.yaw += Math.sin(turn(o.yaw, p.yaw + Math.PI)) * Math.min(1, dt * 1.3); o.pitch += (.17 - o.pitch) * Math.min(1, dt * .8); }
       aim.set(p.x, p.y + 1.12, p.z); at.x = aim.x; at.z = aim.z; at.y += (aim.y - at.y) * f(12); if (Math.abs(aim.y - at.y) > 1.5) at.y = aim.y;
       const c = Math.cos(o.pitch), dx = Math.sin(o.yaw) * c, dy = Math.sin(o.pitch), dz = Math.cos(o.yaw) * c;
