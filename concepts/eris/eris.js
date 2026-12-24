@@ -64,7 +64,7 @@ ERIS.designs.eris = function () {
   const EAR = [[-.055, .03, .016], [-.035, .066, .03], [.02, .094, .04], [.09, .1, .04], [.17, .082, .032], [.26, .047, .02], [.35, .004, .003]], EN = 10;
   const ears = [-1, 1].map(s => {
     const g = shell(EAR.map(([y, l, w]) => [y, w, l]), EN), m = add(head, g, silver, [s * .196, .315, -.09], [0, s * -.5, 0], s > 0 ? 'ear_left' : 'ear_right');
-    m.frustumCulled = false; m.scale.set(1.1, 1.12, 1.12); return { m, s };
+    m.frustumCulled = false; m.scale.set(.88, .82, .82); return { m, s };
   });
   function shapeEar({ m, s }, lift, curl) {
     let a = lerp(1.32, .12, lift), y = -.055 * Math.cos(a), z = .055 * Math.sin(a), prev = EAR[0][0];
@@ -147,8 +147,9 @@ ERIS.designs.eris = function () {
   [[.03, .01, .15, .021, .5], [-.045, -.065, .1, .014, .82]].forEach(([x, y, h, w, r]) => { const g = group(FX.bangs, [x, y, 0]); g.rotation.z = r; add(g, bang(h, w), navy, [0, .03, 0]); add(g, ball(w * .85), navy); });
   for (let i = 0; i < 3; i++) add(FX.dots, ball(.015), navy, [i * .043 - .02, i * .02, 0]);
   const vein = (o, w) => { const q = new THREE.Shape(); q.moveTo(o, .05); q.lineTo(o, o); q.lineTo(.05, o); q.lineTo(.05, o + w); q.lineTo(o + w, o + w); q.lineTo(o + w, .05); return q; };
-  [[-.13, .372, .137, -.85], [.1, .392, .178, .5]].forEach(([x, y, z, r]) => { const g = group(FX.anger, [x, y, z]); g.rotation.set(-.45, r, .5); g.scale.setScalar(.8);
-    for (let i = 0; i < 4; i++) { add(g, ext(vein(.007, .02), .004), plain, [0, 0, 0], [0, 0, i * PI / 2]); add(g, ext(vein(.012, .01), .006), hot, [0, 0, .005], [0, 0, i * PI / 2]); } });
+  const VEIN = [[.1, .392, .178, .5], [-.128, .374, .158, -.4]], vg = group(FX.anger);      // one mark that pops between the two temples
+  {
+    for (let i = 0; i < 4; i++) { add(vg, ext(vein(.007, .02), .004), plain, [0, 0, 0], [0, 0, i * PI / 2]); add(vg, ext(vein(.012, .01), .006), hot, [0, 0, .005], [0, 0, i * PI / 2]); } }
   for (const g of Object.values(FX)) { g.visible = false; g.traverse(o => o.castShadow = false); }
 
   // --- Poses in robot space. Index 0 is the right side (-x), 1 the left (+x).
@@ -207,7 +208,11 @@ ERIS.designs.eris = function () {
     if (F.fx === 'hearts') FX.hearts.children.forEach((h, i) => { h.position.y = [0, .085, -.09][i] + Math.sin(t * 2.2 + i * 1.7) * .012; });
     if (F.fx === 'bangs') FX.bangs.rotation.z = Math.sin(t * 22) * .05 * Math.max(0, 1 - since);
     if (F.fx === 'dots') FX.dots.children.forEach((d, i) => d.position.y = i * .02 + Math.max(0, Math.sin(t * 4 - i * .8)) * .014);
-    if (F.fx === 'anger') FX.anger.children.forEach((g, i) => g.scale.setScalar((.8 + Math.sin(t * 9 + i) * .07) * pop));
+    if (F.fx === 'anger') {
+      const HOP = .85, u = since % HOP, [x, y, z, ry] = VEIN[Math.floor(since / HOP) % 2];
+      vg.position.set(x, y, z); vg.rotation.set(-.45, ry, .5);
+      vg.scale.setScalar(Math.max(.01, .85 * span(u, 0, .13) * (1 + .4 * Math.sin(span(u, .04, .3) * PI)) * (1 - span(u, HOP - .1, HOP))));
+    }
 
     // Ears follow the expression; now and then one flicks
     const m = [F.ears, now.ear[1]]; twitch = t % 5.2 < .22 ? Math.sin(t % 5.2 / .22 * PI) : 0;

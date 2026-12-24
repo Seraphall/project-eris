@@ -18,7 +18,7 @@
     const eyes = (f, dy = 0) => [-1, 1].forEach(s => path(s * .063 + look * .012, .24 + dy, Math.max(.04, open), () => f(s)));
     const oval = (rx, ry) => c.ellipse(0, 0, rx, ry, 0, 0, 7);
     ink(BLUE);
-    if (name === 'neutral') eyes(() => { c.moveTo(-.034, .03); c.quadraticCurveTo(-.034, .05, -.02, .054); c.quadraticCurveTo(0, .058, .02, .054); c.quadraticCurveTo(.034, .05, .034, .03); c.bezierCurveTo(.038, -.02, .024, -.058, 0, -.058); c.bezierCurveTo(-.024, -.058, -.038, -.02, -.034, .03); });
+    if (name === 'neutral') eyes(() => { c.moveTo(-.035, .012); c.bezierCurveTo(-.035, .072, .035, .072, .035, .012); c.bezierCurveTo(.035, -.03, .022, -.058, 0, -.058); c.bezierCurveTo(-.022, -.058, -.035, -.03, -.035, .012); });
     if (name === 'happy' || name === 'love') eyes(() => { c.moveTo(-.043, -.034); c.bezierCurveTo(-.036, .055, .036, .055, .043, -.034); c.bezierCurveTo(.022, -.008, -.022, -.008, -.043, -.034); });
     if (name === 'love') { c.strokeStyle = c.shadowColor = '#ff5f6e'; c.lineWidth = 5; c.shadowBlur = 8; for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = s * .07 + (i - 3) * .0105, y = .182 - Math.abs(i - 3) * .0012; c.beginPath(); c.moveTo(X(x - .003), Y(y - .012)); c.lineTo(X(x + .003), Y(y + .012)); c.stroke(); } }
     if (name === 'surprised') {
