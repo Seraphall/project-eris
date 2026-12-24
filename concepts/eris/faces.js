@@ -3,14 +3,14 @@
 {
   const W = 512, H = 678, S = 1506;          // canvas size, and pixels per metre on the visor
   const X = x => W / 2 + x * S, Y = y => H - y * S;
-  const BLUE = '#80c0ff', RED = '#f86666';
+  const RED = '#f86666';
   // ears: lift (0 back, 1 up); tilt: head roll; nod: head pitch; fx: floating symbols
   const FACES = {
     neutral: { label: 'Neutral', ears: .47 }, happy: { label: 'Happy', ears: .47, tilt: .05 }, love: { label: 'Love', ears: .95, tilt: -.1, fx: 'hearts' },
     surprised: { label: 'Surprised', ears: .95, nod: -.1, fx: 'bangs' }, confused: { label: 'Confused', ears: .02, tilt: .2 }, speechless: { label: 'Speechless', ears: .02, fx: 'dots' },
     angry: { label: 'Angry', ears: .02, nod: .12, fx: 'anger' }, alert: { label: 'Alert', ears: .04 },
   };
-  function draw(c, name, { open = 1, look = 0, t = 0 } = {}) {
+  function draw(c, name, { open = 1, look = 0, t = 0, eyes: BLUE = '#80c0ff', alert = '#39a1ff' } = {}) {
     c.save(); c.clearRect(0, 0, W, H); c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
     // Path helper in metres around a centre; `open` squashes eyes shut for blinks and changes
     const path = (cx, cy, squash, f) => { c.save(); c.translate(X(cx), Y(cy)); c.scale(S, -S * squash); c.beginPath(); f(); c.closePath(); c.restore(); c.fill(); };
@@ -44,7 +44,7 @@
         c.quadraticCurveTo(-.09, .01, -.1, .034); });
     }
     if (name === 'alert') {
-      const k = .5 + .5 * Math.cos(t * 6); c.shadowBlur = 0; c.fillStyle = `rgb(${40 + 17 * k},${138 + 23 * k},${225 + 30 * k})`; c.fillRect(0, 0, W, H);
+      const k = .5 + .5 * Math.cos(t * 6); c.shadowBlur = 0; c.fillStyle = alert; c.fillRect(0, 0, W, H); c.fillStyle = `rgba(0,0,0,${.14 * (1 - k)})`; c.fillRect(0, 0, W, H);
       ink('#ffffff'); c.save(); c.translate(X(-.01), Y(.245)); c.rotate(.1); c.scale(1, .3 + .7 * open);
       c.beginPath(); c.moveTo(-34, -186); c.quadraticCurveTo(4, -204, 38, -182); c.quadraticCurveTo(30, -40, 16, 62); c.quadraticCurveTo(0, 74, -16, 62); c.quadraticCurveTo(-32, -40, -34, -186); c.fill();
       c.beginPath(); c.ellipse(0, 122, 24, 28, 0, 0, 7); c.fill(); c.restore();

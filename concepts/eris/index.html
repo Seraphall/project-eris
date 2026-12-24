@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>ERIS robot concepts</title>
-<meta name="claude:search" content="Interactive 3D viewer of ERIS, a low-poly robot scout with an expressive screen face, moving ears and a hand that turns into a scanner, for a planet-exploring video game. Turn it, change its expression, and make it walk, scan, point or sit. Three earlier designs (a rover, a hovering probe and a bird-like walker) are there to compare. Concept art, character turntable, model viewer.">
+<meta name="claude:search" content="Interactive 3D viewer of ERIS, a low-poly robot scout with an expressive screen face, moving ears and a hand that turns into a scanner, for a planet-exploring video game. Turn it, pick from eight colour variants, change its expression, and make it walk, scan, point or sit. Three earlier designs (a rover, a hovering probe and a bird-like walker) are there to compare. Concept art, character turntable, model viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Unbounded:wght@600;700&display=swap">
@@ -12,7 +12,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
 h1,h2,p,dl,dd{margin:0}
 h1,h2,dt{font-family:Unbounded,Figtree,system-ui,sans-serif;font-weight:700}
-#stage{position:relative;height:54svh;min-height:360px}
+#stage{position:relative;height:46svh;min-height:340px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
 #cv:active{cursor:grabbing}
 #wait{position:absolute;inset:0;display:grid;place-items:center;font-weight:600}
@@ -25,6 +25,10 @@ button:disabled{opacity:.4;cursor:default}
 #zoom button{width:44px;background:var(--bg);border-color:var(--bg);font-size:22px;padding:0}
 #acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#skins{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin-bottom:14px;max-width:420px}
+#skins button{border:0;padding:0;display:grid;place-items:center;border-radius:50%;background:none!important}
+#skins i{width:min(36px,86%);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #0003}
+#skins [aria-pressed=true] i{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--hot)}
 #acts button,#faces button{font-size:15px;padding:4px}
 #faces button{display:flex;align-items:center;justify-content:center;gap:5px}
 #faces button{font-size:14px;padding:4px 2px}
@@ -58,12 +62,12 @@ dd{margin-top:3px}
   <div id="log" role="status">New in collection log: <b id="found"></b></div>
 </main>
 <aside>
-  <section id="mood"><h3>Expression</h3><div id="faces"></div></section>
+  <section id="mood"><h3>Colour: <span id="skin"></span></h3><div id="skins"></div><h3>Expression</h3><div id="faces"></div></section>
   <h3>Pose</h3><div id="acts"></div>
   <h2 id="name"></h2><p id="kind"></p><p id="say"></p><dl id="facts"></dl>
   <h3>Designs</h3><div id="picks"><button data-pick="eris">ERIS from your art</button><button data-pick="trundle">Trundle</button><button data-pick="halo">Halo</button><button data-pick="stilt">Stilt</button><button data-pick="all">Side by side</button></div>
 </aside>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>addEventListener('error',()=>{const w=document.getElementById('wait');if(w)w.textContent='The 3D view could not start in this browser.'})</script>
-<script src="kit.js"></script><script src="faces.js"></script><script src="eris.js"></script><script src="trundle.js"></script><script src="halo.js"></script><script src="stilt.js"></script><script src="world.js"></script><script src="viewer.js"></script>
+<script src="kit.js"></script><script src="skins.js"></script><script src="faces.js"></script><script src="eris.js"></script><script src="trundle.js"></script><script src="halo.js"></script><script src="stilt.js"></script><script src="world.js"></script><script src="viewer.js"></script>
 </body></html>

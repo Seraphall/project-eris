@@ -2,8 +2,10 @@
 // The left hand folds away and becomes the scanner.
 ERIS.designs.eris = function () {
   const { mat, beam, shader, box, cyl, add, group, joint, cone, lerp, span } = ERIS, V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
-  const suit = mat('#e2e7f0', { rough: .28, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .35, metal: .25 }), under = mat('#17181b', { rough: .85 }),
-    white = mat('#e6eaf2', { rough: .3, metal: .1, rim: .2 }), silver = mat('#e2e7f0', { rough: .28, metal: .1, rim: .2 }), steel = mat('#a3abb8', { rough: .35, metal: .25 }), grey = mat('#8d95a1', { rough: .45, metal: .25 }), glow = mat('#80c0ff', { glow: 1.1 });
+  // One material per recolourable part. The names are the keys used in skins.js.
+  const part = (name, o) => { const m = mat(ERIS.skins.silver[name], { ...o, part: name }); m.name = name; return m; };
+  const suit = part('Shell', { rough: .28, metal: .1, rim: .2 }), silver = suit, deep = part('Accent', { rough: .35, metal: .25 }), steel = deep, under = part('Joints', { rough: .85, rim: .3 }),
+    white = part('Hands', { rough: .3, metal: .1, rim: .2 }), cuffM = part('Hands', { rough: .3, metal: .1, rim: .2, double: true }), grey = mat('#8d95a1', { rough: .45, metal: .25 }), glow = part('Eyes', { glow: 1.1 });
   const root = new THREE.Group(); root.name = 'ERIS';
 
   // Rounded plate: stacked ellipses along y. Ring: [y, rx, rz, zOffset, wave(angle) => dy]. Angle 0 faces +z.
@@ -51,7 +53,7 @@ ERIS.designs.eris = function () {
   }
   const { FACES, draw, W, H, S } = ERIS.faces, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const screenM = mat('#202124', { rough: .5, metal: .05, rim: .12, visor: 1 }); screenM.emissive.set('#ffffff'); screenM.emissiveIntensity = .95; screenM.emissiveMap = tex;
+  const screenM = mat('#202124', { rough: .5, metal: .05, rim: .12, visor: 1 }); screenM.name = 'Screen'; screenM.emissive.set('#ffffff'); screenM.emissiveIntensity = .95; screenM.emissiveMap = tex;
   plate(.008, .003, under, 'visor_seal'); plate(0, .013, screenM, 'visor');
   for (const s of [-1, 1]) {
     // Teardrop pods reach from the jaw up toward the ears
@@ -108,7 +110,7 @@ ERIS.designs.eris = function () {
       const ring = (z, r) => [...Array(n + 1)].map((_, j) => { const t = i * PI * 2 / 3 + j / n * arc + PI / 6; return [Math.cos(t) * r, Math.sin(t) * r, z]; });
       const R = [ring(.08, .034), ring(.084, .045), ring(.12, .045), ring(.158, .039), ring(.16, .031)];
       for (let q = 0; q < 4; q++) for (let j = 0; j < n; j++) v.push(...R[q][j], ...R[q][j + 1], ...R[q + 1][j + 1], ...R[q][j], ...R[q + 1][j + 1], ...R[q + 1][j]);
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals(); add(g, geo, mat('#eef3f1', { rough: .35, double: true }));
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals(); add(g, geo, cuffM);
       return { g, t: i * PI * 2 / 3 + arc / 2 + PI / 6 };
     });
     add(m.cuff, cyl(.033, .033, .09, 8), under, [0, 0, .11], [PI / 2, 0, 0]);
@@ -126,13 +128,13 @@ ERIS.designs.eris = function () {
   add(gun, cyl(.034, .038, .02, 10), grey, [0, 0, .075], [PI / 2, 0, 0]);
   const iris = add(gun, new THREE.SphereGeometry(.029, 10, 4, 0, PI * 2, 0, PI / 2), glow, [0, 0, .082], [PI / 2, 0, 0], 'lens');
   const bm = beam('#8dffd8'), ray = cone(gun, 1.0, .3, bm, [0, 0, .11]);
-  const holo = shader('varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', `varying vec2 u;uniform float uTime,k;
+  const holo = shader('varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', `varying vec2 u;uniform vec3 c;uniform float uTime,k;
     float leaf(vec2 p){p.x=abs(p.x);return smoothstep(.02,-.01,length(p-vec2(-.2,0.))-.32);}
     void main(){vec2 p=(u-.5)*vec2(1.4,1.);float e=step(.46,max(abs(u.x-.5),abs(u.y-.5)));float l=leaf(p+vec2(.32,0.));float v=l*(1.-smoothstep(.012,.02,abs(p.x+.32)));
       float bars=step(.0,p.x)*step(p.x,.12+.5*fract(sin(floor(u.y*7.)*12.9)*43.)*min(1.,fract(uTime*.25)*3.))*step(.35,fract(u.y*7.))*step(.14,u.y)*step(u.y,.86);
-      float a=(.16+e*.7+(l-v)*.6+bars*.7)*(.85+.15*sin(u.y*90.+uTime*8.));gl_FragColor=vec4(.49,1.,.82,a*k);
+      float a=(.16+e*.7+(l-v)*.6+bars*.7)*(.85+.15*sin(u.y*90.+uTime*8.));gl_FragColor=vec4(mix(c,vec3(1.),.15),a*k);
       #include <colorspace_fragment>
-    }`, { k: { value: 0 } }, { side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    }`, { k: { value: 0 }, c: { value: new THREE.Color('#80c0ff') } }, { side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   const screen = add(root, new THREE.PlaneGeometry(.2, .14), holo, [0, 0, 0], [0, 0, 0], 'readout');
   // A rock to rest a foot on in the pointing pose
   const rock = add(root, new THREE.DodecahedronGeometry(.15, 0), mat('#7e8f84', { rough: .95 }), [-.15, -.2, .2], [.4, .3, 0], 'rock');
@@ -179,9 +181,15 @@ ERIS.designs.eris = function () {
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
   const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', proud: 'happy', sit: 'speechless' };
+  // Recolouring: every part fades to its new colour. Works with any object shaped like the entries in skins.js.
+  let skin = ERIS.skins.silver, fade = 1;
+  const tint = {}; for (const [n, ms] of Object.entries({ Shell: [suit], Accent: [deep], Hands: [white, cuffM], Joints: [under], Eyes: [glow] })) tint[n] = ms.map(m => m.color).concat(n === 'Eyes' ? [glow.emissive, bm.uniforms.c.value, holo.uniforms.c.value] : []);
+  const goal = new THREE.Color();
+  function setSkin(v) { skin = typeof v === 'string' ? ERIS.skins[v] : v; fade = 0; drawn = ''; }
   let mood = null, since = 9, drawn = '', roll = 0, nod = 0, tr = 0, twitch = 0;
   const STEP = .62;
   function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place
+    if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, T = full[act];
     for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * 7));
     const want = act === 'scan' ? 1 : 0; tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / 1.5);
@@ -198,7 +206,7 @@ ERIS.designs.eris = function () {
     const next = FACES[s.face] ? s.face : act === 'scan' && tr === 1 ? 'happy' : AUTO[act]; if (next !== mood) { mood = next; since = s.dt == null ? 9 : 0; } since += dt;
     const F = FACES[mood], fresh = Math.min(1, since / .16), wink = t % 4.3 < .13 && !['happy', 'love', 'alert'].includes(mood) ? .08 : 1;
     const o = Math.round(Math.min(fresh, wink) * 8) / 8, gl = Math.round(Math.sin(t * .5) * Math.sin(t * .23) * 6) / 6, busy = { alert: 12, angry: 20, confused: 14, speechless: 5 }[mood], tick = busy ? Math.floor(t * busy) / busy : 0, key = mood + o + gl + tick;
-    if (key !== drawn) { drawn = key; draw(ctx, mood, { open: o, look: gl, t: tick }); tex.needsUpdate = true; }
+    if (key !== drawn) { drawn = key; draw(ctx, mood, { open: o, look: gl, t: tick, eyes: skin.Eyes, alert: skin.Alert }); tex.needsUpdate = true; }
     roll = lerp(roll, F.tilt || 0, 1 - Math.exp(-dt * 8)); nod = lerp(nod, F.nod || 0, 1 - Math.exp(-dt * 8)); head.rotation.z += roll; head.rotation.x += nod;
     head.updateWorldMatrix(true, false);
     const view = s.view ? root.worldToLocal(s.view.clone()) : V(1.5, 1.4, 3), hc = out(head, V(0, .3, 0)), to = V(view.x - hc.x, 0, view.z - hc.z).normalize();
@@ -266,5 +274,6 @@ ERIS.designs.eris = function () {
     if (screen.visible) { screen.position.copy(arm.hand.position).add(V(.02, .17, -.06)); face(screen, V(.55, .15, 1), V(0, 1, 0)); screen.scale.y = on; }
     rock.position.y = -.2 + now.rock[0] * .29; rock.visible = now.rock[0] > .02;
   }
-  return { root, update, focus: .86, size: 1.22, speed: 1.0, poses: ['rest', 'go', 'scan', 'reach', 'point', 'proud', 'sit'] };
+  setSkin('silver');
+  return { root, update, setSkin, focus: .86, size: 1.22, speed: 1.0, poses: ['rest', 'go', 'scan', 'reach', 'point', 'proud', 'sit'] };
 };

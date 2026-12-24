@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, '../concepts/eris'), three = path.join(here, 'node_modules/three');
 const page = `<!DOCTYPE html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
-<script src="/three/build/three.min.js"></script>${['kit', 'faces', 'eris', 'trundle', 'halo', 'stilt'].map(f => `<script src="/src/${f}.js"></script>`).join('')}
+<script src="/three/build/three.min.js"></script>${['kit', 'skins', 'faces', 'eris', 'trundle', 'halo', 'stilt'].map(f => `<script src="/src/${f}.js"></script>`).join('')}
 <script type="module">import { GLTFExporter } from '/three/examples/jsm/exporters/GLTFExporter.js'; window.GLTFExporter = GLTFExporter;</script>`;
 const server = http.createServer((q, r) => {
   if (q.url === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end(page);
@@ -26,6 +26,7 @@ try {
   await tab.goto(`http://127.0.0.1:${server.address().port}/`);
   await tab.waitForFunction(() => window.GLTFExporter);
   fs.mkdirSync(path.join(src, 'models'), { recursive: true });
+  fs.writeFileSync(path.join(src, 'models/eris-skins.json'), JSON.stringify(await tab.evaluate(() => ERIS.skins), null, 2) + '\n');
   for (const [name, file, act] of [['eris', 'eris', 'rest'], ['eris', 'eris-scanning', 'scan'], ['trundle', 'eris-trundle'], ['halo', 'eris-halo'], ['stilt', 'eris-stilt']]) {
     const b64 = await tab.evaluate(async ([name, act]) => {
       const bot = ERIS.designs[name]();

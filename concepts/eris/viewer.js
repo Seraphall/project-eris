@@ -2,8 +2,8 @@
   const { lerp } = ERIS, $ = s => document.querySelector(s), T = THREE;
   const INFO = {
     eris: { name: 'ERIS', kind: 'Built from your concept art', plant: 'Meadow bellfern',
-      say: 'A small scout with a silver body, dark joints and a screen for a face. On Auto, the expression follows the pose.',
-      facts: [['Scanner', 'The left hand folds away, the cuff opens and a lens slides out. The fingers then lock around it.'], ['Expressions', 'All eight faces from your art, with matching ears and floating symbols.'], ['Hands', 'Two fingers and a thumb on a half-sphere palm, as in the sketch you ticked.'], ['Legs', 'Taper to points with no feet, and the wavy knee seam is kept.'], ['Colours', 'Silver from head to toe, with steel accents and dark joints.']],
+      say: 'A small scout with a screen for a face. On Auto, the expression follows the pose.',
+      facts: [['Scanner', 'The left hand folds away, the cuff opens and a lens slides out. The fingers then lock around it.'], ['Expressions', 'All eight faces from your art, with matching ears and floating symbols.'], ['Hands', 'Two fingers and a thumb on a half-sphere palm, as in the sketch you ticked.'], ['Legs', 'Taper to points with no feet, and the wavy knee seam is kept.'], ['Colours', 'Eight variants. Each one also changes the eyes and the scanner light.']],
       page: ['#e3eecb', '#14291f', '#1d6243', '#fff'] },
     trundle: { name: 'Trundle', kind: 'Six-wheeled field lab', plant: 'Copper urnplant',
       say: 'A small truck that carries its own greenhouse. It looks like it cares about whatever it is hauling.',
@@ -64,6 +64,16 @@
     e.append(f ? ERIS.faces.FACES[f].label : 'Auto'); return e;
   }));
   setFace('');
+  let skin = 'silver';
+  function setSkin(n) {
+    skin = n; const v = ERIS.skins[n]; bot('eris').setSkin(n); $('#skin').textContent = v.label;
+    document.querySelectorAll('[data-skin]').forEach(e => e.setAttribute('aria-pressed', e.dataset.skin === n));
+    document.querySelectorAll('[data-face] canvas').forEach(c => ERIS.faces.draw(c.getContext('2d'), c.parentNode.dataset.face, { t: .1, eyes: v.Eyes, alert: v.Alert }));
+  }
+  $('#skins').replaceChildren(...Object.entries(ERIS.skins).map(([n, v]) => {
+    const e = document.createElement('button'); e.dataset.skin = n; e.title = v.label; e.setAttribute('aria-label', v.label); e.onclick = () => setSkin(n);
+    const i = document.createElement('i'); i.style.background = `radial-gradient(circle at 50% 42%, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.append(i); return e;
+  }));
   document.querySelectorAll('[data-pick]').forEach(e => e.onclick = () => show(e.dataset.pick));
   $('#in').onclick = () => zoom = Math.max(pick === 'eris' ? .4 : .55, zoom * .85); $('#out').onclick = () => zoom = Math.min(1.7, zoom / .85);
 
@@ -126,6 +136,6 @@
   }
   // Used by the export and screenshot scripts
   ERIS.view = { show, setAct, bot, k, set: o => { if (o.yaw != null) { yaw = o.yaw; spin = false; } if (o.pitch != null) pitch = o.pitch; if (o.zoom) zoom = o.zoom; },
-    face: setFace, shot(sec) { size(); for (let i = 0; i < sec * 20; i++) { clock += .05; step(clock, .05); } aimCam(1); gl.render(scene, cam); } };
-  size(); show('eris'); $('#wait').remove(); requestAnimationFrame(loop);
+    face: setFace, skin: setSkin, shot(sec) { size(); for (let i = 0; i < sec * 20; i++) { clock += .05; step(clock, .05); } aimCam(1); gl.render(scene, cam); } };
+  setSkin('silver'); size(); show('eris'); $('#wait').remove(); requestAnimationFrame(loop);
 }
