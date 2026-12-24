@@ -21,7 +21,10 @@ A small humanoid scout with a silver body. Its face is a screen, and its express
 
 Low-poly 3D with shaders.
 
+## Engine and platforms
+
+Three.js, running in the browser on mobile and PC. It can be wrapped as an app later.
+
 ## Still to decide
 
-- Game engine and target platforms
 - The first planet, its damage and its solution

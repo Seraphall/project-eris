@@ -1,0 +1,20 @@
+{
+  "name": "project-eris",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/oxanium": "5.3.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6",
+    "vite-plugin-singlefile": "2.3.4"
+  }
+}
