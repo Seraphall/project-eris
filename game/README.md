@@ -25,9 +25,11 @@ npm test          # movement and collision tests
 | Move | WASD or arrows | Joystick; push further to run |
 | Run | Shift | |
 | Jump | Space, hold to go higher | Jump button, hold to go higher |
+| Target | Click something | Tap something |
+| Auto-target on or off | T, or ERIS's menu | ERIS's menu |
 | Scan | F | Scan button |
-| Use: gates, slab, base | E | Button that appears when something is in reach |
-| Look | Drag, or click to lock the mouse | Drag anywhere that isn't a button or the joystick |
+| Interact: gates, slab, base | E, or click the target again | Tap the target again, or the button that appears in reach |
+| Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
 | Zoom | Mouse wheel | |
 | Collection log | L, or the book button | Book button |
 | ERIS's face, pose and colour | C, or the face button | Face button |

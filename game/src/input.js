@@ -2,10 +2,11 @@
 import { clamp } from './level.js';
 
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+const SLOP = 9;        // pixels a finger may slip and still count as a tap
 const REACH = 58;      // how far the thumb travels for full speed, in pixels
 
-export function makeInput(canvas, { stick, knob, jump, use, scan, onMenu, onLog, onTouch }) {
-  const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0;
+export function makeInput(canvas, { stick, knob, jump, use, scan, onTap, onAuto, onMenu, onLog, onTouch }) {
+  const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0, began = 0;
   const reset = () => { keys.clear(); held = false; drag = null; letGo(); };
   const letGo = () => { stickId = null; tilt = [0, 0]; stick.classList.remove('on'); knob.style.transform = ''; };
   const typing = e => e.target.closest?.('input, select, textarea');
@@ -18,6 +19,7 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, onMenu, onLog,
     if (e.code === 'Space' && e.target.closest?.('button')) return;       // let a focused button take its own press
     if (MOVE[e.code] || e.code === 'Space') e.preventDefault();
     if (e.code === 'Space' && !e.repeat) pressed = held = true;
+    if (e.code === 'KeyT' && !e.repeat) onAuto();
     if (e.code === 'KeyE' && !e.repeat) using = true;
     if (e.code === 'KeyF' && !e.repeat) scanning = true;
     keys.add(e.code);
@@ -28,15 +30,19 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, onMenu, onLog,
   const lock = () => document.pointerLockElement === canvas;
   canvas.addEventListener('pointerdown', e => {
     canvas.focus({ preventScroll: true });
-    if (e.pointerType === 'mouse') { if (e.button === 0 && !lock()) { drag = e.pointerId; moved = 0; canvas.setPointerCapture(e.pointerId); } return; }
-    onTouch(); if (drag !== null) return; drag = e.pointerId; canvas.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY];
+    if (e.pointerType === 'mouse') { if (e.button === 0 && lock()) onTap(innerWidth / 2, innerHeight / 2); else if (e.button === 0) { drag = e.pointerId; moved = 0; canvas.setPointerCapture(e.pointerId); } return; }
+    onTouch(); if (drag !== null) return; drag = e.pointerId; canvas.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY]; moved = 0; began = e.timeStamp;
   });
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { if (lock() || drag === e.pointerId) { look[0] += e.movementX * .0028; look[1] += e.movementY * .0024; moved += Math.abs(e.movementX) + Math.abs(e.movementY); } return; }
-    if (e.pointerId === drag) { look[0] += (e.clientX - last[0]) * .0075; look[1] += (e.clientY - last[1]) * .0055; last = [e.clientX, e.clientY]; }
+    // A finger has to travel a little before the camera turns, so taps stay steady
+    if (e.pointerId === drag && moved < SLOP) { moved = Math.hypot(e.clientX - last[0], e.clientY - last[1]); if (moved >= SLOP) last = [e.clientX, e.clientY]; }
+    else if (e.pointerId === drag) { look[0] += (e.clientX - last[0]) * .0075; look[1] += (e.clientY - last[1]) * .0055; last = [e.clientX, e.clientY]; }
   });
   const up = e => {
-    if (e.pointerId === drag) { drag = null; if (e.type === 'pointerup' && e.pointerType === 'mouse' && moved < 4) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
+    if (e.pointerId === drag) { drag = null; if (e.type !== 'pointerup') return;
+      if (e.pointerType !== 'mouse') { if (moved < SLOP && e.timeStamp - began < 450) onTap(e.clientX, e.clientY); }
+      else if (moved < 4 && !onTap(e.clientX, e.clientY)) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
   // The joystick stays put. Its centre is neutral, wherever the thumb lands on it.

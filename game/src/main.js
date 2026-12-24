@@ -1,7 +1,7 @@
 import './style.css';
 import * as T from 'three';
 import ERIS from './eris.js';
-import { BASE, CHANNELS, GATES, PONDS, clamp, slab, smooth } from './level.js';
+import { BASE, CHANNELS, GATES, PONDS, clamp, heightAt, slab, smooth } from './level.js';
 import { floorAt, makeBody, stepBody } from './physics.js';
 import { buildDust, buildWorld } from './world.js';
 import { buildWaterworks } from './waterworks.js';
@@ -17,6 +17,7 @@ import { makeUI, save } from './ui.js';
 
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s), canvas = $('#view');
 const REACH = { belltree: 7, turbine: 9, pump: 7, gate: 5.5, dewback: 6.5, petalwing: 6 };       // how far the scanner reaches, 4.8 m for the rest
+const SIZE = { pod: [1.2, 1.2, 1], slab: [1.1, .4, .5], belltree: [1, 3.8, 1.5], turbine: [2.2, 2.4, 1.6], pump: [.9, 1.4, 1.4], gate: [1, .5, .8], tablet: [.5, .5, .6], dewback: [.7, .5, .5], threadgrass: [.4, .5, .4], lily: [.6, .15, .05] };       // tap area in metres: radius, up, down
 const READY = .6, SCAN = 1.7, USE = .95;                                                         // seconds until the scanner is out, until a scan ends, and for a push or turn
 
 function start() {
@@ -29,12 +30,12 @@ function start() {
   const targets = [...world.found, ...works.found, ...life.found];
   let erased = false;
   const ui = makeUI({ onSkin: n => eris.setSkin(n), onToggle: () => input.release(), onReset: () => { erased = true; save.write({}); location.reload(); }, portrait: makePortraits(gl) });
-  const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onMenu: on => ui.toggle(on === false ? '' : 'menu', on), onLog: () => ui.toggle('log'), onTouch: ui.touch });
+  const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { ui.setAuto(!ui.state.auto); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => ui.toggle(on === false ? '' : 'menu', on), onLog: () => ui.toggle('log'), onTouch: ui.touch });
   world.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
   for (const id of Array.isArray(saved.log) ? saved.log : []) if (Object.hasOwn(byId, id)) ui.learn(id, true);
 
   // Open on ERIS's face, with the valley and the waterfall behind
-  const me = { yaw: .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, mood: '', moodFor: 0, deployed: saved.deployed ? 1 : 0, act: null, target: null, pulse: -1, health: 0 };
+  const me = { yaw: .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, mood: '', moodFor: 0, deployed: saved.deployed ? 1 : 0, act: null, target: null, lock: null, poke: false, pulse: -1, health: 0 };
   let clock = 0, pixels = Math.min(devicePixelRatio || 1, 2), W = 0, H = 0, sinceSave = 0;
   view.yaw = innerWidth < innerHeight ? -.26 : -.06; if (me.deployed) { works.settle(); garden.settle(ui.log); } for (let i = 0; i < 60; i++) spread(water.ponds, water.healed, 1);
 
@@ -50,13 +51,16 @@ function start() {
   const feel = (mood, sec) => { me.mood = mood; me.moodFor = sec; };
   const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r;
 
-  // What the Use button would do here
-  function usable() {
-    if (!me.deployed && near(BASE, 3.9)) return { text: 'Set up base', at: BASE, run() { me.deployed = 1; ui.tell('Base is ready', 'Everything ERIS scans goes in the log and gets a place in the ecodome. Look around and find out what happened here.'); feel('happy', 3); } };
-    for (const id in GATES) if (near(GATES[id], 3) && Math.abs(body.y - GATES[id].y) < 1.5) return { text: 'Turn the gate', at: GATES[id], run() { water.turn(id); } };
-    if (!water.cleared && near(slab, 2.4)) return { text: 'Push the slab', at: { x: slab.x, z: slab.z }, run() { water.cleared = (body.x - slab.x) * slab.push[0] + (body.z - slab.z) * slab.push[1] > 0 ? -1 : 1; feel('angry', 1.3); } };
-    return null;
-  }
+  // Things ERIS can interact with. Gates can be scanned too, so they share the scan target.
+  const uses = [
+    { text: 'Set up base', at: { ...BASE, y: BASE.y + 1.2 }, r: 3.9, on: () => !me.deployed, run() { me.deployed = 1; ui.tell('Base is ready', 'Everything ERIS scans goes in the log and gets a place in the ecodome. Look around and find out what happened here.'); feel('happy', 3); } },
+    ...Object.keys(GATES).map(id => ({ text: 'Turn the gate', at: targets.find(t => t.id === 'gate' && t.x === GATES[id].x && t.z === GATES[id].z), r: 3, on: () => !!me.deployed && Math.abs(body.y - GATES[id].y) < 1.5, run() { water.turn(id); } })),
+    { text: 'Push the slab', at: { x: slab.x, y: slab.y1 - .5, z: slab.z }, r: 2.4, on: () => !!me.deployed && !water.cleared, run() { water.cleared = (body.x - slab.x) * slab.push[0] + (body.z - slab.z) * slab.push[1] > 0 ? -1 : 1; feel('angry', 1.3); } },
+  ];
+  const [setUp] = uses, block = uses.at(-1); Object.assign(setUp.at, { id: 'pod', only: setUp }); Object.assign(block.at, { id: 'slab', only: block });       // these two can't be scanned
+  const useOf = t => uses.find(u => u.at === t), canUse = u => !!u && u.on() && near(u.at, u.r);
+  // What the interact button does here: the tapped thing first, then whatever is closest. With auto-target off, only the tapped thing.
+  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? uses.find(canUse) || null : null;
   // The best thing to scan: close, near the middle of the view, new things first
   const to = new T.Vector3();
   function aimAt() {
@@ -67,6 +71,21 @@ function start() {
       const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) - (t === me.target ? .12 : 0); if (score < low) { low = score; best = t; }
     }
     return best;
+  }
+  // What was tapped on screen, if anything. Tapping targets it until something else, or empty ground, is tapped.
+  // Tapping the target again interacts with it.
+  const inReach = t => !t.only && Math.hypot(t.x - body.x, t.z - body.z) <= (REACH[t.id] || 4.8) && Math.abs(t.y - body.y) <= 5;
+  const A = new T.Vector3(), B = new T.Vector3();
+  function hidden(t) { const c = view.cam.position; for (let i = 1; i < 16; i++) { const k = i / 17, x = c.x + (t.x - c.x) * k, z = c.z + (t.z - c.z) * k; if (heightAt(x, z) > c.y + (t.y + .3 - c.y) * k) return true; } return false; }
+  function tapAt(px, py) {
+    if (ui.state.open || me.act) return false; const cam = view.cam, half = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.updateMatrixWorld(); let best = null, low = 99;
+    for (const t of me.deployed ? [...targets, block.at] : [setUp.at]) {
+      if (t.on === false || t.only && !t.only.on()) continue; const [r, up, down] = SIZE[t.id] || [.45, .3, .3], far = A.set(t.x, t.y, t.z).applyMatrix4(cam.matrixWorldInverse).z * -1; if (far < .4 || far > 45) continue;
+      A.set(t.x, t.y + up, t.z).project(cam); B.set(t.x, t.y - down, t.z).project(cam); const ax = (A.x + 1) / 2 * W, ay = (1 - A.y) / 2 * H, bx = (B.x + 1) / 2 * W, by = (1 - B.y) / 2 * H, dx = bx - ax, dy = by - ay;
+      const k = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)), off = Math.hypot(px - ax - dx * k, py - ay - dy * k), size = r / far * half, slack = ui.state.touch ? 20 : 8; if (off > size + slack) continue;
+      const score = Math.max(0, off - size) / slack + off / (size + slack) * .5 + far * .04 + r * .25 - (t === me.lock ? .15 : 0); if (score < low && !hidden(t)) { low = score; best = t; }
+    }
+    if (best && best === me.lock && canUse(useOf(best))) me.poke = true; me.lock = best; return !!best;
   }
   function goal() {
     const has = id => ui.log.has(id), n = PONDS.filter(p => water.full[p.id]).length;
@@ -88,10 +107,10 @@ function start() {
     let wish = menu.open ? { x: 0, z: 0 } : { x: (i.x * cos - i.y * sin) * top, z: (-i.x * sin - i.y * cos) * top, jump: i.jump, hold: i.hold };
 
     // Actions: using something holds ERIS still, and moving off cancels a scan
-    const thing = me.act || menu.open || !body.grounded ? null : usable(); if (!me.act) me.target = menu.open || !me.deployed ? null : aimAt();
-    if (thing && i.use) me.act = { kind: 'use', t: 0, thing };
-    else if (me.target && i.scan && !me.act && body.grounded) me.act = { kind: 'scan', t: 0 };
-    let busy = 0; const act0 = me.act;
+    const thing = me.act || menu.open || !body.grounded ? null : usable(); if (!me.act) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
+    if (thing && (i.use || me.poke && thing.at === me.lock)) me.act = { kind: 'use', t: 0, thing };
+    else if (me.target && i.scan && !me.act && body.grounded && inReach(me.target)) me.act = { kind: 'scan', t: 0 };
+    me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
       act0.t += dt; const p = act0.kind === 'use' ? act0.thing.at : me.target, want = Math.atan2(p.x - body.x, p.z - body.z) - (act0.kind === 'scan' ? .48 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left
       if (act0.kind === 'use') { wish = { x: 0, z: 0 }; if (act0.t > .5 && !act0.done) { act0.done = true; act0.thing.run(); store(); } if (act0.t > USE) me.act = null; }
@@ -99,7 +118,7 @@ function start() {
         busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1);
         if (i.power > .15 || i.jump || menu.open || p.on === false || !near(p, (REACH[p.id] || 4.8) + 2)) { me.act = null; busy = 0; }
         else { wish = { x: 0, z: 0 }; if (act0.t >= SCAN && !act0.done) {
-          act0.done = true; me.pulse = .1; ERIS.uniforms.uPulseAt.value.set(p.x, p.y, p.z); ERIS.uniforms.uPulseCol.value.set(ERIS.skins[menu.skin].Eyes);
+          act0.done = true; me.pulse = .1; if (menu.auto) me.lock = null; ERIS.uniforms.uPulseAt.value.set(p.x, p.y, p.z); ERIS.uniforms.uPulseCol.value.set(ERIS.skins[menu.skin].Eyes);
           const e = byId[p.id], fresh = ui.learn(p.id); ui.tell(e.name, e.text, { kind: e.kind + (fresh ? ', new' : ''), id: p.id, sec: 9 }); feel(e.kind === 'Animal' ? 'love' : e.kind === 'Plant' ? 'happy' : fresh ? 'surprised' : 'neutral', 2.4);
           if (fresh && ui.log.size === ENTRIES.length) setTimeout(() => ui.tell('Log complete', 'ERIS has met everything that lives in this valley.'), 9200); store();
         } if (act0.t > SCAN + .5) me.act = null; }
@@ -141,7 +160,7 @@ function start() {
     works.update(dt, clock, wet * smooth(.1, 1, v) + wet * .25, me.deployed); life.update(dt, clock, body, works.pondAt); garden.update(dt, clock, body, ui.log, works.built()); world.update(body, view.cam, me.health); dust.update(dt);
 
     let at = null; const t = me.target; if (t) { view.cam.updateMatrixWorld(); to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) at = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
-    ui.refresh({ goalText: goal(), ponds: me.deployed && (ui.log.has('pump') || water.power < 1) ? water.ponds : null, useText: thing?.text, target: t, busy, name: t && ui.log.has(t.id) ? byId[t.id].name : '', at });
+    ui.refresh({ goalText: goal(), ponds: me.deployed && (ui.log.has('pump') || water.power < 1) ? water.ponds : null, useText: thing?.text, target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', t !== me.lock || me.act ? '' : canUse(useOf(t)) ? `Tap again to ${useOf(t).text.toLowerCase()}`.replace('Tap', ui.state.touch ? 'Tap' : 'Click') : t.only || !inReach(t) ? 'Move closer' : ''].filter(Boolean).join(': ') : '', at });
     if ((sinceSave += dt) > 4) { sinceSave = 0; store(); }
   }
 
@@ -156,7 +175,7 @@ function start() {
   }
   size(); step(1 / 60, true); gl.render(scene, view.cam); canvas.focus({ preventScroll: true }); requestAnimationFrame(loop);
   // For automated tests: stop the clock and step by hand
-  ERIS.game = { garden, body, me, view, ui, gl, water, life, targets, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw: () => { size(); gl.render(scene, view.cam); } };
+  ERIS.game = { uses, garden, body, me, view, ui, gl, water, life, targets, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw: () => { size(); gl.render(scene, view.cam); } };
 }
 
 try { start(); } catch (e) { console.error(e); const h = $('#hint'); h.className = ''; h.textContent = 'The game needs WebGL 2 to run. Try an up-to-date browser with hardware acceleration turned on.'; }

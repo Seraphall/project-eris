@@ -10,7 +10,7 @@ export const save = { read() { try { const s = JSON.parse(store.get('eris.meadow
 
 // portrait(id, known) returns a canvas picture of a log entry
 export function makeUI({ onSkin, onToggle, onReset, portrait }) {
-  const panels = { menu: $('#menu'), log: $('#log') }, state = { open: '', side: 0, bottom: 0, face: '', pose: '', skin: 'silver', touch: false }, log = new Set();
+  const panels = { menu: $('#menu'), log: $('#log') }, state = { open: '', side: 0, bottom: 0, face: '', pose: '', skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'), tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tc = tmp.getContext('2d');
   const mark = (sel, key, v) => document.querySelectorAll(sel).forEach(e => e.setAttribute('aria-pressed', e.dataset[key] === v));
   const make = (key, v, label) => { const e = el('button'); e.dataset[key] = v; if (label) e.append(label); return e; };
@@ -30,6 +30,9 @@ export function makeUI({ onSkin, onToggle, onReset, portrait }) {
   setFace(''); mark('[data-pose]', 'pose', ''); setSkin(store.get('eris.skin') || 'silver');
   const reset = $('#reset'); let sure = 0;
   reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Tap again to erase this planet'; setTimeout(() => { reset.textContent = 'Start over'; }, 4000); };
+
+  const auto = $('#auto'), setAuto = on => { state.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); };
+  auto.onclick = () => setAuto(!state.auto); setAuto(state.auto);
 
   // --- Panels. The world keeps running behind them.
   function measure() { const p = panels[state.open]; if (!p) return; const r = p.getBoundingClientRect(), wide = r.width >= innerWidth - 1; state.side = wide ? 0 : r.width; state.bottom = wide ? r.height : 0; }
@@ -75,12 +78,12 @@ export function makeUI({ onSkin, onToggle, onReset, portrait }) {
   function touch() { if (state.touch) return; state.touch = true; document.body.classList.add('touch'); $('#touch').hidden = false; say(); }
   if (matchMedia('(pointer: coarse)').matches) touch(); else say();
   return {
-    state, log, learn, tell, toggle, touch, setPose, setFace, setSkin, hideHint: () => hint.classList.add('gone'),
+    state, log, setAuto, learn, tell, toggle, touch, setPose, setFace, setSkin, hideHint: () => hint.classList.add('gone'),
     // Once per frame
-    refresh({ goalText, ponds, useText, target, busy, name, at }) {
+    refresh({ goalText, ponds, useText, target, ready, locked, busy, name, at }) {
       text(goal, goalText); drops.hidden = !ponds; if (ponds) for (const p in ponds) { const y = (26 - ponds[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
-      use.hidden = !useText; if (useText) text(use.lastElementChild, useText); scan.hidden = !target;
-      aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; text(tag, name || ''); }
+      use.hidden = !useText; if (useText) text(use.lastElementChild, useText); scan.hidden = !target || !ready;
+      aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; text(tag, name || ''); }
     },
   };
 }
