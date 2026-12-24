@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHANNELS, COURT, EDGE, PONDS, along, heightAt, solids, terrain } from '../src/level.js';
-import { covers, makeBody, stepBody, topAt } from '../src/physics.js';
+import { HANG, covers, makeBody, stepBody, topAt } from '../src/physics.js';
 
 const DT = 1 / 60;
 const court = (lx, lz) => { const c = Math.cos(COURT.yaw), s = Math.sin(COURT.yaw); return [COURT.x + lx * c + lz * s, COURT.z - lx * s + lz * c]; };
@@ -69,4 +69,27 @@ test('random play never ends inside a solid or under the ground', () => {
       for (const q of solids) if (covers(q, b.x, b.z, -.02)) assert.ok(b.y >= topAt(q, b.x, b.z) - .13, `inside ${q.kind}`);
     }
   }
+});
+
+// Ledges: jump at the south face of the main terrace, 2.4 m up, from the ground
+const toward = [-Math.sin(COURT.yaw), -Math.cos(COURT.yaw)], push = k => ({ x: toward[0] * k, z: toward[1] * k });
+function leap(b, speed = 3) { for (let i = 0; i < 90 && !b.grip; i++) stepBody(b, { ...push(speed), jump: i === 5, hold: true }, DT); return b; }
+const wait = (b, wish, sec) => { for (let t = 0; t < sec; t += DT) stepBody(b, { ...wish }, DT); return b; };
+test('a jump that falls short grabs the edge and climbs up', () => {
+  const b = leap(drop(...court(-1.8, 2.9))); assert.ok(b.grip, 'grabbed'); wait(b, push(3), .9);
+  assert.ok(!b.grip && b.grounded); assert.ok(Math.abs(b.y - COURT.y - 2.4) < .05, `at ${b.y - COURT.y}`);
+});
+test('ERIS hangs without input, then climbs or drops', () => {
+  const hang = () => wait(leap(drop(...court(-1.8, 2.9))), { x: 0, z: 0 }, 2), b = hang(); assert.ok(b.grip && !b.grip.climb); assert.ok(Math.abs(b.y - (COURT.y + 2.4 - HANG)) < .02);
+  wait(b, push(1.5), 1); assert.ok(b.grounded && b.y > COURT.y + 2.3);
+  const c = wait(hang(), push(-1.5), 1); assert.ok(!c.grip && c.grounded && c.y < COURT.y + .3);
+  const d = hang(); stepBody(d, { x: 0, z: 0, jump: true }, DT); wait(d, { x: 0, z: 0 }, 1); assert.ok(d.grounded && d.y > COURT.y + 2.3);
+});
+test('walls are only grabbed by jumping at them', () => {
+  const b = wait(drop(...court(-1.8, 2.9)), push(3), 1); assert.ok(!b.grip && b.y < COURT.y + .3);
+  const c = drop(...court(-1.8, 2.5)); for (let i = 0; i < 60; i++) { stepBody(c, { x: 0, z: 0, jump: i === 0, hold: true }, DT); assert.ok(!c.grip); }
+});
+test('walls too high to reach, and things without a ledge, are not grabbed', () => {
+  const b = drop(...court(-1.2, 7.6)); for (let i = 0; i < 90; i++) { stepBody(b, { ...push(3), jump: i === 5, hold: true }, DT); assert.ok(!b.grip); }       // the lookout, 4.6 m
+  const p = solids.find(s => s.kind === 'pump'), c = drop(p.x + 2, p.z); for (let i = 0; i < 90; i++) { stepBody(c, { x: -3, z: 0, jump: i === 5, hold: true }, DT); assert.ok(!c.grip); }
 });

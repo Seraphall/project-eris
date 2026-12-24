@@ -1,5 +1,5 @@
-// Walking, running and jumping for one upright body. No renderer needed.
-import { clamp } from './level.js';
+// Walking, running, jumping and climbing ledges for one upright body. No renderer needed.
+import { clamp, lerp, smooth } from './level.js';
 import { heightAt, land } from './land.js';
 
 export const RADIUS = .24, TALL = 1.6, STEP_UP = .34, GRAVITY = 15, JUMP = 5.9, STEEP = 1.05;
@@ -37,10 +37,50 @@ function pushOut(b, s) {
   const c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [ox * c + oz * n, -ox * n + oz * c];
 }
 
-export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, solids: land.solids });
+// --- Ledges. Solids marked `grab` have edges ERIS can hold. A jump that falls short catches the edge: pushing on climbs up,
+// letting go of the controls hangs there, and pulling away drops.
+export const HANG = 1.24;                                        // how far the feet hang below the edge
+const REACH = 1.32, LOW = .35, INSET = .3, CATCH = .1;          // highest and lowest edge the hands can catch, where the climb ends, and the pause before it starts
+const blocked = (solids, but, x, z, from, to) => solids.some(q => q !== but && covers(q, x, z, RADIUS - .02) && topAt(q, x, z) > from && q.y0 < to);
+// The edge in front of an airborne body: { s, nx, nz: away from the wall, x, z: on the edge, top }
+export function findLedge(b, wish, vx = b.vx, vz = b.vz) {
+  for (const s of b.solids) {
+    if (!s.grab || s.type !== 'box' || !covers(s, b.x, b.z, RADIUS + .06)) continue;
+    const [lx, lz] = local(s, b.x, b.z), alongZ = Math.abs(lx) - s.hx > Math.abs(lz) - s.hz, c = Math.cos(s.yaw), n = Math.sin(s.yaw), world = (x, z) => [x * c + z * n, -x * n + z * c];
+    const [nx, nz] = alongZ ? world(Math.sign(lx), 0) : world(0, Math.sign(lz)), push = -(wish.x * nx + wish.z * nz), speed = -(vx * nx + vz * nz);
+    if (push < -.1 || !(push > .4 && push > .45 * Math.hypot(wish.x, wish.z)) && !(speed > .8 && speed > .45 * Math.hypot(vx, vz))) continue;       // only when heading for the wall
+    const fit = (v, h) => clamp(v, -Math.max(0, h - .2), Math.max(0, h - .2)), ex = alongZ ? Math.sign(lx) * s.hx : fit(lx, s.hx), ez = alongZ ? fit(lz, s.hz) : Math.sign(lz) * s.hz;       // both hands have to fit
+    const [ox, oz] = world(ex, ez), x = s.x + ox, z = s.z + oz, top = topAt(s, x, z), lip = top - b.y; if (lip < LOW || lip > REACH) continue;
+    const hx = x + nx * RADIUS, hz = z + nz * RADIUS, tx = x - nx * INSET, tz = z - nz * INSET;
+    if (top - floorAt(hx, hz, b.y) < .5 || Math.abs(floorAt(tx, tz, top) - top) > .15) continue;       // low enough to step onto, or no floor up there
+    if (blocked(b.solids, s, hx, hz, b.y + .12, top + TALL) || blocked(b.solids, s, tx, tz, top + STEP_UP, top + TALL)) continue;
+    return { s, nx, nz, x, z, top };
+  }
+  return null;
+}
+function stepGrip(b, wish, dt) {
+  const g = b.grip, push = -(wish.x * g.nx + wish.z * g.nz); g.t += dt; b.vx = b.vy = b.vz = 0;
+  const letGo = () => { b.grip = null; b.regrab = .35; b.vx = g.nx * .8; b.vz = g.nz * .8; };
+  if (!g.climb) {
+    if (push < -.4) { letGo(); return b; }
+    const k = 1 - Math.exp(-18 * dt); b.x += (g.x + g.nx * RADIUS - b.x) * k; b.z += (g.z + g.nz * RADIUS - b.z) * k;
+    if (g.t > CATCH && push > .4 || wish.jump) { g.climb = 1e-6; g.from = [b.x, b.y, b.z]; g.time = .24 + .2 * (g.top - b.y); return b; }
+    if (push > .4) return b;
+    let floor = heightAt(b.x, b.z); for (const q of b.solids) if (q !== g.s && covers(q, b.x, b.z, RADIUS - .03)) { const t = topAt(q, b.x, b.z); if (t <= b.y + .12) floor = Math.max(floor, t); }
+    b.y += (g.top - HANG - b.y) * (1 - Math.exp(-11 * dt)); if (b.y < floor) { b.y = floor; letGo(); b.vx = b.vz = 0; }       // the ground is close enough to stand on
+    return b;
+  }
+  g.climb = Math.min(1, g.climb + dt / g.time); const up = smooth(0, .66, g.climb), over = smooth(.42, 1, g.climb), [x, y, z] = g.from;       // up first, then over the edge
+  b.x = lerp(x, g.x - g.nx * INSET, over); b.z = lerp(z, g.z - g.nz * INSET, over); b.y = lerp(y, g.top, up);
+  if (g.climb === 1) { b.grip = null; b.y = floorAt(b.x, b.z, g.top); b.grounded = true; b.jumped = false; b.buffer = 0; const v = Math.min(1.6, Math.max(0, push)); b.vx = -g.nx * v; b.vz = -g.nz * v; }
+  return b;
+}
+
+export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, solids: land.solids });
 
 // wish: { x, z } target velocity in m/s, jump: pressed this frame, hold: jump still held
 export function stepBody(b, wish, dt) {
+  b.regrab -= dt; if (b.grip) { b.landed = 0; return stepGrip(b, wish, dt); }
   const grip = b.grounded ? 14 : 4, k = 1 - Math.exp(-grip * dt);
   b.vx += (wish.x - b.vx) * k; b.vz += (wish.z - b.vz) * k;
   b.landed = 0;
@@ -53,7 +93,7 @@ export function stepBody(b, wish, dt) {
   if (b.buffer > 0 && b.coyote > 0) { b.vy = JUMP; b.grounded = false; b.coyote = b.buffer = 0; b.jumped = true; }
   b.vy -= GRAVITY * dt * (b.jumped && b.vy > 0 && !wish.hold ? 2.4 : 1);      // letting go early makes a shorter hop
 
-  b.x += b.vx * dt; b.z += b.vz * dt;
+  b.x += b.vx * dt; b.z += b.vz * dt; const vx = b.vx, vz = b.vz;
   for (let pass = 0; pass < 2; pass++) for (const s of b.solids) {
     if (b.y + TALL < s.y0 || !covers(s, b.x, b.z, RADIUS)) continue;
     if (topAt(s, b.x, b.z) <= b.y + (b.grounded ? STEP_UP : .12)) continue;
@@ -62,6 +102,9 @@ export function stepBody(b, wish, dt) {
     const nx = p[0] / d, nz = p[1] / d, into = b.vx * nx + b.vz * nz; if (into < 0) { b.vx -= nx * into; b.vz -= nz * into; }
   }
   const r = Math.hypot(b.x, b.z); if (r > land.edge) { b.x *= land.edge / r; b.z *= land.edge / r; }
+
+  // Near the top of a jump, or falling: catch an edge in front
+  if (!b.grounded && b.vy < .8 && b.regrab <= 0) { const g = findLedge(b, wish, vx, vz); if (g) { b.grip = { ...g, t: 0, climb: 0 }; b.vx = b.vy = b.vz = 0; return b; } }
 
   b.y += b.vy * dt;
   const floor = floorAt(b.x, b.z, b.grounded ? b.y : b.y - STEP_UP + .12 + Math.max(0, -b.vy * dt));

@@ -174,6 +174,9 @@ ERIS.designs.eris = function () {
     // In-game movement
     run: { bend: [.1, 0, 0], look: [-.1, 0, 0], ear: [0, .2], curl: [[.9, 1, .5], [.9, 1, .5]] },     // the arms are swung from the shoulder in update()
     jump: { bend: [.04, 0, 0], look: [-.12, 0, 0], ear: [0, -.1], hand: [[-.25, .83, .2], [.25, .83, .2]], elbow: [[-.45, -.35, -1], [.45, -.35, -1]], dir: [[.12, -.15, 1], [-.12, -.15, 1]], back: [[-1, .25, 0], [1, .25, 0]], curl: [[.7, .8, .4], [.7, .8, .4]], foot: [[-.1, .2, -.2], [.105, .27, .14]] },
+    // Ledges: the game pins the wrists to the edge with `grip`
+    hang: { hip: [0, .66, .02], bend: [-.04, 0, 0], look: [-.2, 0, 0], ear: [0, .1], hand: [[-.17, 1.24, .2], [.17, 1.24, .2]], elbow: [[-.8, -1, -.3], [.8, -1, -.3]], dir: [[.1, -.12, 1], [-.1, -.12, 1]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.5, .55, .2], [.5, .55, .2]], foot: [[-.09, .04, .02], [.1, .13, .06]], knee: [[-.5, 0, 1], [.5, 0, 1]] },
+    climb: { hip: [0, .6, -.02], tilt: [.2, 0, 0], bend: [.3, 0, 0], look: [-.2, 0, 0], ear: [0, .4], hand: [[-.22, .5, .16], [.22, .5, .16]], elbow: [[-1, .3, -.8], [1, .3, -.8]], dir: [[.1, -.12, 1], [-.1, -.12, 1]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.3, .35, .15], [.3, .35, .15]], foot: [[-.13, .3, .06], [.1, .02, -.12]], knee: [[-.9, .3, .7], [.35, 0, 1]] },
     fall: { bend: [.09, 0, 0], look: [.14, 0, 0], ear: [0, -.25], hand: [[-.275, .72, .1], [.275, .72, .1]], elbow: [[-.55, -.1, -1], [.55, -.1, -1]], dir: [[-.12, -.75, .6], [.12, -.75, .6]], back: [[-1, .1, .1], [1, .1, .1]], curl: [[.35, .45, .2], [.35, .45, .2]], foot: [[-.12, .09, -.08], [.125, .05, .1]] },
   };
   const full = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, { ...base, ...p }]));
@@ -185,7 +188,7 @@ ERIS.designs.eris = function () {
   const place = (o, a, b, pole) => { o.position.copy(a); face(o, Y.subVectors(b, a).clone(), pole); };
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
-  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral' };
+  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral', hang: 'surprised', climb: 'neutral' };
   // Recolouring: every part fades to its new colour. Works with any object shaped like the entries in skins.js.
   let skin = ERIS.skins.silver, fade = 1;
   const tint = {}; for (const [n, ms] of Object.entries({ Shell: [suit], Accent: [deep], Hands: [white, cuffM], Joints: [under], Eyes: [glow] })) tint[n] = ms.map(m => m.color).concat(n === 'Eyes' ? [glow.emissive, bm.uniforms.c.value, holo.uniforms.c.value] : []);
@@ -195,7 +198,7 @@ ERIS.designs.eris = function () {
   // Gait. Walking always has a foot down. Running keeps each foot down for a shorter part of the cycle, so both leave the ground.
   const STEP = .62, reachOf = run => lerp(STEP, .66, run), down = run => lerp(1, .6, run);
   const pace = run => STEP * down(run) / reachOf(run);     // multiply distance travelled by this before adding it to `dist`, so feet don't slide
-  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres
+  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres, `grip` is { at: [right, left], k } and holds the wrists at points in robot space, by a share k
     if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, run = s.run || 0, T = full[act];
     for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * (s.rate || 7)));
@@ -257,6 +260,7 @@ ERIS.designs.eris = function () {
         const chord = up.clone().multiplyScalar(L.arm).addScaledVector(fo, L.fore), out = up.clone().multiplyScalar(L.arm); out.addScaledVector(chord, -out.dot(chord) / chord.lengthSq()).normalize();
         w.lerp(chord.add(sh), k); pole.lerp(out, k).normalize(); d.normalize().lerp(fo, k);
       }
+      if (s.grip) w.lerp(v3(s.grip.at[i]), s.grip.k);
       const r = w.clone().sub(sh); if (r.length() > .372) w.copy(sh).addScaledVector(r.normalize(), .372);
       const e = joint(sh, w, L.arm, L.fore, pole);
       place(a.up, sh, e, pole); place(a.fo, e, w, pole); a.cuff.position.copy(e); a.cuff.quaternion.copy(a.fo.quaternion); a.el.position.copy(e);
