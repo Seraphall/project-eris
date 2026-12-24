@@ -1,7 +1,9 @@
 // Test planets. ERIS drives a circular track: the robot stays put and the world turns under it.
 {
-  const { mat, shader, add, group, loft, box, cyl } = ERIS, T = THREE, R = 22, STOPS = 16;
+  const { mat, shader, add, group, loft, box, cyl } = ERIS, T = THREE, R = 22;
   const BIOMES = {
+    eris: { sky: ['#86b4b0', '#eaf2d2'], fog: '#d3e3c2', ground: ['#a7c479', '#b9d089', '#93b468'], sun: '#fff4d6', sunI: 2.5, hemi: ['#e2f2e6', '#56704a', 1.5], rim: '#eaffdc', pulse: '#2fd6a4',
+      leaf: '#4f9150', accent: '#fdf3e3', stone: '#5d6b69', glyph: '#35d9b0', planet: '#ffffff', stars: 0, amp: 1.2, mote: '#ffffff', at: [.98, 1.5], stops: 32, near: 2.2 },
     trundle: { sky: ['#e8823f', '#ffd7a1'], fog: '#fbc88f', ground: ['#c25a33', '#d77743', '#a94a2e'], sun: '#fff0d0', sunI: 2.7, hemi: ['#ffd2a0', '#7a3550', 1.5], rim: '#ffc890', pulse: '#5ff0dc',
       leaf: '#1c8a80', accent: '#f9b13c', stone: '#5a3344', glyph: '#ff5136', planet: '#f7e0c4', stars: 0, amp: 1.5, mote: '#ffe9c9' },
     halo: { sky: ['#06303c', '#2f9a92'], fog: '#1f7a78', ground: ['#12565a', '#1a6a69', '#0e464e'], sun: '#fff3df', sunI: 2.3, hemi: ['#7fe3d6', '#0d3a4a', 1.55], rim: '#8ff5e6', pulse: '#ffd98a',
@@ -29,6 +31,9 @@
 
   // One plant kind per planet, as [geometry, colour, options] parts about 1 m tall
   const PLANTS = {
+    eris: b => [
+      [merge([...Array(8)].map((_, i) => { const a = i * 2.4, t = i % 2 ? .95 : .55; return [blade(.62, .075), [Math.sin(a) * .05, 0, Math.cos(a) * .05], [t * Math.cos(a), 0, -t * Math.sin(a)]]; }).concat([[cyl(.012, .02, .8, 5), [0, .4, 0]], [cyl(.01, .014, .55, 5), [.14, .28, .06], [0, 0, -.2]]])), b.leaf, { sway: .06 }],
+      [merge([[cyl(.05, .13, .15, 6), [0, .8, 0]], [cyl(.035, .1, .12, 6), [.2, .54, .06], [0, 0, -.2]]]), b.accent, { sway: .06, glow: .2 }]],
     trundle: b => [
       [merge([...Array(9)].map((_, i) => { const a = i * 2.4, t = i < 4 ? .3 : .85; return [blade(i < 4 ? .85 : .7, .12), [Math.sin(a) * .08, 0, Math.cos(a) * .08], [t * Math.cos(a), 0, -t * Math.sin(a)]]; })), b.leaf, { sway: .05 }],
       [merge([[cyl(.09, .15, .3, 6), [0, .75, 0]], [cyl(.17, .09, .12, 6), [0, .95, 0]], [cyl(.025, .035, .7, 5), [0, .35, 0]]]), b.accent, { sway: .05, glow: .15 }]],
@@ -41,7 +46,7 @@
   };
 
   ERIS.buildWorld = function (key) {
-    const b = BIOMES[key], rand = rng(key.length * 977 + 5), scene = new T.Group(), world = group(scene, [-R, 0, 0], 'world');
+    const b = BIOMES[key], STOPS = b.stops || 16, near = b.near || 3.6, rand = rng(key.length * 977 + 5), scene = new T.Group(), world = group(scene, [-R, 0, 0], 'world');
     const height = (x, z) => {
       const r = Math.hypot(x, z), off = Math.abs(r - R), k = ss(3.2, 12, off);
       let h = (noise(x * .16 + 40, z * .16 + 9) - .35) * 2.6 * b.amp * k + (noise(x * .5, z * .5) - .5) * .22 * ss(2, 5, off);
@@ -82,15 +87,15 @@
       for (const [geo, col, o] of parts) { const m = new T.InstancedMesh(geo, mat(col, { ...o, pulse: true, rim: .25 }), ms.length); ms.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; world.add(m); }
     };
     const parts = PLANTS[key](b);
-    inst(parts, spots(190, 3.6, 26, 9), .45, 1.5);
-    inst([[blade(.5, .05), b.leaf, { sway: .3 }]], spots(420, 2.2, 14), .4, 1.1, .9);
-    inst([[new T.DodecahedronGeometry(.4, 0), b.ground[2], { rough: .95 }]], spots(110, 3.2, 24, 8), .25, 1.9, 2);
+    inst(parts, spots(190, near, 26, b.near ? 6 : 9), .45, 1.5);
+    inst([[blade(.5, .05), b.leaf, { sway: .3 }]], spots(b.near ? 1500 : 420, b.near ? 1.1 : 2.2, 14), b.near ? .25 : .4, b.near ? .75 : 1.1, .9);
+    inst([[new T.DodecahedronGeometry(.4, 0), b.ground[2], { rough: .95 }]], spots(b.near ? 60 : 110, 3.2, 24, 8), .25, 1.9, 2);
 
     // Specimens: one at every stop along the track
     const specimens = group(world, [0, 0, 0], 'specimens');
     for (let i = 0; i < STOPS; i++) {
       const s = group(specimens); s.rotation.y = -i / STOPS * Math.PI * 2;
-      const p = group(s, [R + ERIS.target.x, 0, ERIS.target.z]); p.scale.setScalar(1.05);
+      const p = group(s, [R + (b.at?.[0] ?? ERIS.target.x), 0, b.at?.[1] ?? ERIS.target.z]); p.scale.setScalar(b.at ? .8 : 1.05);
       for (const [geo, col, o] of parts) add(p, geo, mat(col, { ...o, pulse: true, rim: .5 }));
     }
 

@@ -1,4 +1,16 @@
-# ERIS robot concepts
+# ERIS
+
+Built from [Koji's sketch](reference/sketch.png) and [painting](reference/painting.jpg).
+
+| Idle | Scanning | Pointing | Sitting |
+| --- | --- | --- | --- |
+| ![Idle](previews/eris.jpg) | ![Scanning](previews/eris-scan.jpg) | ![Pointing](previews/eris-point.jpg) | ![Sitting](previews/eris-sit.jpg) |
+
+- **Scanner:** the left hand folds, the cuff opens, a lens slides out and the fingers lock around it.
+- **Ears:** relaxed, sad and alert, on top of whatever pose ERIS is in.
+- **Poses:** idle, walk, scan, reach out, point, proud, sit.
+
+## Earlier concepts
 
 | Design | Moves | Sets up base | Strength | Cost |
 | --- | --- | --- | --- | --- |
@@ -12,14 +24,15 @@
 
 ## Viewer
 
-Open `index.html` in a browser (it loads three.js from a CDN, so you need to be online). Each robot can idle, travel, scan and set up its base. The planets and plants are test scenery, not final levels.
+Open `index.html` in a browser (it loads three.js from a CDN, so you need to be online). The planets and plants are test scenery, not final levels.
 
 ## Files
 
-- `trundle.js`, `halo.js`, `stilt.js`: the robots, built and animated in code
+- `eris.js`: ERIS, posed with inverse kinematics
+- `trundle.js`, `halo.js`, `stilt.js`: the earlier robots, built and animated in code
 - `kit.js`: geometry helpers, materials and shaders
 - `world.js`: test planets
 - `viewer.js`: camera and controls
-- `models/*.glb`: idle-pose models with named parts, for importing into an engine or Blender. They have no baked animations, and the custom shaders (rim light, scan pulse, beams, shelter field) are not included.
+- `models/*.glb`: posed models with named parts (`eris.glb` idle, `eris-scanning.glb` with the scanner out), for importing into an engine or Blender. They have no baked animations, and the custom shaders (rim light, scan pulse, beams, shelter field) are not included.
 
 To rebuild the models: `cd tools && npm install && CHROME=/path/to/chrome npm run export`

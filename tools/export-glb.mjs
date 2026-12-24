@@ -1,4 +1,4 @@
-// Exports each ERIS concept in its idle pose to concepts/eris/models/*.glb.
+// Exports ERIS (idle and scanning) and the earlier concepts (idle) to concepts/eris/models/*.glb.
 // Usage: npm install && CHROME=/path/to/chrome npm run export
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, '../concepts/eris'), three = path.join(here, 'node_modules/three');
 const page = `<!DOCTYPE html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
-<script src="/three/build/three.min.js"></script>${['kit', 'trundle', 'halo', 'stilt'].map(f => `<script src="/src/${f}.js"></script>`).join('')}
+<script src="/three/build/three.min.js"></script>${['kit', 'eris', 'trundle', 'halo', 'stilt'].map(f => `<script src="/src/${f}.js"></script>`).join('')}
 <script type="module">import { GLTFExporter } from '/three/examples/jsm/exporters/GLTFExporter.js'; window.GLTFExporter = GLTFExporter;</script>`;
 const server = http.createServer((q, r) => {
   if (q.url === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end(page);
@@ -26,10 +26,10 @@ try {
   await tab.goto(`http://127.0.0.1:${server.address().port}/`);
   await tab.waitForFunction(() => window.GLTFExporter);
   fs.mkdirSync(path.join(src, 'models'), { recursive: true });
-  for (const name of ['trundle', 'halo', 'stilt']) {
-    const b64 = await tab.evaluate(async name => {
+  for (const [name, file, act] of [['eris', 'eris', 'rest'], ['eris', 'eris-scanning', 'scan'], ['trundle', 'eris-trundle'], ['halo', 'eris-halo'], ['stilt', 'eris-stilt']]) {
+    const b64 = await tab.evaluate(async ([name, act]) => {
       const bot = ERIS.designs[name]();
-      bot.update(1, { go: 0, scan: 0, base: 0, dist: 0 });
+      bot.update(1, { go: 0, scan: 0, base: 0, dist: 0, act });
       const swap = new Map(), drop = [];
       bot.root.traverse(o => {
         if (!o.isMesh) return;
@@ -46,9 +46,9 @@ try {
       const buf = new Uint8Array(await new GLTFExporter().parseAsync(bot.root, { binary: true }));
       let s = ''; for (let i = 0; i < buf.length; i += 8192) s += String.fromCharCode(...buf.subarray(i, i + 8192));
       return btoa(s);
-    }, name);
-    const file = path.join(src, 'models', `eris-${name}.glb`);
-    fs.writeFileSync(file, Buffer.from(b64, 'base64'));
-    console.log(path.relative(process.cwd(), file), fs.statSync(file).size);
+    }, [name, act]);
+    const out = path.join(src, 'models', `${file}.glb`);
+    fs.writeFileSync(out, Buffer.from(b64, 'base64'));
+    console.log(path.relative(process.cwd(), out), fs.statSync(out).size);
   }
 } finally { await browser.close(); server.close(); }

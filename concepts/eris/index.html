@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>ERIS robot concepts</title>
-<meta name="claude:search" content="Interactive 3D viewer comparing three low-poly robot designs for ERIS, a planet-exploring scanner in a video game: a six-wheeled rover, a hovering probe and a bird-like walker. Turn each robot, make it travel, scan a plant or set up its base, or see all three side by side. Concept art, character turntable, model viewer.">
+<meta name="claude:search" content="Interactive 3D viewer of ERIS, a low-poly robot scout with a blank white mask, moving ears and a hand that turns into a scanner, for a planet-exploring video game. Turn it, and make it walk, scan, point or sit. Three earlier designs (a rover, a hovering probe and a bird-like walker) are there to compare. Concept art, character turntable, model viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Unbounded:wght@600;700&display=swap">
@@ -12,7 +12,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
 h1,h2,p,dl,dd{margin:0}
 h1,h2,dt{font-family:Unbounded,Figtree,system-ui,sans-serif;font-weight:700}
-#stage{position:relative;height:62svh;min-height:380px}
+#stage{position:relative;height:66svh;min-height:420px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
 #cv:active{cursor:grabbing}
 #wait{position:absolute;inset:0;display:grid;place-items:center;font-weight:600}
@@ -23,13 +23,15 @@ button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:va
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 #zoom button{width:44px;background:var(--bg);border-color:var(--bg);font-size:22px;padding:0}
-#acts{position:absolute;inset:auto 16px 14px;display:flex;gap:6px;justify-content:center}
-#acts button{flex:0 1 128px;background:var(--bg);border-color:var(--bg)}
+#bar{position:absolute;inset:auto 16px 14px}
+#acts{display:grid;grid-template-columns:repeat(4,minmax(0,128px));gap:6px;justify-content:center}
+#acts button{font-size:15px;padding:6px 4px;background:var(--bg);border-color:var(--bg)}
 #acts button[aria-pressed=true]{background:var(--hot);border-color:var(--hot)}
-#log{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;font-size:15px}
+#log{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;font-size:15px}
 #log.on{opacity:1}
 aside{padding:16px 16px 36px}
 #picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#picks :first-child{grid-column:1/-1}
 h2{font-size:clamp(32px,8vw,44px);line-height:1.05;margin-top:22px}
 #kind{font-weight:700;font-size:18px;margin-top:6px}
 #say{margin-top:12px;max-width:60ch;font-size:17px}
@@ -48,14 +50,13 @@ dd{margin-top:3px}
   <div id="wait">Building the robots…</div>
   <h1>ERIS robot concepts</h1>
   <div id="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></div>
-  <div id="log" role="status">New in collection log: <b id="found"></b></div>
-  <div id="acts"><button data-act="rest">Idle</button><button data-act="go">Travel</button><button data-act="scan">Scan</button><button data-act="base">Set up base</button></div>
+  <div id="bar"><div id="log" role="status">New in collection log: <b id="found"></b></div><div id="acts"></div></div>
 </main>
 <aside>
-  <div id="picks"><button data-pick="trundle">Trundle</button><button data-pick="halo">Halo</button><button data-pick="stilt">Stilt</button><button data-pick="all">Side by side</button></div>
+  <div id="picks"><button data-pick="eris">ERIS from your art</button><button data-pick="trundle">Trundle</button><button data-pick="halo">Halo</button><button data-pick="stilt">Stilt</button><button data-pick="all">Side by side</button></div>
   <h2 id="name"></h2><p id="kind"></p><p id="say"></p><dl id="facts"></dl>
 </aside>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>addEventListener('error',()=>{const w=document.getElementById('wait');if(w)w.textContent='The 3D view could not start in this browser.'})</script>
-<script src="kit.js"></script><script src="trundle.js"></script><script src="halo.js"></script><script src="stilt.js"></script><script src="world.js"></script><script src="viewer.js"></script>
+<script src="kit.js"></script><script src="eris.js"></script><script src="trundle.js"></script><script src="halo.js"></script><script src="stilt.js"></script><script src="world.js"></script><script src="viewer.js"></script>
 </body></html>

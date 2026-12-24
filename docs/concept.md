@@ -13,12 +13,15 @@ An ancient civilization once colonized this planetary system, then vanished. Its
 
 The puzzle is working out the right fix for each problem. The collection log is the long-term goal that runs alongside it.
 
+## ERIS
+
+A small humanoid scout with a blank white mask and moving ears that show its mood. One hand transforms into the scanner. See [the design](../concepts/eris/README.md).
+
 ## Style
 
 Low-poly 3D with shaders.
 
 ## Still to decide
 
-- Which ERIS design to use
 - Game engine and target platforms
 - The first planet, its damage and its solution
