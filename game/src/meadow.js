@@ -164,9 +164,9 @@ export async function buildMeadow({ gl, eris, canvas, saves, slot, film, breathe
     me.dip *= Math.exp(-dt * 7); me.crouch += (me.dip - me.crouch) * (1 - Math.exp(-dt * 26));
     const foot = Math.floor(me.phase / .62); if (foot !== me.foot) { me.foot = foot; if (moving && run > .5 && !wet) dust.puff(body.x, body.y, body.z, 3, .7); }
 
-    if (v > .3 || !body.grounded || me.act) { me.still = 0; if (!menu.open) ui.setPose(''); if (v > .3 && (me.walked += dt) > 3) ui.hideHint(); } else me.still += dt;
-    const act = me.air > .05 ? body.vy > 0 ? 'jump' : 'fall' : me.act ? me.act.kind === 'scan' ? 'scan' : me.act.pose || 'reach' : me.go > .1 ? run > .4 ? 'run' : 'go' : menu.pose || (me.still > 25 && !menu.open && !wet ? 'sit' : 'rest');
-    me.moodFor -= dt; const face = menu.face || (me.moodFor > 0 ? me.mood : act === 'reach' && !menu.pose ? 'neutral' : '');
+    if (v > .3 || !body.grounded || me.act) { me.still = 0; if (v > .3 && (me.walked += dt) > 3) ui.hideHint(); } else me.still += dt;
+    const act = me.air > .05 ? body.vy > 0 ? 'jump' : 'fall' : me.act ? me.act.kind === 'scan' ? 'scan' : me.act.pose || 'reach' : me.go > .1 ? run > .4 ? 'run' : 'go' : me.still > 25 && !menu.open && !wet ? 'sit' : 'rest';
+    me.moodFor -= dt; const face = me.moodFor > 0 ? me.mood : act === 'reach' ? 'neutral' : '';
 
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.updateMatrixWorld();
     const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z) - .5, .6, 5) : 1;

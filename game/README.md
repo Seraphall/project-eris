@@ -34,7 +34,7 @@ npm test          # movement and collision tests
 | Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
 | Zoom | Mouse wheel | |
 | Collection log | L, or the book button | Book button |
-| ERIS's face, pose and colour | C, or the face button | Face button |
+| ERIS's colour, saving and settings | C, or the face button | Face button |
 
 ## Before the landing
 

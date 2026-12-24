@@ -5,30 +5,23 @@ import { BAG } from './pals.js';
 import { saveInto } from './front.js';
 import { nameOf } from './save.js';
 
-const $ = s => document.querySelector(s), { FACES, draw, W, H } = ERIS.faces;
-const POSES = { '': 'Auto', proud: 'Proud', point: 'Point', reach: 'Reach out', sit: 'Sit' };
+const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // portrait(id, known) returns a canvas picture of a log entry
 export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, portrait }) {
-  const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves') }, state = { open: '', side: 0, bottom: 0, face: '', pose: '', skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
+  const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'), tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tc = tmp.getContext('2d');
   const mark = (sel, key, v) => document.querySelectorAll(sel).forEach(e => e.setAttribute('aria-pressed', e.dataset[key] === v));
-  const make = (key, v, label) => { const e = el('button'); e.dataset[key] = v; if (label) e.append(label); return e; };
 
   // --- ERIS's menu
-  function setFace(f) { state.face = f; mark('[data-face]', 'face', f); }
-  function setPose(p) { if (state.pose === p) return; state.pose = p; mark('[data-pose]', 'pose', p); }
   function setSkin(n) {
     if (!Object.hasOwn(ERIS.skins, n)) n = 'silver'; const v = ERIS.skins[n]; state.skin = n; onSkin(n);
     $('#skin').textContent = v.label; mark('[data-skin]', 'skin', n); document.documentElement.style.setProperty('--eye', v.Eyes);
-    document.querySelectorAll('[data-face] canvas').forEach(c => { draw(tc, c.parentNode.dataset.face || 'neutral', { t: .1, eyes: v.Eyes, alert: v.Alert }); c.getContext('2d').drawImage(tmp, 0, 0, c.width, c.height); });
     draw(tc, 'neutral', { eyes: v.Eyes }); icon.drawImage(tmp, 0, 0, 128, 170);
   }
-  $('#faces').append(...['', ...Object.keys(FACES)].map(f => { const c = el('canvas', { width: 80, height: 106 }), e = make('face', f); if (f) e.append(c); e.append(f ? FACES[f].label : 'Auto'); e.onclick = () => setFace(f); return e; }));
-  $('#poses').append(...Object.entries(POSES).map(([p, label]) => { const e = make('pose', p, label); e.onclick = () => setPose(p); return e; }));
-  $('#skins').append(...Object.entries(ERIS.skins).map(([n, v]) => { const e = make('skin', n); e.className = 'dot'; e.title = v.label; e.setAttribute('aria-label', v.label); e.style.background = `radial-gradient(circle, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.onclick = () => setSkin(n); return e; }));
-  setFace(''); mark('[data-pose]', 'pose', ''); setSkin(skin);
+  $('#skins').append(...Object.entries(ERIS.skins).map(([n, v]) => { const e = el('button', { className: 'dot' }); e.dataset.skin = n; e.title = v.label; e.setAttribute('aria-label', v.label); e.style.background = `radial-gradient(circle, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.onclick = () => setSkin(n); return e; }));
+  setSkin(skin);
   const reset = $('#reset'); let sure = 0;
   reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Tap again to erase this planet'; setTimeout(() => { reset.textContent = 'Start over'; }, 4000); };
 
@@ -89,7 +82,7 @@ export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, 
   const hideHint = () => hint.classList.add('gone');
   hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
   return {
-    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setPose, setFace, setSkin, hideHint,
+    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint,
     // How to move and look: shown once, on the first landing on this device
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame

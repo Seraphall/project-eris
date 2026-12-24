@@ -81,16 +81,15 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
 #entry p, .note { user-select: text; -webkit-user-select: text; } .note { margin: 0 0 10px; font-size: 15px; color: #aeb8c4; } 
 
 @media (max-width: 640px) and (orientation: portrait) {
-  .panel { top: auto; left: 0; width: auto; height: 48%; padding: 14px 16px calc(18px + var(--b)); border-radius: 22px 22px 0 0; translate: 0 100%; }
+  .panel { top: auto; left: 0; width: auto; height: auto; max-height: 80%; padding: 14px 16px calc(18px + var(--b)); border-radius: 22px 22px 0 0; translate: 0 100%; }
   .touch #hint { bottom: calc(318px + var(--b)); }
   /* The goal and messages share one column, so a message always starts below the goal, however tall that is */
   #top { position: fixed; left: calc(14px + var(--l)); right: calc(14px + var(--r)); top: calc(14px + var(--t)); display: grid; grid-template-rows: minmax(72px, auto) auto; gap: 10px; align-items: start; justify-items: start; pointer-events: none; }
   #goal, #card { position: static; } #goal { max-width: calc(100% - 134px); transition: opacity .3s; }
-  #log { height: 66%; } #saves { height: auto; max-height: 80%; } #log .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
+  #log { height: 66%; } #log .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
   #card { width: 100%; max-width: none; } #card canvas { width: 76px; height: 76px; }
   h1 { font-size: 26px; } h2 { margin: 16px 0 8px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; } .grid button { min-height: 82px; font-size: 13px; letter-spacing: -.03em; }
-  #poses button { padding: 0 11px; font-size: 15px; } #poses { gap: 6px; justify-content: space-between; }
   #skins { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } .dot { width: 100%; height: auto; aspect-ratio: 1; }
 }
 @media (max-height: 480px) { .touch #hint { bottom: calc(104px + var(--b)); } .touch #acts #use { bottom: calc(40px + var(--b)); } #goal { max-width: 300px; } #card { top: calc(14px + var(--t)); right: calc(146px + var(--r)); width: min(330px, calc(100% - 476px)); } }
