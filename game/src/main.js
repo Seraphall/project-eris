@@ -120,7 +120,7 @@ function start() {
     else if (me.target && i.scan && !me.act && body.grounded && inReach(me.target)) me.act = { kind: 'scan', t: 0 };
     me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
-      act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = Math.atan2(p.x - body.x, p.z - body.z) - (act0.kind === 'scan' ? .48 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left
+      act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = (act0.yaw ?? Math.atan2(p.x - body.x, p.z - body.z)) - (act0.kind === 'scan' ? .48 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left
       if (act0.kind === 'use') { wish = { x: 0, z: 0 }; if (act0.t > .5 && !act0.done) { act0.done = true; act0.thing.run(); store(); } if (act0.t > USE) me.act = null; }
       else if (act0.kind === 'meet') { const was = act0.done; if (pals.step(act0, dt, body, i.power > .15 || i.jump || menu.open)) wish = { x: 0, z: 0 }; else me.act = null; if (act0.done && !was) store(); }
       else {
