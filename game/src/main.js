@@ -135,7 +135,7 @@ function start() {
 
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.updateMatrixWorld();
     const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z) - .5, .6, 5) : 1;
-    eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: me.air ? 13 : 9, swap: .55, beam });
+    eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: 9, swap: .55, beam });
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch, menu, snap);
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
     works.update(dt, clock, wet * smooth(.1, 1, v) + wet * .25, me.deployed); life.update(dt, clock, body, works.pondAt); garden.update(dt, clock, body, ui.log, works.built()); world.update(body, view.cam, me.health); dust.update(dt);

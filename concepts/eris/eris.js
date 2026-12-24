@@ -171,9 +171,9 @@ ERIS.designs.eris = function () {
     reach: { hip: [0, .27, -.1], tilt: [.12, -.1, 0], bend: [.3, -.08, 0], look: [.1, -.05, .05], ear: [0, 0], hand: [[-.17, .5, .4], [.18, .33, .2]], elbow: [[-.7, -.6, -.2], [1, .1, -.4]], dir: [[.05, -.3, 1], [-.35, -.55, .7]], back: [[-.1, 1, .25], [.3, .8, .5]], curl: [[.4, .55, .2], [.4, .5, .2]], foot: [[-.12, 0, .08], [.14, 0, -.02]], knee: [[-.35, .6, 1], [.4, .3, 1]] },
     scan: { hip: [0, .565, -.03], tilt: [.04, .22, 0], bend: [.1, .12, 0], look: [.2, .28, .06], ear: [0, -.1], hand: [[-.27, .7, .1], [.33, .845, .24]], elbow: [[-.8, 0, -1], [.7, -1, -.3]], dir: [[-.1, -1, .3], [.44, -.32, .85]], back: [[-1, 0, .2], [.1, 1, .4]], foot: [[-.13, 0, -.12], [.13, 0, .1]], curl: [[.5, .6, .3], [.1, .1, .1]] },
     // In-game movement
-    run: { bend: [.1, 0, 0], look: [-.1, 0, 0], ear: [0, .2], hand: [[-.25, .83, .13], [.25, .83, .13]], elbow: [[-.5, -.4, -1], [.5, -.4, -1]], dir: [[.15, .25, 1], [-.15, .25, 1]], back: [[-1, .2, 0], [1, .2, 0]], curl: [[.9, 1, .5], [.9, 1, .5]] },
-    jump: { bend: [-.06, 0, 0], look: [-.14, 0, 0], ear: [0, -.1], hand: [[-.36, .86, .06], [.36, .86, .06]], elbow: [[-.4, -.3, -1], [.4, -.3, -1]], dir: [[-.8, -.3, .4], [.8, -.3, .4]], back: [[-.3, 1, 0], [.3, 1, 0]], foot: [[-.1, .2, -.2], [.105, .27, .14]] },
-    fall: { bend: [.1, 0, 0], look: [.16, 0, 0], ear: [0, -.25], hand: [[-.38, 1.06, .04], [.38, 1.06, .04]], elbow: [[-.3, -1, -.6], [.3, -1, -.6]], dir: [[-.8, .5, .2], [.8, .5, .2]], back: [[.4, 1, 0], [-.4, 1, 0]], curl: [[0, .1, 0], [0, .1, 0]], foot: [[-.12, .09, -.08], [.125, .05, .1]] },
+    run: { bend: [.1, 0, 0], look: [-.1, 0, 0], ear: [0, .2], curl: [[.9, 1, .5], [.9, 1, .5]] },     // the arms are swung from the shoulder in update()
+    jump: { bend: [.04, 0, 0], look: [-.12, 0, 0], ear: [0, -.1], hand: [[-.25, .83, .2], [.25, .83, .2]], elbow: [[-.45, -.35, -1], [.45, -.35, -1]], dir: [[.12, -.15, 1], [-.12, -.15, 1]], back: [[-1, .25, 0], [1, .25, 0]], curl: [[.7, .8, .4], [.7, .8, .4]], foot: [[-.1, .2, -.2], [.105, .27, .14]] },
+    fall: { bend: [.09, 0, 0], look: [.14, 0, 0], ear: [0, -.25], hand: [[-.275, .72, .1], [.275, .72, .1]], elbow: [[-.55, -.1, -1], [.55, -.1, -1]], dir: [[-.12, -.75, .6], [.12, -.75, .6]], back: [[-1, .1, .1], [1, .1, .1]], curl: [[.35, .45, .2], [.35, .45, .2]], foot: [[-.12, .09, -.08], [.125, .05, .1]] },
   };
   const full = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, { ...base, ...p }]));
   const copy = p => Array.isArray(p) ? p.map(copy) : p, now = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, copy(v)]));
@@ -249,11 +249,17 @@ ERIS.designs.eris = function () {
       if (act === 'rest') w.y += breathe * .004;
       w.z -= a.s * sw * .17; w.y += Math.abs(sw) * .04; w.x += Math.sin(ph * 2) * .004 * go;
       if (act === 'reach' && !i) { w.x += Math.sin(t * 2.4) * .03; w.z += Math.cos(t * 2.4) * .012; }     // stroking motion
+      // Running: swing the upper arm from the shoulder with the elbow held bent, which also fixes which way the elbow points
+      const pole = v3(now.elbow[i]).normalize(), d = v3(now.dir[i]); d.z -= a.s * sw * .5 * (1 - run);
+      if (run * go > .001) {
+        const th = -.32 + a.s * Math.cos(ph) * .8, be = th + 1.55 + .2 * Math.sin(th), up = V(a.s * .2, -Math.cos(th), Math.sin(th)).normalize(), fo = V(a.s * -.16, -Math.cos(be), Math.sin(be)).normalize(), k = run * go;
+        const chord = up.clone().multiplyScalar(L.arm).addScaledVector(fo, L.fore), out = up.clone().multiplyScalar(L.arm); out.addScaledVector(chord, -out.dot(chord) / chord.lengthSq()).normalize();
+        w.lerp(chord.add(sh), k); pole.lerp(out, k).normalize(); d.normalize().lerp(fo, k);
+      }
       const r = w.clone().sub(sh); if (r.length() > .372) w.copy(sh).addScaledVector(r.normalize(), .372);
-      const pole = v3(now.elbow[i]).normalize(), e = joint(sh, w, L.arm, L.fore, pole);
+      const e = joint(sh, w, L.arm, L.fore, pole);
       place(a.up, sh, e, pole); place(a.fo, e, w, pole); a.cuff.position.copy(e); a.cuff.quaternion.copy(a.fo.quaternion); a.el.position.copy(e);
       a.disc.position.copy(e); X.crossVectors(Y.subVectors(w, sh), pole).normalize(); a.disc.quaternion.setFromUnitVectors(V(0, 1, 0), X);
-      const d = v3(now.dir[i]); d.z -= a.s * sw * .5;
       a.hand.position.copy(w); face(a.hand, d, v3(now.back[i]));
 
       // Hand to scanner: fingers fold, the cuff opens, the palm slides back, the lens comes out, the fingers lock around it
