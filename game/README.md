@@ -34,7 +34,8 @@ npm test          # movement and collision tests
 | Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
 | Zoom | Mouse wheel | |
 | Collection log | L, or the book button | Book button |
-| ERIS's colour, saving and settings | C, or the face button | Face button |
+| ERIS's colour, sound, saving and settings | C, or the face button | Face button |
+| Sound on or off | M, or the speaker on the title | Speaker on the title |
 
 ## Before the landing
 
@@ -49,6 +50,15 @@ npm test          # movement and collision tests
 - Dewbacks come over for seeds and mud skitters for juice. After that they are friends: dewbacks can be petted and skitters wave back.
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
+
+## Sound
+
+Every sound is made in code with the Web Audio API, so there are no audio files. Browsers stay silent until the first tap or key press. The volume is kept on the device.
+
+- Sounds in the valley come from where they happen: they get louder as ERIS gets closer, and move left and right with the camera.
+- The pumps and the turbine run in time with their moving parts and fall silent when the water is turned away.
+- Footsteps change between dry ground, grass, stone and water. Insects and small calls return where the land is green again.
+- To add a sound, write it in `EFFECTS` in `src/sfx.js` and call `sound.play('name')`. `MIX` in the same file sets the balance.
 
 ## How the meadow works
 
@@ -82,6 +92,9 @@ Progress is saved in the browser. "Start over" in ERIS's menu clears this planet
 - `src/life.js`: the animals and how they behave
 - `src/dome.js`: what lives in the ecodome
 - `src/entries.js`: names and notes in the collection log and planet select
+- `src/sfx.js`: how each sound is made, and how loud it is
+- `src/sound.js`: volume, position, echo and starting on the first tap
+- `src/soundscape.js`: wind, water, machines and animal calls in the meadow
 - `src/portraits.js`: pictures for the log
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu
 - `src/eris.js`: loads ERIS from `../concepts/eris`, so the game and the viewer share one model

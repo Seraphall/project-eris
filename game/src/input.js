@@ -9,7 +9,7 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, onTap, onAuto,
   const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0, began = 0;
   const reset = () => { keys.clear(); held = false; drag = null; letGo(); };
   const letGo = () => { stickId = null; tilt = [0, 0]; stick.classList.remove('on'); knob.style.transform = ''; };
-  const typing = e => e.target.closest?.('input, select, textarea');
+  const typing = e => e.target.closest?.('input:not([type=range]), select, textarea');
 
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;

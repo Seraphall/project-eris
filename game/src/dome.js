@@ -5,6 +5,7 @@ import ERIS from './eris.js';
 import { BASE, dome, smooth } from './level.js';
 import { bake } from './living.js';
 import { modelOf } from './life.js';
+import { sound } from './sound.js';
 
 const { mat, add, group, cyl } = ERIS, FLOOR = .34;
 // Where each entry lives: angle around the dome, distance from the middle, size
@@ -25,7 +26,7 @@ export function buildDome(scene) {
     here, settle(log) { for (const id of log) if (!items[id]) place(id, true); green = here.length / Object.keys(PLACES).length; },
     update(dt, t, body, log, built) {
       root.visible = built; if (!built) return; const d = Math.hypot(body.x - dome.x, body.z - dome.z); wait -= dt;
-      if (d < 11 && wait < 0) { const next = [...log].find(id => !items[id]); if (next) { place(next); wait = .55; } }
+      if (d < 11 && wait < 0) { const next = [...log].find(id => !items[id]); if (next) { place(next); wait = .55; sound.play('pop', { at: dome, pitch: 1 + here.length * .03 }); } }
       green += (here.length / Object.keys(PLACES).length - green) * Math.min(1, dt); soil.color.lerpColors(bare, rich, green);
       if (d > 45) return;
       for (const id of here) {

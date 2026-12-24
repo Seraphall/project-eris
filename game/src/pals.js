@@ -2,6 +2,7 @@
 import * as T from 'three';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
+import { sound } from './sound.js';
 
 const { mat, add, group } = ERIS, MEET = 13;                        // seconds before an animal that can't get here gives up
 const PICK = {
@@ -32,13 +33,18 @@ export function makePals({ life, eris, ui, scene, saved }) {
   hearts.frustumCulled = false; hearts.visible = false; scene.add(hearts);
   const love = (a, n) => { for (let i = 0; i < n; i++) puffs[next++ % N] = { life: 1 + i * .22, x: a.x + (Math.random() - .5) * .5, y: a.target.y + .2, z: a.z + (Math.random() - .5) * .5, k: .1 + Math.random() * .06 }; };
 
+  // What the animal says when it gets here
+  function greet({ a, food }) {
+    const size = a.size || 1; sound.play(a.id, { at: a, pitch: size < .8 ? 1.4 : 1, treat: true, wait: food ? 1.1 : .1 }); if (food) sound.play(a.id === 'skitter' ? 'slurp' : 'munch', { at: a, wait: .2 });
+  }
+
   return {
     bag, friends, save: () => ({ bag, friends: [...friends] }),
     // What can be done with a target, if anything
     useOf(t) {
       const p = PICK[t?.id], c = PET[t?.id];
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
-        t.bare = 100; t.pick(false); bare.push(t); bag[p.item] = Math.min(99, bag[p.item] + p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
+        t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); bag[p.item] = Math.min(99, bag[p.item] + p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
       if (c) return { text: t.a.friend ? c.again : c.offer, at: t, r: c.far, on: () => t.on && (t.a.friend || !c.eats || bag[c.eats] > 0), likes: !t.a.friend && c.eats && !bag[c.eats] ? c.likes : '', meet: true };
       return null;
@@ -54,10 +60,10 @@ export function makePals({ life, eris, ui, scene, saved }) {
       if (stop || !a.on || m.t > MEET && !m.stay) return end();
       if (a.id === 'petalwing') { hand.getWorldPosition(at); a.call = { x: at.x + Math.sin(m.yaw) * .11, y: at.y + .035, z: at.z + Math.cos(m.yaw) * .11, yaw: m.yaw + 2.4 }; }
       else { const s = Math.sin(m.yaw), k = Math.cos(m.yaw), x = body.x - k * .15, z = body.z + s * .15; a.call = { x: x + s * m.gap, z: z + k * m.gap, yaw: m.yaw + Math.PI, drop: a.y - body.y }; }
-      if (a.near && m.t > .7) { m.stay += dt; a.treat = m.food ? 'eat' : a.id === 'skitter' ? 'wave' : 'pet'; }
+      if (a.near && m.t > .7) { if (!m.stay) greet(m); m.stay += dt; a.treat = m.food ? 'eat' : a.id === 'skitter' ? 'wave' : 'pet'; }
       for (const n in held) held[n].visible = m.food === n && m.stay < c.hold * .7;
       if (m.stay > c.hold * .7 && !m.done) {
-        m.done = true; love(a, 4); if (m.food) bag[m.food]--;
+        m.done = true; love(a, 4); sound.play(a.friend ? 'heart' : 'friend'); if (m.food) bag[m.food]--;
         if (!a.friend) { a.friend = true; friends.add(a.key); const [n, all] = tally(a.id); ui.tell(n === 1 ? 'A new friend' : `Another friend, ${n} of ${all}`, c.won, { kind: ui.log.has(a.id) ? byId[a.id].name : '', sec: 7 }); }
       }
       return m.stay > c.hold ? end() : true;

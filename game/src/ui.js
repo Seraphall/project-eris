@@ -4,6 +4,7 @@ import { ENTRIES, byId } from './entries.js';
 import { BAG } from './pals.js';
 import { saveInto } from './front.js';
 import { nameOf } from './save.js';
+import { sound } from './sound.js';
 
 const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -26,15 +27,19 @@ export function makeUI({ store, saves, skin, onSave, onSkin, onToggle, onReset, 
   reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Tap again to erase this planet'; setTimeout(() => { reset.textContent = 'Start over'; }, 4000); };
 
   $('#leave').onclick = onLeave; $('#keep').onclick = () => toggle('saves', true);
-  function save(n) { const ok = onSave(n); toggle('', false); if (ok) tell('Game saved', `Kept in ${nameOf(n).toLowerCase()}.`, { sec: 3 }); else tell('Not saved', 'This browser is not letting the game store anything.'); }
+  function save(n) { const ok = onSave(n); toggle('', false); if (ok) sound.play('saved'); if (ok) tell('Game saved', `Kept in ${nameOf(n).toLowerCase()}.`, { sec: 3 }); else tell('Not saved', 'This browser is not letting the game store anything.'); }
 
   const auto = $('#auto'), setAuto = on => { state.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); };
   auto.onclick = () => setAuto(!state.auto); setAuto(state.auto);
 
+  const level = $('#volume'); level.oninput = () => sound.setVolume(level.value / 100); level.onchange = () => sound.chirp('happy');
+  level.addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End)/.test(e.code)) e.stopPropagation(); });       // these move the slider, not ERIS
+  sound.onVolume(v => { if (Math.round(v * 100) !== +level.value) level.value = Math.round(v * 100); level.style.setProperty('--full', `${v * 100}%`); });
+
   // --- Panels. The world keeps running behind them.
   function measure() { const p = panels[state.open]; if (!p) return; const r = p.getBoundingClientRect(), wide = r.width >= innerWidth - 1; state.side = wide ? 0 : r.width; state.bottom = wide ? r.height : 0; }
   function toggle(name, on = state.open !== name) {
-    const want = on ? name : ''; if (want === state.open) return; state.open = want; measure();
+    const want = on ? name : ''; if (want === state.open) return; sound.play(want ? 'open' : 'close'); state.open = want; measure();
     for (const n in panels) { panels[n].inert = n !== want; panels[n].classList.toggle('on', n === want); }
     document.body.classList.toggle('menu', !!want); $('#open').setAttribute('aria-expanded', want === 'menu'); $('#book').setAttribute('aria-expanded', want === 'log');
     if (want === 'log') { $('#book').classList.remove('new'); fill(); } if (want === 'saves') saveInto(panels.saves.querySelector('ul'), saves, save); onToggle(want);

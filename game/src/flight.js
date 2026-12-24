@@ -1,6 +1,7 @@
 // Thruster flames and re-entry heat for the landing pod, used on the way out of orbit and on the way down.
 import * as T from 'three';
 import ERIS from './eris.js';
+import { sound } from './sound.js';
 
 const { shader, add, group } = ERIS, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
 const VERT = 'varying vec2 u;varying vec3 n,v;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}';
@@ -24,6 +25,6 @@ export function makeFlight(pod) {
     }`, col, ADD), [0, 9, 0]);
   for (const m of [...jets, cap, trail]) m.frustumCulled = false;
   return {
-    set(f, h) { flame.value = f; heat.value = h; for (const j of jets) j.visible = f > .01; cap.visible = trail.visible = h > .01; },
+    set(f, h) { sound.loop('thrust', f); sound.loop('heat', h); flame.value = f; heat.value = h; for (const j of jets) j.visible = f > .01; cap.visible = trail.visible = h > .01; },
   };
 }

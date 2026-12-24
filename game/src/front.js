@@ -3,6 +3,7 @@ import ERIS from './eris.js';
 import { ENTRIES, PLANETS } from './entries.js';
 import { PONDS } from './level.js';
 import { AUTO, landed, nameOf } from './save.js';
+import { sound } from './sound.js';
 
 const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -68,7 +69,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo }) {
     b.textContent = !p.open ? 'Out of reach' : down ? 'Return to ERIS' : 'Launch ERIS'; b.disabled = !p.open;
     $('#prev').disabled = pick === 0; $('#next').disabled = pick === PLANETS.length - 1; [...$('#dots').children].forEach((d, i) => d.setAttribute('aria-current', i === pick));
   }
-  function move(i) { i = Math.max(0, Math.min(PLANETS.length - 1, i)); if (now !== 'planets' || i === pick) return; pick = i; planet(); }
+  function move(i) { i = Math.max(0, Math.min(PLANETS.length - 1, i)); if (now !== 'planets' || i === pick) return; sound.play('swoosh', { pitch: i > pick ? 1.08 : .92 }); pick = i; planet(); }
   $('#dots').append(...PLANETS.map((p, i) => { const b = el('button', { onclick: () => move(i) }, el('i')); b.setAttribute('aria-label', `Planet ${i + 1}, ${p.name}`); return b; }));
 
   $('#resume').onclick = () => load(saves.latest(), true);
