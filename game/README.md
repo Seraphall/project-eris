@@ -75,7 +75,7 @@ While a player is new, a marker floats over the next objective, or waits at the 
 
 The words on the ship never say who is aboard or whether anyone is. `test/ship.test.js` checks this for the records and the ship's log.
 
-To add a record, write it in `src/ship/records.js`. Rooms, doorways and how many recovered worlds a room needs are in `src/ship/rooms.js`.
+To add a record, write it in `src/ship/records.js`. Rooms, doorways and how many recovered worlds a room needs are in `src/ship/rooms.js`. `src/ship/parts.js` draws the inside, and `src/ship/hull.js` the outside: the hull, the cockpit and the tunnel to the observatory. Rooms stand half a unit apart and each draws its walls, deck and ceiling only up to the middle of that gap. Two faces in the same place flicker.
 
 ## The observatory
 
