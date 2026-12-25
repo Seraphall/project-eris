@@ -49,7 +49,9 @@ npm test          # movement, puzzle, ship, save, music and time of day tests
 | Move | WASD or arrows | Joystick; push further to run |
 | Run | Shift | |
 | Jump | Space, hold to go higher | Jump button, hold to go higher |
-| Climb a notched wall, with grips | Push against it; jump leaps off | Push against it; jump leaps off |
+| Climb a notched wall, with grips, or roots, without | Push against it | Push against it |
+| Leap on a wall | Space while pushing up or sideways; with no direction it lets go | Jump while pushing up or sideways; with no direction it lets go |
+| Move along a ledge | Push sideways while hanging | Push sideways while hanging |
 | Glide, with the glider | Space again in the air; once more folds the wings | Jump again in the air; once more folds the wings |
 | Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go |
 | Target | Click something | Tap something |
@@ -187,15 +189,24 @@ Items, crops, helpers and upgrades are lists in `src/station/rules.js`. An upgra
 
 The six new log entries bring the meadow's log to 19. What the writing says is in `src/entries.js`, and the two archive records about it are in `src/ship/records.js`. All of it is a draft. The layout and the rules are in `src/hollow/rules.js`; the answer to the puzzle follows from `STONES` there. To let another planet have faded writing, use `ink` and `words` in `src/hollow/view.js`.
 
-## Notched walls
+## Climbing
 
-With the grips, pushing against a wall marked `climb: true` in a level's solids climbs it. Pull back to go down, push sideways to move along, let go to hang on, and jump to leap off. Without them ERIS can't hold the wall.
+Solids in a planet's level say how they can be climbed. Boxes and round solids both work.
+
+- `grab: true`: the top edge can be held and climbed onto. Hanging there, ERIS can move sideways, round corners, and on to the next edge if it is close and about as high.
+- `climb: true`: the sides are notched, and with the grips ERIS can hold on anywhere. Push toward the wall to go up, pull back to go down and push sideways to follow it, also round corners and all the way round a trunk. Keep the stick where it is and ERIS keeps going the same way round. Let go to hang on.
+- `climb: 'free'`: roots, vines and rungs, which nobody needs grips for.
+- `holds(x, y, z)`: optional, and returns false where the wall gives no hold right now, such as under running water. ERIS slips off.
+
+A jump on a wall goes where the stick points: up reaches for a hold 1.3 metres higher, sideways leaps along the wall and over a gap of about 2 metres to the next one, and no direction leaps off. Nothing tires, so there is no meter to watch.
+
+The rules are in `src/physics.js` and the tests in `test/climb.test.js`.
 
 ## Ledges
 
 A jump that falls short of a platform catches its edge. Keep pushing toward it and ERIS climbs up. Let go of the controls and ERIS hangs there until you push, jump, or pull away to drop. From flat ground, ERIS can get up about 2.4 metres.
 
-Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the fallen slab. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress, so later climbing can build on it.
+Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the fallen slab. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress.
 
 ## Day and night
 

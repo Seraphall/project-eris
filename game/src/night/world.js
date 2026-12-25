@@ -16,14 +16,14 @@ const FOG = ['#1b2c3d', '#142c42'];       // washed out by the lamps, and truly 
 export function buildWorld(scene) {
   ERIS.uniforms.uRim.value.set('#7fb0e8'); scene.fog = new T.Fog(FOG[0], 16, 78); const rnd = random(8); let tint;
   {   // Ground, one flat colour per triangle
-    const { lines, grid } = terrain, v = [], c = [], cols = ['#2b4a50', '#31565a', '#264048'].map(x => new T.Color(x)), moss = new T.Color('#2f6a58'), stone = new T.Color('#56657a'), dirt = new T.Color('#3a3f52');
+    const { lines, depths, grid } = terrain, v = [], c = [], cols = ['#2b4a50', '#31565a', '#264048'].map(x => new T.Color(x)), moss = new T.Color('#2f6a58'), stone = new T.Color('#56657a'), dirt = new T.Color('#3a3f52');
     const tri = (...p) => {
       const x = (p[0][0] + p[1][0] + p[2][0]) / 3, z = (p[0][2] + p[1][2] + p[2][2]) / 3, n = hash(x * 3.1, z * 2.3), k = cols[n < .5 ? 0 : n < .8 ? 1 : 2].clone();
       k.lerp(moss, smooth(.5, .66, noise(x * .13 + 80, z * .13)) * .6); k.lerp(dirt, smooth(1.6, .5, nearPath(x, z)[0] + n * .5) * .45); k.lerp(stone, smooth(1.5, -.5, Math.hypot(x - COURT.x, z - COURT.z) - COURT.r + n * 1.6) * .7);
       for (const q of p) { v.push(...q); c.push(k.r, k.g, k.b); }
     };
-    const at = (i, j) => [lines[i], grid[i][j], lines[j]];
-    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
+    const at = (i, j) => [lines[i], grid[i][j], depths[j]];
+    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
     const m = dusky('#ffffff', { rough: .95, rim: .05, pulse: true, id: 'forest-ground' }, { ground: true, glow: '#3fe0d0', power: 1 }); m.vertexColors = true; add(scene, g, m).castShadow = false; tint = tintOf(terrain, c);
   }

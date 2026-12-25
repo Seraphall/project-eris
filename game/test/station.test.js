@@ -63,7 +63,7 @@ test('with grips ERIS climbs both tiers to the sky glass by pushing on', () => {
 });
 test('on the wall ERIS holds still, moves sideways within the wall, climbs down and leaps off', () => {
   const b = wait(start(true), into(3), 2); assert.ok(b.grip?.wall); const y = b.y; wait(b, { x: 0, z: 0 }, 3); assert.ok(b.grip && Math.abs(b.y - y) < .01);
-  const x = b.x, z = b.z; wait(b, across(3), 1); const moved = Math.hypot(b.x - x, b.z - z); assert.ok(moved > .8 && moved < 1.6, `moved ${moved}`); wait(b, across(3), 6); assert.ok(b.grip); assert.ok(Math.hypot(b.x - TOWER.x, b.z - TOWER.z) < 5);
+  const x = b.x, z = b.z; wait(b, across(3), 1); const moved = Math.hypot(b.x - x, b.z - z); assert.ok(moved > .8 && moved < 1.6, `moved ${moved}`); wait(b, across(-3), 1); assert.ok(b.grip); assert.ok(Math.hypot(b.x - TOWER.x, b.z - TOWER.z) < 5);
   wait(b, into(-3), 4); assert.ok(!b.grip && b.grounded && b.y < TOWER.y + .4);
   const c = wait(start(true), into(3), 2), from = [c.x, c.z]; stepBody(c, { x: 0, z: 0, jump: true, hold: true }, DT); wait(c, { x: 0, z: 0, hold: true }, 1.5); assert.ok(!c.grip && c.grounded && Math.hypot(c.x - from[0], c.z - from[1]) > .6);
 });
