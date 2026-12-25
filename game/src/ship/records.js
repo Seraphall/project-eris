@@ -13,6 +13,8 @@ export const RECORDS = [
   { id: 'lamps', title: 'Gloamwold, base open', on: on('forest'), text: 'The lamps were built to burn until morning. On this side of the world there isn\'t one.' },
   { id: 'arrows', title: 'Arrows', on: has('forest', 'plate'), text: 'The two tablets agree. Water, then a closed eye, then a small sun. Each world hands something on to the next.' },
   { id: 'watching', title: 'The sky glass', on: has('forest', 'skyglass'), text: 'It is locked onto Sedgemere. They went on to the second world and kept looking back at the first.' },
+  { id: 'stones', title: 'Three stones', on: s => ['asked', 'given', 'quiet'].every(id => has('meadow', id)(s)), text: 'The valley, the forest, the shore. The writing follows the arrows on the tablets, so the third world has a coast.' },
+  { id: 'corner', title: 'One corner', on: has('meadow', 'kept'), text: 'Part of Sedgemere was walled off and left untouched, to be copied from later. The mark on the wall is the mark on the cradle.' },
   { id: 'dark', title: 'Gloamwold, lamps out', on: well('forest'), text: 'The scans were finished before the forest lit up. Stayed to watch anyway.' },
 ];
 export const found = save => RECORDS.filter(r => r.on(save));

@@ -68,7 +68,7 @@ The first place in the game, and the way to all the others.
 - **Observatory:** the ecodomes, to walk between and look into.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
 - **Pod bay:** climb in to choose a planet and launch. A shelf holds a keepsake from each recovered world.
-- **Sealed door:** in the hall. It is meant to open later, with an upgrade that can read its faint writing.
+- **Sealed door:** in the hall. The light scanner reads its faint writing, but it stays shut for now.
 - **Cockpit:** in the bow, behind a door in the charging bay that is locked, also for ERIS. The game never says what is inside.
 
 Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
@@ -115,11 +115,25 @@ The satchel and upgrades go with ERIS to every planet. Beds and helpers belong t
 Every planet can be visited early and healed with ERIS as it is. Each one can also have areas that need something made with materials from another planet. The first:
 
 - **Climbing grips** need four threadgrass fibre, two bulb resin, two bronze springs from still pumps, and two shed claws. All of those come from Sedgemere, and Gloamwold's glintmoles can also find springs.
-- They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens. The lens has no use yet.
+- They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens.
+- **Light scanner** needs that lens, one bronze spring, two bulb resin and four spores. It brings out faded writing, which opens a hidden corner of Sedgemere.
 
 ![ERIS on the notched tower](docs/tower.jpg)
 
 Items, crops, helpers and upgrades are lists in `src/station/rules.js`. An upgrade that changes how ERIS moves is switched on in `fit()` in `src/play.js`.
+
+## The hidden corner of Sedgemere
+
+*Spoilers.* Sedgemere can be healed without any of this.
+
+![Writing in the scanner's light, and the garden it leads to](docs/hollow.jpg)
+
+1. Three smooth stones look blank: at the spring, beside the turbine and at the foot of the ruins. Without the light scanner, ERIS notices once that something was written there. With it, the writing glows when ERIS is close and can be scanned.
+2. Each stone shows a symbol and one, two or three lines. Past the broken ring in the north-west stand three turning stones with the same lines on them. Set to drop, closed eye and waves, they open the wall.
+3. Behind it is a garden that never dried out, with a sedge that grows nowhere else, an ancient machine that gives water, and a fourth piece of writing.
+4. Sedge seeds from there can be planted at each full pond.
+
+The six new log entries bring the meadow's log to 19. What the writing says is in `src/entries.js`, and the two archive records about it are in `src/ship/records.js`. All of it is a draft. The layout and the rules are in `src/hollow/rules.js`; the answer to the puzzle follows from `STONES` there. To let another planet have faded writing, use `ink` and `words` in `src/hollow/view.js`.
 
 ## Notched walls
 
@@ -158,7 +172,7 @@ Every sound is made in code with the Web Audio API, so there are no audio files.
 2. Two more gates share the water between the east, west and south ponds. A full pond keeps its water while the pumps are off.
 3. A fallen slab blocks the south channel until ERIS pushes it aside.
 
-Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings and glass lilies only appear where there is some. The log has 13 entries: five plants, four animals and four ancient machines, one of them at the top of the ruins.
+Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings and glass lilies only appear where there is some. The log has 13 entries that ERIS can find as it is: five plants, four animals and four ancient machines, one of them at the top of the ruins. Six more need the light scanner.
 
 The ecodome at the base starts empty. A small living copy of everything ERIS scans appears in it, one by one, when ERIS comes back to the base.
 
@@ -201,6 +215,7 @@ The forest does not use the day and night cycle, because its star never rises.
 - `src/land.js`: the ground and solid objects of the planet ERIS is on
 - `src/meadow.js`: the first planet, what is in it and what happens there
 - `src/night/`: the second planet. `forest.js` puts it together, `level.js` is the ground, `light.js` the puzzle (both without rendering), `flora.js` the plants and the shader that makes them glow, `world.js` the look, sky and light, `works.js` the machines and beams, `life.js` the animals and `voices.js` the sounds
+- `src/hollow/`: the hidden corner of the meadow. `rules.js` is the layout, the puzzle and what is saved (without rendering), and `view.js` the stones, the glowing writing, the garden and the lens ERIS wears
 - `src/level.js`: the meadow's ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping, ledges and collisions, with no rendering
 - `src/water.js`: the water puzzle, with no rendering

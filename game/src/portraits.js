@@ -4,7 +4,7 @@ import ERIS from './eris.js';
 import { byId } from './entries.js';
 
 // modelOf(id) builds the model. bg holds a background colour for each kind.
-export function makePortraits(gl, modelOf, bg = { Plant: '#cfe0b4', Animal: '#f0d9b0', 'Ancient machine': '#b5d3cf' }) {
+export function makePortraits(gl, modelOf, bg = { Plant: '#cfe0b4', Animal: '#f0d9b0', 'Ancient machine': '#b5d3cf', 'Ancient writing': '#4a4668' }) {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 60), dark = new T.MeshBasicMaterial({ color: '#46545a', side: T.DoubleSide }), done = {}, SIZE = 240;
   const sun = new T.DirectionalLight('#fff8ea', 2.6); sun.position.set(3, 6, 5); scene.add(sun, new T.HemisphereLight('#eef3ff', '#7b8580', 1.7));
   return (id, known) => {

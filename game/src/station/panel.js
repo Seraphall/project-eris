@@ -37,7 +37,7 @@ export function makePanel(box, { kit, station, friends, seen, portrait, store, o
         if (kit.has(u)) return row(null, up.name, `Fitted. ${up.made}`);
         const needs = el('ul', { className: 'needs' }, ...Object.entries(up.needs).map(([k, n]) => { const ok = kit.bag[k] >= n, li = el('li', { className: ok ? 'ok' : '' }, el('span', {}, dot(k), ITEMS[k].name, el('b', { textContent: `${Math.min(kit.bag[k], n)} of ${n}` }))); if (!ok) li.append(el('small', { textContent: ITEMS[k].where })); return li; }));
         const make = button('Make and fit', () => { if (kit.craft(u)) onCraft(u); }, !kit.ready(u)); make.className = 'main'; return row(null, up.name, up.text, needs, make);
-      })), ...carried(MATERIALS), ...(kit.bag.lens ? [el('p', { className: 'note', textContent: ITEMS.lens.note })] : [])];
+      })), ...carried(MATERIALS)];
     },
   };
   // Drawn again only when something other than a progress bar changes, so buttons keep their focus

@@ -50,6 +50,8 @@ const bubble = (s, f, at, gain = .08) => s.tone([f, f * 1.9], { at, len: .075, g
 export const EFFECTS = {
   // --- Menus
   tap(s) { s.tone([1500, 1150], { len: .05, gain: .07, type: 'triangle' }); },
+  reveal(s) { s.bells([1319, 1976, 2637], .11, { len: 1.1, gain: .035, echo: .6 }); s.hiss([1800, 5200], { len: .9, gain: .018, attack: .35, echo: .4 }); },        // faded writing comes to light
+  trickle(s) { s.hiss([900, 1500, 700], { len: .9, gain: .05, attack: .15, q: 1.2, echo: .2 }); for (let i = 0; i < 7; i++) bubble(s, s.rnd(420, 900), i * .11 + s.rnd(0, .05), .035); s.tone([240, 180], { at: 1.35, len: .16, gain: .09, type: 'triangle', echo: .3 }); },
   goal(s) { s.bells([784, 1175], .1, { len: .5, gain: .08, echo: .3 }); },
   confirm(s) { s.bells([659, 988], .08, { len: .35, gain: .09, echo: .25 }); },
   open(s) { s.hiss([600, 2600], { len: .17, gain: .07, attack: .05 }); s.tone([520, 800], { len: .12, gain: .05, type: 'triangle' }); },
