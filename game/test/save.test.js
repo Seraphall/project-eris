@@ -43,3 +43,8 @@ test('an ecodome starts with the base and holds what was scanned on that planet'
   assert.equal(domeLog(save, 'meadow'), null); assert.deepEqual(domeLog(save, 'forest'), ['lamp']);
   assert.deepEqual(domeLog({ meadow: { deployed: 1, log: 'broken' } }, 'meadow'), []); assert.equal(domeLog(null, 'meadow'), null); assert.equal(domeLog(save, undefined), null);
 });
+
+test('a new game that never left orbit does not hide an older one', () => {
+  let t = 100; const s = makeSaves(disk(), () => t++), down = { made: 1, played: 9, meadow: { x: 1, z: 2 } };
+  s.write(1, down); s.create(AUTO); assert.equal(s.latest(), 1); s.write(AUTO, { ...down, made: 2 }); assert.equal(s.latest(), AUTO);
+});
