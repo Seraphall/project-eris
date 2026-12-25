@@ -1,12 +1,15 @@
 // Plays the sounds in sfx.js: volume, position, and waking up on the first tap, because browsers stay silent until then.
 //   sound.play('gate', { at: { x, z } })        plays once; leave out `at` for sounds that belong to ERIS or the menus
 //   sound.loop('stream', .5, { at: { x, z } })  sets how loud a lasting sound is; 0 fades it out
+//   sound.music('meadow', { health, night, hush })  says every frame where ERIS is and how things are there; music/band.js does the rest
+//   sound.score('ending')                       plays a piece instead of the place's own music; sound.score('') goes back
 import { EFFECTS, MIX, buildLoop, makeKit } from './sfx.js';
+import { makeBand } from './music/band.js';
 
 // The mixing desk for one audio context. Works on an offline context too, which is how levels can be measured.
 export function makeDesk(ctx) {
   const main = ctx.createGain(), limit = ctx.createDynamicsCompressor(), send = ctx.createGain(), echo = ctx.createConvolver(), ears = { x: 0, z: 0, yaw: 0 }, loops = {}, last = {};
-  limit.threshold.value = -14; limit.ratio.value = 6; limit.attack.value = .004; limit.release.value = .2; const drive = ctx.createGain(); drive.gain.value = 2.4; main.connect(drive).connect(limit).connect(ctx.destination);
+  limit.threshold.value = -14; limit.ratio.value = 6; limit.attack.value = .004; limit.release.value = .2; const drive = ctx.createGain(), music = ctx.createGain(); drive.gain.value = 2.4; main.connect(drive).connect(limit).connect(ctx.destination); music.connect(drive);       // music goes through the limiter too, so a loud effect pushes it down a little
   const n = Math.round(ctx.sampleRate * 1.6), tail = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let low = 0; for (let i = 0; i < n; i++) { low += (Math.random() * 2 - 1 - low) * .35; d[i] = low * (1 - i / n) ** 3; } }
   echo.buffer = tail; send.connect(echo).connect(main);
   const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -17,11 +20,11 @@ export function makeDesk(ctx) {
     return [near * near, (dx * Math.cos(ears.yaw) - dz * Math.sin(ears.yaw)) / Math.max(dist, 3) * .7];
   }
   return {
-    main, loops, listen(x, z, yaw) { ears.x = x; ears.z = z; ears.yaw = yaw; },
+    main, music, loops, listen(x, z, yaw) { ears.x = x; ears.z = z; ears.yaw = yaw; },
     play(name, { at, reach = 22, gain = 1, pitch = 1, wait = 0, ...more } = {}) {
-      const [near, side] = hear(at, reach), level = near * gain * (MIX[name] ?? 1), t = ctx.currentTime + wait; if (level < .015 || Math.abs(t - (last[name] ?? -9)) < .03) return; last[name] = t;
+      const [near, side] = hear(at, reach), level = near * gain * (MIX[name] ?? 1), t = ctx.currentTime + wait; if (level < .015 || Math.abs(t - (last[name] ?? -9)) < .03) return false; last[name] = t;
       const out = ctx.createGain(), pan = ctx.createStereoPanner(), wet = ctx.createGain(); out.gain.value = wet.gain.value = level; pan.pan.value = side; out.connect(pan).connect(main); wet.connect(send);
-      EFFECTS[name](kit(t + .005, pitch, out, wet), more);
+      EFFECTS[name](kit(t + .005, pitch, out, wet), more); return true;
     },
     loop(name, level, { at, reach = 22, tune } = {}) {
       const [near, side] = hear(at, reach); level *= near * (MIX[name] ?? 1); let l = loops[name]; if (level < .004) level = 0;
@@ -34,28 +37,35 @@ export function makeDesk(ctx) {
   };
 }
 
-const KEY = 'eris.volume', LOUD = .8;
+const KEYS = { effects: 'eris.volume', music: 'eris.music' }, LOUD = { effects: .8, music: .7 };
 export const sound = (() => {
-  let ctx = null, desk = null, store = null, volume = LOUD, before = LOUD, woken = -1e9, resting = 0; const watch = [];
-  const live = () => !!desk && volume > 0 && (ctx.state === 'running' || performance.now() - woken < 1000);
+  let ctx = null, desk = null, band = null, store = null, woken = -1e9, resting = 0, piece = ''; const volume = { ...LOUD }, before = { ...LOUD }, watch = [];
+  const any = () => volume.effects > 0 || volume.music > 0, live = () => !!desk && volume.effects > 0 && (ctx.state === 'running' || performance.now() - woken < 1000);
   // Called on every press: the first one is allowed to start the sound, and phones sometimes need another after a call or a locked screen
   function wake() {
-    if (!volume || document.hidden || ctx?.state === 'running') return;
-    try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); desk = makeDesk(ctx); desk.main.gain.value = volume; } woken = performance.now(); ctx.resume()?.catch?.(() => {}); } catch { ctx = desk = null; }
+    if (!any() || document.hidden || ctx?.state === 'running') return;
+    try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); desk = makeDesk(ctx); desk.main.gain.value = volume.effects; desk.music.gain.value = volume.music; band = makeBand(ctx, desk.music); } woken = performance.now(); ctx.resume()?.catch?.(() => {}); } catch { ctx = desk = band = null; }
   }
-  function rest() { clearTimeout(resting); if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (!volume) resting = setTimeout(() => ctx.suspend().catch(() => {}), 250); else wake(); }
-  function setVolume(v) {
-    volume = Math.min(1, Math.max(0, v)); if (volume) before = volume; store?.set(KEY, String(volume)); if (desk) desk.main.gain.setTargetAtTime(volume, ctx.currentTime, .03); rest(); for (const f of watch) f(volume);
-  }
+  function rest() { clearTimeout(resting); if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (!any()) resting = setTimeout(() => ctx.suspend().catch(() => {}), 250); else wake(); }
+  function apply() { for (const k in volume) { if (volume[k]) before[k] = volume[k]; store?.set(KEYS[k], String(volume[k])); } if (desk) { desk.main.gain.setTargetAtTime(volume.effects, ctx.currentTime, .03); desk.music.gain.setTargetAtTime(volume.music, ctx.currentTime, .05); } rest(); for (const f of watch) f(volume); }
+  // kind: 'effects' or 'music'
+  function setVolume(kind, v) { volume[kind] = Math.min(1, Math.max(0, v)); apply(); }
+  setInterval(() => {
+    if (!band || ctx.state !== 'running' || !volume.music) return; band.plan(); const p = band.playing; if (piece && p?.id === piece && p.over && ctx.currentTime > p.next + 8) piece = '';       // a piece that has ended leaves a silence, then hands back
+  }, 100);
   return {
     start(saves) {
-      store = saves; const kept = parseFloat(saves.get(KEY)); if (kept >= 0 && kept <= 1) volume = kept; if (volume) before = volume;
+      store = saves; for (const k in volume) { const kept = parseFloat(saves.get(KEYS[k])); if (kept >= 0 && kept <= 1) volume[k] = kept; else if (k === 'music' && !volume.effects) volume.music = 0; if (volume[k]) before[k] = volume[k]; }       // whoever had the sound off before there was music keeps it off
       for (const n of ['mousedown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, wake, true); document.addEventListener('visibilitychange', rest);
     },
-    get volume() { return volume; }, setVolume, mute() { setVolume(volume ? 0 : before); }, onVolume(f) { watch.push(f); f(volume); },
+    get on() { return any(); }, get band() { return band; }, volume: kind => volume[kind], setVolume, onVolume(f) { watch.push(f); f(volume); },
+    // Everything off, or back to how it was
+    mute() { const off = any(); for (const k in volume) volume[k] = off ? 0 : before[k]; apply(); },
+    music(id, state) { if (!band || !volume.music) { if (band?.playing) band.stop(); return; } band.set(piece || id, piece ? {} : state); band.prepare(3); },
+    score(name = '') { piece = name; },
     listen(x, z, yaw) { desk?.listen(x, z, yaw); },
-    play(name, o) { if (live()) desk.play(name, o); },
-    loop(name, level, o) { if (desk && ctx.state === 'running') desk.loop(name, level, o); },
+    play(name, o) { if (live() && desk.play(name, o)) band.moment(name, o?.wait); },
+    loop(name, level, o) { if (desk && ctx.state === 'running') desk.loop(name, volume.effects ? level : 0, o); },
     chirp(mood, wait = 0) { this.play('chirp', { mood: mood || 'neutral', wait }); },
     hush() { if (desk) for (const n of Object.keys(desk.loops)) desk.loop(n, 0); },
   };

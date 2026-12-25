@@ -3,7 +3,8 @@
 // or ship/ship.js, which is the ship and has no base:
 //   { id, entries, treats, land, look, modelOf, dome, portraits, gauges, reach, size, words, build(env) }
 // build() sets up the scene and returns { sun, pod, works, targets, life, uses(game), step(dt, game), scenery(dt, game), goal(game),
-// lead(game), meters(game), health(), waterAt(x, z), ground(x, z), settle(), save(), onFriend(animal), onSkin(skin) }. The last two are optional.
+// lead(game), meters(game), health(), waterAt(x, z), ground(x, z), settle(), save(), onFriend(animal), onSkin(skin), hush(body), sky }. The last four are optional:
+// hush is how far the music steps back where ERIS stands (0 to 1), and sky is the planet's clock. The music itself is in music/scores.js, under the planet's id.
 // The ship also sets `hub` and `scene`, and its build() returns start, zoom, far, sees(target) and arrive().
 import * as T from 'three';
 import ERIS from './eris.js';
@@ -22,6 +23,7 @@ import { landed } from './save.js';
 import { learning, place } from './guide.js';
 import { makeArrival } from './arrive.js';
 import { sound } from './sound.js';
+import { skyAt } from './clock.js';
 import { UPGRADES, makeKit, makeStation } from './station/rules.js';
 import { buildStation, wearEmitter, wearGlider, wearGrips, wearHeat } from './station/models.js';
 import { wearLight } from './hollow/view.js';
@@ -119,7 +121,9 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     if (best && best === me.lock && canUse(useOf(best))) me.poke = true; else if (best && best !== me.lock) sound.play('lock'); me.lock = best; return !!best;
   }
   // Everything that moves by itself
-  function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; at.scenery(dt, game); if (hub) return dust.update(dt); garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built()); if (ui.state.open === 'station') panel.update();
+  // A healed world keeps its healed music, even when its ponds run low again later
+  const world = PLANETS.find(p => p.id === here); let well = false, asked = 0; const music = () => { if (!well && (asked -= 1) < 0) { asked = 20; well = !!world?.healed?.(at.save()); } sound.music(arrival ? '' : here, { health: well ? 1 : Math.min(.97, at.health()), night: at.sky ? skyAt(at.sky.time).night : 0, hush: at.hush?.(body) || 0 }); };
+  function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; at.scenery(dt, game); if (!hub) music(); if (hub) return dust.update(dt); garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built()); if (ui.state.open === 'station') panel.update();
     if (post.open() && !arrival && (me.tour += dt) > 10 && me.tour < 99) { me.tour = 99; if (!saves.get('eris.station')) { saves.set('eris.station', 'seen'); ui.tell('The field station', 'Grow what ERIS collects in the greenhouse. Animal friends visit the wildlife bay and can look for materials. The workshop turns those into upgrades.', { sec: 12 }); } } pals.update(dt, view.cam, body); dust.update(dt); }
   function arrive(dt) {
     input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
