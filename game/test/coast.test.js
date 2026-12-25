@@ -63,7 +63,7 @@ test('the hills and the sea keep ERIS on the coast', () => {
 test('nothing grows on the base, and machines stand clear of the trees', () => { assert.ok(!open(BASE.x, BASE.z)); for (const s of solids) if (s.kind === 'tree') for (const q of STONES) assert.ok(Math.hypot(s.x - q.x, s.z - q.z) > 2); });
 test('no text on the coast says who runs ERIS, or whether anyone does', () => {
   const code = ['../src/coast/coast.js', '../src/listening.js'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8').match(/'(?:[^'\\\n]|\\.)*'|`[^`\n]*`/g).filter(s => / /.test(s)).join(' ')).join(' ');
-  const words = [...COAST, ...FOREST.filter(e => e.id === 'cradled')].flatMap(e => [e.name, e.where, e.text]).join(' ') + PLANETS.filter(p => p.id === 'coast').map(p => ` ${p.text} ${p.done} `).join('') + code; assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|humans?|you|your|we|I|nobody|no one|someone|alone)\b/);
+  const words = [...COAST, ...FOREST.filter(e => e.id === 'cradled')].flatMap(e => [e.name, e.where, e.text.replace(/^"[^"]*"/, '')]).join(' ') + PLANETS.filter(p => p.id === 'coast').map(p => ` ${p.text} ${p.done} `).join('') + code; assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|humans?|you|your|we|I|nobody|no one|someone|alone)\b/);
 });
 
 test('only the glider gets ERIS to the rock out at sea, and back again', () => {

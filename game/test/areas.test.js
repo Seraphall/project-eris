@@ -13,6 +13,9 @@ import { ICE_LAND } from '../src/ice/level.js';
 import * as L from '../src/areas/locks.js';
 import * as K from '../src/sky/level.js';
 import * as R from '../src/areas/rings.js';
+import * as CITY from '../src/city/level.js';
+import * as D from '../src/areas/deep.js';
+const { CITY_LAND } = CITY;
 
 const DT = 1 / 60;
 const BELLS5 = Array(5).fill(0);
@@ -121,3 +124,19 @@ test('the high rock is out of reach until the wind gets through, and close enoug
 test('nobody gets stuck among the sails, however the rings stand', () => { const rnd = rng(3); for (let n = 0; n < 5; n++) { R.HOOPS.forEach((_, i) => R.turnSails(i, Math.floor(rnd() * 8))); const b = drop(K.SKY_LAND, R.DIAL.x + .5, R.DIAL.z); const a = rnd() * 6.283; for (let t = 0; t < 25 && Math.hypot(b.x - R.DIAL.x, b.z - R.DIAL.z) < 12; t += DT) { const q = a + Math.sin(t * .9) * 1.4; stepBody(b, { x: Math.sin(q) * 3, z: Math.cos(q) * 3, hold: true }, DT); } assert.ok(Math.hypot(b.x - R.DIAL.x, b.z - R.DIAL.z) > 11.9, `still in at ${b.x}, ${b.z}`); } R.HOOPS.forEach((_, i) => R.turnSails(i, R.START[i])); });
 test('the rings can be lined up from anywhere', () => { for (let n = 0; n < 512; n++) { const at = [n & 7, n >> 3 & 7, n >> 6 & 7], s = R.makeRings({ at }); for (let k = (8 - s.at[2]) % 8; k--;) s.turn(1); for (let k = (8 - s.at[1]) % 8; k--;) s.turn(0); for (let k = (8 - s.at[0]) % 8; k--;) s.turn(2); assert.ok(s.done, at.join()); } assert.ok(!R.makeRings({}).done); });
 test('saves of the rings keep where they stand, and damaged ones start over', () => { const s = R.makeRings({}); s.turn(1); assert.deepEqual(R.makeRings(JSON.parse(JSON.stringify(s.save()))).save(), s.save()); for (const bad of [null, 5, 'x', [], { at: 'no' }, { at: [9, -1, .5] }]) assert.deepEqual(R.makeRings(bad).at, R.START); });
+
+// --- Fathomstead: the deep gardens
+const swimTo = (b, x, z, sec = 14, y = D.DEEP.y + 1.2) => { for (let t = 0; t < sec; t += DT) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz) || 1; if (d < .8) return true; stepBody(b, { x: dx / d * 4.6, z: dz / d * 4.6, hold: b.y < y }, DT); } return false; }, DIVE = { diver: true }, room = b => D.roomAt(b.x, b.z);
+const past = (k, r) => { const d = D.DOORS[k], a = Math.sin(d.yaw), c = Math.cos(d.yaw), s = [-1, 1].find(s => D.roomAt(d.x + a * s * 3, d.z + c * s * 3) === r); return [d.x + a * s * 3.6, d.z + c * s * 3.6]; };
+test('old ice keeps everyone out of the deep gardens, and once it has melted ERIS can swim in and out', () => {
+  D.flow.state = null; D.plug.off = false; siege(CITY_LAND, D.DEEP, [15, -57]); D.plug.off = true; const b = drop(CITY_LAND, 15, -57, DIVE); for (const [x, z] of [...D.DEEP.pass.slice(1), [2, -78]]) assert.ok(swimTo(b, x, z), `stuck at ${b.x}, ${b.z}`); assert.equal(room(b), 0); for (const [x, z] of [...D.DEEP.pass].reverse()) assert.ok(swimTo(b, x, z), `and back, ${b.x}, ${b.z}`);
+});
+test('a current lets ERIS through one way and never the other, in every gate', () => {
+  D.plug.off = true; for (let k = 0; k < 6; k++) for (const back of [0, 1]) { const s = D.makeCurrents({}); s.back[k] = back; D.flow.state = s; const [from, to] = s.leads(k), A = past(k, from), B = past(k, to); let b = drop(CITY_LAND, ...A, DIVE); assert.equal(room(b), from); assert.ok(swimTo(b, ...B, 8), `gate ${k}, with the current`); assert.equal(room(b), to); for (const y of [-12.8, -11, -9]) { b = drop(CITY_LAND, ...B, DIVE); swimTo(b, ...A, 6, y); assert.equal(room(b), to, `gate ${k}, against the current at ${y}`); } } D.flow.state = null;
+});
+test('over the walls there is no way from one garden to the next, at any tide', () => { D.flow.state = D.makeCurrents({}); const was = CITY.sea.y; for (const y of [2.2, -3.2]) { CITY.sea.y = y; const rnd = rng(4); for (let i = 0; i < 6; i++) { const b = drop(CITY_LAND, ...past(0, 0), { ...ALL }); let a = 0; for (let t = 0; t < 1500; t++) { if (t % 50 === 0) a = rnd() * 6.283; stepBody(b, { x: Math.sin(a) * 4.6, z: Math.cos(a) * 4.6, hold: true, jump: rnd() < .05 }, DT); if (b.y > -8 && D.DEEP.z + 17 > b.z) assert.equal(room(b), 0, `over at ${b.x}, ${b.y}, ${b.z}`); } } } CITY.sea.y = was; D.flow.state = null; });
+test('the middle can be reached from every way the currents can be left, and so can the way out', () => {
+  const next = ([r, back]) => { const s = D.makeCurrents({ back }), o = D.DOORS.flatMap((_, k) => { const [from, to] = s.leads(k); return from === r ? [[to, back]] : []; }); D.WHEELS.forEach((w, i) => { if (w.room === r) { s.turn(i); o.push([r, [...s.back]]); } }); return o; }, key = s => s.flat().join(''), far = (from, goal) => { const seen = new Set([key(from)]), q = [[from, 0]]; while (q.length) { const [s, n] = q.shift(); if (s[0] === goal) return n; for (const t of next(s)) if (!seen.has(key(t))) { seen.add(key(t)); q.push([t, n + 1]); } } return null; };
+  const seen = new Map([[key([0, D.START]), [0, D.START]]]), q = [[0, D.START]]; while (q.length) for (const t of next(q.shift())) if (!seen.has(key(t))) { seen.set(key(t), t); q.push(t); } assert.ok(seen.size > 15); for (const s of seen.values()) { assert.ok(far(s, 4) != null, `no way in from ${key(s)}`); if (s[0] !== 4) assert.ok(far(s, 0) != null, `no way out from ${key(s)}`); } assert.equal(far([0, D.START], 4), 11);
+});
+test('saves of the currents keep what was done, and damaged ones start over', () => { const s = D.makeCurrents({}); s.turn(0); s.open = true; assert.deepEqual(D.makeCurrents(JSON.parse(JSON.stringify(s.save()))).save(), s.save()); for (const bad of [null, 5, 'x', [], { back: 'no' }, { back: [2, 0, 0, 0, 0, 0] }]) assert.deepEqual(D.makeCurrents(bad).back, D.START); });

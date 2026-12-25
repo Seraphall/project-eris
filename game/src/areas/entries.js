@@ -12,7 +12,7 @@ export const PLACES = {
     { id: 'crowntree', kind: 'Plant', name: 'Crowntree', where: 'In the ring of giants, over the wall of roots to the south.', text: 'The whole forest used to stand this tall. Four of these five broke long ago. The last one is still growing, about as fast as a fingernail.', view: [7.5, 2.6] },
     { id: 'stairfungus', kind: 'Plant', name: 'Stairfungus', where: 'On the bark of the tall crowntree.', text: 'Grows one shelf at a time, always a little higher than the last. It is in no hurry, and it holds more weight than it looks.', view: [1.9, .35] },
     { id: 'barkling', kind: 'Animal', name: 'Barkling', where: 'Runs up and down the crowntrees.', text: 'Spends its life at a right angle to everything else. It goes round the sap, never through it, and is worth following for that reason.', view: [.72, .12] },
-    { id: 'tiedlamp', kind: 'Ancient machine', name: 'Tied lantern', where: 'One on top of each crowntree.', text: 'A lamp from the groves, taken apart and built again by hand. It is tied to others with living vine, so that none of them can be switched off alone.', view: [2.6, .85] },
+    { id: 'tiedlamp', kind: 'Ancient machine', name: 'Tied lantern', where: 'One on top of each crowntree.', text: 'A lamp from the groves, taken apart and built again by hand. It is tied to others with living vine, so that none of them can be switched off by itself.', view: [2.6, .85] },
     { id: 'crownnote', kind: 'Ancient writing', name: 'Writing in the crown', where: 'On top of the tall crowntree. It can only be read in the dark.', text: '"When the others left, they left the lights on. I could not reach the switch. So I brought the trees a few lamps they could learn to do without, one evening at a time." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
   ],
   coast: [
@@ -35,5 +35,12 @@ export const PLACES = {
     { id: 'windring', kind: 'Ancient machine', name: 'Wind ring', where: 'Three of them, one inside the other, on the far eastern island.', text: 'A ring of sails with one sail missing. Somebody took it out on purpose, and filed the edges smooth, so that it would not look broken.', view: [6.2, 1.5] },
     { id: 'ringpost', kind: 'Ancient machine', name: 'Ring post', where: 'Beside the wind rings.', text: 'Turns the rings when it hears its note. The circles on it show which ones will move. It never turns them back.', view: [2.4, .85] },
     { id: 'nestnote', kind: 'Ancient writing', name: 'Writing on the high rock', where: 'On the rock above the wind rings. Only the wind goes there.', text: '"They made the islands lighter, so that they could be steered. I asked where to, and they had not decided yet. This one I left to the wind. It knows the way." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
+  ],
+  city: [
+    { id: 'tidelace', kind: 'Plant', name: 'Tidelace', where: 'In the ring of rock north of the great well, on the sea floor.', text: 'Eats whatever the current brings. Its fans always stand across the flow, and when the flow turns around, it has turned by the next morning.', view: [1.9, .7] },
+    { id: 'drifteel', kind: 'Animal', name: 'Drift eel', where: 'In the deep gardens.', text: 'Has not swum a stroke since it hatched. It lets the currents carry it from door to door, and seems to know the timetable.', view: [1.5, .1] },
+    { id: 'currentgate', kind: 'Ancient machine', name: 'Current gate', where: 'Six of them, between the deep gardens.', text: 'A door for water. The arrow shows which way it runs. Its colour is the same as on the wheel that turns it around, if there is one.', view: [5.6, 1.8] },
+    { id: 'stillheart', kind: 'Ancient machine', name: 'Garden heart', where: 'In the room in the middle of the deep gardens.', text: 'It has kept the water moving since before the city went under, a little faster every year, because the gardens grew. It does not need to go this fast.', view: [3.4, 1] },
+    { id: 'deepnote', kind: 'Ancient writing', name: 'Writing in the deep gardens', where: 'Beside the garden heart.', text: '"When the sea came in they went up, and up again. I went down. A garden can live under water, if the water moves. If you can read this, then it still does." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
   ],
 };
