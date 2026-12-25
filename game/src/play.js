@@ -80,8 +80,10 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   ];
   const extras = uses.filter(u => u.only), [setUp] = uses; if (!hub) Object.assign(setUp.at, { id: 'pod', only: setUp }); for (const u of extras) Object.assign(u.at, { id: u.only, only: u });
   const useOf = t => t ? uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && near(u.at, u.r) && Math.abs(u.at.y - body.y) < 2.6;
+  // Aboard, the ecodomes stand close together, so what ERIS faces comes first
+  const closest = () => { const u = uses.filter(canUse), off = ({ at: p }) => { const dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz); return d - (dx * Math.sin(me.yaw) + dz * Math.cos(me.yaw)) / (d || 1); }; return hub ? u.sort((a, b) => off(a) - off(b))[0] : u[0]; };
   // What the interact button does here: the tapped thing first, then whatever is closest. With auto-target off, only the tapped thing.
-  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? uses.find(canUse) || (canUse(useOf(me.target)) ? useOf(me.target) : null) : null;
+  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) : null;
   // The best thing to scan: close, near the middle of the view, new things first
   const to = new T.Vector3();
   function aimAt() {
@@ -197,7 +199,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z) - .5, .6, 5) : 1;
     eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: grip ? 14 : 9, swap: .55, beam, grip: grip && { at: holds(grip), k: grip.climb ? 1 - smooth(.6, .9, grip.climb) : smooth(0, .09, grip.t) } });
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch, menu, snap);
-    if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) glide = null; else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.updateMatrixWorld(); } }
+    if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.fov; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.fov - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
@@ -213,5 +215,6 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   ERIS.game = { kit, station, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, ui, gl, life, targets, works, arrival: () => arrival };
   return { scene, cam: view.cam, step, size, tell: ui.tell, skip: () => arrival?.skip(),
     // The ship steps aside while the star map or an ecodome is open, and comes back from wherever the camera is by then. close() hands the controls to a planet.
-    pause() { store(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam) { input.rest(false); glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone() }; }, close() { store(); gone = true; ui.quiet(); input.rest(true); } };
+    // at: where ERIS is by then, if it moved.
+    pause() { store(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); gone = true; ui.quiet(); input.rest(true); } };
 }

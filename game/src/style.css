@@ -169,17 +169,14 @@ body.front, body.film { background: #06100f; }
 #card { visibility: hidden; transition: opacity .3s, translate .3s, visibility .3s; } #card.on { visibility: visible; } body.menu #card.on { visibility: hidden; }
 #card div { flex: 1; min-width: 0; } #card button { flex: none; align-self: flex-start; width: 44px; height: 44px; margin: -6px -6px 0 -10px; display: grid; place-items: center; border-radius: 50%; pointer-events: none; } #card.on button { pointer-events: auto; } #card svg { width: 24px; fill: none; stroke: #c5ced9; stroke-width: 2.2; stroke-linecap: round; }
 
-/* The observatory: words about the whole ecodome, or about the thing that was tapped. Taps and drags go through the words to the dome. */
-#domes { position: absolute; top: calc(24px + var(--t)); right: calc(24px + var(--r)); padding: 0 18px 0 12px; } #front #domes svg { stroke-width: 1.8; }
+/* Leaning in to an ecodome: words about the whole ecodome, or about the thing that was tapped. Taps and drags go through the words to the dome. */
 #plaque small { display: block; margin-top: 14px; font-size: 15px; color: #bcd2cb; } #plaque small:empty { display: none; } #plaque h2, #plaque p, #plaque small, #plaque dl { text-shadow: 0 1px 10px rgba(4, 12, 11, .9), 0 0 3px rgba(4, 12, 11, .7); }
 #plaque .kind { margin-top: 4px; font-size: 16px !important; } #plaque .kind:empty { display: none; } #dome.whole .about { color: #ffcf6a; } #unlook { min-height: 48px; margin-top: 18px; padding: 0 22px; border-radius: 24px; background: var(--glass); font-weight: 600; }
-@media (max-height: 480px) { #domes { top: calc(14px + var(--t)); } #plaque small { margin-top: 8px; font-size: 14px; } #unlook { min-height: 44px; margin-top: 10px; } }
+@media (max-height: 480px) { #plaque small { margin-top: 8px; font-size: 14px; } #unlook { min-height: 44px; margin-top: 10px; } }
 /* Upright screens of any width have the dome above and the words below, as space.js expects */
 @media (orientation: portrait) { #dome { justify-content: flex-end; gap: 18px; background: linear-gradient(transparent 44%, rgba(4, 12, 11, .78) 70%); } #dome .back { margin-bottom: auto; } #plaque { margin: 0 auto; width: min(420px, 100%); } #plaque > div { min-height: 236px; } }
 @media (orientation: landscape) { #dome { background: linear-gradient(90deg, rgba(4, 12, 11, .82) 12%, rgba(4, 12, 11, .55) 30%, transparent 46%); } }
 @media (orientation: portrait) and (max-height: 700px) { #dome { gap: 10px; background: linear-gradient(transparent 38%, rgba(4, 12, 11, .82) 54%); } #plaque dl { display: none; } #plaque > div { min-height: 0; } #plaque h2 { font-size: 30px; } #plaque p { font-size: 15px; margin-top: 4px; } #plaque small, #unlook { margin-top: 10px; } }
-/* The observatory button on the title: under the speaker, clear of ERIS and the menu */
-#visit { position: absolute; top: calc(78px + var(--t)); right: calc(4px + var(--r)); width: 80px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; line-height: 1; font-weight: 600; text-shadow: 0 1px 4px #000, 0 0 2px #000; } #visit i { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--glass); } #front #visit svg { stroke-width: 1.8; }
 
 /* The field station's screens */
 #station h2 { margin: 20px 0 8px; } #station .note { margin: 12px 0 0; }

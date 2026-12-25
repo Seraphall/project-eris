@@ -1,5 +1,5 @@
 // The ship as the first place in the game, and the way to every other. play.js runs it like a planet; this file says what is aboard and what happens there.
-// It is built into the scene of space.js, so the planets outside the windows are the real ones, and the star map and the ecodomes open without a cut.
+// It is built into the scene of space.js, so the planets outside the windows are the real ones, and the star map opens and ERIS leans in to an ecodome without a cut.
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
@@ -19,7 +19,7 @@ const FACE = { cradle: 0, starmap: 0, archive: PI / 2, droppod: -PI / 2, sealed:
 const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115] };       // what a recovered world adds to its planter and to the shelf in the pod bay
 const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.'];
 
-// grounds: the planets that can be landed on, by id. how: 'wake' or 'pod'. onMap() opens the star map, onDome(i) an ecodome.
+// grounds: the planets that can be landed on, by id. how: 'wake' or 'pod'. onMap() opens the star map, onDome(i) leans in to an ecodome.
 export function makeShip({ space, grounds, how, onMap, onDome }) {
   return {
     id: 'ship', hub: true, scene: space.scene, entries: SHIP, land: SHIP_LAND, modelOf, treats: [], gauges: { names: {}, path: '', colour: '' }, portraits: { 'Ship part': '#c3d2de' },
@@ -66,7 +66,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             { text: 'Use the star map', at: at.starmap, r: 2.1, on: () => true, run() { sound.play('confirm'); onMap(); } },
             { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { const s = state(ui); archive.show(s); read = found(s).length; ui.toggle('station', true); } },
             { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
-            ...domes.map((d, i) => ({ text: 'Look into the ecodome', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
+            ...domes.map((d, i) => ({ text: 'Lean in for a closer look', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
             door('sealed', 'A sealed door', 'It doesn\'t move. There is writing around the edge, too faint for ERIS\'s scanner. Another kind of light might bring it out.'),
             door('cockpit', 'Locked'),
           ];

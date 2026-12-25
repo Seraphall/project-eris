@@ -63,7 +63,7 @@ The first place in the game, and the way to all the others.
 
 - **Charging bay:** where ERIS wakes up. The way out teaches scanning and jumping.
 - **Navigation:** the star map. It is also in ERIS's menu everywhere on the ship, so a planet is never more than a few taps away.
-- **Observatory:** the ecodomes, to walk between and look into.
+- **Observatory:** the ecodomes, to walk between and lean in to.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
 - **Pod bay:** climb in to choose a planet and launch. A shelf holds a keepsake from each recovered world.
 - **Sealed door:** in the hall. It is meant to open later, with an upgrade that can read its faint writing.
@@ -79,12 +79,13 @@ To add a record, write it in `src/ship/records.js`. Rooms, doorways and how many
 
 ## The observatory
 
-A glass-roofed room on the ship keeps an ecodome for every world. Walk in from the navigation room, or open it from the star map or from the title, with the button under the speaker.
+A glass-roofed room on the ship keeps an ecodome for every world. Walk in from the navigation room and go up to a dome. "Lean in" brings up that ecodome: ERIS bends down to the glass and the camera comes closer. There is no other way in and no separate screen for it.
 
 ![An ecodome in the observatory](docs/observatory.jpg)
 
 - A dome holds everything scanned on its planet so far. Until ERIS sets up a base there, the dome is still packed in its closed drop pod. When the whole log is scanned, the dome counts as complete: its rim turns gold and sparks drift up inside.
-- Drag to turn a dome, and pinch or use the mouse wheel to zoom. Tap something in it to read its note. The arrow buttons or the left and right keys go to the next dome, and the up and down keys go through what is in it.
+- Drag to turn a dome, and pinch or use the mouse wheel to zoom. Tap something in it to read its note. The arrow keys go through what is in it. "Step back", E or Escape goes back to walking.
+- Where ERIS stands and the camera looks from is `leanAt` in `src/ship/rooms.js`.
 - It shows the game in the autosave. "Start over" on a planet empties that planet's dome.
 - A new planet gets its dome from the `dome` part of its own file. Nothing has to be added in `src/observatory.js`.
 
@@ -189,7 +190,7 @@ The forest does not use the day and night cycle, because its star never rises.
 ## Files
 
 - `src/main.js`: starts the game, runs the loop and hands over between the title, the ship and the planets
-- `src/front.js`: the title, saves, star map and observatory screens
+- `src/front.js`: the title, saves and star map, and the words beside an ecodome
 - `src/ship/`: the inside of the ship. `ship.js` puts it together, `rooms.js` is the layout and `records.js` the archive's records (both without rendering), `parts.js` the rooms and things in them, and `archive.js` the archive's screen
 - `src/space.js`: the ship from outside, the planets, and the launch
 - `src/flight.js`: thruster flames and re-entry heat

@@ -6,6 +6,9 @@ export const FLOOR = 3.76, TALL = 3.7, DOOR = 2.95;                    // height
 export const DOME = { x: 0, z: -10.4, r: 5.3 };                        // the observatory
 export const TURN = 1.38, RING = 3.1;                                  // its ecodomes stand on a ring, spread this far to each side of straight ahead
 export const domeAt = (i, n = 4) => { const a = -TURN + i * 2 * TURN / (n - 1); return { a, x: DOME.x + Math.sin(a) * RING, z: DOME.z + Math.cos(a) * RING }; };
+// Leaning in for a closer look at an ecodome: ERIS stands on the side toward the middle of the room, and the camera looks past it, away from the door.
+// turn is how far round the dome ERIS stands, from the side that faces the middle of the room. aim is the way the camera looks, and ERIS faces yaw.
+export const leanAt = i => { const { a, x, z } = domeAt(i), side = i < 2 ? 1 : -1, turn = -side * .79, to = a + Math.PI + turn; return { x: x + Math.sin(to) * 1.5, z: z + Math.cos(to) * 1.5, yaw: to - Math.PI, turn, aim: a + side * .49 }; };
 // wakes: how many worlds have to recover before the room has full power again
 export const ROOMS = {
   charge: { name: 'Charging bay', x0: -3.5, x1: 3.5, z0: -37.5, z1: -30.5, wakes: 0 },

@@ -24,7 +24,7 @@ function start() {
 
   const front = makeFront({
     saves, onGo: go, onBoard: board, onScreen: name => { const mode = name === 'planets' || name === 'dome' ? name : 'title'; if (space.state.mode !== mode) space.go(mode, walking ? { from: hub.cam } : {}); walking = false; look('front'); }, onPick: i => { space.state.pick = i; },
-    // The observatory: logs has what was scanned on each world. onLook(id) is about one thing in the dome.
+    // The ecodomes: logs has what was scanned on each world. onLook(id) is about one thing in the dome that ERIS leans in to.
     onDomes: logs => space.rooms.fill(logs), onLook: id => { space.rooms.pick(id); if (id) { space.react(byId[id].kind === 'Animal' ? 'love' : 'happy', 2.2); sound.play(byId[id].kind === 'Animal' ? id : 'lock'); } },
     onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', ok = PLANETS.filter(p => p.open); eris.setSkin(v); document.documentElement.style.setProperty('--eye', ERIS.skins[v].Eyes); for (const p of ok) { const k = health(s, p.id); if (k !== painted[p.id]) space.setHealth(PLANETS.indexOf(p), painted[p.id] = k); } },
   });
@@ -33,14 +33,14 @@ function start() {
   const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(v => { mute.classList.toggle('off', !v); mute.setAttribute('aria-label', v ? 'Turn sound off' : 'Turn sound on'); });
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.volume ? 'on' : 'off'}`, 'Press M to switch it. The volume is in ERIS\'s menu.', { sec: 3 }); } });
 
-  // --- On the ship. It is built the first time ERIS walks aboard, and waits while the star map or an ecodome is open.
+  // --- On the ship. It is built the first time ERIS walks aboard, and waits while the star map is open or ERIS leans in to an ecodome.
   function look(name) { document.body.classList.remove('front', 'film'); if (name) document.body.classList.add(name); }       // which of the screens the page is showing
   async function board(how) {
-    if (busy) return; front.show(''); if (hub) { hub.resume(space.cam); space.go('walk'); walking = true; W = 0; ready(); return; }
+    if (busy) return; front.show(''); if (hub) { hub.resume(space.cam, space.beside()); space.go('walk'); walking = true; W = 0; ready(); return; }
     busy = true; look('film'); flash.className = 'dark wait'; flash.style.opacity = 1; await frame();
     try {
       saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = () => { hub.pause(); front.open(); };
-      const made = await play(makeShip({ space, grounds: GROUND, how, onMap: map, onDome: i => { hub.pause(); front.visit(i); } }), { gl, eris, canvas, saves, slot: AUTO, film: how === 'wake' && !calm, breathe: frame, onReady: ready, onLeave: () => location.reload(), onScene() {}, onMap: map });
+      const made = await play(makeShip({ space, grounds: GROUND, how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, saves, slot: AUTO, film: how === 'wake' && !calm, breathe: frame, onReady: ready, onLeave: () => location.reload(), onScene() {}, onMap: map });
       space.go('walk'); hub = made; walking = true; W = 0; size(); step(1 / 60); await gl.compileAsync(space.scene, hub.cam); draw(); await frame(); last = performance.now(); busy = false;
       flash.className = 'dark clear'; flash.style.opacity = 0; if (document.body.classList.contains('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
     } catch (e) { fail(e); }
@@ -65,7 +65,7 @@ function start() {
   addEventListener('keydown', e => { if (e.code === 'Escape' && !skip.hidden) skip.click(); });
 
   // --- Swipe between planets, or tap one. ERIS reacts to a tap on the title screen.
-  // In the observatory, dragging turns the dome, two fingers or the wheel zoom, and a tap picks something in it.
+  // Leaning in to an ecodome, dragging turns the dome, two fingers or the wheel zoom, and a tap picks something in it.
   let from = null; const fingers = new Map();
   canvas.addEventListener('pointerdown', e => { if (game || walking) return; from = [e.clientX, e.clientY]; if (front.screen !== 'dome') return; if (!fingers.size) fingers.far = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) fingers.far = 99; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
