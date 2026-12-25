@@ -4,7 +4,9 @@ import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody, topAt } from '../src/physics.js';
 import { inArea } from '../src/areas/area.js';
 import { VALLEY } from '../src/level.js';
+import { FOREST_LAND } from '../src/night/level.js';
 import * as G from '../src/areas/gorge.js';
+import * as C from '../src/areas/crown.js';
 
 const DT = 1 / 60;
 const drop = (land, x, z, o = {}) => { enter(land); const b = makeBody(x, z); Object.assign(b, o); for (let i = 0; i < 30; i++) stepBody(b, { x: 0, z: 0 }, DT); return b; };
@@ -13,8 +15,8 @@ function walk(b, points, { speed = 3, sec = 20, near = .5, jump } = {}) { for (c
 const hold = (b, wish, sec, until) => { for (let t = 0; t < sec; t += DT) { stepBody(b, { ...wish, hold: true }, DT); if (until?.(b)) return true; } return !until; };
 const ALL = { climber: true, glider: true, diver: true }, rng = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 // Tries hard to get into an area whose way in is shut, with every upgrade that moves ERIS
-function siege(land, A, from, n = 14) {
-  const rnd = rng(5); for (let i = 0; i < n; i++) { const b = drop(land, from[0] + (rnd() - .5) * 4, from[1] + (rnd() - .5) * 4, ALL); let w = { x: 0, z: 0 }; for (let t = 0; t < 1500; t++) { if (t % 40 === 0) { const a = Math.atan2(A.x - b.x, A.z - b.z) + (rnd() - .5) * 2.4; w = { x: Math.sin(a) * 4.6, z: Math.cos(a) * 4.6 }; } stepBody(b, { ...w, jump: rnd() < .05, hold: rnd() < .8 }, DT); assert.ok(!inArea(A, b, -3), `got in at ${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)}`); } }
+function siege(land, A, from, can = ALL, n = 14) {
+  const rnd = rng(5); for (let i = 0; i < n; i++) { const b = drop(land, from[0] + (rnd() - .5) * 4, from[1] + (rnd() - .5) * 4, can); let w = { x: 0, z: 0 }; for (let t = 0; t < 1500; t++) { if (t % 40 === 0) { const a = Math.atan2(A.x - b.x, A.z - b.z) + (rnd() - .5) * 2.4; w = { x: Math.sin(a) * 4.6, z: Math.cos(a) * 4.6 }; } stepBody(b, { ...w, jump: rnd() < .05, hold: rnd() < .8 }, DT); assert.ok(!inArea(A, b, -3), `got in at ${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)}`); } }
 }
 // Runs about inside an area at random. ERIS must stay in it, and never end up inside something or under the ground.
 function roam(land, A, solids, n = 12, start) {
@@ -41,3 +43,26 @@ test('ERIS can climb the dam with the wheels as they have to stand, and slips wh
   at(b, 5, 1.6); hold(b, N, 1.2); assert.ok(b.grip?.wall); hold(b, { x: -3, z: 0 }, 12, q => q.x < -5); hold(b, { x: 0, z: 3 }, 3, q => q.grounded); assert.ok(b.grounded && Math.abs(b.y - DAM.y - SILLS.P.top) < .1); at(b, -7.6, 1.8); assert.ok(hold(b, N, 9, q => q.grounded && q.y > DAM.y + DAM.top - .1), `up d to ${b.y - DAM.y}`);
 });
 test('saves of the dam keep what was done, and damaged ones start over', () => { const f = G.makeFalls({}); f.turn(1); f.door = true; assert.deepEqual(G.makeFalls(JSON.parse(JSON.stringify(f.save()))).save(), f.save()); for (const bad of [null, 5, 'x', [], { wheels: 'no' }, { wheels: [7, null] }]) assert.deepEqual(G.makeFalls(bad).wheels, [0, 0, 0]); });
+
+// --- Gloamwold: the last crown
+const crownWalk = b => walk(b, [...C.CROWN.pass.slice(1)], { speed: 3, sec: 12 });
+test('the wall of roots stops everyone without grips, and lets everyone with them through, both ways', () => {
+  siege(FOREST_LAND, C.CROWN, [4.6, 46], { glider: true, diver: true }); const b = crownWalk(drop(FOREST_LAND, 5.4, 43, { climber: true })); assert.ok(inArea(C.CROWN, b, -3), `stuck at ${b.x}, ${b.z}`); walk(b, [...C.CROWN.pass].reverse()); assert.ok(b.z < 42, `and back to ${b.z}`);
+});
+test('nobody climbs out of the crown or into a tree', () => roam(FOREST_LAND, C.CROWN, C.crownSolids));
+test('the tall crowntree can be climbed around its sap', () => {
+  const { TREE, SAP } = C, a0 = SAP[0].at + 1.2, b = drop(FOREST_LAND, TREE.x + Math.sin(a0) * 4, TREE.z + Math.cos(a0) * 4, { climber: true }), a = () => Math.atan2(b.x - TREE.x, b.z - TREE.z), push = (up, side) => { const q = a(); return { x: -Math.sin(q) * up + Math.cos(q) * side, z: -Math.cos(q) * up - Math.sin(q) * side }; };
+  const go = (up, side, sec, until) => { for (let t = 0; t < sec; t += DT) { stepBody(b, { ...push(up, side), hold: true }, DT); if (until()) return true; } return false; };
+  assert.ok(!go(3, 0, 6, () => b.y > TREE.y + 5), 'sap gives no hold'); assert.ok(b.grip, 'and nobody falls off for touching it');
+  for (const s of SAP) { const off = () => Math.atan2(Math.sin(s.at - a()), Math.cos(s.at - a())); go(3, 0, 6, () => b.y > TREE.y + s.y - 1.25); assert.ok(go(0, Math.sign(off()) * 2, 14, () => Math.abs(off()) < .12), `round to the gap at ${s.y}, ${off().toFixed(2)} away, y ${(b.y - TREE.y).toFixed(1)}`); assert.ok(go(3, 0, 6, () => b.y > TREE.y + s.y + s.tall - .6), `through the gap at ${s.y}`); }
+  assert.ok(go(3, 0, 6, () => b.grounded && b.y > TREE.y + TREE.top - .1), 'on top');
+});
+test('a glide goes from each crowntree to the next lower one, and the highest needs the glider', () => {
+  const T = [{ ...C.TREE }, ...C.STUMPS], fly = (i, j, o) => { const p = T[i], q = T[j], d = Math.hypot(q.x - p.x, q.z - p.z), ux = (q.x - p.x) / d, uz = (q.z - p.z) / d, b = drop(FOREST_LAND, p.x + ux * (p.r - .5), p.z + uz * (p.r - .5), o); b.y = p.y + p.top; b.grounded = true; stepBody(b, { x: ux * 4.6, z: uz * 4.6, jump: true, hold: true }, DT); for (let t = 0; t < 8 && !b.grounded; t += DT) { const left = Math.hypot(q.x - b.x, q.z - b.z), over = left < q.r - .4; stepBody(b, { x: over ? 0 : ux * 4.6, z: over ? 0 : uz * 4.6, hold: true, jump: o.glider && (over ? b.gliding : !b.gliding && b.vy < 0 && left > q.r) }, DT); } return b.y > q.y + q.top - .1 && Math.hypot(b.x - q.x, b.z - q.z) < q.r + .3; };       // the lantern's own roof counts
+  for (const [i, j] of [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [2, 3], [3, 4]]) assert.ok(fly(i, j, { glider: true }), `${i} to ${j}`); assert.ok(!fly(0, 1, { climber: true }), 'a jump alone falls short');
+});
+test('every way the lanterns can be left has a way to dark, and one glide around is enough', () => {
+  const lit = s => s.lit.map(Number).join(''), seen = new Map(); for (let n = 0; n < 32; n++) { const s = C.makeLanterns({}); for (let i = 0; i < 5; i++) if (n >> i & 1) s.touch(i); seen.set(lit(s), n); } assert.equal(seen.size, 31, 'touches undo each other, and only the state past the dark one is out of reach, because dark is the end');
+  const s = C.makeLanterns({}); assert.ok(!s.touch(0) && !s.touch(1) && s.touch(3) && s.done); s.touch(2); assert.ok(!s.lit.some(Boolean), 'dark for good');
+});
+test('saves of the lanterns keep what was done, and damaged ones start over', () => { const s = C.makeLanterns({}); s.touch(2); assert.deepEqual(C.makeLanterns(JSON.parse(JSON.stringify(s.save()))).save(), s.save()); for (const bad of [null, 5, 'x', [], { lit: 'no' }]) assert.deepEqual(C.makeLanterns(bad).lit, Array(5).fill(true)); });
