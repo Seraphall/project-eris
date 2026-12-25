@@ -122,7 +122,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     if (post.open() && !arrival && (me.tour += dt) > 10 && me.tour < 99) { me.tour = 99; if (!saves.get('eris.station')) { saves.set('eris.station', 'seen'); ui.tell('The field station', 'Grow what ERIS collects in the greenhouse. Animal friends visit the wildlife bay and can look for materials. The workshop turns those into upgrades.', { sec: 12 }); } } pals.update(dt, view.cam, body); dust.update(dt); }
   function arrive(dt) {
     input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
-    eris.update(clock, { act: a.act, dt, dist: 0, face: a.face, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
+    eris.update(clock, { act: a.act, dt, go: a.go || 0, dist: a.dist || 0, face: a.face, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
     view.update({ x: body.x, y: body.y, z: body.z, yaw: me.yaw, speed: 0 }, dt, false, ui.state); a.film(clock); scenery(dt, 0);
     if (a.over) { arrival = null; r.visible = true; store(); onReady(); if (first || hub) ui.firstHint(); }
   }
@@ -211,7 +211,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
 
   size(innerWidth, innerHeight); step(1 / 60, true); played = file.played; ready = true;
   eris.root.visible = true;       // the launch hides ERIS once it is inside the pod
-  if (film) { arrival = hub ? at.arrive({ body, me, tall: W / H < .8 }) : makeArrival({ how: first ? 'land' : 'back', pod: at.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8 }); step(1 / 60); } else { store(); onReady(); if (first || hub) ui.firstHint(); }
+  if (film) { arrival = hub ? at.arrive({ body, me, tall: W / H < .8 }) : makeArrival({ how: first ? 'land' : 'back', pod: at.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8, pace: eris.pace(0) }); step(1 / 60); } else { store(); onReady(); if (first || hub) ui.firstHint(); }
   // For automated tests
   ERIS.game = { kit, station, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, ui, gl, life, targets, works, arrival: () => arrival };
   return { scene, cam: view.cam, step, size, tell: ui.tell, skip: () => arrival?.skip(),
