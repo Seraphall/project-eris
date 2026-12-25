@@ -30,6 +30,12 @@ export const RECORDS = [
   { id: 'thrown', title: 'The throwing chart', on: has('sky', 'loadchart'), text: 'This world is not on the star tablets, and neither are its engines. The tablets show where the loads went. They don\'t show what sent them.' },
   { id: 'berth', title: 'The mooring', on: has('sky', 'mooring'), text: 'Four claws, spaced for a hull. The ship\'s own plans give the same four points, and no reason for them.' },
   { id: 'weight', title: 'Driftholm, held', on: well('sky'), text: 'The engines answered to ballast, and the ballast answered to ERIS. Nothing had moved it in a very long time.' },
+  { id: 'drowned', title: 'Fathomstead, base open', on: on('city'), text: 'Every line on the star map ends here. The lines were never flight paths. They were deliveries.' },
+  { id: 'five', title: 'Gate of five', on: has('city', 'worldgate'), text: 'The two worlds that are missing from the star tablets are on this gate. The city knew about all five.' },
+  { id: 'ring', title: 'The ring and the dots', on: s => has('city', 'worldgate')(s) || has('coast', 'sunk')(s), text: 'The mark of the city is an open ring with two dots. Seen on a gate, on a barge, and on ERIS\'s own charging cradle.' },
+  { id: 'highwater', title: 'Fathomstead, sea held', on: well('city'), text: 'The water was stopped below the middle street. The kelp and the coral had moved in by then, and nothing in the mission says who a city belongs to.' },
+  { id: 'measure', title: 'The ninth cradle', on: has('city', 'shells'), text: 'Eight unfinished shells, and one cradle standing open. The measurements were taken twice.' },
+  { id: 'lastlock', title: 'The door in the hall', on: s => !!s?.city?.well?.answer, text: 'All six worlds are well. The sealed door has let go of its lock. The log lists the reason as "answered", and nothing more.' },
   { id: 'dark', title: 'Gloamwold, lamps out', on: well('forest'), text: 'The scans were finished before the forest lit up. Stayed to watch anyway.' },
 ];
 export const found = save => RECORDS.filter(r => r.on(save));

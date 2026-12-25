@@ -1,6 +1,6 @@
 # The game
 
-ERIS wakes up on a ship in orbit, which is the hub for every planet: walk around, pick a world on the star map, then launch and land. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back. A second planet is a night forest whose ancient lamps never switch off. The third is a coast kept silent by a beacon that never stops calling,, the fourth a world kept frozen by a machine that never got to finish, and the fifth a land that gravity engines pulled apart into floating islands.
+ERIS wakes up on a ship in orbit, which is the hub for every planet: walk around, pick a world on the star map, then launch and land. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back. A second planet is a night forest whose ancient lamps never switch off. The third is a coast kept silent by a beacon that never stops calling, the fourth a world kept frozen by a machine that never got to finish, and the fifth a land that gravity engines pulled apart into floating islands. The sixth is a flooded city, and the way to the ending is at the bottom of it.
 
 ![The title screen](docs/title.jpg)
 
@@ -25,6 +25,10 @@ ERIS wakes up on a ship in orbit, which is the hub for every planet: walk around
 | The islands adrift | The islands held |
 | --- | --- |
 | ![Broken bridges under a violet sky](docs/sky-adrift.jpg) | ![The bridges whole again under a clear sky](docs/sky-held.jpg) |
+
+| The city under water | The same square, dry |
+| --- | --- |
+| ![Roofs standing out of a grey sea](docs/city-sunk.jpg) | ![Streets and reefs in the sun](docs/city-square.jpg) |
 
 Built with [Three.js](https://threejs.org) and Vite. It runs in the browser on phones and PC, and the build is a single HTML file that can later be wrapped as a phone or desktop app.
 
@@ -61,13 +65,15 @@ npm test          # movement, puzzle, ship, save, music and time of day tests
 | Sound on or off | M, or the speaker on the title | Speaker on the title |
 | Fullscreen | G, the button on the title, or ERIS's menu | Button on the title, or ERIS's menu |
 
+The camera keeps the distance and angle you choose. Things between it and ERIS turn see-through, and on the ship the walls in front of a room drop away. `src/veil.js` picks what fades, and the materials in `concepts/eris/kit.js` do the fading. Only the ground stops the camera.
+
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
 - A new game starts on the ship. Continue and Load game start there too: ERIS wakes up on the charging cradle, wherever the game was left. The planets keep all their progress.
-- Star map: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell turns from white to green as its hearths are lit, and Driftholm loses its violet haze as its islands get their weight back. All five can be visited from the start, and each keeps its own progress in a save. The last world is a placeholder that matches the map on the star tablet.
+- Star map: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell turns from white to green as its hearths are lit, Driftholm loses its violet haze as its islands get their weight back, and Fathomstead's sea clears as it goes down. All six can be visited from the start, and each keeps its own progress in a save.
 - The title screen shows ERIS sitting on the roof of the ship, with only stars behind.
 - The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
 - "Return to the ship" in ERIS's menu goes back to the pod bay, without the wake-up.
@@ -85,7 +91,7 @@ The first place in the game, and the way to all the others.
 - **Observatory:** the ecodomes, to walk between and lean in to.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
 - **Pod bay:** climb in to choose a planet and launch. The pod that stands here is the one that flies, and it leaves through the hatch above it (`HATCH` in `src/ship/rooms.js`). A shelf holds a keepsake from each recovered world.
-- **Sealed door:** in the hall. The light scanner reads its faint writing, but it stays shut for now.
+- **Sealed door:** in the hall. The light scanner reads its faint writing. It opens at the very end of the game; see [The ending](#the-ending).
 - **Cockpit:** in the bow, behind a door in the charging bay that is locked, also for ERIS. The game never says what is inside.
 
 Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
@@ -140,6 +146,8 @@ Every planet can be visited early and healed with ERIS as it is. Each one can al
 - **Heat core** needs four ember wax, two ice lace, two cold coils from stopped chill stacks and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
 - **Glider** needs four tether silk, two plumwood, two puffkit down and two lodestones from steadied gravity engines, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
 - The grips also open the crane tower in Driftholm's harbour, and the light scanner reads the stone on its quay.
+- **Dive seal** needs four kelp rubber, two shell lacquer, two bell glass and two old gaskets from turned sluices, all from Fathomstead. ERIS can walk into deep water, sink, walk on the bottom and swim up. There is a sunken barge to find off Stillsound.
+- Fathomstead's great well needs all of them: the light scanner, sound emitter and heat core for its three keys, the dive seal to get to them, and the grips and glider to reach the machine inside.
 
 ![ERIS on the notched tower](docs/tower.jpg)
 
@@ -241,7 +249,7 @@ Every note can be seen as well as heard, so the puzzle works with the sound off:
 3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, low. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
 4. With all three coves quiet, answer the beacon at the end of the spit.
 
-Each quiet cove blooms by itself. The log has 19 entries: five plants, five animals and nine ancient machines. Three need upgrades: the listening ear on the notched stack, the barge tally behind a listening door, and the catching ring on a rock out at sea, which takes the glider. None of that is needed to heal the planet.
+Each quiet cove blooms by itself. The log has 20 entries: five plants, five animals and ten ancient machines. Four need upgrades: the listening ear on the notched stack, the barge tally behind a listening door, the catching ring on a rock out at sea, which takes the glider, and the sunken barge on the sea floor, which takes the dive seal. None of that is needed to heal the planet.
 
 ERIS can wade, and the current carries it back when the water gets too deep.
 
@@ -275,9 +283,34 @@ A fall is never more than a short trip. ERIS drops toward the clouds and is set 
 
 The log has 18 entries: five plants, five animals and eight ancient machines. Three need upgrades: the load tally on the crane tower (climbing grips), the quay stone (light scanner), and the star mooring on the far island (glider). None of that is needed to steady the islands.
 
+## How the flooded city works
+
+*Spoilers.* Fathomstead is a city on a slope, under a sea that never stops coming in through an old mouth in its lowest square. Three sluices let it out again. Each open one uncovers one more street, and it doesn't matter which one it is, only how many.
+
+1. Open the **market** sluice on the upper street, and the **foundry** sluice on the street that comes out of the water.
+2. On the low street a gardenback is asleep on the chain of a barge. Offer it brineberries and it moves. Take off the chain.
+3. The **belfry** sluice is on the roof of a tower, and only the barge reaches it. Close the foundry sluice again and the sea lifts the barge to the roof. Open the belfry.
+4. Open the foundry again. With all three open the square is dry, and ERIS can close the sea mouth.
+
+The sea then settles just below the middle street, where the animals want it. If the water rises over ERIS before it has the dive seal, it is set down on dry ground.
+
+![Diving to the great well](docs/city-dive.jpg)
+
+The great well stands on the sea floor at the end of the long stair. Three keys around it open its door: one takes the light scanner, one the sound emitter and one the heat core. The well is dry inside. Climb the notched wall with the grips, open the vents on the ledge, and glide on the rising air to the pillar in the middle.
+
+The log has 20 entries: five plants, five animals and ten finds from the city itself. The ones on the sea floor and in the well need upgrades. None of that is needed to stop the sea.
+
+## The ending
+
+*Spoilers.* The machine on the pillar has six small lights, one for each recovered world. When all six are on it asks one question, "Who is operating this unit?", and the player can say "I am" or say nothing. Both answers lead to the same scene, and the game never says which is right. After it, the sealed door on the ship can be opened. The game goes on afterwards.
+
+![The last machine](docs/city-well.jpg)
+
+Nothing in the game may settle whether there is an operator, or lean either way. The cockpit stays locked. `src/ask.js` shows the question and the last title, `finish()` in `src/city/city.js` is the scene, and the room behind the sealed door is `beyond` in `src/ship/rooms.js`.
+
 ## Adding a planet
 
-`src/play.js` runs any planet. A planet is an object that says what is in it and what happens there; its shape is described at the top of that file. `src/meadow.js`, `src/night/forest.js`, `src/coast/coast.js`, `src/ice/ice.js` and `src/sky/sky.js` are the examples. To add one:
+`src/play.js` runs any planet. A planet is an object that says what is in it and what happens there; its shape is described at the top of that file. `src/meadow.js`, `src/night/forest.js`, `src/coast/coast.js`, `src/ice/ice.js`, `src/sky/sky.js` and `src/city/city.js` are the examples. To add one:
 
 - Name the treats its plants give in `treats`, and add `stationSolids(BASE)` to its solids
 - List its log entries in `src/entries.js` and fill in its line in `PLANETS`
@@ -302,6 +335,9 @@ The log has 18 entries: five plants, five animals and eight ancient machines. Th
 - `src/coast/`: the third planet. `coast.js` puts it together, `level.js` is the ground and the sea's pull, `calls.js` the puzzle (both without rendering), `flora.js` the plants, the rings and the shader that greys everything within earshot of a horn, `world.js` the look, sea and sky, `works.js` the machines, `life.js` the animals and `voices.js` the sounds
 - `src/ice/`: the fourth planet. `ice.js` puts it together, `level.js` is the ground and where the wind blows, `heat.js` the puzzle (both without rendering), `flora.js` the plants and the shader that covers everything in snow or takes it away, `world.js` the look, lake and sky, `works.js` the machines and what ERIS carries, `life.js` the animals and `voices.js` the sounds
 - `src/sky/`: the fifth planet. `sky.js` puts it together, `level.js` is the islands, bridges and loading floors, `ballast.js` the puzzle (both without rendering), `flora.js` the plants and the shader that makes loose things float, `world.js` the look, clouds and sky, `works.js` the machines, `life.js` the animals and `voices.js` the sounds
+- `src/city/`: the sixth planet. `city.js` puts it together, with the ending, `level.js` is the streets, the sea floor and the well, `tide.js` the puzzle and the well's locks (both without rendering), `flora.js` the plants and the shader for wet and sunken things, `world.js` the look, sea and sky, `works.js` the machines, `life.js` the animals and `voices.js` the sounds
+- `src/dive.js`: diving, and what the world looks like under water, for any planet
+- `src/ask.js`: a question to the player, and the last title
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet

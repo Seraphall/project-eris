@@ -4,6 +4,7 @@ import { VALLEY } from '../src/level.js';
 import { FOREST_LAND } from '../src/night/level.js';
 import { COAST_LAND } from '../src/coast/level.js';
 import { ICE_LAND } from '../src/ice/level.js';
+import { CITY_LAND } from '../src/city/level.js';
 import { SKY_LAND } from '../src/sky/level.js';
 import { ROOMS, SHIP_LAND } from '../src/ship/rooms.js';
 import { enter } from '../src/land.js';
@@ -20,7 +21,7 @@ function backInto(b, yaw, usual, sec = 2) {
   for (let t = 0; t < sec; t += DT) { stepBody(b, { x: Math.sin(yaw) * 1.5, z: Math.cos(yaw) * 1.5 }, DT); c.update({ x: b.x, y: b.y, z: b.z, yaw, speed: 0 }, DT, false, MENU, t === 0); }
   return c;
 }
-const PLACES = { meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND, sky: SKY_LAND };
+const PLACES = { meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND, sky: SKY_LAND, city: CITY_LAND };
 
 test('backing into something fades it, and leaves the camera where the player put it', () => {
   let hid = 0;

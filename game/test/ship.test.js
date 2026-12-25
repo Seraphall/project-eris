@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
-import { DOME, DOORS, FLOOR, HATCH, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, leanAt, roofAt, roomAt, stuck } from '../src/ship/rooms.js';
+import { DOME, DOORS, FLOOR, HATCH, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, leanAt, roofAt, roomAt, seal, stuck } from '../src/ship/rooms.js';
 import { RECORDS, found, recovered } from '../src/ship/records.js';
 import { PLANETS, SHIP } from '../src/entries.js';
 import { AUTO, makeSaves } from '../src/save.js';
@@ -31,6 +31,10 @@ test('nobody gets into the cockpit, through the sealed door or out of the ship',
   stuck.off = true; let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, inside = b => roomAt(b.x, b.z) || DOORS.some(d => Math.hypot(d.x - b.x, d.z - b.z) < 1.2) || Math.hypot(b.x - DOME.x, b.z - DOME.z) < DOME.r;
   for (const s of [...Object.values(ROOMS).map(r => ({ x: r.x0 + 1.1, z: (r.z0 + r.z1) / 2 + .1 })), { x: 0, z: -10.4 }, { x: 1.75, z: -36.9 }, { x: .9, z: -28 }]) for (let k = 0; k < 24; k++) { const b = aboard(s), a = k / 24 * 6.283; for (let t = 0; t < 5; t += DT) { const w = a + (rnd() - .5) * .6; stepBody(b, { x: Math.sin(w) * 4.6, z: Math.cos(w) * 4.6, jump: rnd() < .06, hold: true }, DT); assert.ok(inside(b), `out at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`); } }
   const c = SHIP_LAND.solids.filter(s => covers(s, SPOTS.cockpit.x, SPOTS.cockpit.z - .2)); assert.equal(c.length, 1); assert.equal(c[0].kind, 'wall');
+});
+test('the sealed door is shut until it is opened, and there is a room behind it', () => {
+  seal.off = false; const b = aboard({ x: .4, z: -28 }); assert.ok(walk(b, [[3.8, -28]], true) > 2, 'walked through the shut door'); assert.equal(roomAt(b.x, b.z), 'hall');
+  seal.off = true; assert.ok(walk(b, [[3.8, -28]]) < .2, 'could not walk in'); assert.equal(roomAt(b.x, b.z), 'beyond'); assert.ok(walk(b, [[.4, -28]]) < .2, 'could not walk out'); seal.off = false;
 });
 test('rooms never overlap, and the tunnel ends exactly at the observatory glass', () => {
   const r = Object.entries(ROOMS).filter(([id]) => id !== 'neck').map(e => e[1]); for (const a of r) for (const b of r) if (a !== b) assert.ok(a.x1 + .5 <= b.x0 || b.x1 + .5 <= a.x0 || a.z1 + .5 <= b.z0 || b.z1 + .5 <= a.z0);

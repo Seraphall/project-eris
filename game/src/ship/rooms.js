@@ -16,6 +16,7 @@ export const ROOMS = {
   nav: { name: 'Navigation', x0: -5.5, x1: 5.5, z0: -25.5, z1: -17, wakes: 0 },
   archive: { name: 'Archive', x0: -15, x1: -6, z0: -25.5, z1: -17, wakes: 1 },
   bay: { name: 'Pod bay', x0: 6, x1: 15, z0: -25.5, z1: -17, wakes: 2 },
+  beyond: { name: 'Past the sealed door', x0: 2, x1: 5.6, z0: -29.95, z1: -26.05, wakes: 0 },
   neck: { name: 'Observatory', x0: -1.2, x1: 1.2, z0: -16.5, z1: -15.3, wakes: 0, low: true },
 };
 // The way into the observatory is a tunnel that ends at the glass: straight up to y1, then sloping in to x2 at its top, y2
@@ -27,6 +28,7 @@ const MID = -21.25, HALF = .95;
 export const DOORS = [
   { from: 'charge', to: 'hall', x: 0, z: -30.25, along: 'x' }, { from: 'hall', to: 'nav', x: 0, z: -25.75, along: 'x' },
   { from: 'nav', to: 'neck', x: 0, z: -16.75, along: 'x', sign: 'Observatory' }, { from: 'nav', to: 'archive', x: -5.75, z: MID, along: 'z', sign: 'Archive' }, { from: 'nav', to: 'bay', x: 5.75, z: MID, along: 'z', sign: 'Pod bay' },
+  { from: 'hall', to: 'beyond', x: 1.75, z: -28, along: 'z', plain: true },       // behind the sealed door
 ];
 export const doorWide = HALF;
 // Places to use or scan, each in front of a wall or free in a room
@@ -66,6 +68,9 @@ export const CRATES = [{ x: -2.75, z: -31.3, turn: .15, n: 2 }, { x: 2.8, z: -31
 for (const c of CRATES) cyl('crate', c.x, c.z, .58, c.n * .78);
 // The door between the charging bay and the hall is stuck low down until ERIS has jumped over it once
 export const stuck = box('stuck', -HALF, HALF, -30.34, -30.16, -.5, .72);
+
+// What the stone in the hall keeps shut. It is off once the door has opened.
+export const seal = box('sealed', 1.45, 2, -28 - HALF, -28 + HALF, -.5, DOOR); export const BED = { x: 3.8, z: -26.4, w: 3.2, d: .7 }, WALL = { x: 3.8, z: -29.95 }; box('tub', BED.x - BED.w / 2, BED.x + BED.w / 2, BED.z - BED.d / 2, BED.z + BED.d / 2, -.5, .5);
 
 const inRoom = (r, x, z, pad = 0) => x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad;
 // Which room a place is in. A doorway belongs to the closest one.
