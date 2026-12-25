@@ -37,6 +37,14 @@ export const RECORDS = [
   { id: 'measure', title: 'The ninth cradle', on: has('city', 'shells'), text: 'Eight unfinished shells, and one cradle standing open. The measurements were taken twice.' },
   { id: 'lastlock', title: 'The door in the hall', on: s => !!s?.city?.well?.answer, text: 'All six worlds are well. The sealed door has let go of its lock. The log lists the reason as "answered", and nothing more.' },
   { id: 'dark', title: 'Gloamwold, lamps out', on: well('forest'), text: 'The scans were finished before the forest lit up. Stayed to watch anyway.' },
+  // The areas past the hills, and what the ones who stayed behind left there
+  { id: 'halfriver', title: 'Half of the river', on: has('meadow', 'damnote'), text: 'The first dam in Sedgemere was built to share the water. The pumps came later, and nothing on them can be turned down. There is an outline of a hand under the writing.' },
+  { id: 'onetree', title: 'One tree', on: has('forest', 'crownnote'), text: 'The lamps of Gloamwold have no switch. One tree was taught to do without them, a lantern at a time. The same kind of outline is on the stone beside it.' },
+  { id: 'level', title: 'The quiet scale', on: has('coast', 'covenote'), text: 'The bells in the cove and the horns outside were cast from the same bronze. The horns fill a whole coast. The bells were made to cancel out.' },
+  { id: 'shared', title: 'Open water', on: has('ice', 'icenote'), text: 'Seven fish, in the last open water on Hoarfell. The spring under them was left off every plan of the winter engine.' },
+  { id: 'steered', title: 'The missing sail', on: has('sky', 'nestnote'), text: 'Each ring at Driftholm has room for eight sails and carries seven. With all eight, the wind would never have got through, and that is how they were drawn.' },
+  { id: 'gardens', title: 'The gardens', on: has('city', 'deepnote'), text: 'The heart under Fathomstead was still running when it was found. The kelp in the streets grew from what the current carried out of there.' },
+  { id: 'hands', title: 'Six hands', on: s => [['meadow', 'damnote'], ['forest', 'crownnote'], ['coast', 'covenote'], ['ice', 'icenote'], ['sky', 'nestnote'], ['city', 'deepnote']].every(([p, id]) => has(p, id)(s)), text: 'The six outlines were compared. They are six different hands. When the rest moved on, one stayed behind on every world, and each of them left something running.' },
 ];
 export const found = save => RECORDS.filter(r => r.on(save));
 // How many worlds have recovered, which decides how much of the ship has power
