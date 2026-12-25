@@ -55,14 +55,14 @@ export const coast = {
         ...listen('tally-door', TALLY, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its note', 'It sinks into the ground, slowly, the way it must have done many times before.', { sec: 7 }); } }, { kit, ui, feel, store }),
         { text: 'Call into the dish', at: targets.find(t => t.id === 'ear'), r: 3, on: () => kit.has('emitter') && ui.log.has('ear') && body.y > EAR.y - .5, run() { sound.play('emit'); sound.play('faraway', { wait: 4.5 }); feel('alert', 3, 5.6); setTimeout(() => ui.tell('Something came back', 'ERIS\'s note returned from the fourth world, lower, and with one more note after it. An echo doesn\'t do that.', { sec: 11 }), 5200); } },
       ],
-      goal({ ui }) {
+      goal({ ui, every, missing }) {
         const has = id => ui.log.has(id), n = done();
-        if (calls.healed) return ui.log.size === COAST.length ? 'The coast is in bloom, and the log is complete.' : `The coast is in bloom. Finish the log: ${ui.log.size} of ${COAST.length}.`;
-        if (calls.ready) return 'Every horn has its answer. The beacon at the end of the spit is still waiting for one.';
-        if (n) return `Give every horn its answer: ${n} of 3 coves quiet.`;
-        if (has('stone')) return 'Tune the stones around a horn, so they give its own notes back.';
-        if (has('horn')) return 'Find something that could answer a horn.';
-        return 'Find out why the flowers are shut. Scan the ancient machines.';
+        if (calls.healed) return ui.log.size === COAST.length ? 'The coast is in bloom, and the log is complete.' : [`The coast is in bloom. Finish the log: ${ui.log.size} of ${COAST.length}.`, missing];
+        if (calls.ready) return ['Every horn has its answer. The beacon at the end of the spit is still waiting for one.', () => every('beacon')];
+        if (n) return [`Give every horn its answer: ${n} of 3 coves quiet.`, () => every('horn').filter(t => !calls.quiet[t.key])];
+        if (has('stone')) return ['Tune the stones around a horn, so they give its own notes back.', () => every('stone')];
+        if (has('horn')) return ['Find something that could answer a horn.', () => every('stone')];
+        return ['Find out why the flowers are shut. Scan the ancient machines.', () => every('horn')];
       },
       // The first find, for a new player. What to do about it is theirs to work out.
       lead({ ui, body }) { if (ui.log.has('horn') || ui.log.has('beacon') || done() || calls.healed) return null; return { at: first = closest(targets, 'horn', body, first), by: 'scan' }; },

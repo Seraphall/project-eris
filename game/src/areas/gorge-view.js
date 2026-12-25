@@ -75,11 +75,11 @@ export const gorge = {
       falls, targets, save: () => falls.save(),
       waterAt: (x, z) => z < DZ - 2.6 && Math.abs(x) < 12 && z > -112 ? LAKE.y : full > .2 && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r ? pool.position.y : -99,
       uses: ({ me, ui, feel, kit, store }) => [
-        ...listen('gorge-door', GATE, { isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its note', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, { kit, ui, feel, store }),
+        ...listen('gorge-door', GATE, { out: .32, up: 1.75, isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its note', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, { kit, ui, feel, store }),
         ...wheels.map((w, i) => ({ text: 'Turn the wheel', at: w.at, r: 1.9, on: () => !!me.deployed && !falls.open, run() { falls.turn(i); sound.play('gate', { at: w.at }); sound.play('splash', { wait: .5, hard: .7 }); } })),
         { text: 'Open the headgate', only: 'headgate', at: top, r: 2.4, on: () => !!me.deployed && !falls.open, run() { falls.open = true; sound.play('raise', { at: top }); sound.play('healed', { wait: .8 }); feel('love', 6, 1.2); ui.tell('The river has its old bed back', 'All of the lake\'s spare water goes down the middle now, and the walls are dry. Down below, something green has been waiting for this.', { sec: 11 }); store(); } },
       ],
-      goal: ({ ui }) => falls.open ? ui.log.has('damnote') ? '' : 'Look around on top of the first dam.' : 'Climb the first dam. Water on a wall leaves nothing to hold.',
+      goal: ({ ui, every }) => falls.open ? ui.log.has('damnote') ? '' : ['Look around on top of the first dam.', () => every('damnote')] : ['Climb the first dam. Water on a wall leaves nothing to hold.', () => [top]],
       update(dt, { clock: t, body, wake }) {
         for (const s of spouts) s.fall.update(dt, !falls.open && falls.wheels[s.i] === s.j); flood.update(dt, falls.open); wheels.forEach((w, i) => { w.a += (falls.wheels[i] * 1.6 - w.a) * (1 - Math.exp(-dt * 4)); w.spin.rotation.y = w.a * 2; });
         ajar = clamp(ajar + (falls.door ? dt / 2.6 : -1)); door.off = ajar > .7; gate.position.y = GATE.y - smooth(.1, 1, ajar) * (GATE.tall + .5); gate.visible = ajar < 1; rings.emissiveIntensity = falls.door ? 2 : .55 + .25 * Math.sin(t * 1.7);

@@ -51,15 +51,18 @@ export const forest = {
         ...listen('niche-door', NICHE, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its note', 'It sinks into the ground without a sound. Whatever it kept safe was carried away long ago.', { sec: 8 }); } }, { kit, ui, feel, store }),
         ...warmUp(SEEDS, heightAt(SEEDS.x, SEEDS.z), { isAwake: () => works.awake, onWake: () => { works.awake = true; ui.tell('One warm day', 'The seeds take the heat core for a morning, the first they have ever felt. The whole ring is opening, from the middle outward.', { sec: 9 }); } }, { kit, ui, feel, store }),
       ],
-      goal({ ui }) {
+      goal({ ui, every, missing }) {
         const has = id => ui.log.has(id), n = dark(), far = light.dark('west') || light.dark('east');
-        if (light.healed) return ui.log.size === FOREST.length ? 'The forest is glowing, and the log is complete.' : `The forest is dark again. Finish the log: ${ui.log.size} of ${FOREST.length}.`;
-        if (light.prism) return `The prism splits the light. Bring it to both far groves: ${n} of 3 dark.`;
-        if (light.have) return light.dark('near') ? 'Fit the prism into the middle mirror.' : 'Darken the middle grove, then fit the prism into its mirror.';
-        if (light.open) return far ? 'The beam only goes one way at a time. Find something that could split it.' : n ? 'One grove is dark. Pass the light on to the groves beyond it.' : 'Turn the mirrors until the moonlight reaches a dawn eye.';
-        if (has('eye')) return 'Find a light the dawn eyes would take for morning. Try the stepped ruins.';
-        if (has('lamp')) return 'Find what tells the lamps when to sleep.';
-        return 'Find out why it is so bright. Scan the ancient machines.';
+        // Mirrors the light has reached that don't pass it on yet, or else the eyes still waiting for it
+        const aimed = k => { const s = MIRRORS[k].stops[light.turn[k]]; return s.mirror || s.eye || k === 'm2' && light.prism; };
+        const ahead = () => { const left = Object.keys(MIRRORS).filter(k => light.reached[k] && (!aimed(k) || k === 'm4' && !light.raised)); return left.length ? left.map(mirror) : Object.keys(EYES).filter(k => !light.dark(k)).map(k => EYES[k]); };
+        if (light.healed) return ui.log.size === FOREST.length ? 'The forest is glowing, and the log is complete.' : [`The forest is dark again. Finish the log: ${ui.log.size} of ${FOREST.length}.`, missing];
+        if (light.prism) return [`The prism splits the light. Bring it to both far groves: ${n} of 3 dark.`, ahead];
+        if (light.have) return light.dark('near') ? ['Fit the prism into the middle mirror.', () => [mirror('m2')]] : ['Darken the middle grove, then fit the prism into its mirror.', ahead];
+        if (light.open) return far ? ['The beam only goes one way at a time. Find something that could split it.', () => every('glintmole')] : [n ? 'One grove is dark. Pass the light on to the groves beyond it.' : 'Turn the mirrors until the moonlight reaches a dawn eye.', ahead];
+        if (has('eye')) return ['Find a light the dawn eyes would take for morning. Try the stepped ruins.', () => every('well')];
+        if (has('lamp')) return ['Find what tells the lamps when to sleep.', () => every('eye')];
+        return ['Find out why it is so bright. Scan the ancient machines.', () => every('lamp', 'eye')];
       },
       // The first find, for a new player. What to do about it is theirs to work out.
       lead({ ui, body }) { if (ui.log.has('lamp') || ui.log.has('eye') || light.open || light.healed) return null; return { at: first = closest(targets, 'lamp', body, first), by: 'scan' }; },

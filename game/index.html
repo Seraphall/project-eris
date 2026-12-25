@@ -55,7 +55,7 @@
 <div id="ride" hidden></div>
 <script>try { const k = 'eris.ride', r = JSON.parse(sessionStorage.getItem(k)); sessionStorage.removeItem(k); if (r) { const e = document.getElementById('ride'); e.outerHTML = r.html; document.getElementById('ride').style.setProperty('--gone', `${r.since - Date.now()}ms`); document.body.className = 'film riding'; globalThis.erisRide = r; } } catch { /* a fresh start */ }</script>
 <button id="skip" hidden>Skip</button>
-<div id="top"><section id="goal"><div class="now"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="gem" d="M12 2.500 20 12l-8 9.500L4 12Z"/><path class="tick" d="m5 12.500 4.700 4.700L19 7.500"/></svg><p role="status"></p></div><div id="drops" hidden></div><div id="bag" hidden></div></section>
+<div id="top"><section id="goal"><div class="now"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="gem" d="M12 2.500 20 12l-8 9.500L4 12Z"/><path class="tick" d="m5 12.500 4.700 4.700L19 7.500"/></svg><p role="status"></p></div><div id="drops" hidden></div><div id="bag" hidden></div><button id="point" aria-label="Point the way"></button></section>
 <div id="card" role="status"></div></div>
 <div id="beacon" hidden aria-hidden="true"><div><svg viewBox="0 0 24 24"><path d="M12 2.500 20 12l-8 9.500L4 12Z"/></svg><i></i></div><span></span></div>
 <div id="acts"><button id="use" hidden><kbd>E</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><small aria-hidden="true"></small><span></span></button><button id="scan" hidden aria-label="Scan"><kbd>F</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.4"/></svg><span>Scan</span></button></div>

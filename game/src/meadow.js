@@ -47,21 +47,21 @@ export const meadow = {
         { text: 'Gather sedge seeds', only: 'sedgebed', at: { ...secret.targets.keeper }, r: 4.4, on: () => !!me.deployed && !hollow.seed && inside(body.x, body.z), run() { hollow.seed = true; sound.play('seeds'); feel('happy', 3, .4); ui.tell('Sedge seeds', 'Enough for all three ponds. They need a pond that is full.', { sec: 7 }); } },
         ...PONDS.map(p => ({ text: 'Plant the sedge', only: 'sow-' + p.id, at: { x: p.x, y: p.y, z: p.z }, r: p.r + 2, on: () => !!me.deployed && hollow.seed && !hollow.sown.has(p.id) && water.full[p.id], run() { hollow.sow(p.id); sound.play('seeds'); sound.play('raise', { at: p, gain: .5 }); feel('love', 4, .8); const n = hollow.sown.size; ui.tell(n === PONDS.length ? 'Sedge at every pond' : 'The sedge takes hold', n === PONDS.length ? 'The valley looks the way it does in the hollow.' : `Blue heads open along the bank. ${n} of ${PONDS.length} ponds planted.`, { sec: 7 }); } })),
       ],
-      goal({ ui, kit, body }) {
+      goal({ ui, kit, body, every, missing }) {
         const has = id => ui.log.has(id), n = PONDS.filter(p => water.full[p.id]).length;
         // The hidden corner waits until the valley is well, unless ERIS is standing in it
         if (kit.has('light') && (water.healed || inside(body.x, body.z))) {
           const read = STONES.filter(s => has(s.id)).length;
-          if (hollow.open ? !has('kept') : false) return 'Look around the hidden hollow.';
-          if (!hollow.open) return read < STONES.length ? `Find writing on the blank stones: ${read} of ${STONES.length} read.` : 'Set the three turning stones, past the broken ring in the north-west.';
-          if (hollow.seed && hollow.sown.size < PONDS.length) return `Plant the sedge at full ponds: ${hollow.sown.size} of ${PONDS.length}.`;
+          if (hollow.open ? !has('kept') : false) return ['Look around the hidden hollow.', () => every('kept')];
+          if (!hollow.open) return read < STONES.length ? [`Find writing on the blank stones: ${read} of ${STONES.length} read.`, () => STONES.filter(s => !has(s.id))] : ['Set the three turning stones, past the broken ring in the north-west.', () => TURNERS];
+          if (hollow.seed && hollow.sown.size < PONDS.length) return [`Plant the sedge at full ponds: ${hollow.sown.size} of ${PONDS.length}.`, () => PONDS.filter(p => !hollow.sown.has(p.id) && water.full[p.id])];
         }
-        if (water.healed) return ui.log.size === MEADOW.length ? 'The meadow is thriving, and the log is complete.' : `The meadow is alive again. Finish the log: ${ui.log.size} of ${MEADOW.length}.`;
-        if (water.power > 0 && Object.values(water.ponds).some(k => k > .05)) return 'The pumps are draining the ponds.';
-        if (water.power === 0) return `Bring water back to the ponds: ${n} of 3 full.`;
-        if (has('turbine')) return 'Stop the water that drives the turbine.';
-        if (has('pump')) return 'Find what powers the pumps.';
-        return 'Find out why the meadow is drying. Scan the ancient machines.';
+        if (water.healed) return ui.log.size === MEADOW.length ? 'The meadow is thriving, and the log is complete.' : [`The meadow is alive again. Finish the log: ${ui.log.size} of ${MEADOW.length}.`, missing];
+        if (water.power > 0 && Object.values(water.ponds).some(k => k > .05)) return ['The pumps are draining the ponds.', () => [GATES.a]];
+        if (water.power === 0) return [`Bring water back to the ponds: ${n} of 3 full.`, () => PONDS.filter(p => !water.full[p.id])];
+        if (has('turbine')) return ['Stop the water that drives the turbine.', () => [GATES.a]];
+        if (has('pump')) return ['Find what powers the pumps.', () => every('turbine')];
+        return ['Find out why the meadow is drying. Scan the ancient machines.', () => every('pump', 'turbine')];
       },
       // The first find, for a new player. What to do about it is theirs to work out.
       lead({ ui, body }) { if (ui.log.has('pump') || ui.log.has('turbine') || water.power < 1 || water.healed) return null; return { at: first = closest(targets, 'pump', body, first), by: 'scan' }; },

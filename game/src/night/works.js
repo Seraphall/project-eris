@@ -104,7 +104,7 @@ export function buildWorks(scene, light) {
   const hole = group(scene, [HOLE.x, heightAt(HOLE.x, HOLE.z), HOLE.z], 'burrow'), soil = mat('#4d4658', { rough: 1, rim: .15 }); add(hole, new T.TorusGeometry(.95, .42, 5, 11), soil, [0, .05, 0], [PI / 2, 0, 0]); add(hole, cyl(.75, .75, .05, 10), mat('#0b0d14', { rough: 1, rim: 0 }), [0, .06, 0]); for (let i = 0; i < 9; i++) { const a = i * .72 + .4, r = 1.15 + (i % 3) * .28; add(hole, i % 2 ? new T.OctahedronGeometry(.08, 0) : box(.13, .05, .1, .01), i % 3 ? bronze() : glyph(), [Math.cos(a) * r, .22 - (i % 3) * .06, Math.sin(a) * r], [i, a, .3]); } bake(hole);
   const loot = prismModel(group(scene, [HOLE.x + 1.05, heightAt(HOLE.x, HOLE.z) + .72, HOLE.z + .55]), .8);
 
-  const niche = buildNiche(scene, NICHE, [stone(), cap(), '#b9a2ff'], standModel), stand = { id: 'cradled', x: NICHE.x + Math.sin(NICHE.yaw) * .9, y: NICHE.y + .95, z: NICHE.z + Math.cos(NICHE.yaw) * .9, on: false }; found.push(stand);
+  const niche = buildNiche(scene, NICHE, [stone(), cap(), '#b9a2ff'], standModel), stand = { id: 'cradled', x: NICHE.x + Math.sin(NICHE.yaw) * .1, y: NICHE.y + .95, z: NICHE.z + Math.cos(NICHE.yaw) * .1, on: false }; found.push(stand);
   const sleepers = buildSleepers(scene, SEEDS, heightAt); found.push(sleepers.target);
 
   // --- Base

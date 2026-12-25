@@ -37,6 +37,7 @@ h2 span { font-weight: 500; color: #aeb8c4; margin-left: 6px; }
 .done { background: var(--eye); color: #0c0e11; font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 8px 2px; border-radius: 14px; background: rgba(255, 255, 255, .07); font-size: 14px; }
+.wipe, #entries .wipe { display: block; line-height: 1.4; min-height: 44px; margin: 14px 0 0; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); font-size: 15px; font-weight: 600; }
 .tag { align-self: flex-start; padding: 2px 9px; border-radius: 10px; background: var(--eye); color: #0c0e11; font-size: 13px; font-weight: 600; line-height: 1.25; letter-spacing: 0; } .records .tag { display: inline-block; margin-left: 8px; }
 .grid canvas { width: 40px; height: 53px; border-radius: 20px 20px 18px 18px / 20px 20px 30px 30px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -48,6 +49,7 @@ body.menu :is(#touch, #hint, #open, #book, #acts, #mark, #beacon, #card) { visib
 
 #goal { position: fixed; left: calc(16px + var(--l)); top: calc(14px + var(--t)); max-width: min(340px, calc(100% - 168px)); padding: 10px 16px; border-radius: 20px; background: var(--glass); pointer-events: none; }
 #goal p { margin: 0; line-height: 1.3; text-wrap: pretty; }
+#point { position: absolute; inset: 0; border-radius: inherit; pointer-events: auto; }        /* the whole goal box can be tapped */
 /* While a new player is learning: the goal box and the marker over the objective share a gem, and the button to press glows */
 .now { display: flex; align-items: center; gap: 10px; } .now svg { display: none; flex: none; width: 20px; } .now .gem { fill: var(--eye); } .now .tick { display: none; fill: none; stroke: #0c0e11; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 #goal.lead { box-shadow: 0 0 0 2px var(--eye); padding-left: 12px; } #goal.lead p { font-weight: 600; } #goal.lead .now svg { display: block; }
@@ -100,7 +102,7 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
   .touch #hint { bottom: calc(254px + var(--b)); }
   /* The goal and messages share one column, so a message always starts below the goal, however tall that is */
   #top { position: fixed; left: calc(14px + var(--l)); right: calc(14px + var(--r)); top: calc(14px + var(--t)); display: grid; grid-template-rows: minmax(72px, auto) auto; gap: 10px; align-items: start; justify-items: start; pointer-events: none; }
-  #goal, #card { position: static; } #goal { max-width: calc(100% - 134px); transition: opacity .3s; }
+  #goal { position: relative; left: 0; top: 0; } #card { position: static; } #goal { max-width: calc(100% - 134px); transition: opacity .3s; }
   #log { height: 66%; } #log .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
   #card { width: 100%; max-width: none; } #card canvas { width: 76px; height: 76px; }
   h1 { font-size: 26px; } h2 { margin: 16px 0 8px; }

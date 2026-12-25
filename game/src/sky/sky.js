@@ -62,14 +62,14 @@ export const sky = {
           sound.play('sling', { at: WHEEL, reach: 60 }); sound.play('healed', { wait: 2.6, pitch: .94 }); feel('love', 7, 3.6); ui.tell('The harbour is closed', 'ERIS turned the wheel until the great ring lay still. The engines have stopped pulling. Far out, the lost pieces of land are drifting home.', { sec: 14 }); store();
         } },
       ],
-      goal({ ui }) {
-        const has = id => ui.log.has(id), n = done();
-        if (ballast.healed) return ui.log.size === SKY.length ? 'The islands hold still, and the log is complete.' : `The islands hold still. Finish the log: ${ui.log.size} of ${SKY.length}.`;
-        if (ballast.ready) return 'All three engines have their ballast. The harbour wheel is waiting.';
-        if (n) return `Give every engine its ballast back: ${n} of 3 islands held.`;
-        if (has('ballast')) return 'Push the ballast stones into the round sockets beside each engine.';
-        if (has('lifter')) return 'Find out what the engines on the other islands are missing.';
-        return 'Find out why the land came apart. Scan the ancient machines.';
+      goal({ ui, every, missing }) {
+        const has = id => ui.log.has(id), n = done(), loose = () => works.rocks.filter(r => !ballast.done(r.id) && ballast.stones[r.id][r.i].set < 0).map(r => r.target);
+        if (ballast.healed) return ui.log.size === SKY.length ? 'The islands hold still, and the log is complete.' : [`The islands hold still. Finish the log: ${ui.log.size} of ${SKY.length}.`, missing];
+        if (ballast.ready) return ['All three engines have their ballast. The harbour wheel is waiting.', () => every('slingwheel')];
+        if (n) return [`Give every engine its ballast back: ${n} of 3 islands held.`, loose];
+        if (has('ballast')) return ['Push the ballast stones into the round sockets beside each engine.', loose];
+        if (has('lifter')) return ['Find out what the engines on the other islands are missing.', () => every('ballast')];
+        return ['Find out why the land came apart. Scan the ancient machines.', () => every('lifter')];
       },
       // The first find, for a new player. What to do about it is theirs to work out.
       lead({ ui, body }) { if (ui.log.has('lifter') || done() || ballast.healed) return null; return { at: first = closest(targets, 'lifter', body, first), by: 'scan' }; },
