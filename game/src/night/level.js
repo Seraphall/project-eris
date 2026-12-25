@@ -33,6 +33,7 @@ export const BEHIND = { near: { ...m2, mirror: 'm2' }, west: { ...LAMPS[1], y: W
 // A tower whose walls ERIS can only climb with grips. Its two tiers rise 5.6 and 10.4 metres, with a sky glass on top.
 export const TOWER = { x: -19, z: 28, y: 1, r: 4.6, yaw: 1.9, tiers: [[0, 0, 6.4, 5.6], [0, -1.4, 3.4, 10.4]] };
 export const NICHE = { x: 41, z: 12, y: 2.2, yaw: -1.86 };                // a stone niche whose door listens for the sound emitter
+export const SEEDS = { x: 28, z: 28, r: 2.1 };                         // a ring of seeds that sleep until something warms them
 export const HOLE = { x: -36.5, z: -1.5, y: 1.5 };                     // the glintmoles' burrow
 
 const PATHS = [[WELL, m1], ...Object.values(MIRRORS).flatMap(m => m.stops.map(s => [m, s])), ...Object.entries(EYES).map(([k, e]) => [e, BEHIND[k]])];
@@ -81,7 +82,7 @@ solids.push({ type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.
 // Room for a plant: away from the base, the ruins, the machines, the path of light and other round solids
 const film = (x, z) => z > BASE.z - 2 && Math.abs(x - BASE.x + 3) < 6;       // where the landing is filmed from
 const vacant = (x, z, gap = .1, path = 1) => Math.hypot(x - BASE.x, z - BASE.z) > 2.4 && Math.hypot(x - dome.x, z - dome.z) > 2.9 && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r - .5 && Math.hypot(x - HOLE.x, z - HOLE.z) > 2.2 && nearPath(x, z)[0] > path && solids.every(s => s.type === 'box' || Math.hypot(x - s.x, z - s.z) > s.r + gap);
-export const open = (x, z, gap, path) => vacant(x, z, gap, path) && offStation(BASE, x, z) && Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + .3 && Math.hypot(x - NICHE.x, z - NICHE.z) > 2.6;
+export const open = (x, z, gap, path) => vacant(x, z, gap, path) && offStation(BASE, x, z) && Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + .3 && Math.hypot(x - NICHE.x, z - NICHE.z) > 2.6 && Math.hypot(x - SEEDS.x, z - SEEDS.z) > SEEDS.r + .6;
 const rnd = random(23), clear = (x, z, gap) => Math.hypot(x - BASE.x, z - BASE.z) > 9 && !film(x, z) && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r + 1.5 && Math.hypot(x - HOLE.x, z - HOLE.z) > 5 && vacant(x, z, gap, 3.1);
 function scatter(n, gap, max, make) { let tries = 0; for (let got = 0; got < n && tries++ < n * 40;) { const a = rnd() * Math.PI * 2, r = 5 + (max - 5) * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (clear(x, z, gap)) { if (Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + 3.5 && Math.hypot(x - NICHE.x, z - NICHE.z) > 5) solids.push(make(x, z, heightAt(x, z))); got++; } } }
 scatter(74, 3.6, 47, (x, z, y) => { const size = .95 + rnd() * .7; return { type: 'cyl', kind: 'tree', x, z, r: .3 * size, y0: y - .5, y1: y + 5 * size, ground: y, size, turn: rnd() * 6.3 }; });

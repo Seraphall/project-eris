@@ -7,6 +7,7 @@ import { land } from '../land.js';
 import { PLANTS as MEADOW, bake, merge } from '../living.js';
 import { PLANTS as FOREST } from '../night/flora.js';
 import { PLANTS as COAST } from '../coast/flora.js';
+import { PLANTS as ICE } from '../ice/flora.js';
 import { sound } from '../sound.js';
 import { PLACES } from './places.js';
 import { BEDS, HELPERS } from './rules.js';
@@ -42,8 +43,8 @@ const BUILD = {
   },
 };
 // A crop, without the shaders that react to a planet's own water or lamps
-export function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id] || COAST[id]) add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
-const TALL = { threadgrass: .75, thirstbulb: .95, hushcap: 1, nightbell: .85, whisperreed: .62, saltpillow: 1 };
+export function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id] || COAST[id] || ICE[id]) if (!o?.snow)  add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
+const TALL = { threadgrass: .75, thirstbulb: .95, hushcap: 1, nightbell: .85, whisperreed: .62, saltpillow: 1, emberbud: .95, frostlace: .9 };
 
 // modelOf: models of this planet's animals. friends(): ids of the kinds ERIS has befriended here.
 export function buildStation(scene, { modelOf, station, friends }) {
@@ -51,7 +52,7 @@ export function buildStation(scene, { modelOf, station, friends }) {
     const g = group(scene, [base.x + p.x, base.y, base.z + p.z], id); g.rotation.y = p.face; const it = BUILD[id](g), mark = add(g, marks, amber(), [0, it.top, 0]); mark.castShadow = false; mark.scale.y = 1.5;
     return { id, g, mark, ...it, solid: land.solids.find(s => s.kind === 'station' && s.id === id), at: { x: base.x + p.x, y: base.y + 1.1, z: base.z + p.z } };
   }), [green, bay, shop] = parts; let open = 0, guest = null, busy = 0;
-  function visit(id) { if (guest) guest.g.removeFromParent(); guest = null; if (!id) return; const { g, pose } = modelOf(id), size = { moonhart: .72, dewback: .82, duskwing: 1.5, petalwing: 1.5, thrumble: 1.6, lullseal: .8, knockshell: 1.5 }[id] || 1.25; g.scale.setScalar(size); bay.nest.add(g); guest = { id, g, pose, fly: ['duskwing', 'petalwing', 'thrumble'].includes(id) }; }
+  function visit(id) { if (guest) guest.g.removeFromParent(); guest = null; if (!id) return; const { g, pose } = modelOf(id), size = { moonhart: .72, dewback: .82, duskwing: 1.5, petalwing: 1.5, thrumble: 1.6, lullseal: .8, knockshell: 1.5, mufflox: .62, pipfox: 1.35, cinderwing: 1.6 }[id] || 1.25; g.scale.setScalar(size); bay.nest.add(g); guest = { id, g, pose, fly: ['duskwing', 'petalwing', 'thrumble', 'cinderwing'].includes(id) }; }
   return {
     at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
     craft() { busy = 2.4; },       // the workshop's arm gets to work
@@ -80,4 +81,9 @@ export function wearGrips(eris) {
 export function wearEmitter(eris) {
   const chest = eris.root.getObjectByName('chest'), neck = chest.getObjectByName('neck'); if (chest.getObjectByName('emitter')) return; const g = group(chest, [0, neck.position.y - .015, neck.position.z], 'emitter'), green = mat('#5f9f93', { rough: .45, metal: .4, rim: .35 });
   add(g, new T.TorusGeometry(.098, .013, 5, 18), green, [0, 0, 0], [PI / 2, 0, 0]); for (const a of [-.62, 0, .62]) { const h = group(g, [Math.sin(a) * .1, -.006, Math.cos(a) * .1]); h.rotation.y = a; add(h, cyl(.03, .01, .055, 8, true), mat('#5f9f93', { rough: .45, metal: .4, rim: .35, double: true }), [0, 0, .024], [PI / 2, 0, 0]); add(h, cyl(.018, .018, .006, 8), mat('#ffd08a', { glow: 1.1 }), [0, 0, .02], [PI / 2, 0, 0]); }
+}
+// The heat core: a small caged cinder on ERIS's back, between the shoulders
+export function wearHeat(eris) {
+  const chest = eris.root.getObjectByName('chest'), neck = chest.getObjectByName('neck'); if (chest.getObjectByName('heat')) return; const g = group(chest, [0, neck.position.y - .13, neck.position.z - .125], 'heat'), coil = mat('#7fb2d8', { rough: .35, metal: .45, rim: .4 });
+  add(g, new T.IcosahedronGeometry(.036, 1), mat('#ff8a3c', { glow: 1.6 })); add(g, cyl(.052, .058, .02, 10), coil, [0, 0, .03], [PI / 2, 0, 0]); add(g, merge([-.03, 0, .03].map(y => [new T.TorusGeometry(Math.sqrt(.045 ** 2 - y * y), .005, 4, 12), [0, y, 0], [PI / 2, 0, 0]])), coil);
 }

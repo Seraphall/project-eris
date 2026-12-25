@@ -1,6 +1,7 @@
 // The forest's animals: what they look like, how they move, and what they do when the lamps go out.
 import * as T from 'three';
 import ERIS from '../eris.js';
+import { firstlight } from '../sleepers.js';
 import { clamp, lerp, random } from '../level.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
@@ -60,6 +61,7 @@ const BUILD = {
 export function modelOf(id) {
   const g = new T.Group(); if (BUILD[id]) return { g, pose: BUILD[id](g) };
   if (MACHINES[id]) { MACHINES[id](g); return { g }; }
+  if (id === 'firstlight') return { g: firstlight() };
   for (const [geo, c, o, d] of PLANTS[id]) add(g, geo, mat(d ? d.glow : c, d && d.power > .5 ? { ...o, glow: .8 } : o)); if (id === 'veilwood' || id === 'hushcap' || id === 'starmoss') g.children.forEach((m, i) => { const [, c, o, d] = PLANTS[id][i]; if (d && d.power < .5) m.material = mat(c, o); });
   return { g };
 }

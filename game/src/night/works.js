@@ -3,9 +3,10 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
 import { bake, col, merge } from '../living.js';
+import { buildSleepers } from '../sleepers.js';
 import { buildNiche } from '../listening.js';
 import { podModel } from '../waterworks.js';
-import { BASE, COURT, EYES, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, SKYGLASS, TOP, WELL, dome, heightAt, plate } from './level.js';
+import { BASE, COURT, EYES, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, SKYGLASS, TOP, WELL, dome, heightAt, plate, SEEDS } from './level.js';
 import { MOON } from './world.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
@@ -104,13 +105,14 @@ export function buildWorks(scene, light) {
   const loot = prismModel(group(scene, [HOLE.x + 1.05, heightAt(HOLE.x, HOLE.z) + .72, HOLE.z + .55]), .8);
 
   const niche = buildNiche(scene, NICHE, [stone(), cap(), '#b9a2ff'], standModel), stand = { id: 'cradled', x: NICHE.x + Math.sin(NICHE.yaw) * .9, y: NICHE.y + .95, z: NICHE.z + Math.cos(NICHE.yaw) * .9, on: false }; found.push(stand);
+  const sleepers = buildSleepers(scene, SEEDS, heightAt); found.push(sleepers.target);
 
   // --- Base
   const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let opened = 0;
   return {
-    found, mirrors, lid: 0, pod, lens: true, door: false,       // door: has the listening door opened?
+    found, mirrors, lid: 0, pod, lens: true, door: false, awake: false,       // door: has the listening door opened? awake: have the sleeping seeds been warmed?
     update(dt, clock, deployed, view) {
-      lens.visible = this.lens; niche.update(dt, clock, this.door); stand.on = this.door; px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
+      lens.visible = this.lens; niche.update(dt, clock, this.door); sleepers.update(dt, clock, this.awake); stand.on = this.door; px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
       for (const g of GROVES) { const k = light.lit[g.id], flick = k > .02 && k < .98 ? .75 + .25 * Math.sin(clock * 43) * Math.sin(clock * 17) : 1; heads[g.id].emissiveIntensity = k * 1.5 * flick; heads[g.id].color.lerpColors(cold, hot, k); }
       for (const k in irises) { const s = light.sees[k] ? 1 : 0; irises[k].emissiveIntensity += ((s ? 2.4 : .15) - irises[k].emissiveIntensity) * Math.min(1, dt * 5); }
       for (const k in mirrors) { const m = mirrors[k], want = m.yaws[light.turn[k]], d = Math.atan2(Math.sin(want - m.a), Math.cos(want - m.a)); m.a += d * (1 - Math.exp(-dt * 6)); m.h.rotation.y = m.a; }
@@ -123,6 +125,6 @@ export function buildWorks(scene, light) {
       for (let i = light.beams.length; i < pool.length; i++) pool[i].g.visible = pool[i].tip.visible = false;
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened, 0, 1), clock, this.lid); dome.off = opened < .5;
     },
-    built: () => opened >= 1, settle() { opened = 1; niche.settle(this.door); },
+    built: () => opened >= 1, settle() { opened = 1; niche.settle(this.door); sleepers.settle(this.awake); },
   };
 }

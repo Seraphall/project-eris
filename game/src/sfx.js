@@ -66,13 +66,15 @@ export const EFFECTS = {
     let at = 0; const k = s.rnd(.95, 1.06), rough = mood === 'angry';
     for (const [[a, b], len] of CHIRPS[mood] || CHIRPS.neutral) { s.tone([a * k, b * k], { at, len: len + .05, hold: len * .5, attack: .012, gain: rough ? .07 : .085, type: rough ? 'square' : 'triangle', cut: rough ? 1500 : 5200, fm: [2, rough ? .5 : .22], vib: mood === 'love' ? [9, 45] : null, echo: .12 }); at += len + .035; }
   },
-  // ground: 'grass', 'dry', 'sand', 'stone' or 'water'
+  // ground: 'grass', 'dry', 'sand', 'stone', 'snow', 'ice' or 'water'
   step(s, { ground = 'grass', hard = 1 }) {
     const g = hard;
     if (ground === 'water') { s.hiss([600, 1500], { len: .2, gain: .13 * g, attack: .02, q: .8 }); bubble(s, s.rnd(330, 520), .05, .05 * g); return; }
     s.tone([s.rnd(150, 180), 75], { len: .07, gain: .13 * g });
     if (ground === 'stone') { s.hiss(s.rnd(1700, 2300), { len: .035, gain: .16 * g, q: .9 }); s.tone(s.rnd(1150, 1350), { len: .04, gain: .02 * g, type: 'triangle' }); }
     else if (ground === 'sand') { s.hiss([s.rnd(1100, 1400), 600], { len: .13, gain: .13 * g, attack: .02, q: .6 }); s.grains(3, .09, [2200, 3800], { gain: .035 * g, len: .02 }); }
+    else if (ground === 'snow') { s.hiss([s.rnd(700, 850), 420], { len: .15, gain: .15 * g, attack: .025, q: .8 }); s.grains(5, .12, [1500, 2900], { gain: .07 * g, len: .025 }); }
+    else if (ground === 'ice') { s.hiss(s.rnd(2600, 3400), { len: .04, gain: .11 * g, q: 1.2 }); s.tone(s.rnd(1500, 1900), { len: .09, gain: .018 * g, type: 'triangle', echo: .3 }); }
     else if (ground === 'dry') { s.hiss(s.rnd(1500, 2000), { len: .08, gain: .08 * g, q: .7 }); s.grains(4, .07, [2600, 5200], { gain: .09 * g, len: .018 }); }
     else s.hiss([s.rnd(800, 1100), 500], { len: .11, gain: .14 * g, attack: .014, q: .7 });
   },
@@ -169,6 +171,26 @@ export const EFFECTS = {
   tidestilt(s) { const k = s.rnd(.95, 1.06); for (const [at, f] of [[0, 988], [.16, 1319], [.34, 1175]]) s.tone([f * k * .94, f * k, f * k * .97], { at, len: .24, hold: .08, attack: .03, gain: .055, type: 'triangle', echo: .6 }); },
   silverskip(s) { for (let i = 0; i < 3; i++) { s.hiss([900, 2600], { at: i * .24, len: .16, gain: .06, attack: .015, q: .8 }); bubble(s, s.rnd(500, 800), i * .24 + .05, .03); } },
 
+  // --- The frozen world
+  ember(s) { s.hiss([500, 1700, 700], { len: .4, gain: .14, attack: .03, q: .8 }); s.grains(9, .5, [1600, 4800], { gain: .1, len: .02 }); s.bells([587, 880], .09, { at: .12, len: .6, gain: .06, echo: .35 }); },
+  catch(s) { s.hiss([200, 1300, 500], { len: 1.1, gain: .24, attack: .08, q: .6 }); s.grains(16, 1.2, [1400, 4800], { at: .1, gain: .11, len: .025 }); s.tone([80, 140, 110], { len: .9, attack: .1, gain: .16 }); s.bells([523, 659, 784, 1047], .12, { at: .35, len: 1.2, gain: .09, echo: .45 }); },
+  fizzle(s) { s.hiss([3800, 1200], { len: .55, gain: .11, attack: .01, q: .7 }); s.tone([520, 180], { len: .4, gain: .06, type: 'triangle' }); s.grains(4, .4, [1800, 3800], { at: .1, gain: .05, len: .02 }); },
+  thaw(s) { s.tone([190, 110, 36], { len: 2.2, hold: .7, attack: .05, gain: .1, type: 'sawtooth', cut: [900, 160] }); for (let i = 0; i < 9; i++) bubble(s, s.rnd(480, 1100), .5 + i * .16 + s.rnd(0, .08), .04); s.hiss([600, 1600, 900], { at: .5, len: 1.8, gain: .05, attack: .5, q: 1 }); },
+  shatter(s) { s.hiss([3200, 700], { len: .6, gain: .26, attack: .003, q: .5, echo: .5 }); for (let i = 0; i < 12; i++) s.tone(s.rnd(1500, 4200), { at: s.rnd(0, .7), len: s.rnd(.08, .3), gain: .035, type: 'triangle', echo: .5 }); s.tone([140, 45], { len: .5, gain: .32 }); },
+  icecrack(s) { const f = s.rnd(900, 1500); s.tone([f, f * .35, f * .22], { len: .5, gain: .07, attack: .002, echo: .8 }); s.hiss([2600, 700], { len: .07, gain: .08, echo: .6 }); s.tone([f * .8, f * .28], { at: .16, len: .4, gain: .035, attack: .002, echo: .8 }); },
+  gust(s) { s.hiss([260, 900, 1300, 420], { len: 3.6, hold: 1.6, attack: .7, gain: .15, q: .9 }); s.tone([310, 420, 350], { len: 3.2, hold: 1.4, attack: .8, gain: .012, vib: [4, 40] }); },
+  sunlift(s) { [131, 196, 262, 330].forEach((f, i) => s.tone([f, f * 1.01], { at: i * .14, len: 2.8, hold: 1, attack: .35, gain: .055, type: 'triangle', cut: 1500, echo: .5 })); s.bells([1047, 1319, 1568, 2093], .16, { at: .5, len: 1.6, gain: .06, echo: .6 }); },
+  melt(s) { s.hiss([2200, 4200, 2600], { len: 2.2, hold: 1, attack: .3, gain: .06, q: .7 }); s.grains(10, 1.8, [1500, 3600], { at: .3, gain: .07, len: .03 }); for (let i = 0; i < 8; i++) bubble(s, s.rnd(420, 1000), .7 + i * .2, .045); s.bells([784, 1175], .14, { at: 2, len: 1, gain: .07, echo: .5 }); },
+  sprout(s) { [523, 587, 659, 784, 880, 1047].forEach((f, i) => { s.tone([f * .75, f], { at: i * .17, len: .5, attack: .03, gain: .08, type: 'triangle', echo: .5 }); s.tone(f * 2, { at: i * .17 + .06, len: .5, gain: .025, echo: .6 }); }); },
+  kernels(s) { s.grains(5, .22, [900, 2200], { gain: .15, len: .03 }); s.tone([330, 440], { at: .08, len: .16, gain: .08, type: 'triangle' }); s.bells([784, 1047], .1, { at: .22, len: .35, gain: .07 }); },
+  sugar(s) { for (let i = 0; i < 6; i++) s.tone(s.rnd(2300, 4200), { at: i * .045, len: .16, gain: .035, type: 'triangle', echo: .3 }); s.bells([1568, 2093], .09, { at: .26, len: .4, gain: .05, echo: .3 }); },
+  dig(s) { s.hiss([900, 420], { len: .16, gain: .16, attack: .01, q: .7 }); s.grains(5, .25, [1300, 3000], { at: .05, gain: .06, len: .03 }); },
+  mufflox(s, { treat }) { const k = s.rnd(.94, 1.06); s.tone([104 * k, 128 * k, 118 * k, 92 * k], { len: 1.15, hold: .6, attack: .14, gain: .22, type: 'sawtooth', cut: [320, 640, 360], vib: [6, 22], echo: .15 }); s.hiss([500, 300], { at: .9, len: .5, gain: .07, attack: .1, q: .8 }); if (treat) s.tone([130 * k, 175 * k, 156 * k], { at: .8, len: .7, hold: .35, attack: .1, gain: .16, type: 'sawtooth', cut: 620, vib: [7, 30] }); },
+  pipfox(s, { treat }) { const n = treat ? 4 : s.rnd(0, 1) > .5 ? 2 : 1; for (let i = 0; i < n; i++) { const f = s.rnd(760, 1000); s.tone([f, f * 1.7, f * 1.1], { at: i * .16, len: .12, attack: .01, gain: .1, type: 'triangle', fm: [1, .25], echo: .35 }); } },
+  cinderwing(s) { for (let i = 0; i < 5; i++) s.hiss(s.rnd(700, 1100), { at: i * .06, len: .05, gain: .06, attack: .012, q: 1.2 }); const f = s.rnd(1050, 1300); s.tone([f, f * 1.12], { at: .1, len: .5, attack: .05, gain: .025, echo: .6 }); },
+  bellyskid(s, { treat }) { const n = treat ? 4 : 2, k = s.rnd(.9, 1.12); for (let i = 0; i < n; i++) s.tone([440 * k, 620 * k, 400 * k], { at: i * .15, len: .13, attack: .012, gain: .09, type: 'sawtooth', cut: 1700, fm: [.5, .3], echo: .25 }); },
+  slumberback(s) { const k = s.rnd(.95, 1.05); s.tone([58 * k, 74 * k, 66 * k, 50 * k], { len: 2.2, hold: 1.1, attack: .4, gain: .26, type: 'triangle', cut: 420, vib: [3, 20], echo: .2 }); s.hiss([260, 420, 240], { len: 2, gain: .06, attack: .6, q: 1 }); },
+
   // --- The ship, the launch and the landing
   clamps(s) { for (const at of [0, .09]) { s.tone([170, 70], { at, len: .18, gain: .3 }); s.hiss(1400, { at, len: .05, gain: .16 }); metal(s, 260, { at, len: .5, gain: .05, echo: .35 }); } },
   lid(s) { s.hiss([2600, 900], { len: .35, gain: .12, attack: .02, q: .6 }); s.tone([180, 260], { len: .34, hold: .2, attack: .04, gain: .05, type: 'sawtooth', cut: 1100 }); s.tone([210, 85], { at: .36, len: .13, gain: .26 }); s.hiss(1700, { at: .36, len: .04, gain: .13 }); },
@@ -205,6 +227,10 @@ export const LOOPS = {
   lamp({ hum, rush, sway }) { const a = hum('sawtooth', 120, .05, 900); hum('sawtooth', 120.7, .04, 1500); hum('square', 240, .012, 2600); rush('bandpass', 4200, 3, .012); sway(a.g, 7.7, .012); },       // the buzz of an everlamp
   beam({ hum, sway }) { const a = hum('sine', 660, .03, 3000), b = hum('sine', 990.8, .02, 3000); hum('triangle', 330.4, .03, 900); sway(a.g, .7, .014); sway(b.g, 1.1, .012); },
   waves({ rush, sway }) { const a = rush('lowpass', 650, .4, .2), b = rush('bandpass', 1900, .6, .03); sway(a.g, .13, .09); sway(a.f, .09, 220); sway(b.g, .17, .022); },
+  gale({ rush, sway }) { const a = rush('bandpass', 620, .9, .2), b = rush('bandpass', 1700, 2.4, .035); sway(a.f, .31, 240); sway(a.g, .43, .05); sway(b.f, .23, 500); },       // wind on ERIS itself
+  stack({ rush, hum, sway }) { const a = rush('bandpass', 330, 2.2, .2); sway(a.f, .4, 60); rush('bandpass', 1400, 3, .03); const b = hum('triangle', 82, .1, 300); sway(b.g, 3.1, .03); },
+  fire({ rush, hum, sway }) { const a = rush('lowpass', 340, .6, .14), b = rush('bandpass', 2300, 5, .05); sway(a.g, 5.3, .05); sway(b.g, 9.7, .045); sway(b.f, 7.1, 900); hum('sine', 70, .03, 200); },
+  freezer({ rush, hum, sway }) { hum('sawtooth', 55, .09, 260); const a = hum('triangle', 110.6, .07, 500), b = rush('bandpass', 260, 1.2, .2); sway(a.g, 1.4, .03); sway(b.g, 1.4, .1); },
   drone({ hum, sway }) { const a = hum('sawtooth', 98, .05, 420), b = hum('sawtooth', 146.6, .035, 520); hum('sine', 49, .08, 200); sway(a.g, 5.3, .02); sway(b.g, 6.1, .016); },       // a call horn between its notes
   hum({ hum, sway }) { const a = hum('sawtooth', 98, .05, 700); hum('sawtooth', 98.8, .05, 700); hum('sine', 294, .03, 900); sway(a.g, .8, .02); },
   scan({ hum, rush, sway, ease, tune }) { const a = hum('triangle', 440, .06, 3000), b = hum('sine', 663, .045, 4000), c = rush('bandpass', 2600, 5, .05); sway(a.g, 11, .04); sway(b.g, 16, .025); tune(x => { ease(a.f, 440 + x * 440); ease(b.f, 663 + x * 663); ease(c.f, 2200 + x * 2400); }); },

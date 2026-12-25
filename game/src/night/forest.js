@@ -3,8 +3,9 @@
 import { FOREST } from '../entries.js';
 import { closest } from '../guide.js';
 import { listen } from '../listening.js';
+import { warmUp } from '../sleepers.js';
 import { sound } from '../sound.js';
-import { BEHIND, EYES, FOREST_LAND, GROVES, MIRRORS, NICHE, SKYGLASS, WELL } from './level.js';
+import { BEHIND, EYES, FOREST_LAND, GROVES, MIRRORS, NICHE, SEEDS, SKYGLASS, WELL, heightAt } from './level.js';
 import { makeLight } from './light.js';
 import { lampAt, setLight } from './flora.js';
 import { buildWorld } from './world.js';
@@ -24,19 +25,19 @@ export const forest = {
   size: { veilwood: [1, 3.8, 1.5], lamp: [.7, 2.8, 2], eye: [.8, 1.2, 1.7], mirror: [.7, .9, 1.7], well: [1.1, .8, .9], skyglass: [.8, 1, 1.2], cradled: [.55, .5, .7], 'niche-door': [.9, 1.2, .9], 'niche-door-shut': [.9, 1.2, .9], moonhart: [.65, .8, .9], duskwing: [.4, .2, .2], hushowl: [.4, .3, .4], emberfly: [.5, .3, .3], nightbell: [.4, .3, .6] },
   dome: { green: '#2f6a58', places: {
     veilwood: [0, 0, .3], hushcap: [.5, .95, .75], nightbell: [2.2, .95, .68], starmoss: [3.5, 1, .9], glarevine: [5, 1.05, .6],
-    lamp: [1.3, 1.75, .17], eye: [2.6, 1.75, .24], mirror: [3.7, 1.75, .25], well: [4.7, 1.72, .27], plate: [6.05, 1.8, .42], skyglass: [.35, 1.75, .26], cradled: [5.4, 1.78, .3],
+    lamp: [1.3, 1.75, .17], eye: [2.6, 1.75, .24], mirror: [3.7, 1.75, .25], well: [4.7, 1.72, .27], plate: [6.05, 1.8, .42], skyglass: [.35, 1.75, .26], cradled: [5.4, 1.78, .3], firstlight: [1.25, 1.02, .85],
     moonhart: [0, 1.42, .32, { walk: .22 }], glintmole: [0, .62, .55, { walk: .25 }], hushowl: [5.5, 1.35, .5], duskwing: [0, .7, .75, { fly: 1.25 }], emberfly: [2, .8, .8, { fly: .85 }],
   } },
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. It should be dark here. Find out why it isn\'t.', complete: 'ERIS has met everything that lives in this forest.' },
 
   async build({ scene, saved, breathe }) {
     const light = makeLight({ mirrors: MIRRORS, eyes: EYES, behind: BEHIND, well: WELL }); light.load(saved.light); let lens = !!saved.lens;       // has ERIS taken the lens out of the sky glass?
-    const world = buildWorld(scene); await breathe(); const works = buildWorks(scene, light); await breathe(); const life = buildLife(scene, light, world.found), voices = makeVoices({ light, life }), targets = [...world.found, ...works.found, ...life.found]; await breathe(); works.door = !!saved.door;
+    const world = buildWorld(scene); await breathe(); const works = buildWorks(scene, light); await breathe(); const life = buildLife(scene, light, world.found), voices = makeVoices({ light, life }), targets = [...world.found, ...works.found, ...life.found]; await breathe(); works.door = !!saved.door; works.awake = !!saved.awake;
     const wild = () => light.healed ? 1 : GROVES.reduce((k, g) => k + 1 - light.lit[g.id], 0) / 3, dark = () => GROVES.filter(g => light.dark(g.id)).length;
     const mirror = k => works.mirrors[k].target, once = new Set(); let first = null;
     return {
       light, world, sun: world.sun, pod: works.pod, works, life, targets,
-      settle() { setLight(light.lit, wild()); }, save: () => ({ light: light.save(), lens, door: works.door }), health: wild, waterAt: () => -99, ground: (x, z) => lampAt(x, z) > .5 ? 'dry' : 'grass',
+      settle() { setLight(light.lit, wild()); }, save: () => ({ light: light.save(), lens, door: works.door, awake: works.awake }), health: wild, waterAt: () => -99, ground: (x, z) => lampAt(x, z) > .5 ? 'dry' : 'grass',
       onSkin(skin) { world.lantern.color.set(skin.Eyes).lerp(world.sun.color.clone().set('#fff6e4'), .6); },
       // The first glintmole to be won over hands ERIS the prism
       onFriend(a) { if (a.id !== 'glintmole' || light.have || light.prism) return ''; light.have = true; sound.play('prism', { wait: .5 }); return 'It pushed its favourite treasure over to ERIS: a glass prism.'; },
@@ -47,6 +48,7 @@ export const forest = {
         { text: 'Open the shutter', at: targets.find(t => t.id === 'well'), r: 2.8, on: () => !!me.deployed && !light.open, run() { light.open = true; sound.play('shutter', { at: WELL }); feel('surprised', 2.6, .9); ui.tell('The moonwell is awake', 'It gathers the moonlight into one beam and sends it down to a mirror near the base.', { sec: 9 }); } },
         { text: 'Take the lens', at: targets.find(t => t.id === 'skyglass'), r: 2.4, on: () => !!me.deployed && !lens, run() { lens = true; kit.gain('lens', 1); sound.play('prism', { at: SKYGLASS }); feel('love', 3, .6); ui.tell('A clear lens', 'It slides out of the sky glass without a scratch. The workshop can fit it to ERIS\'s scanner.', { sec: 8 }); } },
         ...listen('niche-door', NICHE, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its note', 'It sinks into the ground without a sound. Whatever it kept safe was carried away long ago.', { sec: 8 }); } }, { kit, ui, feel, store }),
+        ...warmUp(SEEDS, heightAt(SEEDS.x, SEEDS.z), { isAwake: () => works.awake, onWake: () => { works.awake = true; ui.tell('One warm day', 'The seeds take the heat core for a morning, the first they have ever felt. The whole ring is opening, from the middle outward.', { sec: 9 }); } }, { kit, ui, feel, store }),
       ],
       goal({ ui }) {
         const has = id => ui.log.has(id), n = dark(), far = light.dark('west') || light.dark('east');
