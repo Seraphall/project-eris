@@ -34,6 +34,11 @@ const PET = {
   thrumble: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5, gap: 0, hold: 4.5, won: 'It landed on ERIS\'s hand, and the hum runs all the way up ERIS\'s arm.' },
   mufflox: { eats: 'kernels', offer: 'Offer kernels', again: 'Pet the mufflox', likes: 'Likes emberbud kernels', far: 6.5, gap: 1.86, hold: 3, won: 'It ate from ERIS\'s hand, then breathed out a cloud of steam. This mufflox is a friend now.' },
   pipfox: { small: true, eats: 'sugar', offer: 'Offer sugar', again: 'Say hello', likes: 'Likes frostlace sugar', far: 4.5, gap: .78, hold: 2.6, won: 'It licked ERIS\'s hand clean and then checked the other one. This pipfox is a friend now.' },
+  tuftling: { small: true, eats: 'seeds', offer: 'Offer seeds', again: 'Say hello', likes: 'Likes threadgrass seeds', far: 4.5, gap: .7, hold: 2.6, won: 'It ate half of the seeds and tucked the rest into its back. This tuftling is a friend now.' },
+  capling: { small: true, treat: 'wave', eats: 'spores', offer: 'Offer spores', again: 'Wave hello', likes: 'Likes hushcap spores', far: 4.5, gap: .7, hold: 2.6, won: 'It stood up, which mushrooms don\'t, and took the spores in both hands. This capling is a friend now.' },
+  dunepip: { small: true, eats: 'berries', offer: 'Offer berries', again: 'Say hello', likes: 'Likes saltpillow berries', far: 4.5, gap: .7, hold: 2.6, won: 'It ate them all, then swept the crumbs away. This dunepip is a friend now.' },
+  mosshare: { small: true, eats: 'kernels', offer: 'Offer kernels', again: 'Say hello', likes: 'Likes emberbud kernels', far: 4.5, gap: .76, hold: 2.6, won: 'It ate one and buried the others right there, next to ERIS\'s foot. This mosshare is a friend now.' },
+  rootpup: { small: true, eats: 'fluff', offer: 'Offer fluff', again: 'Say hello', likes: 'Likes tetherbloom fluff', far: 4.5, gap: .76, hold: 2.6, won: 'It rolled in the fluff until most of it stuck. This rootpup is a friend now.' },
   cinderwing: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5, gap: 0, hold: 4.5, won: 'It landed on ERIS\'s hand. It is as warm as a cup of tea.' },
 };
 export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));

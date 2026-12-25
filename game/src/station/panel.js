@@ -1,7 +1,7 @@
 // The screens at the field station: what grows, who is out looking, and what the workshop can make.
 import { byId } from '../entries.js';
 import { sound } from '../sound.js';
-import { CROPS, HELPERS, ITEMS, MATERIALS, TREATS, UPGRADES } from './rules.js';
+import { CROPS, HELPERS, ITEMS, LIFTED, MATERIALS, SEEDLINGS, TREATS, UPGRADES } from './rules.js';
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const dot = k => { const i = el('i', { className: 'dot-item' }); i.style.background = ITEMS[k].colour; return i; };
@@ -15,22 +15,22 @@ export function makePanel(box, { kit, station, friends, seen, portrait, store, o
   const button = (text, act, off = false, label) => { const b = el('button', { textContent: text, disabled: off }); if (label) b.setAttribute('aria-label', label); b.onclick = () => { act(); store(); draw(true); }; return b; };
   const bar = share => { const b = el('div', { className: 'bar' }, el('i')); bars.push([b.firstChild, share]); return b; };
   const row = (picture, name, text, ...rest) => el('li', {}, ...(picture ? [picture] : []), el('div', {}, el('b', { textContent: name }), ...(text ? [el('p', { textContent: text })] : []), ...rest));
-  const took = r => { sound.play({ seeds: 'seeds', juice: 'juice', spores: 'spores', nectar: 'nectar', berries: 'berries', syrup: 'juice', fluff: 'fluff', plums: 'berries', kernels: 'kernels', sugar: 'sugar' }[r.gives] || 'pop'); };
+  const took = r => { sound.play({ seeds: 'seeds', juice: 'juice', spores: 'spores', nectar: 'nectar', berries: 'berries', syrup: 'juice', fluff: 'fluff', plums: 'berries', kernels: 'kernels', sugar: 'sugar' }[r.gives] || (r.gives.startsWith('start_') ? 'dig' : '') || 'pop'); };
   function carried(keys) { const have = keys.filter(k => kit.bag[k]); return [el('h2', { textContent: 'Satchel' }), have.length ? el('p', { className: 'items' }, ...have.map(k => el('span', {}, dot(k), `${ITEMS[k].name} `, el('b', { textContent: kit.bag[k] })))) : el('p', { className: 'note', textContent: 'Nothing here yet.' })]; }
   const VIEWS = {
     greenhouse() {
       const beds = station.beds.map((b, i) => {
         if (!b) return el('li', {}, el('div', {}, el('b', { textContent: `Bed ${i + 1}` }), el('div', { className: 'picks' }, ...Object.entries(CROPS).filter(([k]) => seen(k) || kit.bag[CROPS[k].uses]).map(([k, c]) => { const p = button('', () => { station.plant(i, k); sound.play('seeds'); }, !station.canPlant(k), `Plant ${c.name}, takes ${cost(c)}`); p.append(el('span', { textContent: c.name }), el('small', {}, dot(c.uses), cost(c))); return p; }))));
-        const c = CROPS[b.crop], ripe = station.grown(i) >= 1; return row(null, c.name, ripe ? `Ready: ${c.yields} ${ITEMS[c.gives].name.toLowerCase()}` : 'Growing. It keeps growing while ERIS is away.', ripe ? button('Harvest', () => took(station.pick(i))) : bar(() => station.grown(i)));
+        const c = CROPS[b.crop], ripe = station.grown(i) >= 1; return row(null, c.name, ripe ? `Ready: ${c.yields} ${ITEMS[c.gives].name.toLowerCase()}` : 'Growing. It keeps growing while ERIS is away.', ...(ripe ? [el('div', { className: 'pair' }, button('Harvest', () => took(station.pick(i))), button(`Lift ${LIFTED} seedlings`, () => { station.lift(i); sound.play('dig'); }))] : [bar(() => station.grown(i))]));
       });
-      const none = !Object.keys(CROPS).some(k => seen(k) || kit.bag[CROPS[k].uses]); return [el('p', { className: 'note', textContent: none ? 'Collect seeds, juice, berries and the like from plants, and grow them here.' : 'Hushcaps and nightbells give back more than they take. Everything else grows into materials.' }), el('ul', { className: 'rows' }, ...beds), ...carried([...TREATS, 'fibre', 'resin', 'cane', 'salt', 'silk', 'strut', 'wax', 'lace'])];
+      const none = !Object.keys(CROPS).some(k => seen(k) || kit.bag[CROPS[k].uses]); return [el('p', { className: 'note', textContent: none ? 'Collect seeds, juice, berries and the like from plants, and grow them here.' : 'Hushcaps and nightbells give back more than they take. Everything else grows into materials. A grown bed can also be lifted as seedlings, for ground that was cut bare.' }), el('ul', { className: 'rows' }, ...beds), ...carried([...TREATS, 'fibre', 'resin', 'cane', 'salt', 'silk', 'strut', 'wax', 'lace', ...SEEDLINGS])];
     },
     bay() {
       const all = friends().filter(k => HELPERS[k]); if (!all.length) return [el('p', { className: 'note', textContent: 'No visitors yet. Animals that become friends with ERIS on this planet stop by to rest, and can go looking for things ERIS can\'t reach.' }), ...carried(TREATS)];
       return [el('p', { className: 'note', textContent: 'Friends can go looking for things ERIS can\'t reach.' }), el('ul', { className: 'rows' }, ...all.map(k => {
         const h = HELPERS[k], a = station.away(k), what = `${h.yields} ${ITEMS[h.gives].name.toLowerCase()}`;
         return row(byId[k] ? portrait(k, true) : null, h.name, a === null ? h.text : a < 1 ? 'Out looking.' : `Back with ${what}.`, a === null ? button(h.uses ? `Send with ${cost(h)}` : 'Send out', () => { station.send(k); sound.play(k, { treat: true }); }, !station.canSend(k)) : a < 1 ? bar(() => station.away(k)) : button('Take it', () => { took(station.welcome(k)); sound.play('heart'); }));
-      })), ...carried([...TREATS, 'claw', 'spring', 'shell', 'tongue', 'down', 'lodestone', 'cinder', 'coil'])];
+      })), ...carried([...TREATS, 'claw', 'spring', 'shell', 'tongue', 'down', 'lodestone', 'cinder', 'coil', ...SEEDLINGS])];
     },
     workshop() {
       return [el('ul', { className: 'rows' }, ...Object.entries(UPGRADES).map(([u, up]) => {

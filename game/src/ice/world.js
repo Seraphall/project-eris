@@ -5,6 +5,8 @@ import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { EMBERS, ENGINE, ICE, LAKE, RUIN, VALLEYS, heightAt, open, solids, terrain, windOf } from './level.js';
+import { thicken } from '../nature/air.js';
+import { uncut } from '../nature/worlds.js';
 import { PLANTS, WARM, frosted, tuft, warmAt, warmUniforms } from './flora.js';
 
 const { mat, shader, add, group, box } = ERIS, IDS = Object.keys(VALLEYS);
@@ -69,7 +71,7 @@ export function buildWorld(scene) {
     const made = parts.map(([geo, color, o, d]) => { const m = new T.InstancedMesh(geo, frosted(color, o, { ...d, bend }), ms.length); ms.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); return { made, ms };
   }
   // near: circles to pick from, or anywhere on the map
-  function spots(n, k0, k1, tilt, where, near) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 30) { const c = near ? near[guard % near.length] : { x: 0, z: 0, r: 46 }, a = rnd() * 6.283, r = 1 + (c.r - 1) * rnd() ** .6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = heightAt(x, z); if (Math.hypot(x, z) < 47 && where(x, z, y) && open(x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out; }
+  function spots(n, k0, k1, tilt, where, near) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 30) { const c = near ? near[guard % near.length] : { x: 0, z: 0, r: 46 }, a = rnd() * 6.283, r = 1 + (c.r - 1) * rnd() ** .6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = heightAt(x, z); if (Math.hypot(x, z) < 47 && where(x, z, y) && open(x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => uncut('ice', q[0], q[2])); }
   const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone.from)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.setScalar(.01))); m.instanceMatrix.needsUpdate = true; } } }) })); };
   const dry = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r + .8, valleys = IDS.map(id => VALLEYS[id]), warm = [{ ...EMBERS, r: EMBERS.warm }];
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.rimepine, trees); for (const t of trees) found.push({ id: 'rimepine', x: t[0], y: t[1] + 1.4, z: t[2] });
@@ -107,7 +109,7 @@ export function buildWorld(scene) {
     sun: daylight.sun, daylight, found,
     // health: how much of the world has thawed. force(id): how hard a stack is blowing. lake: how far the ice has melted
     update(dt, { time, body, camera, health, yaw, pixels, wake: w, force, lake }) {
-      feet.value.set(body.x, body.y, body.z); daylight.update({ time, body, camera, health, yaw, pixels }); scene.fog.near = 13 + 15 * health; scene.fog.far = 66 + 36 * health; fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far; thaw.value = lake; wake.value = w * smooth(.6, 1, lake); scene.userData.lake.position.y = ICE + .012 - .05 * lake;
+      feet.value.set(body.x, body.y, body.z); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 13 + 15 * health, 66 + 36 * health); fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far; thaw.value = lake; wake.value = w * smooth(.6, 1, lake); scene.userData.lake.position.y = ICE + .012 - .05 * lake;
       const [dir, k] = gusts(dt, body, force); still += (k - still) * Math.min(1, dt * 4); drift.x += dir[0] * still * dt * 9; drift.y += dir[1] * still * dt * 9; blow.value.copy(drift); cold.value = 1 - health * .94; flakes.visible = cold.value > .1;
       const { night } = daylight.state; veil.value = night; lights.visible = night > .02; lights.position.set(camera.position.x, 38, camera.position.z);
       return still;

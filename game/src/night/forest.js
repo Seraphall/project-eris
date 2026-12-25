@@ -36,7 +36,7 @@ export const forest = {
     const wild = () => light.healed ? 1 : GROVES.reduce((k, g) => k + 1 - light.lit[g.id], 0) / 3, dark = () => GROVES.filter(g => light.dark(g.id)).length;
     const mirror = k => works.mirrors[k].target, once = new Set(); let first = null;
     return {
-      light, world, sun: world.sun, pod: works.pod, works, life, targets,
+      nature: { alive: (x, z) => 1 - lampAt(x, z) }, light, world, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { setLight(light.lit, wild()); }, save: () => ({ light: light.save(), lens, door: works.door, awake: works.awake }), health: wild, waterAt: () => -99, ground: (x, z) => lampAt(x, z) > .5 ? 'dry' : 'grass',
       onSkin(skin) { world.lantern.color.set(skin.Eyes).lerp(world.sun.color.clone().set('#fff6e4'), .6); },
       // The first glintmole to be won over hands ERIS the prism

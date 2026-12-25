@@ -5,6 +5,8 @@ import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, merge } from '../living.js';
 import { COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, open, solids, terrain } from './level.js';
 import { PLANTS, dusky, lampAt } from './flora.js';
+import { air, thicken } from '../nature/air.js';
+import { uncut } from '../nature/worlds.js';
 
 const { mat, shader, add, group, box, cyl } = ERIS;
 export const MOON = new T.Vector3(-.42, .5, -.76).normalize();
@@ -51,7 +53,7 @@ export function buildWorld(scene) {
     return { made, ms };
   }
   function spots(n, max, k0, k1, tilt, { from = 2, path = 1, near } = {}) {       // near: only around these places
-    const out = []; let guard = 0; while (out.length < n && guard++ < n * 12) { const c = near ? near[guard % near.length] : { x: 0, z: 0 }, a = rnd() * 6.283, r = from + (max - from) * rnd() ** .7, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (Math.hypot(x, z) < 47 && open(x, z, .1, path)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out;
+    const out = []; let guard = 0; while (out.length < n && guard++ < n * 12) { const c = near ? near[guard % near.length] : { x: 0, z: 0 }, a = rnd() * 6.283, r = from + (max - from) * rnd() ** .7, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (Math.hypot(x, z) < 47 && open(x, z, .1, path)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => uncut('forest', q[0], q[2]));
   }
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.veilwood, trees); for (const t of trees) found.push({ id: 'veilwood', x: t[0], y: t[1] + 1.5, z: t[2] });
   const rock = new T.DodecahedronGeometry(1, 0); rock.applyQuaternion(Q.setFromUnitVectors(V.set(0, 1, 1.618034).normalize().clone(), new T.Vector3(0, 1, 0))); rock.computeBoundingBox();
@@ -95,7 +97,7 @@ export function buildWorld(scene) {
     // wild: how much of the forest is dark again. done: 1 once every lamp is out
     update(dt, { body, camera, yaw, lit, wild, done }) {
       feet.value.set(body.x, body.y, body.z); sky.position.copy(camera.position); wildness.value = wild; healed.value += (done - healed.value) * Math.min(1, dt * .5);
-      scene.fog.color.lerpColors(pale, deep, wild); sky.material.uniforms.f.value.copy(scene.fog.color); GROVES.forEach((g, i) => { glare[i].intensity = lit[g.id] * 88; });
+      scene.fog.color.lerpColors(pale, deep, wild).lerp(air.tone, air.fog * .45); thicken(scene.fog, 16, 78); sky.material.uniforms.f.value.copy(scene.fog.color); GROVES.forEach((g, i) => { glare[i].intensity = lit[g.id] * 88; });
       const here = lampAt(body.x, body.z); lampHere.value += (here - lampHere.value) * Math.min(1, dt * 3); lantern.intensity = 4 * (1 - here * .8); lantern.position.set(body.x + Math.sin(yaw) * .9, body.y + 1.7, body.z + Math.cos(yaw) * .9);
       const s = HALF * 2 / sun.shadow.mapSize.x * 4, x = Math.round(body.x / s) * s, y = Math.round(body.y / s) * s, z = Math.round(body.z / s) * s; sun.target.position.set(x, y, z); sun.position.set(x, y, z).addScaledVector(MOON, 24);
     },

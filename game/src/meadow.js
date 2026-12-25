@@ -33,7 +33,7 @@ export const meadow = {
     const world = buildWorld(scene); await breathe(); const works = buildWaterworks(scene, water); await breathe(); const life = buildLife(scene, water), hollow = makeHollow(saved.hollow, PONDS.map(p => p.id)), secret = buildHollow(scene, hollow, new Set(Array.isArray(saved.log) ? saved.log : [])), voices = makeSoundscape({ water, works, life }); await breathe();
     let first = null; life.setFerns(world.found.filter(f => f.id === 'bellfern')); const targets = [...world.found, ...works.found, ...life.found, ...secret.found];
     return {
-      water, hollow, secret, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
+      nature: { alive: wetness }, water, hollow, secret, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { for (let i = 0; i < 60; i++) spread(water.ponds, water.healed, 1); },
       save: () => ({ time: sky.time, water: water.save(), springs: [...taken], hollow: hollow.save() }), health: () => PONDS.reduce((k, p) => k + water.ponds[p.id], 0) / 3, waterAt: (x, z) => Math.max(works.pondAt(x, z), secret.waterAt(x, z)), ground: (x, z) => inside(x, z) || wetness(x, z) > .5 ? 'grass' : 'dry',
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },

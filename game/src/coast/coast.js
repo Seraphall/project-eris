@@ -37,7 +37,7 @@ export const coast = {
     const world = buildWorld(scene); await breathe(); const works = buildWorks(scene, calls); await breathe(); const life = buildLife(scene, calls, world.found), voices = makeVoices({ calls, life, works }), targets = [...world.found, ...works.found, ...life.found]; await breathe();
     works.door = !!saved.door; let first = null, heard = !!saved.heard, blown = 9; const done = () => IDS.filter(id => calls.quiet[id]).length, health = () => calls.healed ? 1 : IDS.reduce((k, id) => k + 1 - calls.loud[id], 0) / 4;
     return {
-      calls, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
+      nature: { alive: quietAt }, calls, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { setQuiet(calls.loud, spread); }, health, save: () => ({ time: sky.time, calls: calls.save(), tongues: [...taken], door: works.door, heard }),
       waterAt: (x, z) => heightAt(x, z) < SEA ? SEA : -99, ground: (x, z) => heightAt(x, z) < .5 ? 'sand' : quietAt(x, z) > .5 ? 'grass' : 'dry',
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
