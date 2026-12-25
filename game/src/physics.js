@@ -112,7 +112,7 @@ export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, 
 // wish: { x, z } target velocity in m/s, jump: pressed this frame, hold: jump still held
 export function stepBody(b, wish, dt) {
   b.regrab -= dt; if (b.grip) { b.landed = 0; return stepGrip(b, wish, dt); }
-  const grip = b.grounded ? 14 : 4, k = 1 - Math.exp(-grip * dt);
+  const grip = b.grounded ? 14 * (land.slick?.(b) ?? 1) : 4, k = 1 - Math.exp(-grip * dt);
   b.vx += (wish.x - b.vx) * k; b.vz += (wish.z - b.vz) * k;
   b.landed = 0;
   // Hills too steep to climb: lose the uphill part of the movement and slip back

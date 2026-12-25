@@ -1,5 +1,5 @@
 // Plays one planet: walking, aiming, scanning, using things, meeting animals, messages and saving. What is on the planet
-// comes from the planet itself, such as meadow.js, night/forest.js or coast/coast.js,
+// comes from the planet itself, such as meadow.js, night/forest.js coast/coast.js or ice/ice.js,
 // or ship/ship.js, which is the ship and has no base:
 //   { id, entries, treats, land, look, modelOf, dome, portraits, gauges, reach, size, words, build(env) }
 // build() sets up the scene and returns { sun, pod, works, targets, life, uses(game), step(dt, game), scenery(dt, game), goal(game),
@@ -23,7 +23,7 @@ import { learning, place } from './guide.js';
 import { makeArrival } from './arrive.js';
 import { sound } from './sound.js';
 import { UPGRADES, makeKit, makeStation } from './station/rules.js';
-import { buildStation, wearEmitter, wearGrips } from './station/models.js';
+import { buildStation, wearEmitter, wearGrips, wearHeat } from './station/models.js';
 import { wearLight } from './hollow/view.js';
 import { makePanel } from './station/panel.js';
 
@@ -34,11 +34,11 @@ const READY = .6, SCAN = 1.7, USE = .95;                                        
 export async function play(planet, { gl, eris, canvas, saves, slot, film, breathe, onReady, onLeave, onScene, onMap }) {
   enter(planet.land); const { id: here, entries: ENTRIES, reach: REACH, hub } = planet, BASE = planet.land.base, SIZE = { greenhouse: [1.5, 1, 1], bay: [1.5, 1, 1], workshop: [1.4, 1.1, 1], pod: [1.2, 1.2, 1], tablet: [.5, .5, .6], ...planet.size };
   const file = saves.read(slot) || { played: 0, skin: 'silver' }, saved = file[here] || {}, first = !hub && !landed(file, here);
-  const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(); await breathe();
+  const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(); await breathe();
   const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit);
   onScene(scene);
   let gone = false, played = file.played, ready = false, arrival = null;
-  const fit = () => { body.climber = kit.has('grips'); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); }; fit();
+  const fit = () => { body.climber = kit.has('grips'); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); if (kit.has('heat')) wearHeat(eris); }; fit();
   const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, onToggle: () => input.release(), onReset: () => { gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), [here]: {} }); onLeave(); }, onLeave: () => { store(); gone = true; onLeave(); }, portrait: picture });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => { if (arrival) return; if (on === false && !ui.state.open) ui.dismiss(); else ui.toggle(on === false ? '' : 'menu', on); }, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
   at.sun.shadow.map?.dispose(); at.sun.shadow.map = null; at.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);

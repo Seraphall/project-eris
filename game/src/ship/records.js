@@ -5,10 +5,10 @@ import { landed } from '../save.js';
 
 const on = p => s => !!s?.[p]?.deployed, has = (p, id) => s => Array.isArray(s?.[p]?.log) && s[p].log.includes(id), well = id => s => !!PLANETS.find(p => p.id === id).healed(s?.[id]);
 export const RECORDS = [
-  { id: 'orbit', title: 'Orbit', on: () => true, text: 'Four worlds in range. Every one of them is damaged. ERIS is charged and ready.' },
+  { id: 'orbit', title: 'Orbit', on: () => true, text: 'Six worlds in range. Every one of them is damaged. ERIS is charged and ready.' },
   { id: 'mark', title: 'The cradle', on: has('ship', 'cradle'), text: 'There is a mark on the charging cradle that is not in the ship\'s plans.' },
   { id: 'dry', title: 'Sedgemere, base open', on: on('meadow'), text: 'Survey started. The ponds did not dry up. They were emptied.' },
-  { id: 'map', title: 'A second map', on: has('meadow', 'tablet'), text: 'A stone tablet in Sedgemere shows the same four worlds as the star map on board, joined by the same lines.' },
+  { id: 'map', title: 'A second map', on: has('meadow', 'tablet'), text: 'A stone tablet in Sedgemere shows four of the worlds on the star map, joined by the same lines. The other two are not on it.' },
   { id: 'water', title: 'Sedgemere, water back', on: well('meadow'), text: 'All three ponds are full. The mission is to scan and identify. Nothing in it covers repairs.' },
   { id: 'lamps', title: 'Gloamwold, base open', on: on('forest'), text: 'The lamps were built to burn until morning. On this side of the world there isn\'t one.' },
   { id: 'arrows', title: 'Arrows', on: has('forest', 'plate'), text: 'The two tablets agree. Water, then a closed eye, then a small sun. Each world hands something on to the next.' },
@@ -18,7 +18,13 @@ export const RECORDS = [
   { id: 'moved', title: 'The small sun', on: has('forest', 'cradled'), text: 'Nothing rests on the stand in Gloamwold any more, and the light on Stillsound\'s beacon would fit it exactly.' },
   { id: 'grain', title: 'The casing', on: has('coast', 'beacon'), text: 'A sample from the beacon and a sample from ERIS\'s shell were compared. The instrument reported one sample.' },
   { id: 'reply', title: 'Stillsound, beacon answered', on: well('coast'), text: 'Three notes were enough. The beacon gave them back in the same voice.' },
+  { id: 'frozen', title: 'Hoarfell, base open', on: on('ice'), text: 'The cold is not weather. It is being made, and every pipe that carries it runs to the same machine.' },
+  { id: 'cooled', title: 'Cooled to carry', on: has('ice', 'engine'), text: 'A small sun is too hot to move. Hoarfell cooled them until they could be lifted. One went to Gloamwold and on to Stillsound. One never left.' },
+  { id: 'fifthmark', title: 'A late mark', on: has('ice', 'fifth'), text: 'Hoarfell is on its own tablet and on none of the others. It was added afterwards, without a line.' },
+  { id: 'joints', title: 'The lifting arm', on: has('ice', 'liftarm'), text: 'The joints of the arm were measured, and so were ERIS\'s. The proportions agree to three decimal places.' },
+  { id: 'spring', title: 'Hoarfell, spring', on: well('ice'), text: 'The engine shut itself off once there was nothing left to cool. It could have done that at any time.' },
   { id: 'stones', title: 'Three stones', on: s => ['asked', 'given', 'quiet'].every(id => has('meadow', id)(s)), text: 'The valley, the forest, the shore. The writing follows the arrows on the tablets, so the third world has a coast.' },
+  { id: 'afterwards', title: 'Under the ice', on: has('ice', 'thawed'), text: 'The writing asks for warmth when the work is done. The engine was never told that part.' },
   { id: 'corner', title: 'One corner', on: has('meadow', 'kept'), text: 'Part of Sedgemere was walled off and left untouched, to be copied from later. The mark on the wall is the mark on the cradle.' },
   { id: 'dark', title: 'Gloamwold, lamps out', on: well('forest'), text: 'The scans were finished before the forest lit up. Stayed to watch anyway.' },
 ];

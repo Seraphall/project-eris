@@ -4,11 +4,11 @@
 
 export const FLOOR = 3.76, TALL = 3.7, DOOR = 2.95;                    // height of the deck, of a room, and of a doorway
 export const DOME = { x: 0, z: -10.4, r: 5.3 };                        // the observatory
-export const TURN = 1.38, RING = 3.1;                                  // its ecodomes stand on a ring, spread this far to each side of straight ahead
-export const domeAt = (i, n = 4) => { const a = -TURN + i * 2 * TURN / (n - 1); return { a, x: DOME.x + Math.sin(a) * RING, z: DOME.z + Math.cos(a) * RING }; };
+export const WORLDS = 6, TURN = 1.9, RING = 3.1;                       // its ecodomes stand on a ring, spread this far to each side of straight ahead
+export const domeAt = (i, n = WORLDS) => { const a = -TURN + i * 2 * TURN / (n - 1); return { a, x: DOME.x + Math.sin(a) * RING, z: DOME.z + Math.cos(a) * RING }; };
 // Leaning in for a closer look at an ecodome: ERIS stands on the side toward the middle of the room, and the camera looks past it, away from the door.
 // turn is how far round the dome ERIS stands, from the side that faces the middle of the room. aim is the way the camera looks, and ERIS faces yaw.
-export const leanAt = i => { const { a, x, z } = domeAt(i), side = i < 2 ? 1 : -1, turn = -side * .79, to = a + Math.PI + turn; return { x: x + Math.sin(to) * 1.5, z: z + Math.cos(to) * 1.5, yaw: to - Math.PI, turn, aim: a + side * .49 }; };
+export const leanAt = i => { const { a, x, z } = domeAt(i), side = i < WORLDS / 2 ? 1 : -1, off = [.62, .49, .42][Math.min(i, WORLDS - 1 - i)], turn = -side * .79, to = a + Math.PI + turn; return { x: x + Math.sin(to) * 1.5, z: z + Math.cos(to) * 1.5, yaw: to - Math.PI, turn, aim: a + side * off }; };
 // wakes: how many worlds have to recover before the room has full power again
 export const ROOMS = {
   charge: { name: 'Charging bay', x0: -3.5, x1: 3.5, z0: -37.5, z1: -30.5, wakes: 0 },
@@ -36,7 +36,7 @@ export const SPOTS = {
 };
 export const START = { wake: { x: -1.7, z: -34, yaw: 0 }, pod: { x: 9, z: -19.4, yaw: -2.1 } };       // where ERIS stands after waking up, and after coming back from a planet
 export const HATCH = { x: SPOTS.droppod.x, z: SPOTS.droppod.z, half: 1.9 };       // the opening in the roof of the pod bay, straight above the drop pod
-export const TUBS = [[-4.8, -24.8], [4.8, -24.8], [-4.8, -17.7], [4.8, -17.7]];       // planters in the corners of the navigation room, one for each world
+export const TUBS = [[-4.8, -24.8], [4.8, -24.8], [-4.8, -17.7], [4.8, -17.7], [-3.3, -17.7], [3.3, -17.7]];       // planters along the walls of the navigation room, one for each world
 
 export const RACKS = [-25.1, -17.4];                                   // where the two rows of racks in the archive stand
 const solids = [], T = .5, box = (kind, x0, x1, z0, z1, y0 = 0, y1 = TALL, o = {}) => { const s = { type: 'box', kind, x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: 0, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y0: FLOOR + y0, y1: FLOOR + y1, ...o }; solids.push(s); return s; };
@@ -55,7 +55,7 @@ for (const id in ROOMS) {
 }
 // The observatory's low rim, in short straight pieces, open toward the neck
 const N = 28; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * Math.PI; if (Math.abs(a - Math.PI) < .24) continue; solids.push({ type: 'box', kind: 'rim', x: DOME.x + Math.sin(a) * 5.12, z: DOME.z + Math.cos(a) * 5.12, yaw: a, hx: .62, hz: .22, y0: FLOOR - .5, y1: FLOOR + 3 }); }
-for (let i = 0; i < 4; i++) { const p = domeAt(i); cyl('dome', p.x, p.z, 1.13, 1.7); }
+for (let i = 0; i < WORLDS; i++) { const p = domeAt(i); cyl('dome', p.x, p.z, 1.13, 1.7); }
 box('cradle', -2.7, -.7, -37.4, -36.85, -.5, 2.2); cyl('dais', SPOTS.cradle.x, SPOTS.cradle.z, .85, .16);
 cyl('starmap', SPOTS.starmap.x, SPOTS.starmap.z, 1.12, 1.85);       // as high as the hologram, so that the camera stays out of it
 box('archive', -11.65, -10.75, MID - .62, MID + .62, -.5, 1.05); for (const z of RACKS) box('racks', -14.6, -7, z - .35, z + .35, -.5, 2.6);

@@ -1,11 +1,11 @@
 // The autosave and three manual saves, kept in the browser. No rendering, so the tests can use it.
 // Play always runs on the autosave. Saving copies it into a slot, and loading copies a slot back over it.
-// A save is { made, last, played, skin, at, aboard, ship: { log, x, z, ... }, meadow: { water, log, deployed, x, z, ... }, forest: { light, log, ... }, coast: { calls, log, ... } }. A planet's part stays
+// A save is { made, last, played, skin, at, aboard, ship: { log, x, z, ... }, meadow: { water, log, deployed, x, z, ... }, forest: { light, log, ... }, coast: { calls, log, ... }, ice: { heat, log, ... } }. A planet's part stays
 // empty until ERIS has landed there, and `at` is the planet visited last. `aboard` says that ERIS is on the ship and not down there.
 // `kit` is what ERIS carries to every planet: { bag, upgrades }.
 import { cleanBag } from './station/rules.js';
 export const SLOTS = [1, 2, 3], AUTO = 'auto';
-const PLANETS = ['meadow', 'forest', 'coast'];
+const PLANETS = ['meadow', 'forest', 'coast', 'ice', 'sky'];
 export const nameOf = n => n === AUTO ? 'Autosave' : `Save ${n}`;
 // Saves from before the field station had a bag on each planet; those are added up
 const oldKit = o => ({ bag: PLANETS.reduce((all, p) => { const b = cleanBag(o[p]?.bag); for (const k in b) all[k] = Math.min(99, (all[k] || 0) + b[k]); return all; }, {}) });
@@ -47,4 +47,6 @@ export const domeLog = (save, id) => save?.[id]?.deployed ? Array.isArray(save[i
 export function health(save, id = 'meadow') {
   if (id === 'forest') { const l = save?.forest?.light; if (!l) return 0; if (l.healed) return 1; const g = Object.values(plain(l.lit) ? l.lit : {}); return g.length ? g.filter(k => +k <= .02).length / g.length * .75 : 0; }
   if (id === 'coast') { const c = save?.coast?.calls; if (!c) return 0; return c.healed ? 1 : Object.values(plain(c.quiet) ? c.quiet : {}).filter(q => q === true).length / 4; }
+  if (id === 'ice') { const h = save?.ice?.heat; if (!h) return 0; return h.sun === 'set' ? 1 : Object.values(plain(h.lit) ? h.lit : {}).filter(l => l === true).length / 4; }
+  if (id !== 'meadow') return 0;
   const w = save?.meadow?.water; if (!w) return 0; if (w.healed) return 1; const p = Object.values(plain(w.ponds) ? w.ponds : {}); return p.length ? p.reduce((a, b) => a + (+b || 0), 0) / p.length * .75 : 0; }
