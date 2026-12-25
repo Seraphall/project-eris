@@ -11,10 +11,10 @@ import { WORLDS } from './space.js';
 const { mat, add, group, box, cyl } = ERIS, PI = Math.PI, KEY = 'eris.ride';
 const el = (tag, className = '', ...kids) => { const e = document.createElement(tag); e.className = className; e.append(...kids); return e; };
 export const LEAST = 3400;       // how long it stays at least, in milliseconds, so that there is time to read it
-const HOLE = { x: 0, y: 1.14, z: -.95, r: .52 }, HAND = [[-.44, .74, .12], [.44, .74, .12]];       // the window behind ERIS, and where its hands hold on
+const HOLE = { x: 0, y: 1.14, z: -.95, r: .52 }, HAND = [[-.44, .74, .12], [.44, .74, .12]];       // the window behind ERIS, and the grips beside it
 const TOP = { down: 120, up: 400 };       // kilometres
 
-// The inside of the pod. ERIS sits in the middle of it, holding on to a grip on each side.
+// The inside of the pod. ERIS sits in the middle of it, between two grips.
 function buildCabin(tint) {
   const scene = new T.Scene(), g = group(scene), shell = mat('#c9d0db', { rough: .4, metal: .1, rim: .15 }), deep = mat('#6d7683', { rough: .5, metal: .2 }), dark = mat('#2a3139', { rough: .85 }), pad = mat('#46525f', { rough: .95, rim: .1 }), seat = mat('#8b5a3c', { rough: .9, rim: .2 }), blue = mat('#80c0ff', { glow: 1.1 }), amber = mat('#ffcf6a', { glow: 1.1 });
   const wall = new T.Shape([[-4, -1.5], [4, -1.5], [4, 4.5], [-4, 4.5]].map(p => new T.Vector2(...p))), hole = new T.Path(); hole.absarc(HOLE.x, HOLE.y, HOLE.r, 0, PI * 2, true); wall.holes.push(hole); add(g, new T.ExtrudeGeometry(wall, { depth: .12, bevelEnabled: false, curveSegments: 32 }), pad, [0, 0, HOLE.z - .12]);
@@ -66,7 +66,7 @@ export function makeRide({ store, calm }) {
       const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1.7e6 / (w * h))), W = Math.round(w * k), H = Math.round(h * k), world = WORLDS.find(q => q.id === id), air = info.health > .5 && world.lushSky ? world.lushSky : world.sky, land = (info.health > .5 && world.lush || world.dry), hole = frameUp(w, h);
       const { scene, cabin, key } = buildCabin(air), root = eris.root, home = root.parent, at = root.position.clone(), turn = root.rotation.clone(), seen = root.visible, rim = ERIS.uniforms.uRim.value, was = rim.clone(), auto = gl.shadowMap.autoUpdate, pulse = ERIS.uniforms.uPulse.value; gl.shadowMap.autoUpdate = false; rim.set(air); ERIS.uniforms.uPulse.value = -1;
       root.position.set(0, .01, 0); root.rotation.set(0, 0, 0); root.visible = true; const pose = face => {       // one second in, the eyes are open, not in a blink
-        eris.update(1, { act: 'sit', go: 0, dist: 0, face, view: cam.position, grip: { at: HAND, k: 1 } }); const head = root.getObjectByName('head'); head.rotation.x -= .5; root.updateMatrixWorld(true); };
+        eris.update(1, { act: 'sit', go: 0, dist: 0, face, view: cam.position }); const head = root.getObjectByName('head'); head.rotation.x -= .5; root.updateMatrixWorld(true); };
       const pics = []; try {
         scene.add(root); pose('neutral'); scene.updateMatrixWorld(true); root.visible = false; gl.shadowMap.needsUpdate = true; const room = shoot(gl, scene, cam, W, H); pics.push(room.toDataURL('image/jpeg', .86));
         root.visible = true; cabin.visible = false; for (const f of to === 'down' ? ['surprised', 'neutral', 'happy'] : [info.health >= 1 ? 'love' : 'neutral', info.health >= 1 ? 'happy' : 'speechless', 'happy']) { pose(f); gl.shadowMap.needsUpdate = true; pics.push(shoot(gl, scene, cam, W, H).toDataURL('image/webp', .86)); }
