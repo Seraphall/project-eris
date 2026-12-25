@@ -29,4 +29,11 @@ export const PLACES = {
     { id: 'warmtap', kind: 'Ancient machine', name: 'Warm tap', where: 'Six of them, around the ice stair.', text: 'Opens when something warm touches it, and freezes shut again when the water stops. An arrow on top shows which way the water goes.', view: [2.1, .6] },
     { id: 'icenote', kind: 'Ancient writing', name: 'Writing in the glacier', where: 'On the gallery above the ice stair.', text: '"They took the warmth and called it saving. I kept a little of it down here, where it is no use to anyone but the fish. Water shared well is a stair. Water kept is only ice." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
   ],
+  sky: [
+    { id: 'whistlegrass', kind: 'Plant', name: 'Whistlegrass', where: 'On the island with the turning rings.', text: 'Hollow, and open at the top. Every stalk has its own note, and grows until the note is right. After that it stops.', view: [1.3, .45] },
+    { id: 'hoopray', kind: 'Animal', name: 'Hoopray', where: 'Circles the wind rings.', text: 'Flies through any gap that is wide enough, and a few that aren\'t. It always goes round the way the wind goes, so it is a good sign of where the wind can get to.', view: [1.25, .15] },
+    { id: 'windring', kind: 'Ancient machine', name: 'Wind ring', where: 'Three of them, one inside the other, on the far eastern island.', text: 'A ring of sails with one sail missing. Somebody took it out on purpose, and filed the edges smooth, so that it would not look broken.', view: [6.2, 1.5] },
+    { id: 'ringpost', kind: 'Ancient machine', name: 'Ring post', where: 'Beside the wind rings.', text: 'Turns the rings when it hears its note. The circles on it show which ones will move. It never turns them back.', view: [2.4, .85] },
+    { id: 'nestnote', kind: 'Ancient writing', name: 'Writing on the high rock', where: 'On the rock above the wind rings. Only the wind goes there.', text: '"They made the islands lighter, so that they could be steered. I asked where to, and they had not decided yet. This one I left to the wind. It knows the way." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
+  ],
 };
