@@ -3,6 +3,7 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, merge, scatter } from '../living.js';
+import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, open, solids, terrain } from './level.js';
 import { PLANTS, dusky, lampAt } from './flora.js';
 import { air, thicken } from '../nature/air.js';
@@ -13,7 +14,7 @@ export const MOON = new T.Vector3(-.42, .5, -.76).normalize();
 const FOG = ['#1b2c3d', '#142c42'];       // washed out by the lamps, and truly dark
 
 export function buildWorld(scene) {
-  ERIS.uniforms.uRim.value.set('#7fb0e8'); scene.fog = new T.Fog(FOG[0], 16, 78); const rnd = random(8);
+  ERIS.uniforms.uRim.value.set('#7fb0e8'); scene.fog = new T.Fog(FOG[0], 16, 78); const rnd = random(8); let tint;
   {   // Ground, one flat colour per triangle
     const { lines, depths, grid } = terrain, v = [], c = [], cols = ['#2b4a50', '#31565a', '#264048'].map(x => new T.Color(x)), moss = new T.Color('#2f6a58'), stone = new T.Color('#56657a'), dirt = new T.Color('#3a3f52');
     const tri = (...p) => {
@@ -24,7 +25,7 @@ export function buildWorld(scene) {
     const at = (i, j) => [lines[i], grid[i][j], depths[j]];
     for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
-    const m = dusky('#ffffff', { rough: .95, rim: .05, pulse: true, id: 'forest-ground' }, { ground: true, glow: '#3fe0d0', power: 1 }); m.vertexColors = true; add(scene, g, m).castShadow = false;
+    const m = dusky('#ffffff', { rough: .95, rim: .05, pulse: true, id: 'forest-ground' }, { ground: true, glow: '#3fe0d0', power: 1 }); m.vertexColors = true; add(scene, g, m).castShadow = false; tint = tintOf(terrain, c);
   }
 
   // --- Ruins and standing stones
@@ -65,7 +66,12 @@ export function buildWorld(scene) {
   some('glarevine', [...LAMPS.flatMap(l => spots(l.r > .4 ? 6 : 2, l.r > .4 ? 2.4 : 1.2, .8, 1.5, .3, { from: l.r + .25, path: .8, near: [l] })), ...[0, 1, 2, 3, 4].map(i => { const m = MIRRORS.m2, a = i * 1.256, x = m.x + Math.cos(a) * .62, z = m.z + Math.sin(a) * .62; return [x, heightAt(x, z), z, 1.35, a, .3]; })], .35, { shadow: false, dark: { weed: true, shrink: .55 } });
   plant(PLANTS.fern, spots(210, 45, .6, 1.5, .2), { shadow: false, dark: { bend: true } });
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .022, h = .2 + (i % 3) * .08, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .4, h, z + s * h * .4]; }), 3)); tuft.computeVertexNormals();
-  plant([[tuft, '#39707a', { sway: .5, double: true, rim: 0, rough: .9 }, { glow: '#3fb8c8', power: .1, wake: .35 }]], spots(5200, 44, .6, 1.3, .2, { from: .3 }), { shadow: false, dark: { bend: true, shrink: .2 } });
+  plant([[tuft, '#39707a', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }, { glow: '#3fb8c8', power: .1, wake: .35 }]], spots(1500, 44, .7, 1.4, .2, { from: .3 }), { shadow: false, dark: { bend: true, shrink: .2 } });
+
+  const free = (x, z) => open(x, z, .1, .9) && uncut('forest', x, z), carpet = buildCarpet(scene, [
+    { geo: five, step: .44, material: dusky('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { bend: true, shrink: .3, glow: '#2f9fb0', power: .05, wake: .3 }), grow: meadowGrass({ heightAt, tint, ok: free, tip: '#4fb0b4', much: .3 }) },
+    { geo: bloom, step: .9, material: dusky('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true }, { bend: true, shrink: .7, glow: '#6f8fe0', power: .7, wake: .5 }), grow: drifts({ heightAt, ok: free, colours: ['#8fd8ff', '#b8a0ff', '#8dffd0'], share: .5 }) },
+  ]);
 
   // --- Sky: a moon that never moves, stars that come back as the lamps go out, and curtains of light once they are all dark
   const wildness = { value: 0 }, healed = { value: 0 };
@@ -76,9 +82,10 @@ export function buildWorld(scene) {
        vec3 c=mix(f,mix(vec3(.028,.05,.09),vec3(.008,.02,.05),wild),smoothstep(-.02,.5,y));
        c+=vec3(.16,.1,.03)*(1.-wild)*(1.-smoothstep(-.05,.42,y))*.55;
        vec3 g=n*95.,id=floor(g);float s=h(id),p=length(fract(g)-.5);c+=vec3(.75,.88,1.)*step(.985,s)*smoothstep(.42,.05,p)*(.55+.45*sin(uTime*(1.+s*3.)+s*90.))*mix(.18,1.,wild)*smoothstep(.02,.25,y);
-       float a=atan(n.x,-n.z),band=sin(a*3.+sin(a*5.+uTime*.12)*.7+uTime*.05),cur=smoothstep(.12,.3,y+band*.07)*smoothstep(.72,.3,y+band*.07),ray=.6+.4*sin(a*46.+uTime*.6+band*4.);
-       c+=mix(vec3(.06,.62,.5),vec3(.38,.2,.75),smoothstep(.2,.6,y))*cur*ray*heal*.55*smoothstep(-.3,.6,sin(a*1.5+.6));
-       float r=distance(n,m),disc=smoothstep(.135,.131,r),cr=step(.66,h(floor(n*26.)))*.09;c+=vec3(.2,.32,.45)*exp(-r*5.)*.55;
+       if(heal>.01){float a=atan(n.x,-n.z);for(int i=0;i<3;i++){float j=float(i),q=a+j*1.9,fold=sin(q*2.+uTime*.05+j)+.45*sin(q*5.-uTime*.08+j*2.),v=y-.17-j*.13-fold*.055;          // three curtains, bright along the hem
+         float ray=.55+.3*sin(q*38.+fold*9.+uTime*.35)+.15*sin(q*97.-uTime*.6+fold*5.);
+         c+=mix(vec3(.08,.85,.55),vec3(.42,.2,.85),smoothstep(.0,.26,v))*smoothstep(-.012,.02,v)*exp(-max(v,0.)*(7.-j))*ray*(.42-.09*j)*heal*(.35+.65*smoothstep(-.5,.7,sin(a*(1.+j)+j*2.4+uTime*.03)));}}
+       float r=distance(n,m),disc=smoothstep(.135,.131,r),cr=0.;if(r<.14){vec3 s=n-m;for(int i=0;i<5;i++){float j=float(i);vec2 o=vec2(sin(j*2.4),cos(j*2.4))*(.03+.016*j);float e=length(vec2(s.x*1.12,s.y*1.15)-o),R=.012+.01*fract(j*.37+.2);cr=max(cr,smoothstep(R,R-.004,e)*.1);}}c+=vec3(.2,.32,.45)*exp(-r*5.)*.55;
        c=mix(c,vec3(.86,.92,.97)-cr-smoothstep(.02,.2,distance(n,m+vec3(.05,.06,0.)))*.24,disc);gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
      }`, { m: { value: MOON }, f: { value: new T.Color() }, wild: wildness, heal: healed }, { side: T.BackSide, transparent: false })); sky.renderOrder = -1; sky.frustumCulled = false;
@@ -91,12 +98,13 @@ export function buildWorld(scene) {
   const HALF = 13, sun = new T.DirectionalLight('#a9cdff', 1.5); sun.castShadow = true; sun.shadow.normalBias = .03; sun.shadow.bias = -.0006; Object.assign(sun.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF, near: 1, far: 60 });
   const fill = new T.HemisphereLight('#7fa4dc', '#2f5566', 1.35), glare = GROVES.map(g => { const l = new T.PointLight('#ffcf7a', 0, g.r * 1.8, .85); l.position.set(g.x, g.y + 6.5, g.z); scene.add(l); return l; });
   const lantern = new T.PointLight('#fff6e4', 4, 7, 1.6); scene.add(sun, sun.target, fill, lantern);       // ERIS's own light
+  { const U = ERIS.uniforms; U.uSunAt.value.copy(MOON); U.uHaze.value.set('#0c1a2a'); U.uBlow.value.set(0, 0, .45); }       // moonlight in the haze, and a little wind
   const pale = new T.Color(FOG[0]), deep = new T.Color(FOG[1]);
   return {
     sun, found, lantern,
     // wild: how much of the forest is dark again. done: 1 once every lamp is out
     update(dt, { body, camera, yaw, lit, wild, done }) {
-      feet.value.set(body.x, body.y, body.z); sky.position.copy(camera.position); wildness.value = wild; healed.value += (done - healed.value) * Math.min(1, dt * .5);
+      feet.value.set(body.x, body.y, body.z); carpet.update(body, camera); sky.position.copy(camera.position); wildness.value = wild; healed.value += (done - healed.value) * Math.min(1, dt * .5);
       scene.fog.color.lerpColors(pale, deep, wild).lerp(air.tone, air.fog * .45); thicken(scene.fog, 16, 78); sky.material.uniforms.f.value.copy(scene.fog.color); GROVES.forEach((g, i) => { glare[i].intensity = lit[g.id] * 88; });
       const here = lampAt(body.x, body.z); lampHere.value += (here - lampHere.value) * Math.min(1, dt * 3); lantern.intensity = 4 * (1 - here * .8); lantern.position.set(body.x + Math.sin(yaw) * .9, body.y + 1.7, body.z + Math.cos(yaw) * .9);
       const s = HALF * 2 / sun.shadow.mapSize.x * 4, x = Math.round(body.x / s) * s, y = Math.round(body.y / s) * s, z = Math.round(body.z / s) * s; sun.target.position.set(x, y, z); sun.position.set(x, y, z).addScaledVector(MOON, 24);

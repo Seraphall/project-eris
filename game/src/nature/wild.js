@@ -3,6 +3,7 @@
 //   creep, dash, leap, drift: comes out for one kind of weather, close to ERIS, and is gone when that ends
 //   nest: moves in on a patch that has been replanted, and can become a friend
 //   flock: circles high up and lands every now and then, where it can be scanned
+import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
 import { covers } from '../physics.js';
@@ -105,7 +106,7 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
         const dx = a.x - body.x, dz = a.z - body.z, far = Math.hypot(dx, dz) || 1, c = { ...now, noise, d: Math.hypot(far, (a.y - body.y) * .5), far, dx: dx / far, dz: dz / far }; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } a.lift = a.way === 'flock' ? 0 : a.lift || 0;
         WAYS[a.way](a, dt, c); a.on = a.show > .5; const seen = a.show > .01 && far < SEEN; a.g.visible = seen; a.target.on = a.on && seen; if (a.show < .01) { a.target.x = a.x; a.target.z = a.z; continue; }
         if (a.way !== 'flock') { const y = height(a.x, a.z) + a.lift; a.y = Math.abs(y - a.y) > 2.5 ? y : a.y + (y - a.y) * Math.min(1, dt * 12); }
-        a.g.position.set(a.x, a.y, a.z); a.g.rotation.set(0, a.yaw, a.bank || 0); a.g.scale.setScalar(a.size * Math.max(.01, smooth(0, 1, a.show))); if (seen) a.pose(t + a.seed, a.v, a); Object.assign(a.target, { x: a.x, y: a.y + a.tall * a.size, z: a.z });
+        a.g.position.set(a.x, a.y, a.z); a.g.rotation.set(0, a.yaw, a.bank || 0); a.g.scale.setScalar(a.size * Math.max(.01, smooth(0, 1, a.show))); if (seen) pose(a, dt, t + a.seed, body); Object.assign(a.target, { x: a.x, y: a.y + a.tall * a.size, z: a.z });
         if ((a.say -= dt) < 0 && a.on) { const [least, most, reach] = TALK[a.id]; a.say = any(least, most); if (!a.treat && a.hide < .5) sound.play(a.id, { at: a, reach, pitch: any(.92, 1.08) }); }
       }
     },

@@ -26,7 +26,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;       // no
 
 function start() {
   const gl = new T.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, stencil: false, antialias: true, powerPreference: 'high-performance' }) || undefined }); { const c = gl.getContext(); ERIS.uniforms.uSoft.value = c.getParameter(c.SAMPLES) >= 4 ? 1 : 0; }       // the canvas itself is never see-through, whatever fades in it
-  gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
+  gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;       // draw says when
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves);
   const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, hub = null, walking = false, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 
@@ -95,7 +95,9 @@ function start() {
   let W = 0, H = 0, pixels = Math.min(devicePixelRatio || 1, 2), slow = 0, last = 0, hold = false;
   function size() { const w = innerWidth, h = innerHeight; if (w === W && h === H || !w || !h) return; W = w; H = h; gl.setPixelRatio(pixels); gl.setSize(w, h, false); (game || space).size(w, h, pixels); hub?.size(w, h); }
   function pace(dt) { slow = dt > 1 / 42 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 1.5 && pixels > .8) { pixels = Math.max(.75, pixels * .8); slow = 0; W = 0; } }
-  const draw = () => { size(); const v = game || (walking ? hub : space); gl.render(v.scene, v.cam); };
+  // Shadows are drawn again only every second frame, which saves about a fifth of the work and is hard to see
+  let odd = false;
+  const draw = (shadows = true) => { size(); gl.shadowMap.needsUpdate = shadows; const v = game || (walking ? hub : space); gl.render(v.scene, v.cam); };
   // The music for the title and the ship, which gains a player for every world that has recovered. play.js does the planets.
   let told = -1, share = 0;
   function score() {
@@ -109,7 +111,7 @@ function start() {
   }
   function loop(ms) {
     if (hold) return; requestAnimationFrame(loop); const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
-    pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw();
+    pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(odd = !odd);
   }
   const next = saves.next(); if (next && saves.read(AUTO)) { front.show('home', true); front.board(); } else front.show('home', true);
   size(); step(1 / 60); draw(); requestAnimationFrame(loop);

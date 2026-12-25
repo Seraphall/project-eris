@@ -5,25 +5,28 @@ import { clamp, hash, noise, random, smooth } from '../level.js';
 import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { buildDeep } from '../dive.js';
+import { WATER, waterUniforms } from '../waterlook.js';
 import { drawGust } from '../gustview.js';
 import { GUSTS, HOUSES, WELL, drop, heightAt, inWell, open, sea, seaAt, solids, terrain, vents } from './level.js';
 import { LEVELS } from './tide.js';
 import { PLANTS, soaked, water } from './flora.js';
+import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
 
 const { mat, shader, add, group, box, cyl } = ERIS;
 // [while the sea still comes in, once it has stopped]
 export const CITY_SKY = {
-  day: { top: ['#7f9aa0', '#4fa3cf'], haze: ['#c9d3c4', '#e4f4e6'], fog: ['#b4c4bb', '#cdebe6'], sky: '#eff8ff', ground: '#7f8f88', fill: 1.55, rim: '#e6fbff', tint: '#ffffff' },
+  day: { top: ['#7a9396', '#2f98d4'], haze: ['#c9d3c4', '#e4f4e6'], fog: ['#b4c4bb', '#cdebe6'], sky: '#eff8ff', ground: '#7f8f88', fill: 1.55, rim: '#e6fbff', tint: '#ffffff' },
   gold: { top: ['#7d8d9a', '#6c97c2'], haze: ['#e6c39a', '#ffd694'], fog: ['#d3b594', '#f2cfa0'], sky: '#f6e0d2', ground: '#8f7a68', fill: 1.4, rim: '#ffdcb0', tint: '#f3d2ae' },
   dusk: { top: ['#3f4a72', '#38508f'], haze: ['#c68c8a', '#f8a08c'], fog: ['#877c92', '#a58a9c'], sky: '#b6a9e0', ground: '#54506a', fill: 1.2, rim: '#eab0b4', tint: '#8f80a4' },
   night: { top: ['#0e1c30', '#081a36'], haze: ['#274a58', '#1f5a72'], fog: ['#203c4a', '#1b4659'], sky: '#7fabd8', ground: '#28464e', fill: 1, rim: '#66a4c8', tint: '#38667e' },
+  seed: 44, birds: { colour: '#f0f4ee', seed: 4, count: 13 },
   sun: '#fff8e6', low: '#ffa060', moon: '#b0dcff', sunPower: 2.45, moonPower: 1.3,
 };
 
 export function buildWorld(scene) {
-  const daylight = buildDaylight(scene, CITY_SKY), rnd = random(53), found = [], { lines, depths, grid } = terrain;
+  const daylight = buildDaylight(scene, CITY_SKY), rnd = random(53), found = [], { lines, depths, grid } = terrain; let colours;
   {   // Ground: paving along the streets, silt and sand where the city ends, bare rock in the drop
     const v = [], c = [], C = x => new T.Color(x), pave = ['#c9c2ad', '#bdb7a4', '#d4ccb6'].map(C), joint = C('#8d9384'), grass = ['#8fbf80', '#9ccb8a', '#7fb176'].map(C), silt = ['#b9ab86', '#aea07c', '#c4b792'].map(C), rock = ['#5f7378', '#6b7f82', '#566a70'].map(C), inner = ['#8d8a86', '#97948f', '#83807c'].map(C);
     const tri = (...p) => {
@@ -33,25 +36,23 @@ export function buildWorld(scene) {
       for (const q of p) { v.push(...q); c.push(k.r, k.g, k.b); }
     };
     const at = (i, j) => [lines[i], grid[i][j], depths[j]]; for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = soaked('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'city-ground' }, { stain: .7 }); m.vertexColors = true; add(scene, g, m).castShadow = false;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = soaked('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'city-ground' }, { stain: .7 }); m.vertexColors = true; add(scene, g, m).castShadow = false; colours = tintOf(terrain, c);
   }
   // --- The sea. One flat sheet that knows the ground below it, and leaves out the well.
   const v = [], ground = [], far = Math.max(...LEVELS); for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > far + .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, depths[b]); ground.push(grid[a][b]); } }
   for (const [x0, x1, z0, z1] of [[-420, 420, -420, -120], [-420, -120, -120, 120], [120, 420, -120, 120]]) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1], [x1, z0], [x0, z1]]) { v.push(x, 0, z); ground.push(-14); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(v, 3)); sg.setAttribute('ground', new T.Float32BufferAttribute(ground, 1));
-  const su = { uTint: tint, f: { value: scene.fog.color }, uFeet: feet, wake: { value: 0 }, fogNear: { value: 24 }, fogFar: { value: 100 }, uSea: water.uSea, clear: { value: 0 }, below: { value: 0 }, sunAt: { value: new T.Vector3(0, 1, 0) } }, sheet = add(scene, sg, shader('attribute float ground;uniform float uTime,uSea;varying float d,fd;varying vec3 w;void main(){w=position;d=uSea-ground;w.y=uSea+(sin(w.x*.55+uTime*.9)+sin(w.z*.7-uTime*1.1))*.03*smoothstep(0.,1.5,d);vec4 m=viewMatrix*vec4(w,1.);fd=-m.z;gl_Position=projectionMatrix*m;}',
-    `varying float d,fd;varying vec3 w;uniform float uTime,fogNear,fogFar,wake,clear,below;uniform vec3 uTint,f,uFeet,sunAt;
-     vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
-     float cell(vec2 p){vec2 i=floor(p),q=fract(p);float a=8.,b=8.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=.5+.5*sin(uTime*.6+6.28*h2(i+g));float e=length(g+o-q);if(e<a){b=a;a=e;}else if(e<b)b=e;}return b-a;}
+  const su = { ...waterUniforms, uTint: tint, f: { value: scene.fog.color }, uFeet: feet, wake: { value: 0 }, fogNear: { value: 24 }, fogFar: { value: 100 }, uSea: water.uSea, clear: { value: 0 }, below: { value: 0 }, sunAt: { value: new T.Vector3(0, 1, 0) } }, sheet = add(scene, sg, shader('attribute float ground;uniform float uTime,uSea;varying float d,fd;varying vec3 w;void main(){w=position;d=uSea-ground;w.y=uSea+(sin(w.x*.55+uTime*.9)+sin(w.z*.7-uTime*1.1))*.03*smoothstep(0.,1.5,d);vec4 m=viewMatrix*vec4(w,1.);fd=-m.z;gl_Position=projectionMatrix*m;}',
+    `varying float d,fd;varying vec3 w;uniform float uTime,fogNear,fogFar,wake,clear,below;uniform vec3 uTint,f,uFeet,sunAt;${WATER}
      void main(){if(distance(w.xz,vec2(${WELL.x.toFixed(1)},${WELL.z.toFixed(1)}))<${(WELL.r + .5).toFixed(2)})discard;float tide=.05+.045*sin(uTime*.55+w.x*.11),deep=d+tide;if(deep<0.)discard;
-       float web=smoothstep(.1,.02,cell(w.xz*.55))*smoothstep(60.,14.,fd);
-       if(below>.5){vec3 v=normalize(w-cameraPosition);float hole=smoothstep(.45,.8,v.y+web*.12);gl_FragColor=vec4(mix(f*1.25,vec3(.75,.97,.95)*uTint,hole)+web*.12*uTint,mix(.97,.72,hole)*smoothstep(fogFar,fogFar*.5,fd));
+       float net=web(w.xz*.8,uTime)*smoothstep(50.,10.,fd);
+       if(below>.5){vec3 v=normalize(w-cameraPosition);float hole=smoothstep(.45,.8,v.y+net*.12);gl_FragColor=vec4(mix(f*1.25,vec3(.75,.97,.95)*uTint,hole)+net*.12*uTint,mix(.97,.72,hole)*smoothstep(fogFar,fogFar*.5,fd));
        #include <colorspace_fragment>
        return;}
-       vec3 c=mix(mix(vec3(.42,.62,.5),vec3(.36,.82,.76),clear),mix(vec3(.12,.34,.33),vec3(.03,.42,.52),clear),smoothstep(.05,2.4,deep));c=mix(c,mix(vec3(.05,.2,.24),vec3(.01,.2,.36),clear),smoothstep(2.,8.,deep));c+=web*.15;
+       vec3 c=mix(mix(vec3(.42,.62,.5),vec3(.36,.82,.76),clear),mix(vec3(.12,.34,.33),vec3(.03,.42,.52),clear),smoothstep(.05,2.4,deep));c=mix(c,mix(vec3(.05,.2,.24),vec3(.01,.2,.36),clear),smoothstep(2.,8.,deep));c+=net*.14*smoothstep(6.,.5,deep);
        float line=smoothstep(.09,.0,deep-.015*sin(w.x*3.+uTime)),surf=smoothstep(.05,0.,abs(fract(deep*1.5+uTime*.16+sin(w.x*.6)*.12)-.5)-.02)*smoothstep(.75,.1,deep)*smoothstep(.04,.16,deep);c=mix(c,vec3(.95,1.,.96),max(line*.85,surf*.4));
        float step_=distance(w.xz,uFeet.xz);c+=smoothstep(.07,.0,abs(fract(step_*1.6-uTime*1.3)-.5))*smoothstep(1.7,.2,step_)*wake*.45;
-       c*=uTint;c=mix(c,f,smoothstep(fogNear,fogFar,fd));gl_FragColor=vec4(c,mix(.38,mix(.93,.8,clear),smoothstep(0.,3.4,deep)));
+       c=shine(c*uTint,w,fd,0.);c=mix(c,f,smoothstep(fogNear,fogFar,fd));float edge=1.-abs(normalize(cameraPosition-w).y);gl_FragColor=vec4(c,mix(mix(.38,.8,edge*edge*edge*edge),mix(.93,.8,clear),smoothstep(0.,3.4,deep)));
        #include <colorspace_fragment>
      }`, su, { side: T.DoubleSide })); sheet.frustumCulled = false; sheet.renderOrder = 1; sheet.castShadow = sheet.receiveShadow = false;
   const deep = buildDeep(scene, { colours: ['#2f938f', '#0a2c40'], see: 34, surface: seaAt });
@@ -78,14 +79,18 @@ export function buildWorld(scene) {
   some('sillbloom', [...spots(26, 46, .9, 1.4, .15, (y, x, z) => y > 2.4 && z > 28), ...spots(60, 47, .8, 1.35, .15, y => y > .9)], .45, {}, 2);
   some('tileweed', spots(70, 34, .8, 1.5, .15, y => y > -2.6 && y < .2), .25, { shadow: false }); some('cupcoral', spots(60, 48, .8, 1.7, .1, y => y < -1.9), .25, {}); some('stairmoss', spots(110, 46, .7, 1.5, .1, y => y > -.7), .1, { shadow: false });
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3, 4].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .02, h = .26 + (i % 3) * .1, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .45, h, z + s * h * .45]; }), 3)); tuft.computeVertexNormals();
-  plant([[tuft, '#86bd78', { sway: .5, double: true, rim: 0, rough: .9 }, { bend: true }]], spots(1900, 50, .6, 1.5, .2, y => y > 2.2 && y < 7), { shadow: false });
+  plant([[tuft, '#9acb84', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }, { bend: true }]], spots(600, 50, .7, 1.6, .2, y => y > 2.2 && y < 7), { shadow: false });
+  const free = (x, z) => { const y = heightAt(x, z); return y > 2.2 && y < 7 && open(x, z) && uncut('city', x, z); }, carpet = buildCarpet(scene, [
+    { geo: five, step: .46, material: soaked('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { bend: true }), grow: meadowGrass({ heightAt, tint: colours, ok: free, tip: '#dcec9c' }) },
+    { geo: bloom, step: .9, material: soaked('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { bend: true }), grow: drifts({ heightAt, ok: free, colours: ['#ffffff', '#ffc9a0', '#a8c8ff'], share: .5 }) },
+  ]);
   const streaks = GUSTS.map(g => drawGust(scene, g));
 
   return {
     sun: daylight.sun, daylight, found, deep,
     // health: how far the city has recovered. calm: 0 to 1, how much the water has cleared since the sea stopped coming in.
     update(dt, { time, body, camera, health, yaw, pixels, wake, calm }) {
-      feet.value.set(body.x, body.y, body.z); for (const l of streaks) l.visible = vents.on; water.uSea.value = sea.y; daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 20 + 14 * health, 92 + 40 * health); lampM.emissiveIntensity = .5 + daylight.state.night * .9;
+      feet.value.set(body.x, body.y, body.z); carpet.update(body, camera); for (const l of streaks) l.visible = vents.on; water.uSea.value = sea.y; daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 20 + 14 * health, 92 + 40 * health); lampM.emissiveIntensity = .5 + daylight.state.night * .9;
       su.wake.value = wake; su.clear.value += (clamp(calm * .8 + health * .2) - su.clear.value) * Math.min(1, dt); deep.update(dt, camera); su.below.value = deep.under ? 1 : 0; su.fogNear.value = scene.fog.near; su.fogFar.value = scene.fog.far;
     },
   };

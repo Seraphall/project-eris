@@ -1,5 +1,6 @@
 // The forest's animals: what they look like, how they move, and what they do when the lamps go out.
 import * as T from 'three';
+import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { firstlight } from '../sleepers.js';
 import { clamp, lerp, random } from '../level.js';
@@ -18,7 +19,7 @@ const BUILD = {
     const body = group(g, [0, .98, 0]); add(body, loft([[-.56, .2, .24, .07, .06], [-.4, .36, .42, .12, .03], [0, .36, .4, .12, 0], [.34, .36, .44, .12, .03], [.52, .22, .3, .08, .1]]), hide); add(body, loft([[-.36, .22, .14, .05, -.17], [.05, .25, .16, .05, -.16], [.44, .2, .16, .05, -.12]]), pale); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) add(body, ball(.024, 0), horn, [s * (.13 + (i % 2) * .035), .17 - (i % 2) * .05, -.34 + i * .15]);
     const tail = group(body, [0, .12, -.54]); add(tail, blade(.24, .07), pale, [0, 0, 0], [-2.3, 0, 0]);
     const neck = group(body, [0, .14, .42]); add(neck, loft([[0, .2, .26, .07], [.6, .13, .15, .04]]), hide, [0, 0, 0], [-1.02, 0, 0]);
-    const head = group(neck, [0, .52, .32]); add(head, loft([[-.12, .14, .15, .05, .02], [.04, .18, .19, .06, .01], [.3, .1, .1, .04, -.04]]), hide); add(head, loft([[.27, .105, .09, .03, -.04], [.34, .08, .06, .02, -.04]]), dark);
+    const head = group(neck, [0, .52, .32], 'head'); add(head, loft([[-.12, .14, .15, .05, .02], [.04, .18, .19, .06, .01], [.3, .1, .1, .04, -.04]]), hide); add(head, loft([[.27, .105, .09, .03, -.04], [.34, .08, .06, .02, -.04]]), dark);
     for (const s of [-1, 1]) {
       add(head, ball(.026, 0), dark, [s * .09, .05, .09]); add(head, blade(.2, .055), hide, [s * .09, .06, -.05], [-.4, 0, s * -1.25]);
       const rod = (len, x, y, z, rx, rz) => [blade(len, .026), [x, y, z], [rx, 0, rz]]; add(head, merge([rod(.4, s * .05, .08, -.03, -.35, s * -.5), rod(.34, s * .22, .4, -.16, -.1, s * .25), rod(.24, s * .14, .27, -.1, .5, s * -.2), rod(.2, s * .2, .39, -.15, -.5, s * -1), rod(.17, s * .18, .55, -.18, .5, s * -.5)]), horn);
@@ -47,7 +48,7 @@ const BUILD = {
   hushowl(g) {
     const down = mat('#6d7694', { rough: .9, rim: .6 }), pale = mat('#dfe6f5', { rough: .85, rim: .4 }), eye = mat('#ffd98a', { glow: 1.1 }), dark = mat('#1b2033', { rough: .5 }), body = group(g, [0, .06, 0]);
     add(body, loft([[0, .22, .2, .07], [.2, .36, .32, .11], [.42, .32, .28, .1]]), down, [0, 0, 0], [-PI / 2, 0, 0]); add(body, loft([[.04, .16, .06, .02], [.2, .26, .08, .03], [.36, .2, .06, .02]]), pale, [0, 0, .13], [-PI / 2, 0, 0]);
-    const head = group(body, [0, .5, 0]); add(head, ball(.2), down).scale.set(1.12, .85, .95); add(head, cyl(.11, .12, .05, 8), pale, [-.085, .01, .15], [PI / 2, 0, -.1]); add(head, cyl(.11, .12, .05, 8), pale, [.085, .01, .15], [PI / 2, 0, .1]); for (const s of [-1, 1]) { add(head, cyl(.055, .055, .03, 8), eye, [s * .085, .015, .18], [PI / 2, 0, 0]); add(head, ball(.026, 0), dark, [s * .085, .015, .2]); add(head, blade(.17, .05), down, [s * .12, .11, 0], [0, 0, s * -.45]); } add(head, blade(.07, .025), dark, [0, 0, .2], [2.7, 0, 0]);
+    const head = group(body, [0, .5, 0], 'head'); add(head, ball(.2), down).scale.set(1.12, .85, .95); add(head, cyl(.11, .12, .05, 8), pale, [-.085, .01, .15], [PI / 2, 0, -.1]); add(head, cyl(.11, .12, .05, 8), pale, [.085, .01, .15], [PI / 2, 0, .1]); for (const s of [-1, 1]) { add(head, cyl(.055, .055, .03, 8), eye, [s * .085, .015, .18], [PI / 2, 0, 0]); add(head, ball(.026, 0), dark, [s * .085, .015, .2]); add(head, blade(.17, .05), down, [s * .12, .11, 0], [0, 0, s * -.45]); } add(head, blade(.07, .025), dark, [0, 0, .2], [2.7, 0, 0]);
     const wings = [-1, 1].map(s => { const w = group(body, [s * .16, .38, 0]); add(w, loft([[-.13, .5, .03, .01], [.13, .62, .05, .02]]), down, [s * .28, 0, 0]); add(w, merge([0, 1, 2, 3].map(i => [box(.12, .02, .24, .01), [s * (.12 + i * .13), -.005, -.22 - (i % 2) * .03]])), pale); return { w, s }; });
     for (const s of [-1, 1]) add(body, cyl(.02, .035, .07, 4), eye, [s * .07, -.02, .05]); condense(g);
     return (t, v, s) => { const f = s?.air || 0; for (const { w, s: d } of wings) { w.rotation.z = f ? d * (Math.sin(t * 6.5) * .55 + .1) : d * -1.42; w.rotation.y = f ? 0 : d * .25; } body.rotation.x = f * .95; head.rotation.x = -f * .85; head.rotation.y = f ? 0 : Math.round(Math.sin(t * .55) * 2) * .55; body.position.y = .06 + (f ? 0 : Math.sin(t * 1.6) * .006); };
@@ -121,7 +122,7 @@ export function buildLife(scene, light, plants) {
           const on = light.healed || dark.length > 1 && isDark(a.grove.id); a.show = clamp(a.show + (on ? dt * .5 : -dt)); a.on = a.show > .02; if (!a.on) continue; if (a.wait < 0) { a.wait = 8 + Math.random() * 8; const w = Math.random() * 6.283, r = Math.random() * a.grove.r; a.tx = a.grove.x + Math.cos(w) * r; a.tz = a.grove.z + Math.sin(w) * r; } a.x += clamp(a.tx - a.x, -dt * .6, dt * .6); a.z += clamp(a.tz - a.z, -dt * .6, dt * .6); a.y = heightAt(a.x, a.z) + 1.3 + Math.sin(T0 * .7) * .3;
         }
         if (a.id === 'moonhart' || a.id === 'glintmole') { const y = heightAt(a.x, a.z); a.y = !a.y || Math.abs(y - a.y) > 2 ? y : a.y + (y - a.y) * Math.min(1, dt * 12); a.show = a.id === 'moonhart' ? 1 : a.show; }
-        a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, (a.size || 1) * a.show)); a.pose(T0, a.v, a);
+        a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, (a.size || 1) * a.show)); pose(a, dt, T0, body);
       }
       for (const a of all) { a.g.visible = a.on; Object.assign(a.target, { x: a.x, z: a.z, on: a.on && a.show > .5, y: a.y + tall[a.id] * (a.size || 1) }); }
     },

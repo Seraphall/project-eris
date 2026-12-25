@@ -14,6 +14,11 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
     uVeilB: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },   // turn, bottom, top, how much it has faded
     uVeilAt: { value: new T.Vector4() },                          // ERIS's feet, and 1 when any of this is on
     uSoft: { value: 0 },
+    // Air and light outdoors, set by game/src/daylight.js. All off by default.
+    uSunAt: { value: new T.Vector3(0, 1, 0) },                    // toward the sun or the moon
+    uHaze: { value: new T.Color('#000') },                        // light that hangs in the haze around it, and shines through leaves
+    uCarpet: { value: new T.Vector3(0, 0, 1) },                   // the patch of thick grass around the player: x, z, reach (game/src/carpet.js)
+    uShade: { value: 0 }, uBlow: { value: new T.Vector3(1, 0, 0) },   // how dark the shadows of clouds are, how far the wind has carried them (x, z), and how much the wind gusts
     uRoomLo: { value: new T.Vector4() }, uRoomHi: { value: new T.Vector3() },   // indoors: the room ERIS is in, and 1 in w
   };
 
@@ -42,19 +47,26 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
       if (veil > (float(m) + .5) / 16.) discard;
     }
     #endif`;
+  // mixed: colour, glow, roughness, metal and rim come with each point, so pieces of different materials can be one mesh.
   // Adds a rim light, optional wind sway, and the world-space scan pulse to a standard material.
-  function inject(m, { rim = 0.5, sway = 0, pulse = false }) {
+  // carpet: part of the thick grass, which shrinks toward the edge of its patch and is lit like the ground it stands on. lit: only that second part.
+  function inject(m, { rim = 0.5, sway = 0, pulse = false, carpet = false, lit = carpet, mixed = false }) {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uTime;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uTime;uniform vec3 uBlow,uCarpet;varying vec2 vTip;' + (mixed ? 'attribute vec4 look;varying vec4 vLook;' : ''))
         .replace('#include <begin_vertex>', `#include <begin_vertex>
+          ${mixed ? 'vLook = look;' : ''}
           #if ${sway ? 1 : 0}
           float ph = 0.;
+          ${carpet ? 'transformed *= 1. - smoothstep(uCarpet.z * .62, uCarpet.z * .98, distance(instanceMatrix[3].xz, uCarpet.xy));' : ''}
           #ifdef USE_INSTANCING
           ph = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .9;
           #endif
           float k = max(position.y, 0.); k *= k * ${sway.toFixed(3)};
+          // Gusts run over the land in waves, and what they bend shows its paler side
+          float gust = smoothstep(.1, 1., sin(ph * .16 - uTime * .85 + sin(ph * .05) * 2.)) * uBlow.z;
+          vTip = vec2(smoothstep(${sway > .02 ? '0., .55' : '2.2, 6.2'}, position.y), gust); k *= 1. + gust * 1.6;
           transformed.x += sin(uTime * 1.6 + ph) * k;
           transformed.z += cos(uTime * 1.1 + ph) * k * .6;
           #endif`)
@@ -65,11 +77,23 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
           #endif
           vW = (modelMatrix * ww).xyz;`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;uniform vec4 uVeilA[4],uVeilB[4],uVeilAt,uRoomLo;uniform vec3 uRoomHi;uniform float uSoft;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;uniform vec4 uVeilA[4],uVeilB[4],uVeilAt,uRoomLo;uniform vec3 uRoomHi;uniform float uSoft,uShade;uniform vec3 uSunAt,uHaze,uBlow;varying vec2 vTip;' + (mixed ? 'varying vec4 vLook;' : ''))
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${VEIL}`)
+        .replace('#include <normal_fragment_maps>', lit ? 'normal = normalize(normal * .3 * sign(dot(normal, viewMatrix[1].xyz)) + viewMatrix[1].xyz);' : '#include <normal_fragment_maps>')
+        .replace('#include <roughnessmap_fragment>', mixed ? 'float roughnessFactor = vLook.y;' : '#include <roughnessmap_fragment>')
+        .replace('#include <metalnessmap_fragment>', mixed ? 'float metalnessFactor = vLook.z;' : '#include <metalnessmap_fragment>')
+        .replace('#include <emissivemap_fragment>', mixed ? 'totalEmissiveRadiance = vColor.rgb * vLook.x;' : '#include <emissivemap_fragment>')
         .replace('#include <opaque_fragment>', `
           float rimK = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
-          outgoingLight += uRim * rimK * ${rim.toFixed(3)};
+          outgoingLight += uRim * rimK * ${mixed ? 'vLook.w' : rim.toFixed(3)};
+          vec3 ray = normalize(vW - cameraPosition); float toward = max(dot(ray, uSunAt), 0.);
+          #if ${sway ? 1 : 0}
+          outgoingLight *= mix(${lit ? '.84, 1.3' : sway > .02 ? '.66, 1.1' : '.8, 1.1'}, vTip.x) + vTip.x * vTip.y * ${sway > .02 ? '.22' : '.06'};
+          outgoingLight += diffuseColor.rgb * uHaze * vTip.x * toward * toward * 1.4;
+          #endif
+          #if defined(LAND) || !defined(KEEP)
+          if (uShade > 0.) { vec2 q = (vW.xz - uBlow.xy) * .055; float c = sin(q.x + sin(q.y * 1.3) * 1.1) + sin(q.y * .9 - q.x * .5 + 2.) + .5 * sin(q.x * 2.3 + q.y * 1.9); outgoingLight *= 1. - uShade * smoothstep(.35, 1.25, c); }
+          #endif
           #if ${pulse ? 1 : 0}
           if (uPulse > 0.) {
             float d = distance(vW, uPulseAt);
@@ -81,23 +105,39 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
           }
           #endif
           #include <opaque_fragment>
-          gl_FragColor.a *= solid;`);
+          gl_FragColor.a *= solid;`)
+        // Haze is brighter toward the sun
+        .replace('#include <fog_fragment>', `
+          #ifdef USE_FOG
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + uHaze * toward * toward * toward, smoothstep(fogNear, fogFar, vFogDepth));
+          #endif`);
     };
-    m.customProgramCacheKey = () => `eris${rim}|${sway}|${pulse}`;
+    m.customProgramCacheKey = () => `eris${rim}|${sway}|${pulse}|${carpet}|${lit}|${mixed}`;
     return m;
   }
   const cache = {};
   function mat(color, o = {}) {
     const key = color + JSON.stringify(o);
     if (cache[key]) return cache[key];
-    const m = cache[key] = inject(new T.MeshStandardMaterial({
-      color, flatShading: true, roughness: o.rough ?? 0.65, metalness: o.metal ?? 0.05,
+    // Land and plants cover most of the screen and have no shine to speak of, so they get the simpler light, which costs far less
+    const dull = T.MeshLambertMaterial && !o.metal && (/ground/.test(o.id) || (o.rough ?? .65) >= .65 && (o.sway || o.living || o.dusky || o.hushed || o.frosted || o.adrift || o.soaked));
+    const m = cache[key] = inject(new T[dull ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({
+      color, flatShading: true, ...(!dull && { roughness: o.rough ?? 0.65, metalness: o.metal ?? 0.05 }),
       emissive: o.glow ? color : '#000', emissiveIntensity: o.glow ?? 0,
       side: o.double ? T.DoubleSide : T.FrontSide,
     }), o);
-    m.userData.shared = !o.id && !o.part;       // anything may be made of it, and nothing changes it later
-    if (/ground/.test(o.id)) m.defines.KEEP = ''; else m.alphaToCoverage = true;       // the land itself never fades
+    m.defines ||= {}; m.userData.shared = !o.id && !o.part;       // anything may be made of it, and nothing changes it later
+    if (Object.keys(o).every(k => ['glow', 'rough', 'metal', 'rim'].includes(k))) m.userData.look = [o.glow ?? 0, o.rough ?? .65, o.metal ?? .05, o.rim ?? .5];       // can be part of a mixed mesh
+    if (/ground/.test(o.id)) m.defines.KEEP = m.defines.LAND = ''; else m.alphaToCoverage = true;       // the land itself never fades
     return m;
+  }
+
+  // The material of every mixed mesh. Each point needs `color` and `look`: glow, roughness, metal, rim.
+  let blend = null;
+  function mixed() {
+    if (blend) return blend;
+    blend = inject(new T.MeshStandardMaterial({ color: '#fff', vertexColors: true, flatShading: true }), { mixed: true });
+    blend.defines ||= {}; blend.userData.shared = blend.alphaToCoverage = true; return blend;
   }
 
   const shader = (vertexShader, fragmentShader, uniforms, extra) =>
@@ -193,6 +233,6 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
   }
   const lerp = (a, b, t) => a + (b - a) * t;
   const span = (t, a, b) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
-  Object.assign(ERIS, { mat, glass, shield, beam, shader, loft, box, cyl, limb, add, group, lens, aim, joint, gaze, cone, lerp, span,
+  Object.assign(ERIS, { mat, mixed, glass, shield, beam, shader, loft, box, cyl, limb, add, group, lens, aim, joint, gaze, cone, lerp, span,
     target: new T.Vector3(1.9, .75, 2.7) });    // where the specimen stands
 }

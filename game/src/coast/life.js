@@ -1,5 +1,6 @@
 // The coast's animals: what they look like, how they move, and what they do once they can hear each other again.
 import * as T from 'three';
+import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
 import { covers } from '../physics.js';
@@ -19,7 +20,7 @@ const BUILD = {
     const body = group(g, [0, .3, 0]); add(body, loft([[-.95, .16, .1, .04, -.17], [-.6, .4, .32, .12, -.1], [-.1, .74, .56, .2, 0], [.35, .7, .56, .2, .03], [.62, .46, .44, .15, .1]]), hide); add(body, loft([[-.5, .3, .14, .05, -.2], [.1, .6, .2, .07, -.21], [.5, .44, .2, .07, -.12]]), pale); for (let i = 0; i < 7; i++) add(body, ball(.045, 0), pale, [(i % 2 ? 1 : -1) * (.12 + (i % 3) * .06), .27 - Math.abs(i - 3) * .03, -.45 + i * .14]).scale.set(1, .35, 1);
     const tail = group(body, [0, -.17, -.92]); for (const s of [-1, 1]) add(tail, blade(.42, .13), hide, [s * .05, 0, 0], [-1.65, 0, s * -.35]);
     const neck = group(body, [0, .1, .5]); add(neck, loft([[0, .42, .4, .13], [.36, .31, .3, .1]]), hide, [0, 0, 0], [-.7, 0, 0]); const throat = add(neck, ball(.17), sac, [0, .02, .32]);
-    const head = group(neck, [0, .34, .3]); add(head, ball(.2), hide).scale.set(1, .92, 1.1); add(head, loft([[.1, .22, .18, .06, -.04], [.27, .13, .1, .04, -.05]]), pale); add(head, ball(.032, 0), dark, [0, -.01, .285]); for (const s of [-1, 1]) { add(head, ball(.038, 0), dark, [s * .11, .06, .155]); for (const y of [-.05, -.08]) add(head, box(.16, .008, .008, .002), dark, [s * .15, y, .2], [0, s * .35, 0]); }
+    const head = group(neck, [0, .34, .3], 'head'); add(head, ball(.2), hide).scale.set(1, .92, 1.1); add(head, loft([[.1, .22, .18, .06, -.04], [.27, .13, .1, .04, -.05]]), pale); add(head, ball(.032, 0), dark, [0, -.01, .285]); for (const s of [-1, 1]) { add(head, ball(.038, 0), dark, [s * .11, .06, .155]); for (const y of [-.05, -.08]) add(head, box(.16, .008, .008, .002), dark, [s * .15, y, .2], [0, s * .35, 0]); }
     const arms = [-1, 1].map(s => { const a = group(body, [s * .33, -.06, .3]); add(a, loft([[0, .17, .08, .03], [.3, .22, .06, .02], [.5, .1, .04, .015]]), hide); a.rotation.order = 'YXZ'; return { a, s }; }); condense(g);
     return (t, v, s) => {
       const h = s?.hush || 0, k = Math.min(1, v / .4), p = (s?.walked || 0) * 6, sing = s?.sing || 0; body.position.y = .3 + Math.abs(Math.sin(p)) * .09 * k; body.rotation.x = Math.sin(p) * .07 * k; tail.rotation.x = Math.sin(t * 1.3) * .12;
@@ -45,7 +46,7 @@ const BUILD = {
   tidestilt(g) {
     const down = mat('#f4efe6', { rough: .8, rim: .4 }), wing = mat('#6aa9b8', { rough: .7, rim: .4 }), leg = mat('#f08a6a', { rough: .5, rim: .2 }), dark = mat('#2a2d38', { rough: .4 }), crest = mat('#ff86ac', { rough: .6, glow: .2, double: true });
     const body = group(g, [0, 1.12, 0]); add(body, loft([[-.42, .06, .05, .02, .08], [-.2, .24, .24, .08, .02], [.08, .3, .32, .1, 0], [.28, .16, .2, .06, .08]]), down); for (const s of [-1, 1]) add(body, loft([[-.46, .03, .05, .01, .06], [-.12, .05, .22, .02, .04], [.14, .04, .2, .015, .03]]), wing, [s * .15, .02, 0]);
-    const neck = group(body, [0, .12, .22]); add(neck, loft([[0, .12, .13, .04], [.5, .07, .07, .02]]), down, [0, 0, 0], [-1.25, 0, 0]); const head = group(neck, [0, .5, .16]); add(head, ball(.095), down).scale.set(.9, .95, 1.15); add(head, merge([[blade(.24, .025), [0, 0, .09], [1.75, 0, 0]], [blade(.2, .02), [0, -.045, .3], [2.15, 0, 0]]]), leg); for (const s of [-1, 1]) add(head, ball(.016, 0), dark, [s * .075, .025, .05]);
+    const neck = group(body, [0, .12, .22]); add(neck, loft([[0, .12, .13, .04], [.5, .07, .07, .02]]), down, [0, 0, 0], [-1.25, 0, 0]); const head = group(neck, [0, .5, .16], 'head'); add(head, ball(.095), down).scale.set(.9, .95, 1.15); add(head, merge([[blade(.24, .025), [0, 0, .09], [1.75, 0, 0]], [blade(.2, .02), [0, -.045, .3], [2.15, 0, 0]]]), leg); for (const s of [-1, 1]) add(head, ball(.016, 0), dark, [s * .075, .025, .05]);
     const plume = group(head, [0, .07, -.03]); for (let i = 0; i < 4; i++) add(plume, blade(.2 - i * .025, .025), crest, [0, 0, 0], [-.3 - i * .42, 0, 0]);
     const legs = [-1, 1].map(s => { const l = group(body, [s * .07, -.1, 0]), k = group(l, [0, -.48, 0]); add(l, cyl(.018, .024, .5, 5), leg, [0, -.24, 0]); add(k, cyl(.014, .018, .52, 5), leg, [0, -.26, 0]); add(k, merge([-1, 0, 1].map(i => [blade(.13, .014), [0, -.52, 0], [1.5, i * .5, 0]])), leg); return { l, k, s }; }); condense(g);
     return (t, v, s) => { const p = (s?.walked || 0) * 3.4, k = Math.min(1, v / .5), down_ = s?.down ? 1 : 0; for (const { l, k: q, s: d } of legs) { const a = Math.sin(p + (d > 0 ? 0 : PI)); l.rotation.x = -a * .42 * k; q.rotation.x = Math.max(0, Math.cos(p + (d > 0 ? 0 : PI))) * .75 * k; } body.position.y = 1.12 + Math.abs(Math.cos(p)) * .03 * k; neck.rotation.x = lerp(neck.rotation.x, down_ ? 2.1 : s?.alert ? -.15 : Math.sin(t * .8) * .08 + k * Math.sin(p * 2) * .06, .07); head.rotation.x = down_ ? -.75 + Math.max(0, Math.sin(t * 5)) * .25 : 0; plume.rotation.x = s?.alert ? .5 : Math.sin(t * 1.2) * .08; };
@@ -114,7 +115,7 @@ export function buildLife(scene, calls, plants) {
           if (!a.scare && a.wait < 0) { a.wait = 5 + Math.random() * 7; pick(a, hx, hz, 1, near ? 9 : 3, .5, (x, z) => heightAt(x, z) > -.75 && shore(x, z) < 6); } const left = walk(a, a.scare ? 3.6 : .75, dt, a.scare ? 7 : 3); a.down = !a.scare && left < .4 && Math.sin(T0 * .5) > 0; a.alert = d < 7 || quiet < .5 && a.wait > 3;
         } else { const on = calls.healed || still.length > 1; a.show = clamp(a.show + (on ? dt : -dt)); a.on = a.show > .02; if (!a.on) continue; a.x = a.home.x + Math.sin(T0 * .06) * 2; a.z = a.home.z + Math.cos(T0 * .05) * 1.5; a.y = 0; }
         if (a.id !== 'thrumble' && a.id !== 'silverskip') { const y = a.id === 'lullseal' && Math.hypot(a.x - SLAB.x, a.z - SLAB.z) < SLAB.r - .1 ? SLAB.y : a.id === 'lullseal' ? Math.max(-.22, heightAt(a.x, a.z)) : heightAt(a.x, a.z); a.y = !a.y || Math.abs(y - a.y) > 2 ? y : a.y + (y - a.y) * Math.min(1, dt * 9); }
-        a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, (a.size || 1) * a.show)); a.pose(T0, a.v, a);
+        a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, (a.size || 1) * a.show)); pose(a, dt, T0, body);
       }
       for (const a of all) { a.g.visible = a.on; Object.assign(a.target, { x: a.x, z: a.z, on: a.on && a.show > .5, y: a.y + tall[a.id] * (a.size || 1) }); }
     },
