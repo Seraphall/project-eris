@@ -54,7 +54,7 @@ npm test          # movement, puzzle, ship, save and time of day tests
 | Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears left of Jump |
 | Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
 | Call a far animal, with the sound emitter | Click it, then E | Tap it, then Call |
-| Zoom | Mouse wheel | |
+| Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu |
 | Close a message | Its X, or Escape | Its X |
 | Collection log | L, or the book button | Book button |
 | ERIS's colour, sound, saving and settings | C, or the face button | Face button |

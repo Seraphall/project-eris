@@ -7,7 +7,8 @@ const REACH = 58;      // how far the thumb travels for full speed, in pixels
 
 export function makeInput(canvas, { stick, knob, jump, use, scan, onTap, onAuto, onMenu, onLog, onTouch }) {
   const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, off = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0, began = 0;
-  const reset = () => { keys.clear(); held = false; drag = null; letGo(); };
+  const fingers = new Map(), span = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };       // where each finger on the view is; two of them pinch
+  const reset = () => { keys.clear(); held = false; drag = null; fingers.clear(); letGo(); };
   const letGo = () => { stickId = null; tilt = [0, 0]; stick.classList.remove('on'); knob.style.transform = ''; };
   const typing = e => e.target.closest?.('input:not([type=range]), select, textarea');
 
@@ -22,6 +23,8 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, onTap, onAuto,
     if (e.code === 'KeyT' && !e.repeat) onAuto();
     if (e.code === 'KeyE' && !e.repeat) using = true;
     if (e.code === 'KeyF' && !e.repeat) scanning = true;
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') zoom--;
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoom++;
     keys.add(e.code);
   });
   addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') held = false; });
@@ -31,16 +34,19 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, onTap, onAuto,
   canvas.addEventListener('pointerdown', e => {
     if (off) return; canvas.focus({ preventScroll: true });
     if (e.pointerType === 'mouse') { if (e.button === 0 && lock()) onTap(innerWidth / 2, innerHeight / 2); else if (e.button === 0) { drag = e.pointerId; moved = 0; canvas.setPointerCapture(e.pointerId); } return; }
-    onTouch(); if (drag !== null) return; drag = e.pointerId; canvas.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY]; moved = 0; began = e.timeStamp;
+    onTouch(); if (fingers.size > 1) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); if (fingers.size > 1) { moved = SLOP; return; }       // a pinch is never a tap
+    drag = e.pointerId; last = [e.clientX, e.clientY]; moved = 0; began = e.timeStamp;
   });
   canvas.addEventListener('pointermove', e => {
     if (off) return;
     if (e.pointerType === 'mouse') { if (lock() || drag === e.pointerId) { look[0] += e.movementX * .0028; look[1] += e.movementY * .0024; moved += Math.abs(e.movementX) + Math.abs(e.movementY); } return; }
+    if (fingers.has(e.pointerId)) { const two = fingers.size > 1, a = two && span(); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (two) { const b = span(); if (a > 20 && b > 20) zoom += Math.log(a / b) / Math.log(1.12); return; } }
     // A finger has to travel a little before the camera turns, so taps stay steady
     if (e.pointerId === drag && moved < SLOP) { moved = Math.hypot(e.clientX - last[0], e.clientY - last[1]); if (moved >= SLOP) last = [e.clientX, e.clientY]; }
     else if (e.pointerId === drag) { look[0] += (e.clientX - last[0]) * .0075; look[1] += (e.clientY - last[1]) * .0055; last = [e.clientX, e.clientY]; }
   });
   const up = e => {
+    if (fingers.delete(e.pointerId) && fingers.size) { [[drag, last]] = fingers; return; }       // the finger that stays goes on turning the camera
     if (e.pointerId === drag) { drag = null; if (e.type !== 'pointerup') return;
       if (e.pointerType !== 'mouse') { if (moved < SLOP && e.timeStamp - began < 450) onTap(e.clientX, e.clientY); }
       else if (moved < 4 && !onTap(e.clientX, e.clientY)) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }

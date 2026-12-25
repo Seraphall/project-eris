@@ -29,7 +29,7 @@ const DEEDS = {
 
 // treats: what the satchel shows on this planet. entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
 // portrait(id, known) returns a canvas picture of a log entry. mask is ERIS's face, which the menu button copies.
-export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, portrait, mask }) {
+export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, portrait, mask, zoom, onZoom }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'); icon.imageSmoothingQuality = 'high'; let shown = null;
   // The menu button wears the same face as ERIS, blinks included. It is only copied when the face was redrawn.
@@ -57,6 +57,10 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const level = $('#volume'); level.oninput = () => sound.setVolume(level.value / 100); level.onchange = () => sound.chirp('happy');
   level.addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End)/.test(e.code)) e.stopPropagation(); });       // these move the slider, not ERIS
   sound.onVolume(v => { if (Math.round(v * 100) !== +level.value) level.value = Math.round(v * 100); level.style.setProperty('--full', `${v * 100}%`); });
+
+  // Zoom, 0 to 1. Kept once it has been still for a moment, because a pinch changes it many times a second.
+  const lens = $('#zoom'); let keepZoom = 0; const drawZoom = k => { lens.value = Math.round(k * 100); lens.style.setProperty('--full', `${k * 100}%`); }, showZoom = k => { drawZoom(k); clearTimeout(keepZoom); keepZoom = setTimeout(() => store.set('eris.zoom', k.toFixed(3)), 300); };
+  lens.oninput = () => { const k = lens.value / 100; onZoom(k); showZoom(k); }; lens.onkeydown = e => { if (/^(Arrow|Page|Home|End)/.test(e.code)) e.stopPropagation(); }; drawZoom(zoom);
 
   // --- Panels. The world keeps running behind them.
   function measure() { const p = panels[state.open]; if (!p) return; const r = p.getBoundingClientRect(), wide = r.width >= innerWidth - 1; state.side = wide ? 0 : r.width; state.bottom = wide ? r.height : 0; }
@@ -122,7 +126,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const items = Object.fromEntries([...bagEl.children].map(e => [e.dataset.item, e]));
 
   const hint = $('#hint');
-  const say = () => { hint.firstElementChild.textContent = state.touch ? 'The joystick moves ERIS. Drag anywhere else to look around.' : 'WASD to move, Shift to run, Space to jump. Drag to look around.'; };
+  const say = () => { hint.firstElementChild.textContent = state.touch ? 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.' : 'WASD to move, Shift to run, Space to jump. Drag to look around, scroll to zoom.'; };
   function touch() { if (state.touch) return; state.touch = true; document.body.classList.add('touch'); $('#touch').hidden = false; say(); }
   if (matchMedia('(pointer: coarse)').matches) touch(); else say();
   const hideHint = () => hint.classList.add('gone');
@@ -130,6 +134,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   return {
     state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss, quiet,
     // How to move and look: shown once, on the first landing on this device
+    showZoom,
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame
     room, refresh({ clock, lead, goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
