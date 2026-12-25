@@ -122,6 +122,19 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 - In the forest, hushcaps give spores and nightbells give nectar. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
 
+## Living planets
+
+The first five planets have weather, animals that come with it, and ground to replant. Fathomstead has none of this yet. The three animals add three entries to each log, on top of the counts further down. None of it is needed to heal a planet, and it all works with older saves. The code is in `src/nature/`.
+
+![Rain, sporefall, a squall, snow and rain that falls upwards](docs/living-weather.jpg)
+
+![A cut patch, and the same patch grown over](docs/living-patch.jpg)
+
+- **Weather** comes and goes every few minutes, and depends on how well the planet is. Sedgemere has dry wind until it recovers, then rain and mist. Gloamwold has ground mist, sporefall and falling stars. Stillsound has sea fog, squalls and petal wind. Hoarfell has fresh snow, diamond dust and spring rain. On Driftholm the rain falls up wherever an island is loose. Fog never closes in further than about 40 metres, so machines and marks stay readable, and lightning is left out when the device asks for less motion.
+- **Wildlife:** three new animals on each of them. One comes out for one kind of weather, one moves in on replanted ground and can become a friend, and the third is a flock that circles and lands every now and then. On Sedgemere the third is a heron that hunts in full ponds.
+- **Replanting:** each has four six-sided patches where the living ground was cut out. A grown greenhouse bed can be harvested, or lifted as three seedlings, which is enough for one patch. A patch can be planted once the land around it has recovered. It takes 100 seconds of play to grow over, half that in rain, and keeps growing while ERIS is away. New friends can bring seedlings too.
+- `src/nature/worlds.js` lists all of it for each planet. `buildWeather`'s `LOOKS` in `weatherview.js` says what falls.
+
 ## The field station
 
 Three buildings unfold beside the pod on every planet once the base is up. A gold marker floats over one that has something ready.
@@ -315,6 +328,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - Name the treats its plants give in `treats`, and add `stationSolids(BASE)` to its solids
 - List its log entries in `src/entries.js` and fill in its line in `PLANETS`
 - Add its id to `PLANETS` in `src/save.js`, and how far it has recovered to `health`
+- For weather, animals that come with it and replanting: add it to `src/nature/worlds.js` and `src/nature/entries.js`, return `nature` from `build()`, and keep its own plants off the patches with `uncut`. A planet without `nature` just goes without
 - Write its music in `src/music/scores.js`, under its id
 - Add it to `GROUND` in `src/main.js`, and give its world in `src/space.js` a set of `lush` colours
 - In `src/ship/ship.js`, say what grows in its planter and which keepsake goes on the shelf, and write its records
@@ -352,6 +366,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
 - `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings stand (both without rendering), `models.js` the buildings and `panel.js` their screens
+- `src/nature/`: weather, visiting animals and replanting on any planet. `worlds.js` and `entries.js` are the data, `weather.js` and `plots.js` the rules (all without rendering), `weatherview.js` rain, snow, mist and rainbows, `air.js` what weather does to the light, `beasts.js` the animals' models, `wild.js` how they behave, `plotview.js` the patches, and `nature.js` puts it together
 - `src/dome.js`: what lives in an ecodome, at a base or in the observatory
 - `src/observatory.js`: the room on the ship with every ecodome
 - `src/entries.js`: names and notes in the collection log and planet select

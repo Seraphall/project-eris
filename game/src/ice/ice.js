@@ -39,7 +39,7 @@ export const ice = {
     const free = () => !heat.healed && heat.sun === 'in' && !heat.ember && !heat.open, fires = () => [EMBERS, ...IDS.filter(id => heat.lit[id]).map(id => VALLEYS[id])];
     function pick(ui, feel) { heat.take(); sound.play('ember'); feel('surprised', 1.6, .3); if (!saved.told) { saved.told = true; ui.tell('Hot, and cooling', 'An ember keeps its heat for a while in still air, and loses it in seconds in the wind. The snow around ERIS melts as long as it is warm.', { sec: 9 }); } }
     return {
-      heat, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
+      nature: { alive: (x, z) => warmAt(x, z, true) }, heat, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { setWarm(heat.warm, BOWL, spread); lake(); }, health, save: () => ({ time: sky.time, heat: heat.save(), coils: [...coils], door: works.door, told: !!saved.told }),
       waterAt: (x, z) => sheet.off && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1.8 && heightAt(x, z) < ICE - .05 ? ICE - .05 : -99,
       ground: (x, z) => !sheet.off && heightAt(x, z) < ICE && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1 ? 'ice' : warmAt(x, z) < .5 ? 'snow' : 'grass',

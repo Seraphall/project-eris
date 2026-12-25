@@ -9,7 +9,7 @@ const AHEAD = .6;                       // seconds of music planned in advance, 
 // Sounds that carry news or a tune of their own. The music drops to `to` for `sec` seconds.
 export const MOMENTS = {
   healed: [.02, 7], complete: [.2, 3.2], pondfull: [.35, 2.4], found: [.45, 1.5], friend: [.6, 1.4], answered: [.15, 3.2], horn: [.1, 1.6], stone: [.1, 1.6], boom: [.15, 3], reply: [.02, 4.5], faraway: [.05, 5], emit: [.2, 2], listen: [.25, 3],
-  weigh: [.3, 4.5], sling: [.1, 4], sunlift: [.25, 3], shutter: [.4, 2.4], dawn: [.45, 1.6], lampout: [.4, 2], shatter: [.3, 2], cloudwhale: [.55, 4], callbell: [.4, 2],
+  weigh: [.3, 4.5], sling: [.1, 4], sunlift: [.25, 3], shutter: [.4, 2.4], dawn: [.45, 1.6], lampout: [.4, 2], shatter: [.3, 2], cloudwhale: [.55, 4], callbell: [.4, 2], thunder: [.5, 3],
 };
 
 export function makeBand(ctx, to) {

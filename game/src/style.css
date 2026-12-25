@@ -185,6 +185,7 @@ body.front, body.film { background: #06100f; }
 .rows b { font-weight: 600; } .rows li > div > b { font-size: 18px; line-height: 1.2; } .rows p { margin: 3px 0 0; font-size: 15px; line-height: 1.35; color: #c5ced9; }
 #station .body button { min-height: 44px; margin-top: 10px; padding: 6px 18px; border-radius: 22px; background: rgba(255, 255, 255, .13); font-weight: 600; } #station .body button:disabled { opacity: .45; cursor: default; }
 #station .main { width: 100%; background: var(--eye) !important; color: #0c0e11; } #station .main:disabled { background: rgba(255, 255, 255, .13) !important; color: inherit; }
+#station .pair { display: flex; flex-wrap: wrap; gap: 0 8px; } #station .pair button { flex: 1 1 auto; }
 .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; } #station .picks button { margin: 0; padding: 8px 12px; border-radius: 14px; text-align: left; line-height: 1.25; font-size: 15px; } .picks span, .picks small { display: block; } .picks small { font-size: 14px; font-weight: 500; color: #c5ced9; }
 .dot-item { display: inline-block; flex: none; width: 10px; height: 14px; margin-right: 7px; vertical-align: -1px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; }
 .items { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: 15px; } .items b { font-weight: 600; }

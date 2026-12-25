@@ -12,18 +12,20 @@ import { sky } from './sky/sky.js';
 import { city } from './city/city.js';
 import { ice } from './ice/ice.js';
 import { PLANETS, byId } from './entries.js';
+import { enliven } from './nature/nature.js';
 import { makeFront } from './front.js';
 import { AUTO, domeLog, health, landed, makeSaves } from './save.js';
 import { sound } from './sound.js';
 import { makeShip } from './ship/ship.js';
 import { recovered } from './ship/records.js';
 
-const GROUND = { meadow, forest, coast, sky, ice, city };       // the planets that can be landed on
+const GROUND = Object.fromEntries(Object.entries({ meadow, forest, coast, sky, ice, city }).map(([id, p]) => [id, enliven(p)]));       // the planets that can be landed on
 const $ = s => document.querySelector(s), canvas = $('#view'), flash = $('#flash'), skip = $('#skip');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;       // no camera flights for people who asked for less motion
 
 function start() {
-  const gl = new T.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, stencil: false, antialias: true, powerPreference: 'high-performance' }) || undefined }); { const c = gl.getContext(); ERIS.uniforms.uSoft.value = c.getParameter(c.SAMPLES) >= 4 ? 1 : 0; }       // the canvas itself is never see-through, whatever fades in it gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
+  const gl = new T.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, stencil: false, antialias: true, powerPreference: 'high-performance' }) || undefined }); { const c = gl.getContext(); ERIS.uniforms.uSoft.value = c.getParameter(c.SAMPLES) >= 4 ? 1 : 0; }       // the canvas itself is never see-through, whatever fades in it
+  gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves);
   const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, hub = null, walking = false, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 

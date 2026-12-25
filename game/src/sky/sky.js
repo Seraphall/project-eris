@@ -44,7 +44,7 @@ export const sky = {
     }
     const biting = r => ballast.held[r.id] && r.i === BOARDS[r.id].held;
     return {
-      ballast, world, sky: clock_, sun: world.sun, pod: works.pod, works, life, targets,
+      nature: { alive: (x, z) => 1 - looseAt(x, z), share: (id, x, z) => id === 'rain' ? 1 - looseAt(x, z) : id === 'lifted' ? looseAt(x, z) : 1 }, ballast, world, sky: clock_, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { setHold(ballast.hold); world.settle(ballast.hold.basin); }, health, save: () => ({ time: clock_.time, ballast: ballast.save(), lodes: [...taken], light, pushed }),
       waterAt: world.waterAt, ground: (x, z) => looseAt(x, z) < .5 ? 'grass' : 'dry',
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },

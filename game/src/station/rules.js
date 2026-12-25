@@ -24,9 +24,11 @@ export const ITEMS = {
   lacquer: { name: 'Bloom lacquer', colour: '#f2b8cc', where: 'Grow sillblooms in a greenhouse. The brineberries come from Fathomstead.' },
   glass: { name: 'Bell glass', colour: '#9fe0d8', where: 'Befriend a rillotter in Fathomstead, then send it out from the wildlife bay.' },
   gasket: { name: 'Old gasket', colour: '#c08a5a', where: 'Take one from a sluice in Fathomstead once it is open.' },
+  // Seedlings, for planting cut ground. The key is start_ and the crop, see nature/plots.js
+  start_threadgrass: { name: 'Threadgrass seedlings', colour: '#a9c96a' }, start_thirstbulb: { name: 'Thirstbulb seedlings', colour: '#a35d78' }, start_hushcap: { name: 'Hushcap seedlings', colour: '#38c8d8' }, start_nightbell: { name: 'Nightbell seedlings', colour: '#7d63c9' }, start_whisperreed: { name: 'Whisper reed seedlings', colour: '#9fc27a' }, start_saltpillow: { name: 'Saltpillow seedlings', colour: '#e6a9b8' }, start_tetherbloom: { name: 'Tetherbloom seedlings', colour: '#e9dca0' }, start_skyplum: { name: 'Skyplum seedlings', colour: '#8f6fc4' }, start_emberbud: { name: 'Emberbud seedlings', colour: '#ef8a58' }, start_frostlace: { name: 'Frostlace seedlings', colour: '#a9cfe8' },
   lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with notched walls. Something on top of it still shines.' },
 };
-export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k));
+export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k) && !SEEDLINGS.includes(k));
 // What the greenhouse grows: how much of a treat it takes, what comes out, and how many seconds that takes
 export const BEDS = 3, CROPS = {
   threadgrass: { name: 'Threadgrass', uses: 'seeds', n: 2, gives: 'fibre', yields: 2, sec: 60 },
@@ -59,10 +61,17 @@ export const HELPERS = {
   mufflox: { name: 'Mufflox', uses: 'kernels', gives: 'sugar', yields: 3, sec: 45, text: 'Walks into any wind, and comes back with frostlace in its wool.' },
   pipfox: { name: 'Pipfox', uses: 'sugar', gives: 'cinder', yields: 1, sec: 45, text: 'Digs cinders out of old ash. It likes the warm ones.' },
   cinderwing: { name: 'Cinderwing', gives: 'kernels', yields: 3, sec: 45, text: 'Knows every emberbud that is still warm.' },
+  tuftling: { name: 'Tuftling', uses: 'seeds', gives: 'start_threadgrass', yields: 2, sec: 45, text: 'Always has something growing on its back.' },
+  capling: { name: 'Capling', uses: 'spores', gives: 'start_hushcap', yields: 2, sec: 45, text: 'Knows which mushrooms would not mind moving.' },
+  dunepip: { name: 'Dunepip', uses: 'berries', gives: 'start_saltpillow', yields: 2, sec: 45, text: 'Digs up saltpillows with the roots still on.' },
+  mosshare: { name: 'Mosshare', uses: 'kernels', gives: 'start_emberbud', yields: 2, sec: 45, text: 'Remembers a few of the kernels it buried. They have sprouted.' },
+  rootpup: { name: 'Rootpup', uses: 'fluff', gives: 'start_tetherbloom', yields: 2, sec: 45, text: 'Comes home with seedlings between its toes.' },
   rillotter: { name: 'Rillotter', uses: 'pearls', gives: 'glass', yields: 1, sec: 45, text: 'Has a whole collection of glass, and will trade.' },
   tilecrab: { name: 'Tilecrab', uses: 'brine', gives: 'pearls', yields: 3, sec: 45, text: 'Walks along the bottom, where the kelp drops its pearls.' },
   lamplet: { name: 'Lamplet', gives: 'brine', yields: 3, sec: 45, text: 'Drifts from sill to sill and comes back sticky.' },
 };
+// How many seedlings a grown bed gives when it is lifted instead of harvested
+export const LIFTED = 3;
 export const UPGRADES = {
   grips: { name: 'Climbing grips', needs: { fibre: 4, resin: 2, spring: 2, claw: 2 }, text: 'Hooked bands for ERIS\'s hands. They hold on walls with rows of notches cut into them.', made: 'Push against a notched wall to climb it. Jump to leap off.' },
   emitter: { name: 'Sound emitter', needs: { cane: 4, salt: 2, tongue: 2, shell: 2 }, text: 'A ring of small horns that plays one clear note. Animals can hear it from far away, and so can some doors.', made: 'Target an animal far away and call it over. It also opens doors that listen for a note, and more than one world has those.' },
@@ -96,6 +105,7 @@ export function makeStation(kit, now, saved) {
     canPlant: crop => afford(CROPS[crop]),
     plant(i, crop) { if (beds[i] || !s.canPlant(crop)) return false; pay(CROPS[crop]); beds[i] = { crop, at: now() }; return true; },
     pick(i) { if (s.grown(i) < 1) return null; const c = CROPS[beds[i].crop]; beds[i] = null; kit.gain(c.gives, c.yields); return c; },
+    lift(i) { if (s.grown(i) < 1) return null; const { crop } = beds[i]; beds[i] = null; kit.gain(`start_${crop}`, LIFTED); return crop; },       // the same bed, dug up young for planting somewhere else
     away: k => Object.hasOwn(out, k) ? share(out[k], HELPERS[k].sec) : null,        // null: at home. 1: back, with something to hand over
     canSend: k => s.away(k) === null && afford(HELPERS[k]),
     send(k) { if (!s.canSend(k)) return false; pay(HELPERS[k]); out[k] = now(); return true; },

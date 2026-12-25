@@ -1,5 +1,6 @@
 // Everything the collection logs can hold, one list for each planet. Names and notes are first drafts for Koji to change.
 import { PONDS } from './level.js';
+import { NEW } from './nature/entries.js';
 
 export const MEADOW = [
   { id: 'bellfern', kind: 'Plant', name: 'Bellfern', where: 'Grows all over the valley floor.', text: 'Its cups close when the soil is dry. These have been shut for a long time.', view: [1.15, .45] },
@@ -22,6 +23,7 @@ export const MEADOW = [
   { id: 'given', kind: 'Ancient writing', name: 'Writing at the turbine', where: 'On a smooth stone near the turbine. Too faded to see.', text: '"The forest asked for light. We turned the river to make it." Above the words: two lines, and a closed eye.', view: [2.3, .85, .15] },
   { id: 'quiet', kind: 'Ancient writing', name: 'Writing at the ruins', where: 'On a smooth stone at the foot of the ruins. Too faded to see.', text: '"Then the shore asked for quiet. We gave it that as well." Above the words: three lines, and waves.', view: [2.3, .85, .15] },
   { id: 'kept', kind: 'Ancient writing', name: 'Writing in the hollow', where: 'Somewhere that never dried out.', text: '"Keep one corner as it was. Whoever mends the rest will need to know what it looked like." The mark above the words is the same as the one on ERIS\'s charging cradle.', view: [2.4, .92, .15] },
+  ...NEW.meadow,
 ];
 export const FOREST = [
   { id: 'veilwood', kind: 'Plant', name: 'Veilwood', where: 'Tall, with long hanging threads.', text: 'Glowing threads hang from its crown to guide moths in. Under a lamp the threads go dull, and nothing visits.', view: [7, 3.2] },
@@ -42,6 +44,7 @@ export const FOREST = [
   { id: 'skyglass', kind: 'Ancient machine', name: 'Sky glass', where: 'On the tall tower west of the base. Its walls are notched, for climbing with hooks.', text: 'A telescope as big as ERIS. Its bearings are locked, so it only ever looked at one point in the sky. That point is Sedgemere.', view: [3.6, 1.2] },
   { id: 'cradled', kind: 'Ancient machine', name: 'Sun stand', where: 'Behind a door that listens, at the foot of the eastern hills. It takes the right note.', text: 'A round stand, scorched in the middle and empty. Something small and very bright was kept here, until it was carried off to the third world.', view: [2.2, .8] },
   { id: 'firstlight', kind: 'Plant', name: 'Firstlight', where: 'A ring of seeds in a clearing. They sleep until something keeps them warm.', text: 'A flower for a world with mornings. The seeds wait for one warm day, and this side of Gloamwold has never had any. The ring is too neat to have been the wind.', view: [1.3, .5] },
+  ...NEW.forest,
 ];
 // The coast's notes keep to what ERIS can see. Like aboard the ship, none of them says who sent it, or whether anyone did.
 export const COAST = [
@@ -65,6 +68,7 @@ export const COAST = [
   { id: 'tally', kind: 'Ancient machine', name: 'Barge tally', where: 'Behind the door that listens, in a stone niche below the cliffs.', text: 'One notch for every barge that answered. The rows get shorter toward the bottom. The last row has a single notch, and room for more.', view: [2.5, 1.05] },
   { id: 'catchring', kind: 'Ancient machine', name: 'Catching ring', where: 'On the rock out at sea. The air above the blowhole rises, for anything with wings.', text: 'A ring of stone, tilted at the sky and cracked on one side. Whatever came down through it was large and in a hurry. The barges were still sailing at the time, but fewer each season.', view: [4, 1.4] },
   { id: 'sunk', kind: 'Ancient machine', name: 'Sunken barge', where: 'On the sea floor, west of the spit. Too deep to wade to.', text: 'It went down with a full load of glass bells. The mark on its side is not on any tablet: an open ring with two dots in it. Whatever left this shore was on its way there.', view: [5.4, .7] },
+  ...NEW.coast,
 ];
 // The islands' notes keep to what ERIS can see, too
 export const SKY = [
@@ -86,6 +90,7 @@ export const SKY = [
   { id: 'loadtally', kind: 'Ancient machine', name: 'Load tally', where: 'On top of the harbour crane. Its walls are notched, for climbing with hooks.', text: 'One weight for every season of throwing, each larger than the one below. The harbour never carried less than the year before. The top weight is the size of a small island.', view: [1.9, .65] },
   { id: 'quaynote', kind: 'Ancient machine', name: 'Quay stone', where: 'A blank stone by the harbour\'s edge. The light scanner shows what is on it.', text: '"The barges were too slow, so we taught the loads to fly. The ground has started to feel it. We will stop after this season." Seven loads are drawn above it, each one bigger.', view: [2.7, .9] },
   { id: 'mooring', kind: 'Ancient machine', name: 'Star mooring', where: 'On the island no bridge goes to. It takes wings.', text: 'Four claws around an empty place, made to hold something that came down from orbit. ERIS measured them twice. They would fit the ship.', view: [7.6, 1] },
+  ...NEW.sky,
 ];
 // Hoarfell's notes keep to what ERIS can see as well, and leave open who built things there and what became of them.
 export const ICEWORLD = [
@@ -108,6 +113,7 @@ export const ICEWORLD = [
   { id: 'fifth', kind: 'Ancient machine', name: 'Fifth star tablet', where: 'On the stepped ruins, close to the bowl.', text: 'The four worlds again, with their lines. A fifth mark, a flake of snow, was cut beside them later, by a different tool. No line leads to it.', view: [1.75, .7] },
   { id: 'liftarm', kind: 'Ancient machine', name: 'Lifting arm', where: 'On the notched tower. Climbing it takes hooks.', text: 'It was reaching for the engine when it froze. Two fingers and a thumb, with the same joints as ERIS\'s, and several times the size.', view: [4.4, 1.7] },
   { id: 'thawed', kind: 'Ancient writing', name: 'Writing under old ice', where: 'Behind ice that not even spring can melt. It takes a steady heat, held close.', text: '"We made a place cold enough to hold a sun. When the work is done, let it be warm again." Under the words is a flake of snow, and room for another line.', view: [2.5, 1, .15] },
+  ...NEW.ice,
 ];
 // The sixth world: the city it all began in, under a sea that is still rising
 export const CITY = [
