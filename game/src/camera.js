@@ -7,6 +7,7 @@ import { covers, topAt } from './physics.js';
 
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const NEAREST = .45, FARTHEST = 2, ramp = Math.log(NEAREST / FARTHEST);       // zoom, as a share of a place's usual distance
+export const USUAL = Math.log(1 / FARTHEST) / ramp;       // where the zoom slider stands until the player moves it
 const CLOSE = 2.4;                                // on a steep slope, the camera rides up over the ground rather than come closer than this
 const buried = (x, y, z) => land.inside ? land.inside(x, y, z) : y < heightAt(x, z) + .22;
 const taken = (x, y, z) => land.solids.some(s => s.kind !== 'tree' && y > s.y0 && covers(s, x, z, .2) && y < topAt(s, x, z) + .2);

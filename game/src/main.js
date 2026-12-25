@@ -4,6 +4,8 @@ import * as T from 'three';
 import ERIS from './eris.js';
 import { buildSpace } from './space.js';
 import { play } from './play.js';
+import { USUAL } from './camera.js';
+import { makeTitleSettings } from './settings.js';
 import { makeFullscreen } from './fullscreen.js';
 import { makeTaps } from './tap.js';
 import { makeInstall } from './pwa/install.js';
@@ -42,7 +44,7 @@ function start() {
     onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', ok = PLANETS.filter(p => p.open); eris.setSkin(v); document.documentElement.style.setProperty('--eye', ERIS.skins[v].Eyes); for (const p of ok) { const k = health(s, p.id); if (k !== painted[p.id]) space.setHealth(PLANETS.indexOf(p), painted[p.id] = k); } },
   });
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
-  document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
+  document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #settings, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
   const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(() => { mute.classList.toggle('off', !sound.on); mute.setAttribute('aria-label', sound.on ? 'Turn sound off' : 'Turn sound on'); });
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, 'Press M to switch it. The volumes are in ERIS\'s menu, under Settings.', { sec: 3 }); } });
 
@@ -104,6 +106,7 @@ function start() {
   });
 
   makeTaps();
+  { const k = parseFloat(saves.get('eris.zoom')); makeTitleSettings({ button: $('#settings'), store: saves, zoom: k >= 0 && k <= 1 ? k : USUAL }); }
   makeFullscreen({ button: $('#full'), toggle: $('#wide') });
   if (import.meta.env.MODE === 'pwa') makeInstall({ install: $('#install'), renew: $('#renew'), onHelp: () => front.show('getting'),
     place: () => game || busy ? '' : front.screen === 'home' ? 'title' : walking && !front.screen ? 'ship' : '', onReload: () => { if (walking) { hub.close(); saves.next({ to: 'ship' }); } } });
