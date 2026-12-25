@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
-import { DOME, DOORS, FLOOR, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, leanAt, roofAt, roomAt, stuck } from '../src/ship/rooms.js';
+import { DOME, DOORS, FLOOR, HATCH, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, leanAt, roofAt, roomAt, stuck } from '../src/ship/rooms.js';
 import { RECORDS, found, recovered } from '../src/ship/records.js';
 import { PLANETS, SHIP } from '../src/entries.js';
 import { AUTO, makeSaves } from '../src/save.js';
@@ -54,4 +54,9 @@ test('leaning in puts ERIS and the camera where nothing is in the way', () => {
     const d = domeAt(i), s = leanAt(i), b = aboard(s); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(Math.hypot(b.x - s.x, b.z - s.z) < .01, `dome ${i} pushes ERIS away`); assert.ok(Math.sin(s.yaw) * (d.x - s.x) + Math.cos(s.yaw) * (d.z - s.z) > 1.4, `ERIS looks away from dome ${i}`);
     for (let far = 1.6; far < 6.3; far += .1) { const x = d.x - Math.sin(s.aim) * far, z = d.z - Math.cos(s.aim) * far; assert.ok(Math.hypot(x - DOME.x, z - DOME.z) < DOME.r - .6, `dome ${i}: the camera is in the wall`); for (let k = 0; k < PLANETS.length; k++) if (k !== i) { const o = domeAt(k); assert.ok(Math.hypot(x - o.x, z - o.z) > 1.2, `dome ${k} is in front of dome ${i}`); } }
   }
+});
+test('the drop pod fits through the roof of its bay, and the way from the door to its ramp is clear', () => {
+  const r = ROOMS.bay, h = HATCH.half, pod = SHIP_LAND.solids.find(s => s.kind === 'pod'); assert.ok(HATCH.x === pod.x && HATCH.z === pod.z); assert.ok(h > 1.36 + .32, 'the feet touch the edge');       // its feet stand 1.6 out, on the diagonals
+  assert.ok(HATCH.x - h > r.x0 + .5 && HATCH.x + h < 13.36 && HATCH.z - 2 * h > r.z0 && HATCH.z + 2 * h < r.z1 + .25, 'the doors have no room to slide, or a fin is in the way');
+  stuck.off = true; const b = aboard({ x: 4, z: HATCH.z }); assert.ok(walk(b, [[HATCH.x - 3, HATCH.z]]) < .2);
 });

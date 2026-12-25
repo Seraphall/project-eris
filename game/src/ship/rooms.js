@@ -1,6 +1,6 @@
 // The inside of the ship as somewhere to walk: rooms, doorways and everything solid. Pure data, no rendering.
 // It joins the observatory that space.js already has on the ship's roof, so positions are in the ship's own space. Everything lies along x = 0: the cockpit is in the bow, at -z,
-// then the charging bay, hall and navigation room, with the archive and the pod bay in the wings, and the observatory above the launch deck at the stern.
+// then the charging bay, hall and navigation room, with the archive and the pod bay in the wings, and the observatory at the stern.
 
 export const FLOOR = 3.76, TALL = 3.7, DOOR = 2.95;                    // height of the deck, of a room, and of a doorway
 export const DOME = { x: 0, z: -10.4, r: 5.3 };                        // the observatory
@@ -35,6 +35,7 @@ export const SPOTS = {
   sealed: { room: 'hall', x: 1.5, z: -28 }, cockpit: { room: 'charge', x: 1.75, z: -37.5 },
 };
 export const START = { wake: { x: -1.7, z: -34, yaw: 0 }, pod: { x: 9, z: -19.4, yaw: -2.1 } };       // where ERIS stands after waking up, and after coming back from a planet
+export const HATCH = { x: SPOTS.droppod.x, z: SPOTS.droppod.z, half: 1.9 };       // the opening in the roof of the pod bay, straight above the drop pod
 export const TUBS = [[-4.8, -24.8], [4.8, -24.8], [-4.8, -17.7], [4.8, -17.7], [-3.3, -17.7], [3.3, -17.7]];       // planters along the walls of the navigation room, one for each world
 
 export const RACKS = [-25.1, -17.4];                                   // where the two rows of racks in the archive stand
