@@ -7,8 +7,11 @@ import { VALLEY } from '../src/level.js';
 import { FOREST_LAND } from '../src/night/level.js';
 import * as G from '../src/areas/gorge.js';
 import * as C from '../src/areas/crown.js';
+import { COAST_LAND } from '../src/coast/level.js';
+import * as S from '../src/areas/cove.js';
 
 const DT = 1 / 60;
+const BELLS5 = Array(5).fill(0);
 const drop = (land, x, z, o = {}) => { enter(land); const b = makeBody(x, z); Object.assign(b, o); for (let i = 0; i < 30; i++) stepBody(b, { x: 0, z: 0 }, DT); return b; };
 // Walks to each point in turn. Returns the body, wherever it ended.
 function walk(b, points, { speed = 3, sec = 20, near = .5, jump } = {}) { for (const [x, z] of points) for (let t = 0; t < sec; t += DT) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d < near) break; stepBody(b, { x: dx / d * speed, z: dz / d * speed, jump: jump?.(b), hold: true }, DT); } return b; }
@@ -66,3 +69,16 @@ test('every way the lanterns can be left has a way to dark, and one glide around
   const s = C.makeLanterns({}); assert.ok(!s.touch(0) && !s.touch(1) && s.touch(3) && s.done); s.touch(2); assert.ok(!s.lit.some(Boolean), 'dark for good');
 });
 test('saves of the lanterns keep what was done, and damaged ones start over', () => { const s = C.makeLanterns({}); s.touch(2); assert.deepEqual(C.makeLanterns(JSON.parse(JSON.stringify(s.save()))).save(), s.save()); for (const bad of [null, 5, 'x', [], { lit: 'no' }]) assert.deepEqual(C.makeLanterns(bad).lit, Array(5).fill(true)); });
+
+// --- Stillsound: the cove no horn can reach
+test('the cove can only be reached under water, and swum into and out of', () => {
+  siege(COAST_LAND, S.COVE, [62, -27], { climber: true, glider: true }); const swim = (b, pts) => { for (const [x, z, y] of pts) for (let t = 0; t < 25; t += DT) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d < 1) break; stepBody(b, { x: dx / d * 3, z: dz / d * 3, hold: b.y < y + .8 }, DT); } return b; }, path = [[62, -30, -3], ...S.COVE.pass, [84, -6, -2], [84, -2, 0]];
+  const b = swim(drop(COAST_LAND, 52, -22, { diver: true }), path); assert.ok(inArea(S.COVE, b, -4), `stuck at ${b.x}, ${b.y}, ${b.z}`); swim(b, [...path].reverse()); assert.ok(b.x < 64, `and back to ${b.x}`);
+});
+test('nobody climbs out of the cove or into its rocks', () => roam(COAST_LAND, S.COVE, S.coveSolids));
+test('the last bell can be reached with two jumps', () => { const [[x1, z1, , h1], [x2, z2, , h2]] = S.LEDGES, { x: cx, z: cz, y } = S.COVE, b = drop(COAST_LAND, cx + x1 - .6, cz + z1 - 3); let j = 0; const up = (x, z, h) => { for (let t = 0; t < 8 && !(b.grounded && b.y > y + h - .1); t += DT) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, { x: dx / d * 3, z: dz / d * 3, jump: b.grounded && ++j % 20 === 0, hold: true }, DT); } return b.y > y + h - .1; }; assert.ok(up(cx + x1, cz + z1, h1)); assert.ok(up(cx + x2, cz + z2, h2)); });
+test('the bells balance in one way only, apart from left and right, and the state is always open to change until then', () => {
+  let found = 0; for (let n = 0; n < 243; n++) { const at = BELLS5.map((_, i) => Math.floor(n / 3 ** i) % 3), s = S.makeBells({ at }); if (s.done) { found++; assert.equal(s.side(1), 9); } } assert.equal(found, 2);
+  const s = S.makeBells({}); for (const [i, n] of [[0, 1], [1, 2], [2, 2], [3, 1], [4, 1]]) for (let k = 0; k < n; k++) s.move(i); assert.ok(s.done); s.move(0); assert.ok(s.done && !s.lean);
+});
+test('saves of the bells keep what was done, and damaged ones start over', () => { const s = S.makeBells({}); s.move(2); s.move(2); assert.deepEqual(S.makeBells(JSON.parse(JSON.stringify(s.save()))).save(), s.save()); for (const bad of [null, 5, 'x', [], { at: 'no' }, { at: [9, -1] }]) assert.deepEqual(S.makeBells(bad).at, [0, 0, 0, 0, 0]); });

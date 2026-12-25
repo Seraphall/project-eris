@@ -2,6 +2,7 @@
 import { expand } from './view.js';
 import { gorge } from './gorge-view.js';
 import { crown } from './crown-view.js';
+import { cove } from './cove-view.js';
 
-export const AREAS = { meadow: gorge, forest: crown };
+export const AREAS = { meadow: gorge, forest: crown, coast: cove };
 export const extend = planet => AREAS[planet.id] ? expand(planet, AREAS[planet.id]) : planet;

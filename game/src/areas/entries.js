@@ -15,4 +15,11 @@ export const PLACES = {
     { id: 'tiedlamp', kind: 'Ancient machine', name: 'Tied lantern', where: 'One on top of each crowntree.', text: 'A lamp from the groves, taken apart and built again by hand. It is tied to others with living vine, so that none of them can be switched off alone.', view: [2.6, .85] },
     { id: 'crownnote', kind: 'Ancient writing', name: 'Writing in the crown', where: 'On top of the tall crowntree. It can only be read in the dark.', text: '"When the others left, they left the lights on. I could not reach the switch. So I brought the trees a few lamps they could learn to do without, one evening at a time." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
   ],
+  coast: [
+    { id: 'bellkelp', kind: 'Plant', name: 'Bellkelp', where: 'In the cove behind the eastern cliffs, where the water is deep.', text: 'Its floats are hollow, and hum when the swell goes through them. Anywhere else on this coast, the horns would have shaken them to pieces.', view: [2.8, 1.1] },
+    { id: 'tipplover', kind: 'Animal', name: 'Tipplover', where: 'On the beach of the shut-in cove.', text: 'Leans forward until it falls over, eats whatever it landed on, and gets up again. It has never had to look out for anything, and it shows.', view: [.72, .2] },
+    { id: 'quietscale', kind: 'Ancient machine', name: 'The quiet scale', where: 'In the middle of the hidden cove.', text: 'Every bell hangs from it by its own weight. When both arms are level the bells cancel each other out, and the air around them goes perfectly still.', view: [8, 2.9] },
+    { id: 'weighbell', kind: 'Ancient machine', name: 'Weighbell', where: 'Five of them, on posts around the hidden cove.', text: 'Cast from the same bronze as the horns, by somebody who wanted the opposite. How heavy it is can be read on its post, in the right light.', view: [3.2, 1.15] },
+    { id: 'covenote', kind: 'Ancient writing', name: 'Writing in the cove', where: 'Behind the slab in the cove. It moves for a level scale.', text: '"They built the horns to be heard everywhere. I walked until I found where they were wrong. If the bells hang level, nothing that lives here has to shut." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
+  ],
 };
