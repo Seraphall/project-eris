@@ -2,12 +2,13 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, hash, noise, random, smooth } from '../level.js';
-import { bake, feet } from '../living.js';
+import { feet } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
-import { BOARDS, GUSTS, ISLES, MOORING, POND, WHEEL, heightAt, inside, isleAt, meshes, open, rimGap, rings, seg, solids } from './level.js';
+import { BOARDS, GUSTS, ISLES, MOORING, POND, WHEEL, heightAt, meshes, open, rimGap, rings, seg, solids } from './level.js';
+import { drawGust } from '../gustview.js';
 import { LOOSE_GLSL, PLANTS, adrift, loose, looseAt } from './flora.js';
 
-const { mat, shader, add, group } = ERIS;
+const { mat, shader, add } = ERIS;
 // [while the islands are loose, once they are held]
 export const SKY_SKY = {
   day: { top: ['#7d86b8', '#4f9fe0'], haze: ['#d9cfe6', '#dff3ff'], fog: ['#c4bcd8', '#cfe9fb'], sky: '#f1f3ff', ground: '#8f88a6', fill: 1.6, rim: '#eaf0ff', tint: '#ffffff' },
@@ -79,8 +80,7 @@ export function buildWorld(scene) {
   const pg = new T.BufferGeometry(), motes = 150; pg.setAttribute('position', new T.Float32BufferAttribute([...Array(motes)].flatMap(() => [rnd() * 26, rnd() * 8, rnd() * 26]), 3));
   const dust = new T.Points(pg, shader(`uniform float uTime;uniform vec3 uFeet;varying float k,free;${LOOSE_GLSL}void main(){vec3 p=position;p.xz=mod(p.xz-uFeet.xz,26.)-13.+uFeet.xz;free=looseAt(p.xz);float up=mod(p.y+uTime*.55,8.);p.y=uFeet.y-2.+up;p.x+=sin(uTime*.6+position.z)*.3;k=smoothstep(0.,1.2,up)*smoothstep(8.,5.,up);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(14.,64./-m.z)*(.4+free*.6);gl_Position=projectionMatrix*m;}`,
     'varying float k,free;uniform vec3 uTint;void main(){vec2 p=abs(gl_PointCoord-.5);if(p.x+p.y>.5)discard;gl_FragColor=vec4(vec3(.86,.72,1.)*(.4+.6*uTint),k*free*.85);\n#include <colorspace_fragment>\n}', { ...loose, uFeet: feet, uTint: tint })); dust.frustumCulled = false; scene.add(dust);
-  // --- Rising air: streaks that spiral up, for ERIS to see where a glider would be carried
-  const air = GUSTS.map(g => { const n = 90, v = []; for (let i = 0; i < n; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * g.r, s = rnd(); v.push(a, s, r, a, s + .055, r); } const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const l = new T.LineSegments(q, shader(`uniform float uTime;varying float k;void main(){float y=fract(position.y+uTime*.32),a=position.x+y*2.4;k=smoothstep(0.,.12,y)*smoothstep(1.,.6,y);vec3 p=vec3(cos(a)*position.z*(1.+y*.35),y*${g.up.toFixed(1)}-.4,sin(a)*position.z*(1.+y*.35));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`, 'varying float k;uniform vec3 uTint;void main(){gl_FragColor=vec4(vec3(1.)*(.5+.5*uTint),k*.75);}', { uTint: tint })); l.position.set(g.x, g.y, g.z); l.frustumCulled = false; scene.add(l); return l; });
+  for (const g of GUSTS) drawGust(scene, g);
 
   // --- Pieces of land nobody can reach. They drift further out while the harbour pulls, and come closer when it stops.
   const far = [...Array(16)].map((_, i) => { const a = i / 16 * 6.283 + rnd() * .25, d = 92 + rnd() * 55 + (Math.sin(a) < -.86 ? 40 : 0); return { a, d, y: -4 + rnd() * 24, s: 3 + rnd() * 7, turn: rnd() * 6 }; }), cone = new T.ConeGeometry(1, 1.5, 9, 2), lid = new T.CylinderGeometry(1.03, 1, .16, 9); { const p = cone.attributes.position; for (let i = 0; i < p.count; i++) { const n = 1 + (hash(Math.round(p.getX(i) * 9), Math.round(p.getZ(i) * 9 + p.getY(i) * 5)) - .5) * .35; p.setX(i, p.getX(i) * n); p.setZ(i, p.getZ(i) * n); } cone.rotateX(Math.PI); cone.translate(0, -.75, 0); cone.computeVertexNormals(); }
@@ -103,4 +103,3 @@ export function buildWorld(scene) {
     },
   };
 }
-export { inside, isleAt };

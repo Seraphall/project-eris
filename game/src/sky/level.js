@@ -2,6 +2,7 @@
 // ERIS lands on the home island in the south (+z). The orchard is in the west, the basin in the east and the harbour in the north. Two small
 // rocks lie on the way to the harbour, and one island is too far for any jump.
 import { clamp, hash, lerp, noise, random, smooth } from '../level.js';
+import { rising } from '../gusts.js';
 import { offStation, stationSolids } from '../station/places.js';
 import { CELL } from './ballast.js';
 
@@ -25,7 +26,6 @@ export const POSTS = { orchard: at('orchard', 2.2, 4.6), basin: at('basin', 2.4,
 export const POND = { ...at('basin', 7, 3.6), r: 4, deep: .85 };
 export const WHEEL = at('harbour', -1, -9.6), CHART = at('home', -8, -5), CRANE = { ...at('harbour', 8.6, -6.4), yaw: .2, tiers: [[0, 0, 3.8, 4.6], [.1, -.35, 2.5, 8.8]] };
 export const QUAY = at('harbour', 9.6, 5), MOORING = at('far', -.6, -.6), GUSTS = [{ ...at('harbour', -11.6, .6), r: 1.5, up: 9 }, { ...at('far', 3.4, 1.2), r: 1.4, up: 11 }];       // rising air, for the glider
-export const GUST = 6.5;                                                 // metres a second at its strongest
 
 // --- Shape. An island is a ring of corners round its middle, drawn as flat triangles, and heightAt gives exactly the height of those.
 const SEG = 40, RINGS = 12, TAU = Math.PI * 2;
@@ -73,7 +73,7 @@ export function rimAt(b) {
 export const hold = { orchard: 0, basin: 0, harbour: 0 }, LIGHT = .34;
 export const looseAt = (x, z) => LOOSE.reduce((k, id) => Math.max(k, (1 - hold[id]) * smooth(ISLES[id].r + 11, ISLES[id].r + 8, near(ISLES[id], x, z))), 0);
 export const pull = (x, z) => 1 - (1 - LIGHT) * looseAt(x, z);
-export function gustAt(b) { for (const g of GUSTS) { const d = near(g, b.x, b.z); if (d < g.r + .9 && b.y > g.y - 2 && b.y < g.y + g.up) return GUST * smooth(g.r + .9, g.r - .2, d) * smooth(g.y + g.up, g.y + g.up - 3, b.y) + .3; } return 0; }
+export const gustAt = rising(GUSTS);
 
 // --- Solids, in the same form as on the other planets
 const solids = [], solid = o => { solids.push(o); return o; }, cyl = (kind, p, r, y0, y1, o) => solid({ type: 'cyl', kind, x: p.x, z: p.z, r, y0, y1, ...o });

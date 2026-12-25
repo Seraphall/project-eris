@@ -6,6 +6,8 @@ import { AUTO, makeSaves } from '../src/save.js';
 import { FOREST_LAND, SKYGLASS, TOWER, heightAt } from '../src/night/level.js';
 import { VALLEY } from '../src/level.js';
 import { COAST_LAND } from '../src/coast/level.js';
+import { ICE_LAND } from '../src/ice/level.js';
+import { SKY_LAND } from '../src/sky/level.js';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
 
@@ -36,7 +38,7 @@ test('bags from older saves are added up into one satchel', () => {
   s.write(AUTO, { ...s.read(AUTO), kit: { bag: { seeds: 1 }, upgrades: ['grips'] } }); assert.equal(makeKit(s.read(AUTO).kit).bag.seeds, 1); assert.ok(makeKit(s.read(AUTO).kit).has('grips'));
 });
 test('the buildings stand clear of the pod, the dome and each other, with flat ground under them', () => {
-  for (const land of [VALLEY, FOREST_LAND, COAST_LAND]) {
+  for (const land of [VALLEY, FOREST_LAND, COAST_LAND, ICE_LAND, SKY_LAND]) {
     const all = stationSolids(land.base), { base } = land;
     for (const s of all) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1]]) {
       const c = Math.cos(s.yaw), n = Math.sin(s.yaw), x = s.x + a * s.hx * c + b * s.hz * n, z = s.z - a * s.hx * n + b * s.hz * c; assert.ok(Math.abs(land.heightAt(x, z) - base.y) < .3, `${s.id} on a slope: ${land.heightAt(x, z) - base.y}`);

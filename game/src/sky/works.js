@@ -38,7 +38,7 @@ function tallyModel(g) {       // a rod with a weight for every load, larger tow
 }
 function mooringModel(g, glow) {       // four claws around an empty place
   add(g, cyl(2.1, 2.3, .16, 12), stone(), [0, .02, 0]); add(g, cyl(1.5, 1.5, .05, 12), cap(), [0, .12, 0]); add(g, new T.TorusGeometry(1.1, .05, 4, 24), glow, [0, .15, 0], [PI / 2, 0, 0]);
-  for (let k = 0; k < 4; k++) { const a = k * PI / 2 + .6, c = group(g, [Math.cos(a) * 3, 0, Math.sin(a) * 3]); c.rotation.y = -a - PI / 2; add(c, box(.7, .6, .7, .08), stone(), [0, .2, 0]); add(c, loft([[0, .5, .5, .08], [1, .42, .42, .07, 0], [1.7, .36, .4, .06, .22], [2.3, .24, .3, .05, .62]]), cap(), [0, .3, 0], [-PI / 2, 0, 0]); add(c, box(.3, .5, .1, .03), brass(), [0, 2.1, .5], [.45, 0, 0]); for (let i = 0; i < 3; i++) add(c, box(.24, .05, .03, .005), glow, [0, .8 + i * .22, .25]); }
+  for (let k = 0; k < 4; k++) { const a = k * PI / 2 + .6, c = group(g, [Math.cos(a) * 3, 0, Math.sin(a) * 3]); c.rotation.y = -a - PI / 2; add(c, box(.7, .6, .7, .08), stone(), [0, .2, 0]); add(c, loft([[0, .5, .5, .08], [1, .42, .42, .07, 0], [1.7, .36, .4, .06, -.22], [2.3, .24, .3, .05, -.62]]), cap(), [0, .3, 0], [-PI / 2, 0, 0]); add(c, box(.28, .5, .1, .03), brass(), [0, 2.38, .66], [.5, 0, 0]); for (let i = 0; i < 3; i++) add(c, box(.24, .05, .03, .005), glow, [0, .8 + i * .22, .25]); }
 }
 // The writing by the quay: loads leaving on an arc, first one, then many
 const LETTER = () => merge([...words(141, 4, .84), ...line(curve(12, k => [-.36 + k * .72, .36 + Math.sin(k * PI) * .3]), .022), ...[.16, .34, .5, .64, .75, .84, .91].map((k, i) => [new T.CircleGeometry(.02 + i * .006, 6), [-.36 + k * .72, .36 + Math.sin(k * PI) * .3, 0]])]);

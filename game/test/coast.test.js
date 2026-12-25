@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BASE, BARGE, BEACON, COAST_LAND, COVES, EAR, EDGE, MIRROR, RUIN, SEA, SLAB, SLATE, STACK, STEPS, STONES, TALLY, WADE, heightAt, open, solids } from '../src/coast/level.js';
+import { BASE, BARGE, BEACON, BLOWHOLES, COAST_LAND, COVES, EAR, EDGE, MIRROR, RUIN, SEA, SKERRY, SLAB, SLATE, STACK, STEPS, STONES, TALLY, WADE, heightAt, open, solids } from '../src/coast/level.js';
 import { DEEP, NOTES, makeCalls } from '../src/coast/calls.js';
 import { FOREST_LAND, NICHE } from '../src/night/level.js';
 import { COAST, FOREST, PLANETS } from '../src/entries.js';
@@ -64,4 +64,11 @@ test('nothing grows on the base, and machines stand clear of the trees', () => {
 test('no text on the coast says who runs ERIS, or whether anyone does', () => {
   const code = ['../src/coast/coast.js', '../src/listening.js'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8').match(/'(?:[^'\\\n]|\\.)*'|`[^`\n]*`/g).filter(s => / /.test(s)).join(' ')).join(' ');
   const words = [...COAST, ...FOREST.filter(e => e.id === 'cradled')].flatMap(e => [e.name, e.where, e.text]).join(' ') + PLANETS.filter(p => p.id === 'coast').map(p => ` ${p.text} ${p.done} `).join('') + code; assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|humans?|you|your|we|I|nobody|no one|someone|alone)\b/);
+});
+
+test('only the glider gets ERIS to the rock out at sea, and back again', () => {
+  enter(COAST_LAND); const near = p => Math.hypot(p.x - SKERRY.x, p.z - SKERRY.z) < SKERRY.r + .5, [shore, rock] = BLOWHOLES;
+  const fly = (hole, to, glider) => { const b = makeBody(hole.x, hole.z); b.glider = glider; for (let t = 0; t < 26; t += DT) { const up = b.gliding && t < 7 && b.y < hole.y + hole.up - 3.2, p = up ? hole : to, dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz) || 1, v = up ? Math.min(2, d * 2) : t < 1.2 && glider ? 0 : 4.6; stepBody(b, { x: dx / d * v, z: dz / d * v, hold: true, jump: t < .05 || !b.grounded && !b.gliding && b.vy < 1 && b.coyote <= 0 && t < 2 }, DT); if (t > 8 && b.grounded && b.y > SEA) return b; } return b; };
+  assert.ok(near(fly(shore, SKERRY, true))); assert.ok(!near(fly(shore, SKERRY, false))); const back = fly(rock, BEACON, true); assert.ok(!near(back) && back.y > SEA, `ended at ${back.x}, ${back.y}, ${back.z}`);
+  for (const [x, z] of [[-17, -14], [-4, -18], [7, -30], [4, -40]]) { const b = makeBody(x, z); for (let t = 0; t < 25; t += DT) { const dx = SKERRY.x - b.x, dz = SKERRY.z - b.z, d = Math.hypot(dx, dz); stepBody(b, { x: dx / d * 4.6, z: dz / d * 4.6, jump: b.grounded, hold: true }, DT); assert.ok(!near(b), 'waded or jumped there'); } }
 });

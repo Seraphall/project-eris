@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { CELL, SIDES, away, makeBallast } from '../src/sky/ballast.js';
 import { BASE, BOARDS, CHART, CRANE, ENGINES, FALL, GUSTS, ISLES, LEDGER, LOOSE, MOORING, POND, POSTS, QUAY, SKY_LAND, VOID, WHEEL, bridges, cellAt, floors, heightAt, hold, isleAt, meshes, open, pull, rimAt, rings, seg, solids } from '../src/sky/level.js';
 import { enter } from '../src/land.js';
 import { SINK, covers, floorAt, makeBody, stepBody } from '../src/physics.js';
+import { readFileSync } from 'node:fs';
+import { PLANETS, SKY } from '../src/entries.js';
+import { CROPS, HELPERS, UPGRADES } from '../src/station/rules.js';
 
 const DT = 1 / 60, fresh = () => makeBallast(BOARDS), wait = (w, sec = 6) => { const out = []; for (let t = 0; t < sec; t += .05) out.push(...w.step(.05)); return out; };
 const settle = v => { for (const id of LOOSE) hold[id] = typeof v === 'object' ? v[id] || 0 : v; for (const b of bridges) b.solid.off = hold[b.by] < .9; };
@@ -87,4 +89,11 @@ test('an open glider sinks slowly, and folds on landing or on a second press', (
 });
 test('the ledger on the crane takes grips', () => {
   enter(SKY_LAND); settle(1); for (const grips of [false, true]) { let top = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = makeBody(CRANE.x + Math.cos(a) * 3.4, CRANE.z + Math.sin(a) * 3.4); if (b.y < 0) continue; b.climber = grips; for (let t = 0; t < 12; t += DT) { const dx = LEDGER.x - b.x, dz = LEDGER.z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, { x: dx / d * 3, z: dz / d * 3, jump: !grips && t % 1.3 < DT, hold: true }, DT); if (b.carry) break; top = Math.max(top, b.y); } } assert.equal(top > LEDGER.y - .1, grips, `${grips} ${top - CRANE.y}`); } settle(0);
+});
+test('everything for the glider comes from the islands', () => {
+  const own = new Set(['fluff', 'plums', 'lodestone']); for (const r of [CROPS.tetherbloom, CROPS.skyplum, HELPERS.anchorback, HELPERS.puffkit]) { assert.ok(own.has(r.uses)); own.add(r.gives); } for (const k in UPGRADES.glider.needs) assert.ok(own.has(k), k); assert.ok(UPGRADES.glider.needs.lodestone <= LOOSE.length);
+});
+test('no text on the islands says who runs ERIS, or whether anyone does', () => {
+  const code = readFileSync(new URL('../src/sky/sky.js', import.meta.url), 'utf8').match(/'(?:[^'\\\n]|\\.)*'|`[^`\n]*`/g).filter(s => / /.test(s)).join(' '), up = UPGRADES.glider;
+  const words = SKY.flatMap(e => [e.name, e.where, e.text.replace(/^"[^"]*"/, '')]).join(' ') + PLANETS.filter(p => p.id === 'sky').map(p => ` ${p.text} ${p.done} `).join('') + up.text + up.made + code; assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|humans?|you|your|we|I|nobody|no one|someone|alone)\b/);
 });
