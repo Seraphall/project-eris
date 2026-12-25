@@ -21,7 +21,7 @@ export function makeCamera() {
   function space(yaw, pitch, want) {
     const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c; let free = .2, clear = .2;
     while (free < want) {
-      free = Math.min(want, free + .1); const x = at.x + dx * free, y = at.y + dy * free, z = at.z + dz * free; if (y < heightAt(x, z) + .22 || land.roofAt && !land.glass?.(x, z) && y > land.roofAt(x, z) - .22) break;
+      free = Math.min(want, free + .1); const x = at.x + dx * free, y = at.y + dy * free, z = at.z + dz * free; if ((land.inside ? land.inside(x, y, z) : y < heightAt(x, z) + .22) || land.roofAt && !land.glass?.(x, z) && y > land.roofAt(x, z) - .22) break;
       let post = false, wall = false; for (const s of close) if (hits(s, x, y, z)) { if (s.type === 'cyl' && s.r <= THIN) post = true; else { wall = true; break; } }
       if (wall) break; if (!post) clear = free;
     }

@@ -23,11 +23,11 @@ export const coast = {
   treats: ['berries', 'syrup'],
   gauges: { names: { dunes: 'Dunes', flats: 'Flats', cliffs: 'Cliffs' }, path: 'M7.7 7a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM13.03 10.87a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM10.99 17.13a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM4.41 17.13a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM2.37 10.87a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0Z', colour: '#ff9dbb' },       // flowers that fill as the coves go quiet
   portraits: { Plant: '#cfe6dc', Animal: '#f6d9cf', 'Ancient machine': '#c9d3d8' },
-  reach: { windbow: 7, horn: 7, stone: 4.5, sand: 5, beacon: 9, barge: 7, ear: 6, slate: 5, lullseal: 6.5, tidestilt: 12, thrumble: 6, silverskip: 16 },
-  size: { windbow: [1, 3, 1.4], horn: [1, 2.3, 1.7], stone: [.5, .9, 1], sand: [.95, .3, .6], beacon: [2, 9, 1.4], barge: [2, .8, .9], ear: [1.1, 1, 1.3], slate: [.6, .5, .8], tally: [.8, 1, 1], 'tally-door': [.9, 1.2, .9], 'tally-door-shut': [.9, 1.2, .9], lullseal: [.75, .4, .5], tidestilt: [.4, .7, 1.1], thrumble: [.3, .2, .2], silverskip: [1.4, .7, .4], tidebloom: [.35, .3, .5], whisperreed: [.35, .6, .8] },
+  reach: { windbow: 7, horn: 7, stone: 4.5, sand: 5, beacon: 9, barge: 7, ear: 6, catchring: 6, slate: 5, lullseal: 6.5, tidestilt: 12, thrumble: 6, silverskip: 16 },
+  size: { windbow: [1, 3, 1.4], horn: [1, 2.3, 1.7], stone: [.5, .9, 1], sand: [.95, .3, .6], beacon: [2, 9, 1.4], barge: [2, .8, .9], ear: [1.1, 1, 1.3], slate: [.6, .5, .8], catchring: [1.1, 1, 1.2], tally: [.8, 1, 1], 'tally-door': [.9, 1.2, .9], 'tally-door-shut': [.9, 1.2, .9], lullseal: [.75, .4, .5], tidestilt: [.4, .7, 1.1], thrumble: [.3, .2, .2], silverskip: [1.4, .7, .4], tidebloom: [.35, .3, .5], whisperreed: [.35, .6, .8] },
   dome: { green: '#8fc08a', places: {
     windbow: [0, 0, .42], tidebloom: [.5, .95, .7], saltpillow: [2.2, .95, .7], whisperreed: [3.5, 1, .5], seasilk: [5, 1.05, .7],
-    horn: [1.25, 1.75, .15], stone: [2, 1.8, .24], sand: [2.7, 1.78, .3], beacon: [3.5, 1.72, .065], slate: [4.2, 1.8, .4], barge: [4.95, 1.72, .12], ear: [5.6, 1.78, .22], tally: [.3, 1.8, .28],
+    horn: [1.25, 1.75, .15], stone: [2, 1.8, .24], sand: [2.7, 1.78, .3], beacon: [3.5, 1.72, .065], slate: [4.2, 1.8, .4], barge: [4.95, 1.72, .12], ear: [5.45, 1.78, .22], tally: [.3, 1.8, .28], catchring: [5.93, 1.86, .22],
     lullseal: [0, 1.42, .4, { walk: .1 }], knockshell: [0, .62, .8, { walk: .14 }], tidestilt: [0, 1.15, .34, { walk: .2 }], thrumble: [0, .7, .9, { fly: 1.2 }], silverskip: [6.05, 1.3, .35],
   } },
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. Every flower here is shut. Find out what is keeping them that way.', complete: 'ERIS has met everything that lives on this coast.' },

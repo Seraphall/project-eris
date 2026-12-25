@@ -16,7 +16,7 @@ import { THINGS, dark, deep, glow, doorWriting, modelOf, shell, sign } from './p
 
 const { mat, add, group, box, cyl, span } = ERIS, PI = Math.PI, STANDBY = .22;
 const FACE = { cradle: 0, starmap: 0, archive: PI / 2, droppod: -PI / 2, sealed: -PI / 2, cockpit: 0 }, HIGH = { cradle: 1.3, starmap: 1.4, archive: 1, droppod: 1.5, sealed: 1.4, cockpit: 1.5 };
-const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'], coast: ['tidebloom', 'saltpillow', 'tidebloom'], ice: ['wakebloom', 'emberbud', 'wakebloom'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115], coast: ['horn', .15], ice: ['hearth', .2] };       // what a recovered world adds to its planter and to the shelf in the pod bay
+const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'], coast: ['tidebloom', 'saltpillow', 'tidebloom'], sky: ['tetherbloom', 'cloudmoss', 'skyplum'], ice: ['wakebloom', 'emberbud', 'wakebloom'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115], coast: ['horn', .15], sky: ['lifter', .16], ice: ['hearth', .2] };       // what a recovered world adds to its planter and to the shelf in the pod bay
 const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.', 'There is another bed of plants growing in the navigation room.'];
 
 // grounds: the planets that can be landed on, by id. how: 'wake' or 'pod'. onMap() opens the star map, onDome(i) leans in to an ecodome.

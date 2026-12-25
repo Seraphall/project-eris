@@ -2,7 +2,7 @@
 // The satchel and upgrades belong to ERIS and go to every planet. Each planet's station has its own beds and its own helpers.
 export const ITEMS = {
   // Treats, gathered from plants
-  seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0', where: 'Collect them from hushcaps in Gloamwold.' }, nectar: { name: 'Nectar', colour: '#b79bff' }, berries: { name: 'Berries', colour: '#e8574f' }, syrup: { name: 'Syrup', colour: '#f0c25a' }, kernels: { name: 'Warm kernels', colour: '#ff8a4e' }, sugar: { name: 'Frost sugar', colour: '#e4f1ff' },
+  seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0', where: 'Collect them from hushcaps in Gloamwold.' }, nectar: { name: 'Nectar', colour: '#b79bff' }, berries: { name: 'Berries', colour: '#e8574f' }, syrup: { name: 'Syrup', colour: '#f0c25a' }, fluff: { name: 'Fluff', colour: '#fff3da' }, plums: { name: 'Skyplums', colour: '#a566d6' }, kernels: { name: 'Warm kernels', colour: '#ff8a4e' }, sugar: { name: 'Frost sugar', colour: '#e4f1ff' },
   // Materials. where: how to get one, shown while the workshop is short of it
   fibre: { name: 'Threadgrass fibre', colour: '#e0c27a', where: 'Grow threadgrass in a greenhouse. The seeds come from Sedgemere.' },
   resin: { name: 'Bulb resin', colour: '#e58a5a', where: 'Grow thirstbulbs in a greenhouse. The juice comes from Sedgemere.' },
@@ -12,13 +12,17 @@ export const ITEMS = {
   salt: { name: 'Salt crystal', colour: '#d9f0f2', where: 'Grow saltpillows in a greenhouse. The berries come from Stillsound.' },
   shell: { name: 'Echo shell', colour: '#f0b8a0', where: 'Befriend a knockshell in Stillsound, then send it out from the wildlife bay.' },
   tongue: { name: 'Bronze tongue', colour: '#5f9f93', where: 'Take one from a call horn in Stillsound once it has its answer.' },
+  silk: { name: 'Tether silk', colour: '#dfe9c8', where: 'Grow tetherblooms in a greenhouse. The fluff comes from Driftholm.' },
+  strut: { name: 'Plumwood', colour: '#a8785a', where: 'Grow skyplums in a greenhouse. The plums come from Driftholm.' },
+  down: { name: 'Puffkit down', colour: '#f3dcc8', where: 'Befriend a puffkit in Driftholm, then send it out from the wildlife bay.' },
+  lodestone: { name: 'Lodestone', colour: '#7f74a8', where: 'Take one from a gravity engine in Driftholm once it has its ballast back.' },
   wax: { name: 'Ember wax', colour: '#f2a35e', where: 'Grow emberbuds in a greenhouse. The kernels come from Hoarfell.' },
   lace: { name: 'Ice lace', colour: '#bfe0f5', where: 'Grow frostlace in a greenhouse. The sugar comes from Hoarfell.' },
   coil: { name: 'Cold coil', colour: '#7fb2d8', where: 'Take one from a chill stack in Hoarfell once its valley has thawed.' },
   cinder: { name: 'Live cinder', colour: '#ff6a3c', where: 'Befriend a pipfox in Hoarfell, then send it out from the wildlife bay.' },
   lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with notched walls. Something on top of it still shines.' },
 };
-export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'kernels', 'sugar'], MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k));
+export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar'], MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k));
 // What the greenhouse grows: how much of a treat it takes, what comes out, and how many seconds that takes
 export const BEDS = 3, CROPS = {
   threadgrass: { name: 'Threadgrass', uses: 'seeds', n: 2, gives: 'fibre', yields: 2, sec: 60 },
@@ -27,6 +31,8 @@ export const BEDS = 3, CROPS = {
   nightbell: { name: 'Nightbell', uses: 'nectar', n: 2, gives: 'nectar', yields: 5, sec: 45 },
   whisperreed: { name: 'Whisper reed', uses: 'syrup', n: 2, gives: 'cane', yields: 2, sec: 60 },
   saltpillow: { name: 'Saltpillow', uses: 'berries', n: 2, gives: 'salt', yields: 2, sec: 60 },
+  tetherbloom: { name: 'Tetherbloom', uses: 'fluff', n: 2, gives: 'silk', yields: 2, sec: 60 },
+  skyplum: { name: 'Skyplum', uses: 'plums', n: 2, gives: 'strut', yields: 2, sec: 60 },
   emberbud: { name: 'Emberbud', uses: 'kernels', n: 2, gives: 'wax', yields: 2, sec: 60 },
   frostlace: { name: 'Frostlace', uses: 'sugar', n: 2, gives: 'lace', yields: 2, sec: 60 },
 };
@@ -41,6 +47,9 @@ export const HELPERS = {
   lullseal: { name: 'Lullseal', uses: 'berries', gives: 'syrup', yields: 3, sec: 45, text: 'Swims to the reeds that grow where ERIS can\'t wade.' },
   knockshell: { name: 'Knockshell', uses: 'syrup', gives: 'shell', yields: 1, sec: 45, text: 'Knows every empty shell on the beach, and which ones ring.' },
   thrumble: { name: 'Thrumble', gives: 'berries', yields: 3, sec: 45, text: 'Remembers where every saltpillow grows.' },
+  anchorback: { name: 'Anchorback', uses: 'plums', gives: 'lodestone', yields: 1, sec: 60, text: 'Digs for the heaviest stones, and always finds one.' },
+  puffkit: { name: 'Puffkit', uses: 'fluff', gives: 'down', yields: 1, sec: 45, text: 'Trades fluff for down from its own burrow.' },
+  ribbonray: { name: 'Ribbonray', gives: 'fluff', yields: 3, sec: 45, text: 'Comes home with its back full of seeds.' },
   mufflox: { name: 'Mufflox', uses: 'kernels', gives: 'sugar', yields: 3, sec: 45, text: 'Walks into any wind, and comes back with frostlace in its wool.' },
   pipfox: { name: 'Pipfox', uses: 'sugar', gives: 'cinder', yields: 1, sec: 45, text: 'Digs cinders out of old ash. It likes the warm ones.' },
   cinderwing: { name: 'Cinderwing', gives: 'kernels', yields: 3, sec: 45, text: 'Knows every emberbud that is still warm.' },
@@ -48,6 +57,7 @@ export const HELPERS = {
 export const UPGRADES = {
   grips: { name: 'Climbing grips', needs: { fibre: 4, resin: 2, spring: 2, claw: 2 }, text: 'Hooked bands for ERIS\'s hands. They hold on walls with rows of notches cut into them.', made: 'Push against a notched wall to climb it. Jump to leap off.' },
   emitter: { name: 'Sound emitter', needs: { cane: 4, salt: 2, tongue: 2, shell: 2 }, text: 'A ring of small horns that plays one clear note. Animals can hear it from far away, and so can some doors.', made: 'Target an animal far away and call it over. It also opens doors that listen for a note, and more than one world has those.' },
+  glider: { name: 'Glider', needs: { silk: 4, strut: 2, down: 2, lodestone: 2 }, text: 'Two folding wings for ERIS\'s back. They carry it across gaps no jump can cross, and up on rising air.', made: 'Jump, then jump again in the air to open the wings. Once more folds them. Rising air lifts ERIS, and Stillsound has some of that too.' },
   light: { name: 'Light scanner', needs: { lens: 1, spring: 1, resin: 2, spores: 4 }, text: 'A second lens for ERIS\'s scanner, lit by hushcap spores. It brings out writing that has faded from sight.', made: 'Faded writing shows up when ERIS comes close, and can be scanned. Sedgemere has a few stones that look blank.' },
   heat: { name: 'Heat core', needs: { wax: 4, lace: 2, coil: 2, cinder: 2 }, text: 'A cinder that never goes out, held in wax and cold coil so that ERIS stays comfortable. It melts old ice and warms the ground.', made: 'Snow melts around ERIS, and an ember in its hand never goes cold. It also opens old ice, and wakes seeds that are waiting for a warm day. One such ring lies in Gloamwold.' },
 };

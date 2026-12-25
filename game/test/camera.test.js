@@ -4,6 +4,7 @@ import { VALLEY } from '../src/level.js';
 import { FOREST_LAND } from '../src/night/level.js';
 import { COAST_LAND } from '../src/coast/level.js';
 import { ICE_LAND } from '../src/ice/level.js';
+import { SKY_LAND } from '../src/sky/level.js';
 import { ROOMS, SHIP_LAND, roomAt } from '../src/ship/rooms.js';
 import { enter } from '../src/land.js';
 import { makeBody, stepBody } from '../src/physics.js';
@@ -19,7 +20,7 @@ function backInto(b, yaw, usual, sec = 2.5) {
 }
 
 test('backing into anything on a planet never brings the camera close to ERIS', () => {
-  for (const [name, land] of Object.entries({ meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND })) {
+  for (const [name, land] of Object.entries({ meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND, sky: SKY_LAND })) {
     enter(land); const things = land.solids.filter(s => s.kind !== 'tree');
     for (let i = 0; i < things.length; i += 3) for (const yaw of [i, i + 2.4]) { const s = things[i], d = (s.r || Math.hypot(s.hx, s.hz)) + .5, b = makeBody(s.x - Math.sin(yaw) * d, s.z - Math.cos(yaw) * d), got = backInto(b, yaw, 5); assert.ok(got > 1.5, `${name}, ${s.kind} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}: ${got.toFixed(2)}`); }
   }

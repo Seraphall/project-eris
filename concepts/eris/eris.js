@@ -177,6 +177,8 @@ ERIS.designs.eris = function () {
     // Ledges: the game pins the wrists to the edge with `grip`
     hang: { hip: [0, .66, .02], bend: [-.04, 0, 0], look: [-.2, 0, 0], ear: [0, .1], hand: [[-.17, 1.24, .2], [.17, 1.24, .2]], elbow: [[-.8, -1, -.3], [.8, -1, -.3]], dir: [[.1, -.12, 1], [-.1, -.12, 1]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.5, .55, .2], [.5, .55, .2]], foot: [[-.09, .04, .02], [.1, .13, .06]], knee: [[-.5, 0, 1], [.5, 0, 1]] },
     climb: { hip: [0, .6, -.02], tilt: [.2, 0, 0], bend: [.3, 0, 0], look: [-.2, 0, 0], ear: [0, .4], hand: [[-.22, .5, .16], [.22, .5, .16]], elbow: [[-1, .3, -.8], [1, .3, -.8]], dir: [[.1, -.12, 1], [-.1, -.12, 1]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.3, .35, .15], [.3, .35, .15]], foot: [[-.13, .3, .06], [.1, .02, -.12]], knee: [[-.9, .3, .7], [.35, 0, 1]] },
+    // Hanging under the glider: leaning forward, arms out along the wings, feet trailing
+    glide: { hip: [0, .62, -.04], tilt: [.32, 0, 0], bend: [.12, 0, 0], look: [-.5, 0, 0], ear: [0, .5], hand: [[-.42, .98, .06], [.42, .98, .06]], elbow: [[-.3, -1, -.4], [.3, -1, -.4]], dir: [[-.95, .1, .3], [.95, .1, .3]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.4, .5, .25], [.4, .5, .25]], foot: [[-.1, .16, -.3], [.1, .1, -.34]], knee: [[-.25, 0, 1], [.25, 0, 1]] },
     fall: { bend: [.09, 0, 0], look: [.14, 0, 0], ear: [0, -.25], hand: [[-.275, .72, .1], [.275, .72, .1]], elbow: [[-.55, -.1, -1], [.55, -.1, -1]], dir: [[-.12, -.75, .6], [.12, -.75, .6]], back: [[-1, .1, .1], [1, .1, .1]], curl: [[.35, .45, .2], [.35, .45, .2]], foot: [[-.12, .09, -.08], [.125, .05, .1]] },
   };
   const full = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, { ...base, ...p }]));
@@ -188,7 +190,7 @@ ERIS.designs.eris = function () {
   const place = (o, a, b, pole) => { o.position.copy(a); face(o, Y.subVectors(b, a).clone(), pole); };
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
-  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral', hang: 'surprised', climb: 'neutral' };
+  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral', glide: 'happy', hang: 'surprised', climb: 'neutral' };
   // Recolouring: every part fades to its new colour. Works with any object shaped like the entries in skins.js.
   let skin = ERIS.skins.silver, fade = 1;
   const tint = {}; for (const [n, ms] of Object.entries({ Shell: [suit], Accent: [deep], Hands: [white, cuffM], Joints: [under], Eyes: [glow] })) tint[n] = ms.map(m => m.color).concat(n === 'Eyes' ? [glow.emissive, bm.uniforms.c.value, holo.uniforms.c.value] : []);

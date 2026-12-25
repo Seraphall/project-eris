@@ -1,7 +1,7 @@
 // What the coast sounds like. The horns drown out everything near them; each cove that goes quiet gets its own voices back.
 import { clamp } from '../level.js';
 import { sound } from '../sound.js';
-import { BEACON, COVES, shore } from './level.js';
+import { BEACON, BLOWHOLES, COVES, shore } from './level.js';
 import { quietAt } from './flora.js';
 
 const TALK = { lullseal: [10, 22, 26], knockshell: [4, 9, 9], thrumble: [2, 6, 7], tidestilt: [9, 18, 30], silverskip: [2, 4, 14] };       // seconds between calls (least, most), and how far they carry
@@ -12,7 +12,7 @@ export function makeVoices({ calls, life, works }) {
   return {
     update(dt, body, yaw, film, night) {
       sound.listen(body.x, body.z, yaw); const quiet = quietAt(body.x, body.z), sea = clamp(1 - Math.max(0, shore(body.x, body.z)) / 34);
-      sound.loop('wind', .55); sound.loop('waves', .25 + sea * .75);
+      sound.loop('wind', .55); const hole = BLOWHOLES.map(b => [Math.hypot(b.x - body.x, b.z - body.z), b]).sort((a, b) => a[0] - b[0])[0]; sound.loop('gust', hole[0] < 16 ? 1 : 0, { at: hole[1], reach: 9 }); sound.loop('waves', .25 + sea * .75);
       const loud = Object.keys(COVES).filter(id => calls.loud[id] > .05).sort((a, b) => Math.hypot(COVES[a].horn.x - body.x, COVES[a].horn.z - body.z) - Math.hypot(COVES[b].horn.x - body.x, COVES[b].horn.z - body.z))[0]; sound.loop('drone', loud ? calls.loud[loud] : 0, { at: loud ? COVES[loud].horn : undefined, reach: 17 });
       if (film) return;
       if ((surf -= dt) < 0) { surf = rnd(4, 8); sound.play('surf', { gain: .3 + sea * .7 }); }
