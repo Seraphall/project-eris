@@ -120,6 +120,6 @@ export function buildWorks(scene, ballast, found_) {
       note.on = scanner; lit.value += ((scanner ? 1 : 0) - lit.value) * (1 - Math.exp(-dt * 2)); read.value += ((log.has('quaynote') ? 1 : 0) - read.value) * Math.min(1, dt * 1.5);
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened), clock, this.lid); dome.off = opened < .5;
     },
-    get gathered() { return turned; }, built: () => opened >= 1, settle() { opened = 1; },
+    get gathered() { return turned; }, built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; },
   };
 }

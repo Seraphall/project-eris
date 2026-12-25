@@ -114,6 +114,6 @@ export function buildWorks(scene, tide, well, found_) {
       spinner.rotation.y += dt * (well.air ? 1.2 : 0); tone(vm, well.air ? OPEN : SHUT, 1);
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened), clock, this.lid); dome.off = opened < .5;
     },
-    get melted() { return melted; }, get calm() { return shut; }, built: () => opened >= 1, settle() { opened = 1; }, ready() { shut = tide.healed ? 1 : 0; ajar = well.open ? 1 : 0; door.off = well.open; if (well.has('heat')) melted = 1; lump.off = well.has('heat'); niche.settle(well.has('sound')); for (const id of SLUICES) sluices[id].k = tide.open[id] ? 1 : 0; },
+    get melted() { return melted; }, get calm() { return shut; }, built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; }, ready() { shut = tide.healed ? 1 : 0; ajar = well.open ? 1 : 0; door.off = well.open; if (well.has('heat')) melted = 1; lump.off = well.has('heat'); niche.settle(well.has('sound')); for (const id of SLUICES) sluices[id].k = tide.open[id] ? 1 : 0; },
   };
 }

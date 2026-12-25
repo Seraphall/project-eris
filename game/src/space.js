@@ -151,6 +151,9 @@ export function buildSpace(eris, grounds) {
     eye.x += j(1); eye.y += j(1.3); cam.fov = (tall() ? 54 : 40) + (t >= FALL ? away * 16 : 0);
   }
 
+  // Docking, in seconds: until when it is seen from outside, touching down, the ramp, and everything shut again
+  const DOCK = { SEEN: 1.9, TOUCH: 3.7, OPEN: 3.9, DONE: 7.6 };
+
   // Leaning in to an ecodome: ERIS walks round it, on the side of the room, to where it is out of the way, then bends down to the glass
   function lean(dt) {
     const { x, z } = domeAt(s.pick), to = leanAt(s.pick), a = domeAt(s.pick).a + Math.PI, d = to.turn - walk.at, step = s.calm ? Math.abs(d) : Math.min(Math.abs(d), Math.min(1.5, Math.abs(d) * 4 + .1) / walk.r * dt), far = Math.abs(d) > .03;
@@ -203,6 +206,15 @@ export function buildSpace(eris, grounds) {
       sky.position.copy(eye); stars.position.copy(eye); act.view = s.mode === 'dome' && !(s.faceFor > 0) ? wantLook : eye;
       worlds.forEach(w => w.update(clock));
       eris.root.updateMatrixWorld(); eris.update(clock, { ...act, dt, rate: 9, go: s.mode === 'dome' || s.mode === 'launch' ? walk.go : 0, dist: walk.dist }); if (act.act === 'sit') head.rotation.x -= .42;       // looks up at the player instead of at its feet
+    },
+    // Coming home, t seconds after the pod has come into view. view: whether to move the camera, which is then the one in use.
+    DOCK, dock(t, clock, view) {
+      const { SEEN, TOUCH, OPEN, DONE } = DOCK, p = pod.position, k = clamp(t / TOUCH), up = 25 * (1 - k) ** 2.1, open = span(t, OPEN, OPEN + .5) * (1 - span(t, DONE - .7, DONE - .2)); park(); if (t >= DONE) return; p.y += up; p.z += (1 - smooth(0, .42, k)) * 9; pod.quaternion.premultiply(LEAN.setFromAxisAngle(SIDE, (1 - smooth(0, .5, k)) * .3));
+      pose(0, clock, open, open); hatch(smooth(0, .7, t) * (1 - smooth(TOUCH + .2, TOUCH + 1.1, t))); flight.set((t < TOUCH ? .65 + .15 * Math.sin(clock * 31) : 1 - smooth(TOUCH, TOUCH + .25, t)) * .8, 0); bulb.position.set(home.x - 3.2, FLOOR + 2.5, home.z + 2.2); bulb.intensity = 14 * (1 - smooth(DONE - .9, DONE, t));
+      if (!view) return; const tall = view.aspect < .8, shake = t < TOUCH ? .008 : .06 * Math.exp(-(t - TOUCH) * 7), e = smooth(TOUCH - .9, TOUCH, t);
+      if (t < SEEN) { const b = smooth(0, SEEN, t); view.position.lerpVectors(tall ? V(30, 44, 34) : V(44, 25, 12), tall ? V(17, 24, 2) : V(20, 17, -4), b); look.set(lerp(3, p.x, b), lerp(6, FLOOR + 5, b), lerp(-14, p.z, b)); if (tall) look.y += 4 * (1 - b); }
+      else { view.position.set(6.5, FLOOR + lerp(.95, 2, e), tall ? -20 : -18.9); look.set(home.x - .8, lerp(p.y + 1.7, FLOOR + 1.35, e), home.z + .3); }
+      view.position.x += Math.sin(clock * 57) * shake; view.position.y += Math.sin(clock * 71) * shake; view.lookAt(look); view.updateMatrixWorld();
     },
     dispose() { scene.remove(eris.root); scene.traverse(o => { o.geometry?.dispose(); }); sun.shadow.map?.dispose(); },
   };

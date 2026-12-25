@@ -8,6 +8,7 @@ import { health, landed } from '../save.js';
 import { makePortraits } from '../portraits.js';
 import { makeCues, sound } from '../sound.js';
 import { bake } from '../living.js';
+import { RAMP } from '../waterworks.js';
 import { crop } from '../station/models.js';
 import { makeArchive } from './archive.js';
 import { RECORDS, found, recovered } from './records.js';
@@ -20,7 +21,7 @@ const FACE = { cradle: 0, starmap: 0, archive: PI / 2, droppod: -PI / 2, sealed:
 const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'], coast: ['tidebloom', 'saltpillow', 'tidebloom'], sky: ['tetherbloom', 'cloudmoss', 'skyplum'], city: ['sillbloom', 'cupcoral', 'sillbloom'], ice: ['wakebloom', 'emberbud', 'wakebloom'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115], coast: ['horn', .15], sky: ['lifter', .16], city: ['tidegauge', .19], ice: ['hearth', .2] };       // what a recovered world adds to its planter and to the shelf in the pod bay
 const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.', 'There is another bed of plants growing in the navigation room.', 'There is another bed of plants growing in the navigation room.', 'There is another bed of plants growing in the navigation room.', 'All six beds in the navigation room are growing. The writing on the sealed door has started to glow.'];
 
-// grounds: the planets that can be landed on, by id. how: 'wake' or 'pod'. onMap() opens the star map, onDome(i) leans in to an ecodome.
+// grounds: the planets that can be landed on, by id. how: 'wake', 'pod', or 'dock' to see the pod come in first. onMap() opens the star map, onDome(i) leans in to an ecodome.
 // The words at the very end. They answer nothing, and are kept apart from the archive's records.
 export const ENDING = { title: 'ERIS', text: 'Who is operating this unit? The question is cut into the wall. The space under it is polished smooth, and there is nothing on it.' };
 export function makeShip({ space, grounds, how, onMap, onDome }) {
@@ -69,7 +70,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       const BY_LIGHT = { sealed: 'The light brings out the writing around the edge: "Not before all of them are well." The door stays shut.' };
       const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => id !== 'sealed' || !beyond && !last, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, here.kit.has('light') && BY_LIGHT[id] || text, { sec: 7 }); } });
       return {
-        sun: space.sun, targets, start: START[how], zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
+        sun: space.sun, targets, start: START[how] || START.pod, zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
         settle() {}, save: () => ({ power, freed, beyond }), health: () => 1, waterAt: () => -99, ground: () => 'stone',
         uses(game) {
           here = game; const { ui } = game;
@@ -107,26 +108,43 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           map.holo.rotation.y = clock * .16; map.holo.position.y = 1.42 + Math.sin(clock * .9) * .02; for (const w of map.worlds) w.rotation.y = clock * .4;
           sunk = clamp(sunk + (freed ? dt / .7 : 0)); hatch.position.y = FLOOR + .72 - 1.4 - smooth(0, 1, sunk) * .85; hatch.visible = sunk < 1; space.sun.target.position.set(body.x, FLOOR, body.z);
         },
-        // Waking up: the lights come on, ERIS opens its eyes, stands and hops down from the cradle
-        arrive({ body, me, tall }) {
-          const UP = 3, HOP = 4.1, OUT = 4.75, END = 6.4, { x, z } = SPOTS.cradle, eye = new T.Vector3(), look = new T.Vector3(), q = new T.Quaternion(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0); let t = 0;
-          const cue = makeCues([[.5, 'windup'], [1.7, 'chirp', 'neutral'], [UP, 'servo'], [UP + .4, 'chirp', 'happy'], [HOP, 'jump'], [OUT, 'land', { ground: 'stone', hard: .7 }]]);
-          const a = {
-            over: false, act: 'sit', face: 'speechless', crouch: 0, hidden: false, x, y: FLOOR + .18, z, yaw: 0, skip() { t = END; }, time: () => t,
-            step(dt) {
-              t += dt; if (t < END) cue(t); rise = t > END ? 1 : t < .5 ? 0 : Math.min(1, span(t, .5, .62) * .4 * (t < .8 || t > 1 ? 1 : .3) + span(t, 1.1, 2.6)); const j = clamp((t - HOP) / (OUT - HOP));
-              a.act = t < UP ? 'sit' : j > 0 && j < 1 ? j < .5 ? 'jump' : 'fall' : 'rest'; a.face = t < 1.7 ? 'speechless' : t < UP + .3 ? 'surprised' : t < END - .4 ? 'happy' : ''; a.z = lerp(z, body.z, j); a.y = lerp(FLOOR + .18, FLOOR, j) + Math.sin(j * PI) * .35; a.x = x; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
-              if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
-            },
-            film() {
-              if (a.over) return; const { cam } = here.view, k = smooth(OUT + .2, END, t), far = lerp(tall ? 1.9 : 1.75, tall ? 3.6 : 3, smooth(1.6, UP + .6, t)) + 2 * clamp((t - HOP) / .8), turn = .42 - smooth(0, UP, t) * .2;
-              look.set(a.x, FLOOR + lerp(.72, 1.05, smooth(UP, UP + .6, t)), lerp(z, body.z, clamp((t - HOP) / .8) * .6)); eye.set(x + Math.sin(turn) * far, FLOOR + 1.12, z + Math.cos(turn) * far); q.setFromRotationMatrix(M.lookAt(eye, look, Y));
-              cam.position.lerpVectors(eye, cam.position, k); if (k > 0) { cam.position.x += Math.sin(k * PI) * 1.7; } cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), k); if (k > 0) { q.setFromRotationMatrix(M.lookAt(cam.position, look.set(body.x, FLOOR + 1.12, body.z), Y)); cam.quaternion.slerp(q, Math.sin(k * PI)); } cam.updateMatrixWorld();
-            },
-          };
-          return a;
-        },
+        arrive: o => how === 'dock' ? dock(o) : wake(o),
       };
+      // Back from a planet: the pod comes in through the hatch, and ERIS walks down its ramp to where the player takes over
+      function dock({ body, me, tall, pace }) {
+        const { TOUCH, OPEN, DONE } = space.DOCK, WALK = 4.4, OUT = 6.6, END = 7.8, { x, z } = SPOTS.droppod, foot = x - RAMP.foot, rest = Math.hypot(body.x - foot, body.z - z), along = RAMP.foot + rest, turn = Math.atan2(body.x - foot, body.z - z), M = new T.Matrix4(), q = new T.Quaternion(), at = new T.Vector3(), to = new T.Quaternion(); let t = 0;
+        const angle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, cue = makeCues([[.1, 'ignite', { gain: .6 }], [.4, 'clamps', { gain: .6 }], [TOUCH, 'touchdown'], [TOUCH + .1, 'clamps'], [OPEN, 'lid'], [OPEN + .4, 'chirp', 'happy'], ...[...Array(7)].map((_, i) => [WALK + .2 + i * .31, 'step', { ground: 'stone', hard: .7 }]), [DONE - .7, 'lid']]);
+        const a = {
+          over: false, act: 'sit', face: 'happy', crouch: 0, go: 0, dist: 0, hidden: true, x, y: FLOOR, z, yaw: -PI / 2, skip() { t = END; }, time: () => t,
+          step(dt, clock) {
+            t += dt; if (t < END) cue(t); const d = along * clamp((t - WALK) / (OUT - WALK)), on = Math.max(0, d - RAMP.foot) / rest; space.dock(t >= END ? 99 : t, clock);
+            a.x = on > 0 ? lerp(foot, body.x, on) : x - d; a.z = lerp(z, body.z, on); a.y = FLOOR + .05 * (d < RAMP.foot) + RAMP.floor * clamp((RAMP.foot - d) / (RAMP.foot - RAMP.top)) - .2 * (1 - span(t, OPEN + .1, OPEN + .45)); if (d >= RAMP.foot) a.y = FLOOR; a.hidden = t < OPEN - .1; a.dist = d * pace;
+            a.go = smooth(WALK, WALK + .2, t) * (1 - smooth(OUT - .2, OUT + .05, t)); a.act = a.go > .1 ? 'go' : t < OPEN + .15 ? 'sit' : 'rest'; a.face = t < END - .5 ? 'happy' : ''; a.yaw = angle(angle(-PI / 2, turn, smooth(RAMP.foot - .4, RAMP.foot + .4, d)), me.yaw, smooth(OUT, OUT + .5, t));
+            if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
+          },
+          film(clock) { if (a.over) return; const { cam } = here.view, k = smooth(OUT, END, t); at.copy(cam.position); to.copy(cam.quaternion); space.dock(t, clock, cam); cam.position.lerp(at, k); cam.quaternion.slerp(to, k); cam.updateMatrixWorld(); },
+        };
+        return a;
+      }
+      // Waking up: the lights come on, ERIS opens its eyes, stands and hops down from the cradle
+      function wake({ body, me, tall }) {
+        const UP = 3, HOP = 4.1, OUT = 4.75, END = 6.4, { x, z } = SPOTS.cradle, eye = new T.Vector3(), look = new T.Vector3(), q = new T.Quaternion(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0); let t = 0;
+        const cue = makeCues([[.5, 'windup'], [1.7, 'chirp', 'neutral'], [UP, 'servo'], [UP + .4, 'chirp', 'happy'], [HOP, 'jump'], [OUT, 'land', { ground: 'stone', hard: .7 }]]);
+        const a = {
+          over: false, act: 'sit', face: 'speechless', crouch: 0, hidden: false, x, y: FLOOR + .18, z, yaw: 0, skip() { t = END; }, time: () => t,
+          step(dt) {
+            t += dt; if (t < END) cue(t); rise = t > END ? 1 : t < .5 ? 0 : Math.min(1, span(t, .5, .62) * .4 * (t < .8 || t > 1 ? 1 : .3) + span(t, 1.1, 2.6)); const j = clamp((t - HOP) / (OUT - HOP));
+            a.act = t < UP ? 'sit' : j > 0 && j < 1 ? j < .5 ? 'jump' : 'fall' : 'rest'; a.face = t < 1.7 ? 'speechless' : t < UP + .3 ? 'surprised' : t < END - .4 ? 'happy' : ''; a.z = lerp(z, body.z, j); a.y = lerp(FLOOR + .18, FLOOR, j) + Math.sin(j * PI) * .35; a.x = x; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
+            if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
+          },
+          film() {
+            if (a.over) return; const { cam } = here.view, k = smooth(OUT + .2, END, t), far = lerp(tall ? 1.9 : 1.75, tall ? 3.6 : 3, smooth(1.6, UP + .6, t)) + 2 * clamp((t - HOP) / .8), turn = .42 - smooth(0, UP, t) * .2;
+            look.set(a.x, FLOOR + lerp(.72, 1.05, smooth(UP, UP + .6, t)), lerp(z, body.z, clamp((t - HOP) / .8) * .6)); eye.set(x + Math.sin(turn) * far, FLOOR + 1.12, z + Math.cos(turn) * far); q.setFromRotationMatrix(M.lookAt(eye, look, Y));
+            cam.position.lerpVectors(eye, cam.position, k); if (k > 0) { cam.position.x += Math.sin(k * PI) * 1.7; } cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), k); if (k > 0) { q.setFromRotationMatrix(M.lookAt(cam.position, look.set(body.x, FLOOR + 1.12, body.z), Y)); cam.quaternion.slerp(q, Math.sin(k * PI)); } cam.updateMatrixWorld();
+          },
+        };
+        return a;
+      }
     },
   };
 }

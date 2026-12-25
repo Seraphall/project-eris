@@ -127,7 +127,7 @@ export function buildWorks(scene, heat) {
       shake = Math.max(0, shake - dt); const grip = smooth(0, .8, shake) * smooth(3.4, 2.5, shake); arm.fingers.forEach(({ f, t }) => { f.rotation.z += (.35 + grip * .35 - f.rotation.z) * Math.min(1, dt * 5); t.rotation.z += (.75 + grip * .5 - t.rotation.z) * Math.min(1, dt * 5); });
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened), clock, w.lid); dome.off = opened < .5;
     },
-    built: () => opened >= 1, settle() { opened = 1; if (w.door) melted = 1; },
+    built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; if (w.door) melted = 1; },
     ready() { open = heat.open ? 1 : 0; level = heat.sun === 'in' ? 1 : 0; for (const id of IDS) valleys[id].last = heat.lit[id] ? 1 : 0; seal.off = open > .6; if (w.door) melted = 1; },
   };
   return w;
