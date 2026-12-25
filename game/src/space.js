@@ -96,7 +96,7 @@ export function buildSpace(eris, grounds) {
   scene.add(eris.root); const head = eris.root.getObjectByName('head');
 
   const eye = V(), look = V(), wantEye = V(), wantLook = V(), up = V(0, 1, 0), DIR = V(), TURN = new T.Quaternion(), LEAN = new T.Quaternion(), SIDE = V(1, 0, 0), ZERO = V(); let goal = worlds[0];       // goal: the planet the pod or the signal is heading for
-  const SEAT = V(4.1, 8.1, -17.55);       // where ERIS sits on the title screen: on the roof of the navigation room
+  const SEAT = V(-2.9, 8.1, -33.6), VIEW = .7, round = (x, y, z) => V(x, y, z).applyAxisAngle(up, VIEW).add(SEAT);       // the title screen: ERIS sits on the edge of the roof over the charging bay. The camera looks that way because nothing but stars is behind it: no planets, and no other part of the ship.
   const shine = at => { sun.target.position.copy(at); sun.position.copy(SUN).multiplyScalar(30).add(at); };       // shadows are only drawn round this place
   const s = { mode: 'title', t: 0, pick: 0, shift: [0, 0], w: 1, h: 1, fresh: true, face: '', faceFor: 0 };
   const act = { act: 'sit', face: 'neutral', view: null }, walk = { x: 0, z: 0, yaw: 0, dist: 0, go: 0, at: 0, r: 1.5, bend: 0 };
@@ -160,10 +160,10 @@ export function buildSpace(eris, grounds) {
       if (s.mode === 'walk') { s.t += dt; rooms.around(dt, clock); worlds.forEach(w => w.update(clock)); sky.position.copy(watcher.position); stars.position.copy(watcher.position); sun.position.copy(SUN).multiplyScalar(30).add(sun.target.position); return; }
       s.t += dt; s.faceFor -= dt; beat = clock; let sx = 0, sy = 0; const still = s.calm;
       if (s.mode === 'title' || s.mode === 'planets') {
-        place(SEAT.x, SEAT.y, SEAT.z, 2.45); act.act = 'sit'; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(3.5) ? 'happy' : 'neutral';
+        place(SEAT.x, SEAT.y, SEAT.z, VIEW - .2); act.act = 'sit'; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(3.5) ? 'happy' : 'neutral';
         if (s.mode === 'title') {
           const a = still ? 0 : Math.sin(clock * .13) * .12, w = wide(); cam.fov = lerp(55, 36, w);
-          if (tall()) { wantEye.set(1.7 + a, 1.23, -3.15).add(SEAT); wantLook.set(-.07, .6, 0).add(SEAT); sy = -.075; } else { wantEye.set(1.7 + a, 1.13 + a * .3, -2.9).add(SEAT); wantLook.set(0, .64, 0).add(SEAT); sx = -lerp(.1, .235, w); }
+          if (tall()) { wantEye.copy(round(a, 1.23, 3.58)); wantLook.copy(round(.06, .6, 0)); sy = -.075; } else { wantEye.copy(round(a, 1.13 + a * .3, 3.36)); wantLook.copy(round(0, .64, 0)); sx = -lerp(.1, .235, w); }
         } else { const w = worlds[s.pick]; cam.fov = tall() ? 54 : 40; const far = w.r * (tall() ? 4.3 : 3.7); wantEye.copy(w.pos).add(V(far * .16, far * .1, -far)); wantLook.copy(w.pos); if (tall()) sy = .17; else sx = -.17; }
         if (s.mode === 'title' && !s.fresh) { const far = Math.hypot(eye.x - wantEye.x, eye.z - wantEye.z); wantEye.y += Math.min(60, far * .7); wantEye.x += Math.min(60, far * .5); }       // come back over the ship, not through it
         const f = s.fresh ? 1 : 1 - Math.exp(-dt * (s.mode === 'title' ? 3 : 2.6)); eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f; s.fresh = false;
