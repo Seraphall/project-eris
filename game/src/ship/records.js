@@ -20,6 +20,10 @@ export const RECORDS = [
   { id: 'reply', title: 'Stillsound, beacon answered', on: well('coast'), text: 'Three notes were enough. The beacon gave them back in the same voice.' },
   { id: 'stones', title: 'Three stones', on: s => ['asked', 'given', 'quiet'].every(id => has('meadow', id)(s)), text: 'The valley, the forest, the shore. The writing follows the arrows on the tablets, so the third world has a coast.' },
   { id: 'corner', title: 'One corner', on: has('meadow', 'kept'), text: 'Part of Sedgemere was walled off and left untouched, to be copied from later. The mark on the wall is the mark on the cradle.' },
+  { id: 'pieces', title: 'Driftholm, base open', on: on('sky'), text: 'It was one piece of land. The edges of the islands still fit each other.' },
+  { id: 'thrown', title: 'The throwing chart', on: has('sky', 'loadchart'), text: 'This world is not on the star tablets, and neither are its engines. The tablets show where the loads went. They don\'t show what sent them.' },
+  { id: 'berth', title: 'The mooring', on: has('sky', 'mooring'), text: 'Four claws, spaced for a hull. The ship\'s own plans give the same four points, and no reason for them.' },
+  { id: 'weight', title: 'Driftholm, held', on: well('sky'), text: 'The engines answered to ballast, and the ballast answered to ERIS. Nothing had moved it in a very long time.' },
   { id: 'dark', title: 'Gloamwold, lamps out', on: well('forest'), text: 'The scans were finished before the forest lit up. Stayed to watch anyway.' },
 ];
 export const found = save => RECORDS.filter(r => r.on(save));

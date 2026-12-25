@@ -8,13 +8,14 @@ import { makeFullscreen } from './fullscreen.js';
 import { meadow } from './meadow.js';
 import { forest } from './night/forest.js';
 import { coast } from './coast/coast.js';
+import { sky } from './sky/sky.js';
 import { PLANETS, byId } from './entries.js';
 import { makeFront } from './front.js';
 import { AUTO, domeLog, health, landed, makeSaves } from './save.js';
 import { sound } from './sound.js';
 import { makeShip } from './ship/ship.js';
 
-const GROUND = { meadow, forest, coast };       // the planets that can be landed on
+const GROUND = { meadow, forest, coast, sky };       // the planets that can be landed on
 const $ = s => document.querySelector(s), canvas = $('#view'), flash = $('#flash'), skip = $('#skip');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;       // no camera flights for people who asked for less motion
 

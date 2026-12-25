@@ -88,7 +88,7 @@ export function buildWorld(scene) {
   function gather(k) { if (Math.abs(k - near) < .001) return; near = k; far.forEach((q, i) => { const d = q.d * (1 - .22 * k), y = q.y * (1 - .72 * k) + 1.5 * k; M.compose(V.set(Math.cos(q.a) * d, y, Math.sin(q.a) * d - 6), Q.setFromEuler(E.set((1 - k) * Math.sin(q.turn) * .3, q.turn, (1 - k) * Math.cos(q.turn) * .3)), S.setScalar(q.s)); for (const m of lumps) m.setMatrixAt(i, M); }); for (const m of lumps) m.instanceMatrix.needsUpdate = true; }
 
   return {
-    sun: daylight.sun, daylight, found, dropAt: (i, t) => [...dropAt(drops[i], t), drops[i].r], get level() { return level; },
+    sun: daylight.sun, daylight, found, dropAt: (i, t) => [...dropAt(drops[i], t), drops[i].r], get level() { return level; }, get raining() { return falling; },
     waterAt: (x, z) => level > .5 && Math.hypot(x - POND.x, z - POND.z) < POND.r - .2 ? POND.y - .2 : -99,
     settle(held) { level = held; },
     // held: how firmly the basin sits. gathered: 0 to 1, once the harbour has let go
