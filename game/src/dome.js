@@ -3,6 +3,7 @@
 import * as T from 'three';
 import ERIS from './eris.js';
 import { smooth } from './level.js';
+import { domeSize } from './pack.js';
 import { land } from './land.js';
 import { bake } from './living.js';
 import { sound } from './sound.js';
@@ -42,10 +43,10 @@ export function buildDome(scene, options) {
   const { base: BASE, dome } = land, root = group(scene, [dome.x, BASE.y + FLOOR, dome.z], 'ecodome'), garden = makeGarden(root, dome.r, options), { here, items } = garden; let wait = 0, on = null;
   return {
     here, settle: garden.settle,
-    // at: { x, y, z, s } while the dome is being packed or unpacked, null once it stands
-    carry(at) { on = at; const s = at ? Math.max(.01, at.s) : 1; root.scale.setScalar(s); root.position.set(at ? at.x : dome.x, (at ? at.y : BASE.y) + FLOOR * s, at ? at.z : dome.z); },
+    // k: how far the pod has opened up while the base is being packed or unpacked, null once it stands
+    fold(k) { on = k === null ? null : domeSize(k); const { wide, tall } = on || { wide: 1, tall: 1 }; root.scale.set(Math.max(.01, wide), Math.max(.01, tall), Math.max(.01, wide)); root.position.y = BASE.y + FLOOR * tall; },
     update(dt, t, body, log, built) {
-      root.visible = on ? on.s > .01 : built; if (!root.visible) return; const d = Math.hypot(body.x - dome.x, body.z - dome.z); wait -= dt;
+      root.visible = on ? on.tall > .01 : built; if (!root.visible) return; const d = Math.hypot(body.x - dome.x, body.z - dome.z); wait -= dt;
       if (d < 11 && wait < 0 && !on) { const next = [...log].find(id => !items[id]); if (next) { garden.place(next); wait = .55; sound.play('pop', { at: dome, pitch: 1 + here.length * .03 }); } }
       garden.update(dt, t, d > 45);
     },
