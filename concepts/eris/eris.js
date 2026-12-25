@@ -176,6 +176,7 @@ ERIS.designs.eris = function () {
     jump: { bend: [.04, 0, 0], look: [-.12, 0, 0], ear: [0, -.1], hand: [[-.25, .83, .2], [.25, .83, .2]], elbow: [[-.45, -.35, -1], [.45, -.35, -1]], dir: [[.12, -.15, 1], [-.12, -.15, 1]], back: [[-1, .25, 0], [1, .25, 0]], curl: [[.7, .8, .4], [.7, .8, .4]], foot: [[-.1, .2, -.2], [.105, .27, .14]] },
     // Ledges: the game pins the wrists to the edge with `grip`
     hang: { hip: [0, .66, .02], bend: [-.04, 0, 0], look: [-.2, 0, 0], ear: [0, .1], hand: [[-.17, 1.24, .2], [.17, 1.24, .2]], elbow: [[-.8, -1, -.3], [.8, -1, -.3]], dir: [[.1, -.12, 1], [-.1, -.12, 1]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.5, .55, .2], [.5, .55, .2]], foot: [[-.09, .04, .02], [.1, .13, .06]], knee: [[-.5, 0, 1], [.5, 0, 1]] },
+    wall: { hip: [0, .59, -.03], tilt: [.06, 0, 0], bend: [.05, 0, 0], look: [-.24, 0, 0], ear: [0, .15], hand: [[-.2, 1.12, .2], [.2, 1.12, .2]], elbow: [[-1, -.75, -.35], [1, -.75, -.35]], dir: [[.06, .35, 1], [-.06, .35, 1]], back: [[0, 1, -.3], [0, 1, -.3]], curl: [[.6, .65, .3], [.6, .65, .3]], foot: [[-.15, .18, .22], [.15, .18, .22]], knee: [[-.75, .1, .6], [.75, .1, .6]] },
     climb: { hip: [0, .6, -.02], tilt: [.2, 0, 0], bend: [.3, 0, 0], look: [-.2, 0, 0], ear: [0, .4], hand: [[-.22, .5, .16], [.22, .5, .16]], elbow: [[-1, .3, -.8], [1, .3, -.8]], dir: [[.1, -.12, 1], [-.1, -.12, 1]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.3, .35, .15], [.3, .35, .15]], foot: [[-.13, .3, .06], [.1, .02, -.12]], knee: [[-.9, .3, .7], [.35, 0, 1]] },
     // Hanging under the glider: leaning forward, arms out along the wings, feet trailing
     swim: { hip: [0, .62, -.02], tilt: [.42, 0, 0], bend: [.1, 0, 0], look: [-.4, 0, 0], ear: [0, .4], hand: [[-.36, .72, .3], [.36, .72, .3]], elbow: [[-1, -.5, -.3], [1, -.5, -.3]], dir: [[-.5, -.1, .85], [.5, -.1, .85]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.1, .15, .1], [.1, .15, .1]], foot: [[-.09, .14, -.34], [.09, .24, -.22]], knee: [[-.2, 0, 1], [.2, 0, 1]] },
@@ -191,17 +192,18 @@ ERIS.designs.eris = function () {
   const place = (o, a, b, pole) => { o.position.copy(a); face(o, Y.subVectors(b, a).clone(), pole); };
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
-  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral', glide: 'happy', swim: 'happy', hang: 'surprised', climb: 'neutral' };
+  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral', glide: 'happy', swim: 'happy', hang: 'surprised', wall: 'neutral', climb: 'neutral' };
   // Recolouring: every part fades to its new colour. Works with any object shaped like the entries in skins.js.
   let skin = ERIS.skins.silver, fade = 1;
   const tint = {}; for (const [n, ms] of Object.entries({ Shell: [suit], Accent: [deep], Hands: [white, cuffM], Joints: [under], Eyes: [glow] })) tint[n] = ms.map(m => m.color).concat(n === 'Eyes' ? [glow.emissive, bm.uniforms.c.value, holo.uniforms.c.value] : []);
   const goal = new THREE.Color();
   function setSkin(v) { skin = typeof v === 'string' ? ERIS.skins[v] : v; fade = 0; drawn = ''; }
+  const clampTo = (v, m) => Math.min(m, Math.max(-m, v));
   let mood = null, since = 9, drawn = '', roll = 0, nod = 0, tr = 0, twitch = 0;
   // Gait. Walking always has a foot down. Running keeps each foot down for a shorter part of the cycle, so both leave the ground.
   const STEP = .62, reachOf = run => lerp(STEP, .66, run), down = run => lerp(1, .6, run);
   const pace = run => STEP * down(run) / reachOf(run);     // multiply distance travelled by this before adding it to `dist`, so feet don't slide
-  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres, `grip` is { at: [right, left], k } and holds the wrists at points in robot space, by a share k
+  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres, `grip` is { at: [right, left], k, feet, step, wall, sway, up, side, leap }: it holds the wrists at points in robot space by a share k and the feet by a share step, wall says whether the feet stand on something, and the rest moves the body with them (see game/src/limbs.js)
     if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, run = s.run || 0, T = full[act];
     for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * (s.rate || 7)));
@@ -211,9 +213,16 @@ ERIS.designs.eris = function () {
     pelvis.position.set(now.hip[0], now.hip[1] + (Math.abs(Math.sin(ph + run * .7 * PI)) * lerp(.045, .09, run) - .07) * go - (s.crouch || 0), now.hip[2]);
     pelvis.rotation.set(now.tilt[0] + go * (.06 + run * .16), now.tilt[1] - sw * .12, now.tilt[2] + sw * .03);
     chest.rotation.set(now.bend[0] + breathe * .012 + go * .05, now.bend[1] + sw * .24, now.bend[2] - sw * .03);
+    const gr = s.grip, on = gr?.feet ? gr.step : 0;
+    if (on) {       // on a wall: the weight shifts over the foot that holds, the shoulders reach the other way, and a leap stretches the whole body
+      pelvis.position.x += gr.sway * .03 * on; pelvis.position.y += (gr.leap * .05 - Math.abs(gr.sway) * .012) * on; pelvis.rotation.z += gr.sway * .1 * on; pelvis.rotation.y += gr.sway * .1 * on;
+      chest.rotation.z -= gr.sway * .19 * on; chest.rotation.y -= gr.sway * .2 * on;
+    }
     const calm = act === 'rest' ? 1 : .3;
     neck.rotation.set(now.look[0] * .3, now.look[1] * .3, 0);
     head.rotation.set(now.look[0] * .7 - go * .08 + Math.sin(t * .9) * .03, now.look[1] * .7 - sw * .1 + (.12 + Math.sin(t * .5) * .18) * calm * (1 - go), now.look[2] + Math.sin(t * .63) * .05 * calm);
+
+    if (on) { head.rotation.x -= clampTo(gr.up * .1, .2) * on; head.rotation.y += clampTo(gr.side * .3, .4) * on; head.rotation.z += gr.sway * .05 * on; }
 
     // Expression: explicit, or whatever suits the pose. Eyes squash shut for a moment on every change.
     const next = FACES[s.face] ? s.face : act === 'scan' && tr === 1 ? 'happy' : AUTO[act]; if (next !== mood) { mood = next; since = s.dt == null ? 9 : 0; } since += dt;
@@ -248,7 +257,8 @@ ERIS.designs.eris = function () {
         foot.lerp(V(l.s * .075, Math.sin(air * PI) * lerp(.13, .3, run), z - run * .06), go);
       }
       if (s.ground) foot.y += s.ground(foot.x, foot.z);
-      const hip = out(pelvis, V(l.s * .083, -.035, 0)), pole = v3(now.knee[i]).normalize(), k = joint(hip, foot, L.thigh, L.shin, pole);
+      if (on) foot.lerp(v3(gr.feet[i]), on);
+      const hip = out(pelvis, V(l.s * .083, -.035, 0)), pole = v3(now.knee[i]).lerp(V(l.s * .75, .1, .6), gr?.wall ? on : 0).normalize(), k = joint(hip, foot, L.thigh, L.shin, pole);
       place(l.th, hip, k, pole); place(l.sh, k, foot, pole); l.kn.position.copy(k);
     }
     for (const a of arms) {
@@ -287,12 +297,12 @@ ERIS.designs.eris = function () {
         f.b.quaternion.copy(q1).slerp(q2, lock);
       });
     }
-    const outK = span(tr, .35, .75), on = span(tr, .9, 1);
+    const outK = span(tr, .35, .75), lit = span(tr, .9, 1);
     gun.visible = outK > .01; gun.scale.setScalar(Math.max(.01, lerp(.55, 1.08, outK))); gun.position.z = lerp(-.06, 0, outK);
-    collar.rotation.z = t * 2.4 * on + outK * 3; iris.scale.setScalar(.7 + on * .35 + Math.sin(t * 5) * .05 * on);
-    ray.visible = on > .02; ray.scale.set(1, s.beam || 1, 1); ray.position.z = .11 + (s.beam || 1) / 2; bm.uniforms.k.value = on; ray.rotation.y = t;
-    screen.visible = on > .02; holo.uniforms.k.value = on * .9;
-    if (screen.visible) { screen.position.copy(arm.hand.position).add(V(.02, .17, -.06)); face(screen, V(.55, .15, 1), V(0, 1, 0)); screen.scale.y = on; }
+    collar.rotation.z = t * 2.4 * lit + outK * 3; iris.scale.setScalar(.7 + lit * .35 + Math.sin(t * 5) * .05 * lit);
+    ray.visible = lit > .02; ray.scale.set(1, s.beam || 1, 1); ray.position.z = .11 + (s.beam || 1) / 2; bm.uniforms.k.value = lit; ray.rotation.y = t;
+    screen.visible = lit > .02; holo.uniforms.k.value = lit * .9;
+    if (screen.visible) { screen.position.copy(arm.hand.position).add(V(.02, .17, -.06)); face(screen, V(.55, .15, 1), V(0, 1, 0)); screen.scale.y = lit; }
     rock.position.y = -.2 + now.rock[0] * .29; rock.visible = now.rock[0] > .02;
   }
   setSkin('silver');

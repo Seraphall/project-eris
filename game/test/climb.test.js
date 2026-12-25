@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enter } from '../src/land.js';
+import { footing, makeLimbs } from '../src/limbs.js';
 import { HANG, makeBody, stepBody } from '../src/physics.js';
 
 // A flat field with things to climb. The camera looks north (-z), so pushing on is { z: -3 }.
@@ -52,4 +53,38 @@ test('climbing about at random never ends inside a wall or below the ground', ()
   const solids = [box(0, -3, 1.5, 1.5, 6, { climb: true }), box(4, -3, 1.5, 1.5, 2.2), trunk(-4, -3, .8, 7, { climb: true, grab: true }), box(0, 2, 5, .5, 3, { climb: 'free' }), box(8, -3, 1.2, 1.2, 5, { yaw: .5, climb: true })]; field(solids);
   let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, covers = (q, x, z, pad) => { if (q.type === 'cyl') return Math.hypot(x - q.x, z - q.z) < q.r + pad; const dx = x - q.x, dz = z - q.z, c = Math.cos(q.yaw), n = Math.sin(q.yaw); return Math.abs(dx * c - dz * n) < q.hx + pad && Math.abs(dx * n + dz * c) < q.hz + pad; };
   for (let n = 0; n < 40; n++) { const b = body((rnd() - .5) * 14, -.6 - rnd() * .3); let w = REST; for (let i = 0; i < 1500; i++) { if (i % 30 === 0) { const a = Math.floor(rnd() * 8) * .785; w = { x: Math.cos(a) * 3, z: Math.sin(a) * 3 }; } stepBody(b, { ...w, jump: rnd() < .04, hold: true }, DT); assert.ok(b.y >= -1e-6 && Number.isFinite(b.x)); if (!b.grip) for (const q of solids) if (covers(q, b.x, b.z, -.12)) assert.ok(b.y >= q.y1 - .2, `inside at ${b.x}, ${b.y}, ${b.z}`); } }
+});
+
+// Moves a body on a wall and keeps an eye on its hands and feet: [right hand, left hand, right foot, left foot]
+const watch = (b, limbs, wish, sec, look = () => {}) => {
+  const steps = [0, 0, 0, 0]; let was = null;
+  go(b, wish, sec, q => {
+    if (!q.grip || q.grip.climb) return true; const l = limbs.step(q, q.y, DT), g = q.grip;
+    l.spots.forEach((p, i) => { if (was?.[i].held && p.held) assert.ok(Math.hypot(p.x - was[i].x, p.y - was[i].y, p.z - was[i].z) < 1e-6, `limb ${i} slid`); if (was?.[i].held && !p.held) steps[i]++; });
+    look(l, g, q); was = l.spots;
+  }); return steps;
+};
+const along = (g, p) => (p.z - g.z) * g.nx - (p.x - g.x) * g.nz;
+test('hands and feet take turns on the wall whichever way ERIS goes, and none of them slides or gets left behind', () => {
+  for (const [name, wish] of Object.entries({ up: IN, down: OUT, right: RIGHT, left: LEFT, slantwise: { x: 2.1, z: -2.1 } })) {
+    field([box(0, -3, 6, 2, 30, { climb: true })]); const b = onWall(body(0, -.6)); b.y = 12; const limbs = makeLimbs(); watch(b, limbs, REST, .5);
+    const steps = watch(b, limbs, wish, 2, (l, g, q) => {
+      assert.ok(l.spots.filter(p => p.held).length >= 2, `${name}: hangs by fewer than two`); assert.ok(along(g, l.spots[3]) - along(g, l.spots[2]) > .04, `${name}: the feet cross`);
+      for (const p of l.spots.slice(2)) assert.ok(p.y - q.y > -.05 && p.y - q.y < .42, `${name}: a foot at ${(p.y - q.y).toFixed(2)}`); for (const p of l.spots.slice(0, 2)) assert.ok(p.y - q.y > .82 && p.y - q.y < 1.3, `${name}: a hand at ${(p.y - q.y).toFixed(2)}`);
+    });
+    assert.ok(steps.every(n => n >= 3 && n <= 8), `${name}: ${steps}`); watch(b, limbs, REST, 1); assert.deepEqual(watch(b, limbs, REST, 2), [0, 0, 0, 0], `${name}: fidgets at rest`);
+  }
+});
+test('hands and feet stay on a trunk all the way round, and find the next side of a corner', () => {
+  const T = trunk(0, -3, .8, 20, { climb: true }); field([T]); let b = onWall(body(0, -1.6)); b.y = 6; let limbs = makeLimbs();
+  const steps = watch(b, limbs, RIGHT, 4, l => l.spots.forEach((p, i) => { const off = Math.hypot(p.x - T.x, p.z - T.z) - T.r; assert.ok(off > -.06 && off < .16, `limb ${i} is ${off.toFixed(2)} from the bark`); })); assert.ok(steps.every(n => n > 6), String(steps));
+  field([box(0, -3, 1.5, 1.5, 9, { climb: true })]); b = onWall(body(0, -1.1)); b.y = 4; limbs = makeLimbs(); watch(b, limbs, RIGHT, 2.4); watch(b, limbs, REST, 1, () => {}); assert.ok(b.grip.nx > .9);
+  for (const p of limbs.step(b, b.y, DT).spots) assert.ok(Math.abs(p.x - 1.5) < .06, `on the new side: ${p.x}`);
+});
+test('feet stand on the wall below an edge, and hang free where there is none', () => {
+  field([box(0, -3, 2, 2, 2.2)]); let b = hang(body(0, -.6, false)); assert.ok(footing(b.grip, b.y)); field([box(0, -3, 2, 2, 2.2, { y0: 1.9 })]); b = hang(body(0, -.6, false)); assert.ok(!footing(b.grip, b.y)); assert.ok(!makeLimbs().step(b, b.y, DT).feet);
+});
+test('climbing over starts with both hands on the edge', () => {
+  field([box(0, -3, 6, 2, 5, { climb: true })]); const b = onWall(body(0, -.6), 1), limbs = makeLimbs(); let l, at = 0;
+  go(b, IN, 4, q => { if (!q.grip) return true; l = limbs.step(q, q.y, DT); at = q.grip.climb; return at > .4; }); assert.ok(at > .4); for (const p of l.spots.slice(0, 2)) assert.ok(Math.abs(p.y - 5.045) < .02, `a hand at ${p.y}`);
 });

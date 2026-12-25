@@ -255,6 +255,8 @@ A jump on a wall goes where the stick points: up reaches for a hold 1.3 metres h
 
 The rules are in `src/physics.js` and the tests in `test/climb.test.js`.
 
+Hands and feet hold on to real spots on the wall. The right hand and left foot let go together and reach ahead, then the other two, whichever way ERIS goes. `src/limbs.js` decides where each of them is, and `eris.js` bends the arms, legs and body to match. On an edge with no wall below it, the legs hang and swing.
+
 ## Ledges
 
 A jump that falls short of a platform catches its edge. Keep pushing toward it and ERIS climbs up. Let go of the controls and ERIS hangs there until you push, jump, or pull away to drop. From flat ground, ERIS can get up about 2.4 metres.
@@ -421,6 +423,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/backup.js`: the backup screen
 - `src/news.js`: which log entries and records carry a "New" tag, with no rendering
 - `src/play.js`: the game loop on any planet and on the ship: controls, scanning, interacting, saving, and how movement drives ERIS's animation
+- `src/limbs.js`: where ERIS's hands and feet are while it climbs, with no rendering
 - `src/land.js`: the ground and solid objects of the planet ERIS is on
 - `src/meadow.js`: the first planet, what is in it and what happens there
 - `src/night/`: the second planet. `forest.js` puts it together, `level.js` is the ground, `light.js` the puzzle (both without rendering), `flora.js` the plants and the shader that makes them glow, `world.js` the look, sky and light, `works.js` the machines and beams, `life.js` the animals and `voices.js` the sounds

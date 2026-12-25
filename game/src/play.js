@@ -11,6 +11,7 @@ import * as T from 'three';
 import ERIS from './eris.js';
 import { clamp, smooth } from './level.js';
 import { enter, heightAt } from './land.js';
+import { makeLimbs } from './limbs.js';
 import { floorAt, makeBody, stepBody, topAt } from './physics.js';
 import { buildDust } from './world.js';
 import { buildDome } from './dome.js';
@@ -65,10 +66,12 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     if (me.air > .02) return 0;
     return clamp(floorAt(body.x + x * c + z * s, body.z - x * s + z * c, body.y) - body.y - me.lag, -.22, .3);
   };
-  // Where the wrists hold an edge, in ERIS's own space: right hand first
-  function holds(g) {
-    const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
-    return [-1, 1].map(q => { const x = g.x + g.nx * .03 - g.nz * q * .23 - body.x, z = g.z + g.nz * .03 + g.nx * q * .23 - body.z; if (g.wall) return [x * c - z * s, 1.2 + Math.sin(g.went * 4.4) * q * .17, x * s + z * c]; return [x * c - z * s, topAt(g.s, body.x + x, body.z + z) + .045 - body.y, x * s + z * c]; });
+  // Hands and feet on a wall or an edge, for eris.update()
+  const limbs = makeLimbs();
+  function hold(g, dt) {
+    const y = body.y + me.lag, l = limbs.step(body, y, dt), c = Math.cos(me.yaw), s = Math.sin(me.yaw), [right, left, footR, footL] = l.spots.map(p => { const x = p.x - body.x, z = p.z - body.z; return [x * c - z * s, p.y - y, x * s + z * c]; });
+    if (l.landed && g.t > .3 && (me.took ?? -9) < clock - .3) { me.took = clock; sound.play('grab', { gain: g.wall ? .45 : .3, pitch: .95 + Math.random() * .2 }); }
+    return { at: [right, left], k: g.climb ? 1 - smooth(.6, .9, g.climb) : smooth(0, .09, g.t), feet: [footR, footL], step: smooth(0, .2, g.t) * (1 - smooth(0, .4, g.climb)), wall: l.feet, sway: l.sway, up: l.up, side: l.side, leap: l.leap };
   }
   const steady = () => body.carry ? body.carry.to : planet.land.fall && !body.grounded ? body.safe : body;       // never save a spot in mid-air
   const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, at: hub ? file.at : here, aboard: !!hub, kit: kit.save(), news: news.save(), [here]: hub ? { ...at.save(), log: [...ui.log] } : { ...at.save(), nature: nature?.save(), station: station.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: steady().x, z: steady().z } }); };
@@ -212,7 +215,6 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     // Ledges
     const grip = body.grip; if (grip && grip !== held) { sound.play('grab'); me.dip = Math.max(me.dip, .05); }
     if (grip?.climb && !me.climbing) sound.play('climb'); if (held && !grip && body.grounded && me.climbing) { sound.play('step', { ground: 'stone', hard: 1 }); dust.puff(body.x, body.y, body.z, 4, .8); } me.climbing = !!grip?.climb;
-    if (grip?.wall && (grip.reach || 0) < Math.floor(grip.went / .71)) { grip.reach = Math.floor(grip.went / .71); sound.play('grab', { gain: .45, pitch: .95 + Math.random() * .2 }); }
     if (grip?.lunge && !me.lunge) { sound.play('jump', { gain: .7 }); sound.play('grab', { wait: .24, gain: .8 }); } me.lunge = !!grip?.lunge;
     if (body.slipped) { body.slipped = false; sound.play('cancel'); feel('surprised', 1.6, .1); if (!saves.get('eris.slip')) { saves.set('eris.slip', 'seen'); ui.tell('No hold', planet.words.slip || 'The wall gives nothing to hold on to there. Something has to change first.', { sec: 7 }); } }
     if (grip?.wall && grip.t > 1.2 && grip.went > .8 && !saves.get('eris.wall')) { saves.set('eris.wall', 'seen'); ui.tell('On the wall', 'Jump while pushing up to reach for a higher hold. Jump while pushing sideways to leap along, even over a gap. Jump without a direction to let go.', { sec: 10 }); }
@@ -233,12 +235,12 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     const foot = Math.floor(me.phase / .62); if (foot !== me.foot) { me.foot = foot; if (moving && v > .2 && hit < 1.2) sound.play('step', { ground: underfoot(wet > .1), hard: .5 + run * .5 }); if (moving && run > .5 && !wet) dust.puff(body.x, body.y, body.z, 3, .7); }
 
     if (v > .3 || !body.grounded || me.act) { me.still = 0; if (v > .3 && (me.walked += dt) > 3) ui.hideHint(); } else me.still += dt;
-    const act = grip ? grip.climb > .78 ? 'rest' : grip.climb ? 'climb' : 'hang' : body.gliding ? 'glide' : body.swimming && me.air > .05 ? 'swim' : me.air > .05 ? body.vy > 0 && !body.carry ? 'jump' : 'fall' : me.act ? me.act.kind === 'scan' ? 'scan' : me.act.pose || 'reach' : me.go > .1 ? run > .4 ? 'run' : 'go' : me.still > 25 && !menu.open && !wet ? 'sit' : 'rest';
+    const act = grip ? grip.climb > .78 ? 'rest' : grip.climb ? 'climb' : grip.wall ? 'wall' : 'hang' : body.gliding ? 'glide' : body.swimming && me.air > .05 ? 'swim' : me.air > .05 ? body.vy > 0 && !body.carry ? 'jump' : 'fall' : me.act ? me.act.kind === 'scan' ? 'scan' : me.act.pose || 'reach' : me.go > .1 ? run > .4 ? 'run' : 'go' : me.still > 25 && !menu.open && !wet ? 'sit' : 'rest';
     me.moodFor -= dt; const face = me.moodFor > 0 ? me.mood : act === 'reach' || grip?.wall ? 'neutral' : '';
 
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.rotation.z = me.bank + Math.sin(clock * 1.3) * .05 * me.swim; r.updateMatrixWorld();
     const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z) - .5, .6, 5) : 1;
-    eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: grip ? 14 : 9, swap: .55, beam, grip: grip && { at: holds(grip), k: grip.climb ? 1 - smooth(.6, .9, grip.climb) : smooth(0, .09, grip.t) } });
+    eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: grip ? 14 : 9, swap: .55, beam, grip: grip && hold(grip, dt) });
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch, menu, snap);
     if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.fov; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.fov - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
     veil.update(view.cam.position, body, dt, snap);
