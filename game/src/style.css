@@ -167,6 +167,10 @@ body.front, body.film { background: #06100f; }
 .slide::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: #fff; } .slide::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; }
 #full { position: absolute; top: calc(20px + var(--t)); right: calc(78px + var(--r)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--glass); } #front #full svg { stroke-width: 2; } #full.on .out, #full:not(.on) .in { display: none; } .switch:disabled { cursor: default; } .switch:disabled i { opacity: .4; }
 #mute { position: absolute; top: calc(20px + var(--t)); right: calc(20px + var(--r)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--glass); } #front #mute svg { stroke-width: 2; } #mute.off .waves, #mute:not(.off) .cross { display: none; }
+/* On the title, Settings is a panel of its own, without the tabs */
+#settings { position: absolute; top: calc(78px + var(--t)); right: calc(20px + var(--r)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--glass); } #front #settings svg { stroke-width: 2; }
+body.front.menu :is(#mute, #full, #settings) { visibility: hidden; } body.front #menu .tabs { display: none; }
+@media (max-width: 640px) and (orientation: portrait) { body.front.menu #home nav { visibility: hidden; } }       /* the panel covers these, and they would shine through */
 
 /* Messages close with their own button. Everything else on them lets drags through to the camera. */
 #card { visibility: hidden; transition: opacity .3s, translate .3s, visibility .3s; } #card.on { visibility: visible; } body.menu #card.on { visibility: hidden; }

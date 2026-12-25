@@ -103,7 +103,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   $('#launch').onclick = () => onGo(PLANETS[pick]);
 
   function key(e) {
-    if (!now || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!now || document.body.classList.contains('menu') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (now === 'dome' && (e.code === 'Escape' || e.code === 'KeyE' && !e.repeat)) return seen && e.code === 'Escape' ? look() : board(); if (e.code === 'Escape' && now === 'planets') return board(); if (e.code === 'Escape' && now !== 'home') return show('home');
     const side = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code], down = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }[e.code];
     if (now === 'planets') { if (side) { e.preventDefault(); move(pick + side); } return; }

@@ -1,0 +1,36 @@
+// The Settings page of ERIS's menu. It is the same page everywhere: a tab while playing, and a panel of its own on the title.
+import { sound } from './sound.js';
+
+const $ = s => document.querySelector(s);
+const AXIS = /^(Arrow|Page|Home|End)/, quiet = e => { if (AXIS.test(e.code)) e.stopPropagation(); };       // those keys move the slider, not ERIS or the title's buttons
+
+// Connects the controls to what is kept on the device. zoom is 0 to 1. The title calls this first, and then every place that is played, which takes the controls over.
+export function makeSettings({ store, zoom, onAuto = () => {}, onZoom = () => {} }) {
+  const auto = $('#auto'), s = { auto: true, setAuto(on) { s.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); onAuto(on); }, showZoom };
+  auto.onclick = () => s.setAuto(!s.auto); s.setAuto(store.get('eris.auto') !== 'off');
+
+  const levels = { effects: $('#volume'), music: $('#music') }; levels.effects.onchange = () => sound.chirp('happy');
+  for (const k in levels) { const e = levels[k]; e.oninput = () => sound.setVolume(k, e.value / 100); e.onkeydown = quiet; }
+  sound.onVolume(v => { for (const k in levels) { const e = levels[k]; if (Math.round(v[k] * 100) !== +e.value) e.value = Math.round(v[k] * 100); e.style.setProperty('--full', `${v[k] * 100}%`); } });
+
+  // Zoom is kept once it has been still for a moment, because a pinch changes it many times a second
+  const lens = $('#zoom'), drawZoom = k => { lens.value = Math.round(k * 100); lens.style.setProperty('--full', `${k * 100}%`); }; let keepZoom = 0;
+  function showZoom(k) { drawZoom(k); clearTimeout(keepZoom); keepZoom = setTimeout(() => store.set('eris.zoom', k.toFixed(3)), 300); }
+  lens.oninput = () => { const k = lens.value / 100; onZoom(k); showZoom(k); }; lens.onkeydown = quiet; drawZoom(zoom);
+  return s;
+}
+
+// Settings on the title: the menu's panel without its tabs. ui.js takes the panel over once ERIS is on the ship.
+export function makeTitleSettings({ button, store, zoom }) {
+  const panel = $('#menu'), front = $('#front'), done = panel.querySelector('.done'), name = panel.getAttribute('aria-label'); let on = false; makeSettings({ store, zoom });
+  function toggle(want) {
+    if (want === on) return; on = want; sound.play(on ? 'open' : 'close'); button.setAttribute('aria-expanded', on); document.body.classList.toggle('menu', on); panel.classList.toggle('on', on); panel.inert = !on; front.inert = on;
+    if (on) {
+      if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');       // no list of keys on a phone
+      panel.setAttribute('aria-label', 'Settings'); panel.querySelector('h1').textContent = 'Settings'; for (const p of panel.querySelectorAll('.page')) p.hidden = p.id !== 'page-settings'; $('#page-settings').scrollTop = 0; $('#again').hidden = true;
+    } else panel.setAttribute('aria-label', name);
+    (on ? done : button).focus({ preventScroll: true });
+  }
+  button.onclick = () => toggle(true); done.onclick = () => toggle(false);
+  addEventListener('keydown', e => { if (on && e.code === 'Escape') { e.stopImmediatePropagation(); toggle(false); } }, true);
+}
