@@ -52,8 +52,8 @@ function sign(text, k) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.Mesh(new T.PlaneGeometry(2.6, .366), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: new T.Color('#cfe6ff').multiplyScalar(k) }));
 }
 // Windows: which wall they are in, and from where to where along it
-const WINDOWS = [['nav', 'x', 1, -4.55, -1.45], ['charge', 'z', -1, -35.9, -32.1], ['archive', 'z', -1, -22.9, -19.6], ['bay', 'x', 1, 4.3, 10.7], ['bay', 'z', 1, -24.2, -18.3]], LOW = .95, HIGH = 2.8;
-const NICHES = [['nav', 'x', 1, SPOTS.cockpit.x - doorWide - .04, SPOTS.cockpit.x + doorWide + .04]];       // where a closed door is set into the wall
+const WINDOWS = [['nav', 'x', 1, -4.9, -1.95], ['nav', 'x', 1, 1.95, 4.9], ['charge', 'z', -1, -35.9, -32.1], ['archive', 'z', -1, -24.2, -18.3], ['bay', 'x', 1, 7.3, 13.7], ['bay', 'z', 1, -24.2, -18.3]], LOW = .95, HIGH = 2.8;
+const NICHES = [['charge', 'x', -1, SPOTS.cockpit.x - doorWide - .04, SPOTS.cockpit.x + doorWide + .04]];       // where a closed door is set into the wall
 const cutout = (list, w) => list.filter(v => v[0] === w.room && v[1] === w.along && v[2] === w.out);
 
 // The rooms themselves. The walls, decks and ceilings go into `body`, which can also be seen from outside. Returns the lights of each room, so they can be turned up and down.
@@ -70,9 +70,9 @@ export function buildRooms(root, body) {
     if (w > 5) { add(fixed, box(w * .3, .06, d * .62, .02), deep(), [x, FLOOR + TALL - .01, z]); for (const s of [-1, 1]) add(fixed, new T.CylinderGeometry(.05, .05, d - .1, 6), panel(), [x + s * w * .13, FLOOR + TALL - .19, z], [PI / 2, 0, 0]); }
   }
   for (const w of WALLS) {
-    const { along, at, out, room } = w; if (room === 'neck') continue; const thick = depth(w), lo = Math.min(at, at + out * thick), hi = Math.max(at, at + out * thick), face = (a, b) => [Math.min(at - out * a, at - out * b), Math.max(at - out * a, at - out * b)], [win] = cutout(WINDOWS, w), [niche] = cutout(NICHES, w), lamp = lamps[room];
+    const { along, at, out, room } = w; if (room === 'neck') continue; const thick = depth(w), lo = Math.min(at, at + out * thick), hi = Math.max(at, at + out * thick), face = (a, b) => [Math.min(at - out * a, at - out * b), Math.max(at - out * a, at - out * b)], wins = cutout(WINDOWS, w), [niche] = cutout(NICHES, w), lamp = lamps[room];
     for (const [p0, q0] of w.parts) {
-      const p = Math.max(p0, w.from - .25), q = Math.min(q0, w.to + .25), a = Math.max(p, w.from), b = Math.min(q, w.to), inside = v => v && v[3] > p && v[4] < q, hole = inside(win) ? win : null, shut = inside(niche) ? niche : null, holes = [shut && [shut[3], shut[4], 0, DOOR], hole && [hole[3], hole[4], LOW, HIGH]].filter(Boolean).sort((m, n) => m[0] - n[0]);
+      const p = Math.max(p0, w.from - .25), q = Math.min(q0, w.to + .25), a = Math.max(p, w.from), b = Math.min(q, w.to), inside = v => v && v[3] > p && v[4] < q, hole = wins.find(inside), shut = inside(niche) ? niche : null, holes = [shut && [shut[3], shut[4], 0, DOOR], hole && [hole[3], hole[4], LOW, HIGH]].filter(Boolean).sort((m, n) => m[0] - n[0]);
       let from = p; for (const [m, n, y0, y1] of holes) { S(from, m, lo, hi, 0, TALL, along, panel()); if (y0) S(m, n, lo, hi, 0, y0, along, panel()); S(m, n, lo, hi, y1, TALL, along, panel()); from = n; } S(from, q, lo, hi, 0, TALL, along, panel());
       for (const [m, n] of shut ? [[a, shut[3]], [shut[4], b]] : [[a, b]]) { W(m, n, ...face(0, .05), 0, .16, along, dark()); W(m, n, ...face(0, .035), .16, .82, along, deep()); W(m, n, ...face(0, .06), .82, .88, along, shell()); }
       const n = Math.max(1, Math.round((b - a) / 1.75)), free = c => !holes.some(h => c > h[0] - .14 && c < h[1] + .14); for (let i = 0; i <= n; i++) { const c = a + (b - a) * i / n; if (free(c)) W(Math.max(a, c - .06), Math.min(b, c + .06), ...face(0, .08), 0, TALL - .19, along, shell()); }
@@ -96,8 +96,8 @@ function fittings(g) {
   const pipes = (x, z, turn, y1 = TALL - .2, n = 3) => { const o = at(x, z, turn); for (let i = 0; i < n; i++) add(o, new T.CylinderGeometry(.035, .035, y1 - .16, 6), i === 1 ? bronze() : panel(), [(i - (n - 1) / 2) * .11, (y1 + .16) / 2, .07]); for (const y of [.5, 1.7, 2.9]) add(o, box(n * .11 + .1, .07, .13, .02), dark(), [0, y, .05]); };
   const locker = (x, z, turn, n = 2) => { const o = at(x, z, turn); for (let i = 0; i < n; i++) { const c = (i - (n - 1) / 2) * .66; add(o, box(.62, 1.5, .14, .03), shell(), [c, 1.72, .06]); add(o, box(.5, 1.36, .03, .02), panel(), [c, 1.72, .135]); add(o, box(.05, .24, .04, .01), dark(), [c + .17, 1.7, .16]); add(o, box(.2, .03, .02, .005), glow(), [c, 2.26, .155]); } };
   const { charge, hall, nav, archive, bay } = ROOMS, E = -PI / 2, B = PI / 2;
-  pipes(-4.75, charge.z0, 0); pipes(-1.25, charge.z0, 0); locker(charge.x1, -34, E, 3); vent(-5.2, charge.z1, PI); vent(-.7, charge.z1, PI); pipes(hall.x0, -28.9, B, TALL - .2, 4); vent(hall.x0, -27.2, B);
-  vent(1.75, nav.z1, PI); locker(-6.1, nav.z0, 0); vent(.5, nav.z0, 0); pipes(nav.x0, -23.2, B); pipes(nav.x1, -19.2, E); vent(archive.x1, -23.5, E); vent(archive.x1, -19, E); pipes(bay.x0, -23.6, B, TALL - .2, 4); locker(bay.x0, -18.7, B); vent(6.3, bay.z0, 0, 2.3); vent(10, bay.z0, 0, 2.3);
+  pipes(-3.12, charge.z0, 0); locker(charge.x1, -34, E, 3); vent(-2.3, charge.z1, PI); vent(2.3, charge.z1, PI); pipes(hall.x0, -28.9, B, TALL - .2, 4); vent(hall.x0, -27.2, B);
+  locker(-3.1, nav.z0, 0); vent(3.1, nav.z0, 0); pipes(nav.x0, -23.2, B); pipes(nav.x1, -19.2, E); vent(archive.x1, -23.5, E); vent(archive.x1, -18.8, E); pipes(bay.x0, -23.6, B, TALL - .2, 4); locker(bay.x0, -18.7, B); vent(9.3, bay.z0, 0, 2.3); vent(13, bay.z0, 0, 2.3);
   for (const c of CRATES) { const o = at(c.x, c.z, c.turn); for (let i = 0; i < c.n; i++) { const k = i ? .74 : .9, o2 = group(o, [i * .06, i * .78, 0]); o2.rotation.y = i * .35; add(o2, box(k, .74, k, .05), i ? shell() : deep(), [0, .39, 0]); for (const y of [.08, .7]) add(o2, box(k + .05, .09, k + .05, .03), dark(), [0, y, 0]); add(o2, box(.22, .12, k + .04, .01), bronze(), [0, .42, 0]); } }
 }
 export { sign, dark, deep, glow, shell };

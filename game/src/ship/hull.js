@@ -30,35 +30,54 @@ function tunnel(g, lamp) {
   const f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(v, 3)); f.computeVertexNormals(); add(g, f, mat('#59646f', { rough: .9, rim: .08 }));
 }
 
-// The cockpit from outside. Its windows are dark, and nothing shows what is behind them.
-function cockpit(g) {
-  const c = group(g, [-6.6, FLOOR, 0]); add(c, loft([[-16.52, 3.5, 3.9, .3, 1.55], [-13.7, 3.5, 3.9, .55, 1.55], [-12.35, 2.5, 2.7, .5, 1.2], [-11.6, 1.4, 1.4, .35, .95]]), shell());
-  add(c, loft([[-13.95, 3.56, 1.25, .5, 2.72], [-13.62, 3.52, 1.25, .5, 2.68], [-12.42, 2.62, .95, .42, 2.02], [-12.28, 2.44, .85, .4, 1.96]]), pane());
-  for (const x of [-.62, .62]) add(c, loft([[0, .1, .1, .02], [1.62, .1, .1, .02]]), shell(), [x * 1.15, 3.33, -13.72], [.6, x * -.18, 0]);
-  add(c, loft([[-16.5, 3.62, .5, .1, .55], [-13.8, 3.62, .5, .1, .55], [-13.4, 3.3, .4, .1, .6]]), deep()); for (const s of [-1, 1]) { add(c, box(.05, .07, 2.3, .01), glow(), [s * 1.82, .95, -15.1]); add(c, box(.06, .5, .9, .02), dark(), [s * 1.76, 2.1, -15.6]); for (let i = 0; i < 4; i++) add(c, box(.05, .05, .84, .01), deep(), [s * 1.8, 1.93 + i * .115, -15.6]); }
-  add(c, box(3.1, .12, .3, .04), deep(), [0, 3.5, -15.9]); add(c, cyl(.02, .035, 1.5, 5), dark(), [1.1, 4.2, -15.2]); add(c, new T.IcosahedronGeometry(.06, 0), warm(), [1.1, 4.97, -15.2]);
+// A ring of a loft between two others
+const between = (rings, z) => { const i = Math.max(1, rings.findIndex(r => r[0] >= z)), [a, b] = [rings[i - 1], rings[i]], k = (z - a[0]) / (b[0] - a[0]); return a.map((v, n) => v + (b[n] - v) * k); };
+// A flat piece with this outline. flat: the points are [x, z] and it lies level, otherwise they are [z, y] and it stands upright.
+function sheet(points, thick, flat) { const s = new T.Shape(points.map(([a, b]) => new T.Vector2(a, flat ? -b : b))), g = new T.ExtrudeGeometry(s, { depth: thick - .12, bevelSize: .1, bevelThickness: .06, bevelSegments: 1 }).translate(0, 0, .06 - thick / 2); return flat ? g.rotateX(-PI / 2) : g.rotateY(-PI / 2); }
+
+// The bow, with the cockpit. Its windows are dark, and nothing shows what is behind them.
+function bow(g) {
+  const nose = [[-52, 1.2, 1, .3, 1.75, .8], [-49.3, 3.4, 2.8, .8, 2.15, .74], [-45, 5.9, 5.1, 1.4, 2.85, .72], [-40.8, 7.7, 7.2, 1.7, 3.5, .74], [-38, 8.3, 8.1, 1.3, 3.72, .86]]; add(g, loft(nose), shell());
+  const glass = [[-46.9, 1.7, .5, .15, 4.42, .8], [-45.4, 3, 1.5, .5, 4.95, .72], [-42.4, 4.5, 2, .7, 6.12, .7], [-40.6, 4.5, 1.6, .6, 6.75, .72], [-39.4, 4, .9, .3, 7.05, .8]]; add(g, loft(glass), pane());
+  for (const z of [-46.6, -45.3, -43.9, -42.4, -40.7, -39.5]) { const r = between(glass, z), k = .09; add(g, loft([-1, 1].map(s => [z + s * .08, r[1] + k, r[2] + k, r[3], r[4], r[5]])), shell()); }
+  add(g, loft([[-46.8, .16, .1, .03, 4.72], [-45.35, .16, .1, .03, 5.74], [-42.4, .16, .1, .03, 7.16], [-39.5, .16, .1, .03, 7.56]]), shell());
+  for (const s of [-1, 1]) { add(g, pipe([[-49.3, 1.7], [-45, 2.95], [-40.8, 3.85], [-38, 4.15]].map(([z, x]) => [s * (x + .01), 1.75, z]), .06, 5), glow()); add(g, box(.5, .7, 1.7, .12), deep(), [s * 3.72, 2.3, -40.3]); for (let i = 0; i < 4; i++) add(g, box(.1, .5, .16, .02), dark(), [s * 3.98, 2.3, -40.9 + i * .4]); }
+  add(g, cyl(.05, .08, 2, 6), deep(), [0, 1.75, -52.7], [PI / 2, 0, 0]); add(g, new T.IcosahedronGeometry(.1, 0), warm(), [0, 1.75, -53.7]);
+}
+// The engines under the wings, pointing back past the launch deck
+function engine(g, s) {
+  const e = group(g, [s * 10.6, 1.35, 0]), along = [PI / 2, 0, 0]; add(e, loft([[-28.4, 2, 1.6, .5, .1], [-26.6, 3.1, 2.9, .9, 0], [-18, 3.3, 3.1, .95, 0], [-15.6, 2.5, 2.5, .8, 0]]), shell()); add(e, loft([[-28.5, 1.5, 1.1, .35, .1], [-28.3, 1.5, 1.1, .35, .1]]), dark());
+  for (const z of [-25.4, -21.6, -18.2]) add(e, loft([[z - .2, 3.36, 3.16, .97], [z + .2, 3.36, 3.16, .97]]), deep()); add(e, cyl(1.32, .95, 1.5, 14, true), mat('#23262b', { rough: .85, rim: .25, double: true }), [0, 0, -14.95], along); add(e, cyl(.93, .93, .08, 14), glow(), [0, 0, -15.3], along); add(e, new T.TorusGeometry(1.32, .07, 5, 18), deep(), [0, 0, -14.2]);
 }
 
-// Each block of the ship: x0, x1, z0, z1. The last one is what lies past the sealed door.
-const BLOCKS = [...['charge', 'hall', 'nav', 'archive', 'bay'].map(id => { const r = ROOMS[id]; return [r.x0, r.x1, r.z0, r.z1]; }), [-.75, 2.6, -29.95, -26.05]];
+// Each block of the ship: x0, x1, z0, z1. The last two are closed: what lies past the sealed door, and its twin on the other side of the hall.
+const BLOCKS = [...['charge', 'hall', 'nav', 'archive', 'bay'].map(id => { const r = ROOMS[id]; return [r.x0, r.x1, r.z0, r.z1]; }), [2.25, 5.6, -29.95, -26.05], [-5.6, -2.25, -29.95, -26.05]];
 export function buildHull(root, lamp) {
   const g = group(root, [0, 0, 0], 'hull');
   BLOCKS.forEach(([x0, x1, z0, z1], i) => {
     const w = x1 - x0 + 1, d = z1 - z0 + 1, c = group(g, [(x0 + x1) / 2, FLOOR, (z0 + z1) / 2]), W = w - .52, D = d - .52, roof = TALL + .2;
     const slab = (y0, y1, shrink, m, up) => { const a = [W, D, .3], b = [W - shrink, D - shrink, .3]; add(c, loft(up ? [[0, ...a], [y1 - y0, ...b]] : [[0, ...b], [y1 - y0, ...a]]), m, [0, y0, 0], [-PI / 2, 0, 0]); };
-    slab(roof + .002, roof + .42, .9, shell(), true); slab(-1.5, -.302, 1.9, shell(), false); add(c, box(W * .5, .16, D * .5, .05), deep(), [0, roof + .46, 0]); add(c, box(W * .62, .24, D * .62, .08), deep(), [0, -1.58, 0]);
-    for (const s of [-1, 1]) add(c, box(W * .3, .1, .5, .03), dark(), [W * .05, roof + .56, s * D * .13]); if (i === 5) add(c, new T.BoxGeometry(w - .55, TALL + .5, d - .6), plate(), [0, TALL / 2 - .05, 0]);
+    slab(roof + .002, roof + .42, .9, shell(), true); slab(-1.1, -.302, 1.4, shell(), false); if (i !== 1) add(c, box(W * .5, .16, D * .5, .05), deep(), [0, roof + .46, 0]);
+    if (i > 2) for (const s of [-1, 1]) add(c, box(W * .3, .1, .5, .03), dark(), [W * .05, roof + .56, s * D * .13]); if (i > 4) add(c, new T.BoxGeometry(w - .55, TALL + .5, d - .6), plate(), [0, TALL / 2 - .05, 0]);
   });
-  // Outer walls: bands along the top and bottom, posts at the corners. A band stops at the tunnel and at the cockpit.
+  // The body under the rooms, from the bow to the launch deck, and a ridge along the roof
+  add(g, loft([[-38.4, 8.2, 4.1, 1.2, 1.4], [-30, 9.4, 4.5, 1.3, 1.2], [-26, 12.6, 4.6, 1.3, 1.15], [-17, 12.6, 4.4, 1.3, 1.25], [-12, 8.6, 3.5, 1, 1.2], [-8.6, 5.2, 2.6, .6, 1.1]]), deep());
+  const top = FLOOR + TALL + .55; add(g, loft([[-39.2, 2.2, .5, .15, top - .1], [-36, 3.2, .9, .3, top], [-30, 3.2, .9, .3, top], [-26, 3.8, 1.2, .4, top + .1], [-19, 3.2, 1, .35, top], [-17, 2, .4, .15, top - .15]]), shell()); for (const z of [-34, -31, -28, -25, -22]) add(g, box(1.5, .1, 1.4, .03), dark(), [0, top + (z > -29 ? .68 : .46), z]);
+  // Wings: a long edge sweeping back from the bow, tips past the rooms, a fin on each, and the engines below
+  for (const s of [-1, 1]) {
+    const m = p => s < 0 ? p.map(([x, z]) => [-x, z]).reverse() : p; add(g, sheet(m([[3.6, -37.6], [5.2, -36.4], [15.4, -26.2], [15.4, -25.4], [3.6, -25.4]]), 1, true), shell(), [0, FLOOR - .72, 0]); add(g, sheet(m([[15.3, -26], [21.5, -18.2], [21.5, -15], [19.4, -15], [15.3, -17]]), .5, true), shell(), [0, FLOOR - .62, 0]);
+    add(g, sheet(m([[17.4, -21.6], [20.6, -17.8], [20.6, -16.2], [17.4, -17]]), .56, true), deep(), [0, FLOOR - .62, 0]); add(g, box(.12, .12, 3, .03), glow(), [s * 21.55, FLOOR - .62, -16.6]);
+    add(g, sheet([[-24.6, 7.7], [-20.4, 11.6], [-17.6, 11.6], [-16.8, 7.7]], .36, false), shell(), [s * 13.6, 0, 0], [0, 0, 0]); add(g, sheet([[-19.6, 8.4], [-18.7, 11.1], [-17.8, 11.1], [-17.2, 8.4]], .44, false), deep(), [s * 13.6, 0, 0]); add(g, new T.IcosahedronGeometry(.1, 0), warm(), [s * 13.6, 11.8, -17.8]); engine(g, s);
+    add(g, box(.08, .12, 7.4, .02), glow(), [s * 4.5, 1.7, -33.9]);
+  }
+  // Outer walls: bands along the top and bottom, posts at the corners. A band stops at the tunnel.
   const bands = (x0, x1, z, out) => { for (const [y, h, m] of [[-.02, .5, deep()], [TALL - .1, .5, shell()]]) add(g, box(x1 - x0, h, .12, .03), m, [(x0 + x1) / 2, FLOOR + y, z + out * .05]); add(g, box(x1 - x0 - .3, .05, .06, .01), glow(), [(x0 + x1) / 2, FLOOR + .32, z + out * .06]); const n = Math.max(1, Math.round((x1 - x0) / 2.4)); for (const i of [0, n]) add(g, box(.18, TALL + .3, .16, .04), shell(), [x0 + .09 + (x1 - x0 - .18) * i / n, FLOOR + TALL / 2, z + out * .05]); };
-  bands(-4.82, -1.4, -16.5, 1); bands(1.4, 12.5, -16.5, 1); bands(-16.5, -9.05, -17.5, 1); bands(-16.5, -9.3, -25, -1);
-  for (const [x, z] of [[-16.3, -24.8], [-16.3, -17.7], [-8.82, -16.7], [12.3, -16.7], [12.3, -25.8], [-6.8, -37.8], [.8, -37.8], [-6.8, -30.4], [.8, -30.4]]) add(g, box(.56, TALL + .42, .56, .12), shell(), [x, FLOOR + TALL / 2, z]);
-  for (let i = 0; i < 4; i++) { const x = 4.6 + i * 1.9; add(g, box(1.1, .5, .07, .02), dark(), [x, FLOOR + 3.18, -16.47]); for (let k = 0; k < 3; k++) add(g, box(1, .04, .06, .01), deep(), [x, FLOOR + 3.05 + k * .13, -16.43]); }
-  add(g, box(2.1, 1.5, .1, .04), deep(), [-12.8, FLOOR + 1.75, -17.47]); for (let k = 0; k < 6; k++) add(g, box(1.8, .06, .1, .02), dark(), [-12.8, FLOOR + 1.2 + k * .22, -17.42]);
-  // The spine that carries the rooms, down to the old cabin, and an aerial on the roof
-  add(g, loft([[-34, 2.4, .8, .2, FLOOR - 1.9], [-17, 2.6, 1, .25, FLOOR - 1.9], [-10.6, 2.2, 1.1, .3, FLOOR - 1.75]]), deep()); for (const x of [-13, 8]) add(g, box(7, .5, 1.2, .12), deep(), [x * .62, FLOOR - 1.8, -21.2]);
-  const mast = group(g, [-13.6, FLOOR + TALL + .55, -21.4]); add(mast, cyl(.05, .1, 2.2, 6), deep(), [0, 1.1, 0]); add(mast, cyl(1, .22, .4, 12, true), mat('#e2e7f0', { rough: .3, double: true }), [0, 1.75, .25], [.95, 0, 0]);
-  cockpit(g); tunnel(g, lamp); return g;
+  for (const [a, b] of [[1.4, 5.7], [5.75, 15.5]]) { bands(a, b, -16.5, 1); bands(-b, -a, -16.5, 1); }
+  for (const s of [-1, 1]) for (const [x, z] of [[15.3, -25.8], [15.3, -16.7], [3.8, -30.4]]) add(g, box(.56, TALL + .42, .56, .12), shell(), [s * x, FLOOR + TALL / 2, z]);
+  for (let i = 0; i < 4; i++) { const x = 7.6 + i * 1.9; add(g, box(1.1, .5, .07, .02), dark(), [x, FLOOR + 3.18, -16.47]); for (let k = 0; k < 3; k++) add(g, box(1, .04, .06, .01), deep(), [x, FLOOR + 3.05 + k * .13, -16.43]); }
+  for (const x of [-12.6, -8.6]) { add(g, box(2.1, 1.5, .1, .04), deep(), [x, FLOOR + 1.75, -16.47]); for (let k = 0; k < 6; k++) add(g, box(1.8, .06, .1, .02), dark(), [x, FLOOR + 1.2 + k * .22, -16.42]); }
+  const mast = group(g, [-9.2, FLOOR + TALL + .55, -21.4]); add(mast, cyl(.05, .1, 1.7, 6), deep(), [0, .85, 0]); add(mast, cyl(1, .22, .4, 12, true), mat('#e2e7f0', { rough: .3, double: true }), [0, 1.3, .25], [.95, 0, 0]);
+  bow(g); tunnel(g, lamp); return g;
 }
 // How deep a wall is drawn: two rooms share the gap between them, half each, so that nothing is there twice
 export const depth = w => w.room !== 'neck' && WALLS.some(v => v !== w && v.room !== 'neck' && v.along === w.along && v.out === -w.out && Math.abs(v.at - w.at) < .6 && v.gaps.some(g => w.gaps.includes(g))) ? .248 : .5;
