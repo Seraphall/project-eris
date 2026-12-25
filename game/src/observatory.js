@@ -5,7 +5,7 @@ import ERIS from './eris.js';
 import { byId } from './entries.js';
 import { clamp, lerp } from './level.js';
 import { FLOOR, makeGarden } from './dome.js';
-import { domeShell } from './waterworks.js';
+import { domeShell, podModel } from './waterworks.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI, V = () => new T.Vector3(), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const AT = [0, 3.7, -10.4], ROOM = 5.3;       // where the floor is on the ship, and how wide the room is
@@ -27,18 +27,18 @@ export function buildObservatory(ship, worlds, grounds) {
   // --- One stand and glass dome for each world
   const stands = worlds.map((w, i) => {
     const g = group(root, [Math.sin(i * STEP) * RING, .06, Math.cos(i * STEP) * RING], `dome-${w.id}`), rim = mat(BLUE, { glow: 1.1, id: 'rim' + i }); add(g, cyl(R * SIZE * .72, R * SIZE + .08, STAND, 20), dark, [0, STAND / 2, 0]); add(g, cyl(R * SIZE + .1, R * SIZE + .14, .07, 28), shell, [0, .035, 0]);
-    const lab = group(g, [0, STAND, 0]); lab.scale.setScalar(SIZE); domeShell(lab, R - .13, rim); lab.traverse(o => { if (o.material?.isShaderMaterial) o.castShadow = false; });
+    const lab = group(g, [0, STAND, 0]); lab.scale.setScalar(SIZE); domeShell(lab, R - .13, rim); const pod = group(g, [0, STAND + .02, 0], 'pod'); pod.scale.setScalar(SIZE * 1.15); podModel(pod)(0, 0); lab.traverse(o => { if (o.material?.isShaderMaterial) o.castShadow = false; });
     const motes = new T.InstancedMesh(new T.OctahedronGeometry(.028, 0), mat(GOLD, { glow: 1.6 }), MOTES); motes.frustumCulled = false; motes.visible = false; lab.add(motes);
-    return { g, lab, rim, motes, spin: i * 1.3, home: null, garden: null, key: '' };
+    return { g, lab, pod, rim, motes, spin: i * 1.3, home: null, garden: null, key: '' };
   });
   const mark = add(root, new T.TorusGeometry(1, .06, 4, 28), glow); mark.rotation.x = PI / 2; mark.visible = false; mark.castShadow = false;
 
   // Which way each world lies, seen from the room. Its dome stops a little to one side, so the planet shows next to it.
   const facing = worlds.map(w => Math.atan2(w.pos.x - AT[0], w.pos.z - AT[2])), o = new T.Object3D(), p = V(), q = V();
   const s = { at: -1, dome: null, item: '', pitch: .3, zoom: 1, rest: 9, calm: false };
-  // Empty domes get bare soil, so there is always something to fill
+  // A dome that hasn't been started is still packed in its drop pod, as on the planet before there is a base
   function fill(i, log) {
-    const d = stands[i], w = worlds[i], ground = grounds[w.id], known = (log || []).filter(id => ground && Object.hasOwn(ground.dome.places, id)), key = known.join(); if (d.home && key === d.key) return; d.key = key;
+    const d = stands[i], w = worlds[i], ground = grounds[w.id]; d.pod.visible = !log; d.lab.visible = !!log; const known = (log || []).filter(id => ground && Object.hasOwn(ground.dome.places, id)), key = known.join(); if (d.home && key === d.key) return; d.key = key;
     if (d.home) { d.home.traverse(m => m.geometry?.dispose()); d.home.removeFromParent(); }
     d.home = group(d.lab, [0, FLOOR, 0]); d.garden = makeGarden(d.home, R, { places: {}, ...ground?.dome, modelOf: ground?.modelOf, name: w.id }); d.garden.settle(known);
     const done = !!ground && known.length === ground.entries.length; d.motes.visible = done; d.rim.color.set(done ? GOLD : BLUE); d.rim.emissive.copy(d.rim.color);

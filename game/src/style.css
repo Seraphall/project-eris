@@ -166,6 +166,8 @@ body.front, body.film { background: #06100f; }
 @media (orientation: portrait) and (max-width: 800px) { #dome { background: linear-gradient(transparent 44%, rgba(4, 12, 11, .78) 70%); } #plaque > div { min-height: 236px; } }
 @media (orientation: landscape), (min-width: 801px) { #dome { background: linear-gradient(90deg, rgba(4, 12, 11, .82) 12%, rgba(4, 12, 11, .55) 30%, transparent 46%); } }
 @media (orientation: portrait) and (max-height: 700px) { #dome { gap: 10px; background: linear-gradient(transparent 38%, rgba(4, 12, 11, .82) 54%); } #plaque dl { display: none; } #plaque > div { min-height: 0; } #plaque h2 { font-size: 30px; } #plaque p { font-size: 15px; margin-top: 4px; } #plaque small, #unlook { margin-top: 10px; } }
+/* The observatory button on the title: under the speaker, clear of ERIS and the menu */
+#visit { position: absolute; top: calc(78px + var(--t)); right: calc(4px + var(--r)); width: 80px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; line-height: 1; font-weight: 600; text-shadow: 0 1px 4px #000, 0 0 2px #000; } #visit i { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--glass); } #front #visit svg { stroke-width: 1.8; }
 
 /* The field station's screens */
 #station h2 { margin: 20px 0 8px; } #station .note { margin: 12px 0 0; }
