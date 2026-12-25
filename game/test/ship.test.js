@@ -23,7 +23,7 @@ test('every open room can be walked to and back from the star map', () => {
   stuck.off = true; for (const id in ROUTES) { const b = aboard({ x: HUB[0], z: HUB[1] }); assert.ok(walk(b, ROUTES[id]) < .2, `${id}: stopped at ${b.x}, ${b.z}`); assert.equal(roomAt(b.x, b.z), id); assert.ok(walk(b, [...ROUTES[id].slice(0, -1).reverse(), HUB]) < .2, `${id}: no way back`); }
   assert.ok(walk(aboard(START.pod), [[8, -21.25], [4, -21.25]]) < .2);
 });
-test('ERIS can get close enough to use everything, and to all four ecodomes', () => {
+test('ERIS can get close enough to use everything, and to every ecodome', () => {
   for (const [x, z] of [[-1.7, -35.2], [0, -22.7], [-9.9, -21.25], [9.6, -21.25], [.9, -28], [1.75, -37.1]]) { const b = aboard({ x, z }); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(Math.hypot(b.x - x, b.z - z) < .05 && b.y - FLOOR < .2, `${x}, ${z}`); assert.ok(Object.values(SPOTS).some(s => Math.hypot(s.x - x, s.z - z) < 2.2)); }
   for (let i = 0; i < PLANETS.length; i++) { const p = domeAt(i), b = aboard(DOME); walk(b, [[p.x, p.z]]); assert.ok(Math.hypot(b.x - p.x, b.z - p.z) < 1.6, `dome ${i}`); }
 });

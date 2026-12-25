@@ -23,9 +23,9 @@ export const THINGS = {
   },
   starmap(g) {
     add(g, cyl(1.02, .7, .7, 8), deep(), [0, .4, 0]); add(g, cyl(1.12, 1.08, .12, 24), shell(), [0, .8, 0]); add(g, cyl(.96, .96, .03, 24), dark(), [0, .86, 0]); add(g, new T.TorusGeometry(.98, .022, 4, 32), glow(), [0, .87, 0], [PI / 2, 0, 0]); add(g, cyl(1.2, 1.3, .08, 24), dark(), [0, .04, 0]);
-    bake(g); const holo = group(g, [0, 1.42, 0], 'holo'), at = [[-.62, .02, .22, .17], [-.12, .2, -.28, .135], [.34, -.06, .2, .2], [.68, .16, -.16, .145]];
-    const worlds = at.map(([x, y, z, r], i) => { const m = add(holo, new T.IcosahedronGeometry(r, 1), mat(['#d9ab5e', '#e8c477', '#4f8a96', '#a5827c'][i], { glow: .55, id: 'holo' + i }), [x, y, z]); m.castShadow = false; return m; });
-    for (let i = 0; i < 3; i++) { const a = new T.Vector3(...at[i]), b = new T.Vector3(...at[i + 1]), d = b.clone().sub(a), n = d.length(); for (let k = at[i][3] + .05; k < n - at[i + 1][3] - .04; k += .07) { const m = add(holo, box(.012, .012, .035, .003), old(1.2), a.clone().addScaledVector(d, k / n).toArray()); m.lookAt(holo.localToWorld(b.clone())); m.castShadow = false; } }
+    bake(g); const holo = group(g, [0, 1.42, 0], 'holo'), at = [[-.62, .02, .22, .17], [-.12, .2, -.28, .135], [.3, -.06, .2, .19], [.42, .27, -.2, .12], [.02, -.25, .42, .115], [.72, .1, -.02, .14]], chain = [0, 1, 2, 5];       // the fourth and fifth are not on the line
+    const worlds = at.map(([x, y, z, r], i) => { const m = add(holo, new T.IcosahedronGeometry(r, 1), mat(['#d9ab5e', '#e8c477', '#4f8a96', '#c3d6e2', '#a08aa0', '#a5827c'][i], { glow: .55, id: 'holo' + i }), [x, y, z]); m.castShadow = false; return m; });
+    for (let i = 0; i < 3; i++) { const p = at[chain[i]], q = at[chain[i + 1]], a = new T.Vector3(...p), b = new T.Vector3(...q), d = b.clone().sub(a), n = d.length(); for (let k = p[3] + .05; k < n - q[3] - .04; k += .07) { const m = add(holo, box(.012, .012, .035, .003), old(1.2), a.clone().addScaledVector(d, k / n).toArray()); m.lookAt(holo.localToWorld(b.clone())); m.castShadow = false; } }
     const light = add(g, cyl(1.02, .5, .75, 24, true), ERIS.shader('varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', 'varying vec2 vUv;uniform float uTime;void main(){gl_FragColor=vec4(.5,.78,1.,(1.-vUv.y)*(1.-vUv.y)*.3*(.9+.1*sin(uTime*3.)));\n#include <colorspace_fragment>\n}', {}, { side: T.DoubleSide, blending: T.AdditiveBlending }), [0, 1.24, 0]); light.renderOrder = 2;
     return { holo, worlds };
   },

@@ -66,7 +66,7 @@ export const COAST = [
 // Aboard the ship. No note says who else is aboard, or whether anyone is, and the cockpit's says nothing about what is inside.
 export const SHIP = [
   { id: 'cradle', kind: 'Ship part', name: 'Charging cradle', where: 'In the charging bay.', text: 'It fits ERIS exactly, down to the ears. The small green mark at the top looks older than the rest of the ship.', view: [2.6, 1.1] },
-  { id: 'starmap', kind: 'Ship part', name: 'Star map', where: 'In the middle of the navigation room.', text: 'Four worlds, joined by lines. The lines are not flight paths. The map shows them anyway.', view: [2.7, .95] },
+  { id: 'starmap', kind: 'Ship part', name: 'Star map', where: 'In the middle of the navigation room.', text: 'Six worlds. Lines join four of them, and pass the other two by. The lines are not flight paths. The map shows them anyway.', view: [2.7, .95] },
   { id: 'archive', kind: 'Ship part', name: 'Archive', where: 'West of the navigation room.', text: 'Keeps every scan, and a short record of the mission. New records turn up by themselves as the work goes on.', view: [1.9, .65] },
   { id: 'droppod', kind: 'Ship part', name: 'Drop pod', where: 'In the pod bay.', text: 'Takes ERIS down to a planet, and unfolds into a base once it is there. There is room inside for one small robot and nothing else.', view: [3, 1.2] },
   { id: 'sealed', kind: 'Ship part', name: 'Sealed door', where: 'In the hall.', text: 'Stone and bronze, in a ship made of neither. Faint writing runs around the edge.', view: [3.8, 1.45] },
@@ -79,6 +79,6 @@ export const PLANETS = [
   { id: 'meadow', name: 'Sedgemere', open: true, entries: MEADOW, text: 'A meadow world, once full of ponds. Something down there is still drinking them dry.', done: 'A meadow world with its water back. The green can be seen from orbit.', healed: s => !!s?.water?.healed, repaired: s => ['Ponds full', s?.water?.healed ? PONDS.length : count(s?.water?.ponds, k => k >= 1), PONDS.length] },
   { id: 'forest', name: 'Gloamwold', open: true, entries: FOREST, text: 'One side of this world never sees its star, and a forest grew there that lived by its own glow. Someone left the lights on.', done: 'The lamps are out, and the forest lights itself again.', healed: s => !!s?.light?.healed, repaired: s => ['Groves dark', s?.light?.healed ? 3 : count(s?.light?.lit, k => k <= .02), 3] },
   { id: 'coast', name: 'Stillsound', open: true, entries: COAST, text: 'A coast where every flower is shut. A beacon calls out over the water, and has not stopped for an answer.', done: 'The beacon has its answer, and the coast is in bloom.', healed: s => !!s?.calls?.healed, repaired: s => ['Coves quiet', s?.calls?.healed ? 3 : count(s?.calls?.quiet, k => k === true), 3] },
-  ...[1].map(() => ({ name: 'Uncharted world', open: false, text: 'The ship can see lights on the surface. ERIS cannot land here yet.' })),
+  ...['ice', 'sky', 'four'].map(id => ({ id, name: 'Uncharted world', open: false, text: 'The ship can see lights on the surface. ERIS cannot land here yet.' })),
 ];
 export const byId = Object.fromEntries([...MEADOW, ...FOREST, ...COAST, ...SHIP].map(e => [e.id, e]));

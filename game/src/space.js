@@ -22,7 +22,10 @@ export const WORLDS = [
   { id: 'meadow', at: [-200, -66, 420], r: 150, seed: 3, rough: 1, sky: '#ffdf9e', lushSky: '#a6ecdc', dry: ['#8a5a3c', '#c79a62', '#dcb469', '#cb9d57', '#b98a4c', '#efdcae'], lush: ['#2b9da6', '#dccf9c', '#a7c479', '#8db75f', '#4f9150', '#d9e6bd'], lamps: '#ff8a4a' },
   { id: 'forest', at: [-800, 20, 470], r: 112, seed: 11, rough: 1.5, sky: '#5f8f86', dry: ['#122233', '#1a3444', '#1d434e', '#193a4a', '#2a4c62', '#466a80'], lamps: '#ffd27a', lushSky: '#7fd8e8', lush: ['#123a52', '#1f7f86', '#2a5f63', '#2f9c94', '#5b57a6', '#8fd6cf'], night: true },
   { id: 'coast', at: [-1470, -70, 560], r: 178, seed: 23, rough: .7, sky: '#9fb8c4', lushSky: '#8fdcf0', dry: ['#3d6476', '#b3ab96', '#8d9890', '#98a096', '#7f8d8a', '#b4b8b4'], lush: ['#1f94a8', '#f0dfb4', '#8cc490', '#f09ab4', '#6fb488', '#f2ece0'], lamps: '#ffd08a' },
-  { id: 'four', at: [-2150, 45, 480], r: 128, seed: 37, rough: 1.9, sky: '#a5827c', dry: ['#3a2a30', '#49343a', '#5c4245', '#6b4d4b', '#543c42', '#8b7470'], lamps: '#35d9b0' },
+  // The next two are not on the star tablets, so they lie off the line that joins the others
+  { id: 'ice', at: [-2120, 210, 520], r: 134, seed: 53, rough: 1.3, sky: '#a9cfe6', dry: ['#5d7f9c', '#8fb0c6', '#c3d6e2', '#b3cadb', '#d6e4ec', '#f2f8fb'], lamps: '#8fe6ff' },
+  { id: 'sky', at: [-2760, -250, 520], r: 118, seed: 71, rough: 2.3, sky: '#b9a3c9', dry: ['#4d4668', '#7a6a86', '#a08aa0', '#8f7a94', '#b59aa6', '#d9c6cc'], lamps: '#c9a2ff' },
+  { id: 'four', at: [-3350, 45, 480], r: 128, seed: 37, rough: 1.9, sky: '#a5827c', dry: ['#3a2a30', '#49343a', '#5c4245', '#6b4d4b', '#543c42', '#8b7470'], lamps: '#35d9b0' },
 ];
 
 function buildWorld(scene, w) {
@@ -96,7 +99,7 @@ export function buildSpace(eris, grounds) {
 
   const worlds = WORLDS.map(w => buildWorld(scene, w)), ship = buildShip(scene), rooms = buildObservatory(ship.g, worlds, grounds);
   {     // thin lines between the worlds, like the map on the star tablet
-    const v = []; for (let i = 0; i < worlds.length - 1; i++) { const a = worlds[i].pos, b = worlds[i + 1].pos, d = b.clone().sub(a), len = d.length(); d.normalize(); for (let s = worlds[i].r * 1.35; s < len - worlds[i + 1].r * 1.35; s += 15) v.push(...a.clone().addScaledVector(d, s).toArray(), ...a.clone().addScaledVector(d, s + 6).toArray()); }
+    const v = [], chain = worlds.filter(w => w.id !== 'ice' && w.id !== 'sky'); for (let i = 0; i < chain.length - 1; i++) { const a = chain[i].pos, b = chain[i + 1].pos, d = b.clone().sub(a), len = d.length(); d.normalize(); for (let s = chain[i].r * 1.35; s < len - chain[i + 1].r * 1.35; s += 15) v.push(...a.clone().addScaledVector(d, s).toArray(), ...a.clone().addScaledVector(d, s + 6).toArray()); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: '#7fe3c8', transparent: true, opacity: .55 })));
   }
   const pod = group(scene, [0, .12, 0], 'pod'), pose = podModel(pod), flight = makeFlight(pod), home = pod.position.clone(); flight.set(0, 0);

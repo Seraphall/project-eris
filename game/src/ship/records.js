@@ -5,10 +5,10 @@ import { landed } from '../save.js';
 
 const on = p => s => !!s?.[p]?.deployed, has = (p, id) => s => Array.isArray(s?.[p]?.log) && s[p].log.includes(id), well = id => s => !!PLANETS.find(p => p.id === id).healed(s?.[id]);
 export const RECORDS = [
-  { id: 'orbit', title: 'Orbit', on: () => true, text: 'Four worlds in range. Every one of them is damaged. ERIS is charged and ready.' },
+  { id: 'orbit', title: 'Orbit', on: () => true, text: 'Six worlds in range. Every one of them is damaged. ERIS is charged and ready.' },
   { id: 'mark', title: 'The cradle', on: has('ship', 'cradle'), text: 'There is a mark on the charging cradle that is not in the ship\'s plans.' },
   { id: 'dry', title: 'Sedgemere, base open', on: on('meadow'), text: 'Survey started. The ponds did not dry up. They were emptied.' },
-  { id: 'map', title: 'A second map', on: has('meadow', 'tablet'), text: 'A stone tablet in Sedgemere shows the same four worlds as the star map on board, joined by the same lines.' },
+  { id: 'map', title: 'A second map', on: has('meadow', 'tablet'), text: 'A stone tablet in Sedgemere shows four of the worlds on the star map, joined by the same lines. The other two are not on it.' },
   { id: 'water', title: 'Sedgemere, water back', on: well('meadow'), text: 'All three ponds are full. The mission is to scan and identify. Nothing in it covers repairs.' },
   { id: 'lamps', title: 'Gloamwold, base open', on: on('forest'), text: 'The lamps were built to burn until morning. On this side of the world there isn\'t one.' },
   { id: 'arrows', title: 'Arrows', on: has('forest', 'plate'), text: 'The two tablets agree. Water, then a closed eye, then a small sun. Each world hands something on to the next.' },
