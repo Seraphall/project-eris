@@ -35,9 +35,9 @@ function shape(x, z) {
   const flat = (p, q, soft, y = p.y) => { h = lerp(h, y, smooth(q + soft, q, Math.hypot(x - p.x, z - p.z))); };
   flat({ x: -31, z: -12 }, 9.5, 7, -.1 + (noise(x * .28, z * .28) - .5) * .42);       // tidal flats, half of them under a hand of water
   flat(COVES.dunes.horn, 3, 5); flat(COVES.cliffs.horn, 6.5, 5, .5); for (const s of STONES) flat(s, .9, 2, s.cove === 'flats' ? -.05 : s.cove === 'cliffs' ? .55 : .75);
-  const [far, y] = nearSpit(x, z); if (far < 9) h = Math.max(h, lerp(h, y + rough, smooth(5.4, 2.2, far + rough * 2))); flat(BEACON, BEACON.r, 3.5);
+  const [far, y] = nearSpit(x, z); const spit = y + rough - .66 * Math.max(0, far - 2.4), foot = BEACON.y - .66 * Math.max(0, Math.hypot(x - BEACON.x, z - BEACON.z) - BEACON.r); h = Math.max(h, spit, foot);       // sides gentle enough to wade back up
   flat(SLAB, 1.4, 2.4, -.28); flat(RUIN, RUIN.r, 4); flat(TALLY, 3.2, 3); flat(STACK, STACK.r, 3.5); flat(BASE, 7.6, 5); flat(BARGE, 2, 3, .1);
-  const land = smooth(-3, 6, d); return h + (smooth(46, 56, r) * (8.5 + 9 * noise(x * .07 + 27, z * .07 + 4)) + smooth(66, 110, r) * 24 * noise(x * .05 + 9, z * .05)) * land;
+  const land = smooth(-3.5, 1, d); return h - smooth(42, 52, r) * 3 * (1 - land) + (smooth(46, 56, r) * (8.5 + 9 * noise(x * .07 + 27, z * .07 + 4)) + smooth(66, 110, r) * 24 * noise(x * .05 + 9, z * .05)) * land;
 }
 export const { terrain, heightAt } = makeGround(shape);
 
@@ -71,7 +71,9 @@ scatter(34, 1.8, 47, (x, z) => shore(x, z) > -6 && nearSpit(x, z)[0] > 2.4, (x, 
 export { solids };
 // The sea holds ERIS back once it is too deep to stand in: the current pushes toward shallower water
 export function keep(b) {
-  if (heightAt(b.x, b.z) > SEA - WADE || b.y > SEA) return; const e = .5, gx = heightAt(b.x + e, b.z) - heightAt(b.x - e, b.z), gz = heightAt(b.x, b.z + e) - heightAt(b.x, b.z - e), g = Math.hypot(gx, gz) || 1, nx = g > .01 ? gx / g : 0, nz = g > .01 ? gz / g : 1;
-  const out = b.vx * nx + b.vz * nz; if (out < .6) { b.vx += nx * (.6 - out); b.vz += nz * (.6 - out); }
+  if (heightAt(b.x, b.z) > SEA - WADE || b.y > SEA && b.grounded) return; const e = 1.5, r = Math.hypot(b.x, b.z), home = smooth(38, 48, r) * 2;       // home: far out, back toward the middle of the map
+  let nx = heightAt(b.x + e, b.z) - heightAt(b.x - e, b.z), nz = heightAt(b.x, b.z + e) - heightAt(b.x, b.z - e); const g = Math.hypot(nx, nz) || 1; nx = nx / g - b.x / r * home; nz = nz / g - b.z / r * home; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+  const afloat = b.y < SEA - 1.05, least = afloat ? 2 : .6, out = b.vx * nx + b.vz * nz; if (out < least) { b.vx += nx * (least - out); b.vz += nz * (least - out); }
+  if (afloat) { b.y = SEA - 1.05; b.vy = Math.max(0, b.vy); }       // it floats, once it is in over its ears
 }
 export const COAST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, keep };

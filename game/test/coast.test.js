@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { BASE, BARGE, BEACON, COAST_LAND, COVES, EAR, EDGE, MIRROR, RUIN, SEA, SLAB, SLATE, STACK, STEPS, STONES, TALLY, WADE, heightAt, open, solids } from '../src/coast/level.js';
+import { DEEP, NOTES, makeCalls } from '../src/coast/calls.js';
+import { FOREST_LAND, NICHE } from '../src/night/level.js';
+import { COAST, FOREST, PLANETS } from '../src/entries.js';
+import { enter } from '../src/land.js';
+import { covers, makeBody, stepBody } from '../src/physics.js';
+
+const DT = 1 / 60, IDS = Object.keys(COVES), fresh = () => makeCalls(COVES), wait = (w, sec = 24) => { const out = []; for (let t = 0; t < sec; t += .05) out.push(...w.step(.05)); return out; };
+const solve = (w, id) => COVES[id].stones.forEach((_, i) => { for (let n = 0; n < NOTES && w.notes[id][i] !== COVES[id].code[i]; n++) w.tune(id, i); });
+
+test('a horn plays its own notes, then every stone answers, closest first', () => {
+  for (const id of IDS) {
+    const { code, horn, stones } = COVES[id], w = fresh(), all = wait(w, w.round(id) * 2), from = all.findIndex(e => e.call === id && e.i === 0), mine = all.slice(from).filter(e => e.call === id || e.answer === id).slice(0, code.length * 2);
+    assert.deepEqual(mine.map(e => e.note), [...code, ...COVES[id].start, ...Array(code.length - stones.length).fill(null)]); const far = stones.map(([x, z]) => Math.hypot(x - horn.x, z - horn.z)); assert.deepEqual(far, [...far].sort((a, b) => a - b), `${id}: stones out of order`);
+  }
+});
+test('a horn only stops for its own notes', () => {
+  for (const id of ['dunes', 'flats']) { const n = COVES[id].code.length; for (let k = 0; k < NOTES ** n; k++) { const w = fresh(); w.notes[id] = COVES[id].code.map((_, i) => Math.floor(k / NOTES ** i) % NOTES); wait(w); assert.equal(w.quiet[id], w.notes[id].join() === COVES[id].code.join(), w.notes[id].join()); } }
+});
+test('the cliffs need the lullseal on its rock as well', () => {
+  const w = fresh(); solve(w, 'cliffs'); wait(w); assert.ok(!w.quiet.cliffs); w.singer = 'a'; wait(w); assert.ok(!w.quiet.cliffs); w.here = true; wait(w); assert.ok(w.quiet.cliffs); assert.equal(COVES.cliffs.code.at(-1), DEEP);
+});
+test('the whole puzzle can be solved from a new game, and the beacon waits for the last voice', () => {
+  const w = fresh(), seen = []; w.singer = 'a'; w.here = true; assert.ok(!w.answer()); for (const id of IDS) { assert.ok(!w.ready); solve(w, id); seen.push(...wait(w)); } assert.deepEqual(seen.filter(e => e.quiet).map(e => e.quiet), IDS); assert.equal(seen.filter(e => e.ready).length, 1);
+  assert.ok(!w.healed); assert.ok(w.ready); assert.ok(w.answer()); assert.ok(w.healed); assert.ok(!w.answer()); assert.equal(w.tune('dunes', 0), null, 'quiet stones stay as they are'); assert.ok(IDS.every(id => w.loud[id] === 0));
+});
+test('a save keeps the puzzle where it was', () => {
+  const w = fresh(); solve(w, 'flats'); wait(w); w.tune('dunes', 1); w.singer = 'b'; const k = fresh(); k.load(JSON.parse(JSON.stringify(w.save()))); assert.deepEqual(k.save(), w.save()); assert.equal(k.loud.flats, 0);
+  const d = fresh(); d.load({ notes: { dunes: [9, 'x', -1] }, singer: 4 }); assert.deepEqual(d.notes.dunes, COVES.dunes.start); assert.equal(d.singer, '');
+});
+
+const S = .5, key = (i, j) => `${i},${j}`;
+// Everywhere ERIS can walk or wade from a point: a flood fill on a half-metre grid
+function reach({ x, z }, height, solid, deep = -99) {
+  const free = (px, pz) => Math.hypot(px, pz) < EDGE && height(px, pz) > deep && !solid.some(s => covers(s, px, pz, .3) && s.y1 > height(px, pz) + .4), seen = new Set(), q = [[Math.round(x / S), Math.round(z / S)]];
+  while (q.length) { const [i, j] = q.pop(); if (seen.has(key(i, j))) continue; seen.add(key(i, j)); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (free((i + a) * S, (j + b) * S) && Math.abs(height((i + a) * S, (j + b) * S) - height(i * S, j * S)) < S * .95) q.push([i + a, j + b]); }
+  return (p, far = 1.8) => { for (let a = 0; a < 6.3; a += .2) if (seen.has(key(Math.round((p.x + Math.cos(a) * far) / S), Math.round((p.z + Math.sin(a) * far) / S)))) return true; return false; };
+}
+test('ERIS can walk from the base to everything on the coast without upgrades', () => {
+  const near = reach({ x: BASE.x - 3, z: BASE.z + 4 }, heightAt, solids, SEA - WADE);
+  for (const [name, p, far] of [...STONES.map(s => [`stone ${s.cove} ${s.i}`, s, 1.2]), ...IDS.map(id => [`horn ${id}`, COVES[id].horn, 2]), ['beacon', BEACON, 3], ['slate', SLATE, 1.4], ['barge', BARGE, 4], ['slab', SLAB, 2.4], ['ruin', RUIN, 6], ['stack', STACK, 5], ['door', { x: TALLY.x + Math.sin(TALLY.yaw) * 2, z: TALLY.z + Math.cos(TALLY.yaw) * 2 }, .3]]) assert.ok(near(p, far), `cannot reach ${name}`);
+});
+test('the door in Gloamwold stands where ERIS can get to it', () => { const near = reach({ x: FOREST_LAND.base.x - 3, z: FOREST_LAND.base.z + 4 }, FOREST_LAND.heightAt, FOREST_LAND.solids); assert.ok(near({ x: NICHE.x + Math.sin(NICHE.yaw) * 2, z: NICHE.z + Math.cos(NICHE.yaw) * 2 }, .3)); });
+
+const from = (p, lx, lz) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; }, still = b => { for (let i = 0; i < 40; i++) stepBody(b, { x: 0, z: 0 }, DT); return b; };
+function run(b, to, speed, sec, jump = () => false) { for (let t = 0; t < sec; t += DT) { const dx = to[0] - b.x, dz = to[1] - b.z, d = Math.hypot(dx, dz) || 1e-6, v = Math.min(speed, d * 8); if (d < .1 && b.grounded) break; stepBody(b, { x: dx / d * v, z: dz / d * v, jump: jump(b), hold: true }, DT); } return b; }
+test('the steps lead up to the sand mirror', () => {
+  enter(COAST_LAND); const b = still(makeBody(...from(RUIN, 2.6, 5.4))); STEPS.forEach(([x, z, h], i) => {
+    const to = from(RUIN, ...(i === 2 ? [1.2, .6] : [x, z])); run(b, to, 3.4, 4, q => { const d = Math.hypot(to[0] - q.x, to[1] - q.z), stand = solids.find(s => s.kind === 'block' && covers(s, q.x, q.z)); return q.grounded && (stand ? !covers(stand, q.x + (to[0] - q.x) / d * .2, q.z + (to[1] - q.z) / d * .2) : d < 2.2); });
+    assert.ok(Math.abs(b.y - RUIN.y - h) < .05, `step ${i} wanted ${h}, got ${b.y - RUIN.y}`);
+  }); assert.ok(Math.hypot(b.x - MIRROR.x, b.z - MIRROR.z) < 3);
+});
+test('the notched stack takes grips, and with them ERIS can reach the ear', () => {
+  enter(COAST_LAND); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = makeBody(STACK.x + Math.cos(a) * 6.5, STACK.z + Math.sin(a) * 6.5); if (b.y > STACK.y + 4) continue; for (let t = 0; t < 10; t += DT) { const dx = STACK.x - b.x, dz = STACK.z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, { x: dx / d * 4.6, z: dz / d * 4.6, jump: i % 2 && b.grounded, hold: true }, DT); } assert.ok(b.y < STACK.y + 5, `got up ${b.y - STACK.y} without grips`); }
+  const b = still(makeBody(...from(STACK, 0, 4))); b.climber = true; const f = { x: -Math.sin(STACK.yaw) * 3, z: -Math.cos(STACK.yaw) * 3 }; for (let t = 0; t < 40 && b.y < EAR.y - .05; t += DT) stepBody(b, { ...f }, DT); still(b); assert.ok(Math.abs(b.y - EAR.y) < .1, `stopped at ${b.y - STACK.y}`);
+});
+test('the hills and the sea keep ERIS on the coast', () => {
+  enter(COAST_LAND); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, b = makeBody(Math.cos(a) * 14, Math.sin(a) * 14 + 4); run(b, [Math.cos(a) * 95, Math.sin(a) * 95], 4.6, 28, q => q.grounded); assert.ok(Math.hypot(b.x, b.z) < EDGE - 1, `escaped to ${b.x}, ${b.z}`); assert.ok(heightAt(b.x, b.z) > SEA - 2.2, `out at sea at ${b.x}, ${b.z}`); }
+});
+test('nothing grows on the base, and machines stand clear of the trees', () => { assert.ok(!open(BASE.x, BASE.z)); for (const s of solids) if (s.kind === 'tree') for (const q of STONES) assert.ok(Math.hypot(s.x - q.x, s.z - q.z) > 2); });
+test('no text on the coast says who runs ERIS, or whether anyone does', () => {
+  const code = ['../src/coast/coast.js', '../src/listening.js'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8').match(/'(?:[^'\\\n]|\\.)*'|`[^`\n]*`/g).filter(s => / /.test(s)).join(' ')).join(' ');
+  const words = [...COAST, ...FOREST.filter(e => e.id === 'cradled')].flatMap(e => [e.name, e.where, e.text]).join(' ') + PLANETS.filter(p => p.id === 'coast').map(p => ` ${p.text} ${p.done} `).join('') + code; assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|humans?|you|your|we|I|nobody|no one|someone|alone)\b/);
+});

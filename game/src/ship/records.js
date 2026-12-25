@@ -15,7 +15,7 @@ export const RECORDS = [
   { id: 'watching', title: 'The sky glass', on: has('forest', 'skyglass'), text: 'It is locked onto Sedgemere. They went on to the second world and kept looking back at the first.' },
   { id: 'silent', title: 'Stillsound, base open', on: on('coast'), text: 'The beacon asks one question over and over. It leaves a gap for the answer every time.' },
   { id: 'cargo', title: 'Cargo', on: has('coast', 'barge'), text: 'The barge on the beach carried Sedgemere\'s water. The ponds were not wasted. They were delivered.' },
-  { id: 'moved', title: 'The small sun', on: has('forest', 'cradled'), text: 'The stand in Gloamwold is empty, and the light on Stillsound\'s beacon would fit it exactly.' },
+  { id: 'moved', title: 'The small sun', on: has('forest', 'cradled'), text: 'Nothing rests on the stand in Gloamwold any more, and the light on Stillsound\'s beacon would fit it exactly.' },
   { id: 'grain', title: 'The casing', on: has('coast', 'beacon'), text: 'A sample from the beacon and a sample from ERIS\'s shell were compared. The instrument reported one sample.' },
   { id: 'reply', title: 'Stillsound, beacon answered', on: well('coast'), text: 'Three notes were enough. The beacon gave them back in the same voice.' },
   { id: 'stones', title: 'Three stones', on: s => ['asked', 'given', 'quiet'].every(id => has('meadow', id)(s)), text: 'The valley, the forest, the shore. The writing follows the arrows on the tablets, so the third world has a coast.' },

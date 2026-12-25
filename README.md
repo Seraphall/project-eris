@@ -4,7 +4,7 @@ You visit damaged planets by remote control. Your robot, ERIS (Ecosystem Researc
 
 ![ERIS](concepts/eris/previews/eris.jpg)
 
-- [The game](game/README.md): the first planet, playable on phones and PC
+- [The game](game/README.md): a ship and three planets, playable on phones and PC
 - [Game concept](docs/concept.md)
 - [ERIS design](concepts/eris/README.md): the model built from Koji's concept art, plus three earlier ideas
 

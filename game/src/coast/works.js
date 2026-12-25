@@ -17,8 +17,8 @@ const BANDS = [.62, 1.12, 1.62], BOWLS = [[1.05, 1.35], [.74, 2.6], [.46, 3.65]]
 // --- Models, shared with the collection log and the ecodome
 function hornModel(g, lamp, { deep = false, broken = false } = {}) {       // lamp(note) is the glow of one bowl. Returns the bowls, lowest first.
   add(g, cyl(.75, .95, .7, 6), stone(), [0, .15, 0]); add(g, cyl(.16, .34, 4.2, 6), cap(), [0, 2.4, 0]); add(g, new T.OctahedronGeometry(.16, 0), glyph(), [0, 4.62, 0]);
-  const all = BOWLS.map(([r, y], n) => { const b = group(g, [0, y, 0], 'bowl'); if (broken) b.rotation.set([.5, -.35, .2][n], n * 2, [-.3, .5, -.7][n]); add(b, cyl(r, r * .3, r * .62, 10, true), greenIn(), [0, r * .1, 0]); add(b, new T.TorusGeometry(r, .055, 5, 18), green(), [0, r * .41, 0], [PI / 2, 0, 0]); if (!broken || n < 2) add(b, cyl(r * .8, r * .62, .05, 12), lamp(n), [0, r * .27, 0]).castShadow = false; return b; });
-  if (deep) { const b = group(g, [0, .55, 0], 'bowl'); add(b, cyl(1.65, .9, .55, 12, true), greenIn(), [0, 0, 0]); add(b, new T.TorusGeometry(1.65, .08, 5, 22), green(), [0, .28, 0], [PI / 2, 0, 0]); add(b, cyl(1.45, 1.2, .05, 16), lamp(DEEP), [0, .14, 0]).castShadow = false; all.push(b); } return all;
+  const all = BOWLS.map(([r, y], n) => { const b = group(g, [0, y, 0], 'bowl'); if (broken) b.rotation.set([.5, -.35, .2][n], n * 2, [-.3, .5, -.7][n]); add(b, cyl(r, r * .3, r * .62, 10, true), greenIn(), [0, r * .1, 0]); add(b, new T.TorusGeometry(r, .055, 5, 18), green(), [0, r * .41, 0], [PI / 2, 0, 0]); if (!broken) add(b, cyl(r * .86, r * .6, r * .24, 10, true), lamp(n), [0, r * .05, 0]).castShadow = false; if (!broken || n < 2) add(b, cyl(r * .8, r * .62, .05, 12), lamp(n), [0, r * .27, 0]).castShadow = false; return b; });
+  if (deep) { const b = group(g, [0, .55, 0], 'bowl'); add(b, cyl(1.65, .9, .55, 12, true), greenIn(), [0, 0, 0]); add(b, new T.TorusGeometry(1.65, .08, 5, 22), green(), [0, .28, 0], [PI / 2, 0, 0]); add(b, cyl(1.6, 1.36, .17, 12, true), lamp(DEEP), [0, .08, 0]).castShadow = false; add(b, cyl(1.45, 1.2, .05, 16), lamp(DEEP), [0, .14, 0]).castShadow = false; all.push(b); } return all;
 }
 function stoneModel(g, lamp, crown) {
   add(g, merge([[cyl(.34, .42, 2.3, 6), [0, .85, 0]], [cyl(.2, .26, 1.5, 6), [.36, .3, .16], [.05, .4, -.06]], [cyl(.16, .22, 1.1, 6), [-.32, .2, .22], [.06, .2, .06]]]), stone()); add(g, cyl(.38, .36, .12, 6), cap(), [0, 2.02, 0]);
@@ -99,7 +99,7 @@ export function buildWorks(scene, calls) {
       stepRings(dt);
       Object.keys(COVES).forEach((id, n) => {
         const o = horns[id], { horn: at, code } = COVES[id], q = calls.now[id], loud = calls.loud[id]; o.hush += (1 - loud - o.hush) * Math.min(1, dt * 2);
-        const on = q.call >= 0 ? code[q.call] : -1, k = q.call >= 0 ? smooth(0, .08, q.k) * smooth(1, .55, q.k) : 0; o.lamps.forEach((m, i) => glow(m, i, (i === on ? .12 + k : .1) * loud));
+        const on = q.call >= 0 ? code[q.call] : -1, k = q.call >= 0 ? smooth(0, .08, q.k) * smooth(1, .75, q.k) : 0; o.lamps.forEach((m, i) => glow(m, i, (i === on ? .12 + k * .6 : .1) * loud));
         o.bowls.forEach((b, i) => { b.b.position.y = b.y - smooth(0, 1, o.hush) * [.35, .8, 1.1, .1][i]; const s = 1 + (i === on ? k * .1 : 0); b.b.scale.setScalar(s * (1 - .18 * o.hush)); });       // bowls sink and fold in once the horn has its answer
         // The call on its way to the stones
         const d = far[id], f = q.front; let r = 0; if (f >= 0) { const i = Math.min(d.length - 1, Math.floor(f)); r = lerp(d[i], d[i + 1] ?? d[i] + 2.4, f - i); } else if (f > -1) r = d[0] * clamp(1 + f * BEAT / .7);

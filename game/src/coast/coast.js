@@ -21,10 +21,10 @@ const LEVEL = ['low', 'middle', 'high'];
 export const coast = {
   id: 'coast', entries: COAST, land: COAST_LAND, modelOf,
   treats: ['berries', 'syrup'],
-  gauges: { names: { dunes: 'Dunes', flats: 'Flats', cliffs: 'Cliffs' }, path: 'M12 9.500a4.600 4.600 0 1 1 5.500 5 4.600 4.600 0 1 1-4 7.200 4.600 4.600 0 1 1-5.200-1.700A4.600 4.600 0 1 1 7 11.700 4.600 4.600 0 0 1 12 9.500Z', colour: '#ff9dbb' },       // flowers that fill as the coves go quiet
+  gauges: { names: { dunes: 'Dunes', flats: 'Flats', cliffs: 'Cliffs' }, path: 'M7.7 7a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM13.03 10.87a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM10.99 17.13a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM4.41 17.13a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM2.37 10.87a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0Z', colour: '#ff9dbb' },       // flowers that fill as the coves go quiet
   portraits: { Plant: '#cfe6dc', Animal: '#f6d9cf', 'Ancient machine': '#c9d3d8' },
   reach: { windbow: 7, horn: 7, stone: 4.5, sand: 5, beacon: 9, barge: 7, ear: 6, slate: 5, lullseal: 6.5, tidestilt: 12, thrumble: 6, silverskip: 16 },
-  size: { windbow: [1, 3, 1.4], horn: [1, 2.3, 1.7], stone: [.5, .9, 1], sand: [.95, .3, .6], beacon: [2, 9, 1.4], barge: [2, .8, .9], ear: [1.1, 1, 1.3], slate: [.6, .5, .8], tally: [.8, 1, 1], lullseal: [.75, .4, .5], tidestilt: [.4, .7, 1.1], thrumble: [.3, .2, .2], silverskip: [1.4, .7, .4], tidebloom: [.35, .3, .5], whisperreed: [.35, .6, .8] },
+  size: { windbow: [1, 3, 1.4], horn: [1, 2.3, 1.7], stone: [.5, .9, 1], sand: [.95, .3, .6], beacon: [2, 9, 1.4], barge: [2, .8, .9], ear: [1.1, 1, 1.3], slate: [.6, .5, .8], tally: [.8, 1, 1], 'tally-door': [.9, 1.2, .9], 'tally-door-shut': [.9, 1.2, .9], lullseal: [.75, .4, .5], tidestilt: [.4, .7, 1.1], thrumble: [.3, .2, .2], silverskip: [1.4, .7, .4], tidebloom: [.35, .3, .5], whisperreed: [.35, .6, .8] },
   dome: { green: '#8fc08a', places: {
     windbow: [0, 0, .42], tidebloom: [.5, .95, .7], saltpillow: [2.2, .95, .7], whisperreed: [3.5, 1, .5], seasilk: [5, 1.05, .7],
     horn: [1.25, 1.75, .15], stone: [2, 1.8, .24], sand: [2.7, 1.78, .3], beacon: [3.5, 1.72, .065], slate: [4.2, 1.8, .4], barge: [4.95, 1.72, .12], ear: [5.6, 1.78, .22], tally: [.3, 1.8, .28],
@@ -42,9 +42,9 @@ export const coast = {
       waterAt: (x, z) => heightAt(x, z) < SEA ? SEA : -99, ground: (x, z) => heightAt(x, z) < .5 ? 'sand' : quietAt(x, z) > .5 ? 'grass' : 'dry',
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
       // The first lullseal to be won over gives the note that no stone can
-      onFriend(a) { if (a.id !== 'lullseal' || calls.singer) return ''; calls.singer = a.key; return calls.quiet.cliffs ? '' : 'Now it is hauling itself to the flat rock by the horn, and humming very, very low.'; },
+      onFriend(a) { if (a.id !== 'lullseal' || calls.singer) return ''; calls.singer = a.key; return calls.quiet.cliffs ? '' : 'Off it goes, hauling itself to the flat rock by the horn, and humming very, very low.'; },
       uses: ({ me, body, feel, kit, ui, store }) => [
-        ...STONES.map(s => ({ text: 'Tune the stone', at: works.stones.find(q => q.cove === s.cove && q.i === s.i).target, r: 2, on: () => !!me.deployed && !calls.quiet[s.cove] && Math.abs(body.y - s.y) < 1.5, run() {
+        ...STONES.map(s => ({ text: 'Tune the stone', at: works.stones.find(q => q.cove === s.cove && q.i === s.i).target, r: 2.6, on: () => !!me.deployed && !calls.quiet[s.cove] && Math.abs(body.y - s.y) < 1.5, run() {
           const n = calls.tune(s.cove, s.i); works.tuned(s.cove, s.i, n); sound.play('stone', { note: n, at: s }); if (!heard) { heard = true; ui.tell(`Tuned to a ${LEVEL[n]} note`, 'Every push moves the stone to its next note. The lit band shows which one: low at the bottom, high at the top.', { sec: 8 }); }
         } })),
         ...IDS.map(id => ({ text: 'Take a bronze tongue', at: works.horns[id].target, r: 3, on: () => !!me.deployed && calls.quiet[id] && calls.loud[id] < .05 && !taken.has(id), run() { taken.add(id); kit.gain('tongue', 1); sound.play('raise', { at: COVES[id].horn }); ui.tell('A bronze tongue', `The part of the horn that did the shouting. ERIS has ${kit.bag.tongue}. The workshop can use ancient parts like this.`, { sec: 6 }); } })),
