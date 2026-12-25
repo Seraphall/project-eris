@@ -4,6 +4,8 @@ import { PLANETS } from './entries.js';
 import { AUTO, domeLog, landed, nameOf } from './save.js';
 import { sound } from './sound.js';
 import { makeBackup } from './backup.js';
+import { binds } from './binds.js';
+import { device } from './device.js';
 
 const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -85,7 +87,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
     dome.querySelector('h2').textContent = e ? e.name : p.name; dome.classList.toggle('whole', whole && !e); $('#unlook').hidden = !e;
     dome.querySelector('.kind').textContent = e ? e.kind : ''; dome.querySelector('.about').textContent = e ? e.text : !p.open ? 'ERIS cannot land here yet, so this ecodome is still packed in its pod.' : !log ? 'Still packed in its drop pod. Set up a base on this planet to open its ecodome.' : whole ? 'Complete. Everything that ERIS can scan here has a place in the dome.' : known.length ? `${known.length} of ${p.entries.length} scanned so far.` : 'Only soil so far. Everything ERIS scans here will move in.';
     dome.querySelector('dl').replaceChildren(...(log && !e ? [...new Set(p.entries.map(k => k.kind))].flatMap(k => { const of = l => l.filter(x => x.kind === k).length; return [el('dt', { textContent: k + 's' }), el('dd', { textContent: `${of(known)} of ${of(p.entries)}` })]; }) : []));
-    dome.querySelector('small').textContent = !e && known.length ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} anything in the dome to read about it.` : '';
+    dome.querySelector('small').textContent = !e && known.length ? device.kind === 'pad' ? 'Left and right go through what is in the dome.' : `${device.kind === 'touch' ? 'Tap' : 'Click'} anything in the dome to read about it.` : '';
   }
   function look(id = '') { if (now !== 'dome' || id === seen) return; if (!id) sound.play('close'); seen = id; onLook(id); plaque(); }
   // The planets go round: one past the last is the first, and one before the first is the last
@@ -102,14 +104,18 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   planets.querySelector('.back').onclick = dome.querySelector('.back').onclick = () => board(); $('#unlook').onclick = () => look();
   $('#launch').onclick = () => onGo(PLANETS[pick]);
 
-  function key(e) {
-    if (!now || document.body.classList.contains('menu') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (now === 'dome' && (e.code === 'Escape' || e.code === 'KeyE' && !e.repeat)) return seen && e.code === 'Escape' ? look() : board(); if (e.code === 'Escape' && now === 'planets') return board(); if (e.code === 'Escape' && now !== 'home') return show('home');
-    const side = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code], down = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }[e.code];
-    if (now === 'planets') { if (side) { e.preventDefault(); move(pick + side); } return; }
-    if (now === 'dome') { const down = side || { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }[e.code]; if (down) { e.preventDefault(); const p = PLANETS[pick], log = domeLog(saves.read(AUTO), p.id) || [], list = (p.entries || []).filter(k => log.includes(k.id)).map(k => k.id), i = list.indexOf(seen); if (list.length) look(list[i < 0 ? down > 0 ? 0 : list.length - 1 : (i + down + list.length) % list.length]); } return; }
-    if (down) { e.preventDefault(); const b = [...all[now].querySelectorAll('button:enabled')].filter(x => x.offsetParent), i = b.indexOf(document.activeElement); b[i < 0 ? 0 : (i + down + b.length) % b.length]?.focus(); }
+  // Escape, or the back button of a controller: one screen back
+  function back() { if (now === 'dome') return seen ? look() : board(); if (now === 'planets') return board(); if (now && now !== 'home') show('home'); }
+  // A direction on the star map or at an ecodome: the next planet, or the next thing in the dome. The other screens move the highlight, see menus.js.
+  function steer(way) {
+    const by = way === 'left' || way === 'up' ? -1 : 1; if (now === 'planets') { if (way === 'left' || way === 'right') move(pick + by); return; } if (now !== 'dome') return;
+    const p = PLANETS[pick], log = domeLog(saves.read(AUTO), p.id) || [], list = (p.entries || []).filter(k => log.includes(k.id)).map(k => k.id), i = list.indexOf(seen); if (list.length) look(list[i < 0 ? by > 0 ? 0 : list.length - 1 : (i + by + list.length) % list.length]);
   }
+  function key(e) {
+    if (!now || e.repeat || document.body.classList.contains('menu') || e.ctrlKey || e.metaKey || e.altKey) return; const out = e.code === 'Escape', use = now === 'dome' && binds.is(e.code, 'use');
+    if (out && now !== 'home' || use) { e.stopImmediatePropagation(); if (use) board(); else back(); }       // or the ship, which takes the controls over at once, would hear it too
+  }
+  device.onChange(() => { if (now === 'dome') plaque(); });
   addEventListener('keydown', key);
-  return { show, open, lean, board, load, move, look, get screen() { return now; }, get pick() { return pick; }, stop: () => removeEventListener('keydown', key) };
+  return { show, open, lean, board, load, move, look, steer, back, get screen() { return now; }, get pick() { return pick; }, stop: () => removeEventListener('keydown', key) };
 }

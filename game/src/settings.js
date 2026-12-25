@@ -26,7 +26,6 @@ export function makeTitleSettings({ button, store, zoom }) {
   function toggle(want) {
     if (want === on) return; on = want; sound.play(on ? 'open' : 'close'); button.setAttribute('aria-expanded', on); document.body.classList.toggle('menu', on); panel.classList.toggle('on', on); panel.inert = !on; front.inert = on;
     if (on) {
-      if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');       // no list of keys on a phone
       panel.setAttribute('aria-label', 'Settings'); panel.querySelector('h1').textContent = 'Settings'; for (const p of panel.querySelectorAll('.page')) p.hidden = p.id !== 'page-settings'; $('#page-settings').scrollTop = 0; $('#again').hidden = true;
     } else panel.setAttribute('aria-label', name);
     (on ? done : button).focus({ preventScroll: true });

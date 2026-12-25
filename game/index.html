@@ -21,11 +21,11 @@
     <nav aria-label="Main menu"><button id="resume" class="main" hidden>Continue<small></small></button><button id="fresh">New game</button><button id="load" hidden>Load game</button><button id="copies">Backup</button><button id="install" hidden>Install</button></nav>
   </section>
   <section id="slots" hidden>
-    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
+    <button class="back"><kbd data-pad="back" hidden></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
     <h2></h2><p></p><ul class="saves"></ul><button id="drop" hidden>Go on without it</button>
   </section>
   <section id="backup" hidden>
-    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
+    <button class="back"><kbd data-pad="back" hidden></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
     <h2>Backup</h2>
     <p class="what"></p>
     <div class="pair"><button id="out-file">Save a file</button><button id="out-text">Copy as text</button></div>
@@ -37,29 +37,29 @@
     <input id="in-pick" type="file" hidden>
   </section>
   <section id="getting" hidden>
-    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
+    <button class="back"><kbd data-pad="back" hidden></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
     <h2>Install on iPhone or iPad</h2>
     <ol><li>Open this page in Safari.</li><li>Tap Share. It may be inside the "…" button.</li><li>Pick "Add to Home Screen", then Add.</li></ol>
     <p>The installed game keeps its own saves. If you have already played here, use Backup to take them along.</p>
   </section>
   <section id="planets" hidden>
-    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Ship</button>
+    <button class="back"><kbd data-pad="back" hidden></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Ship</button>
     <div id="planet"><div aria-live="polite"><h2></h2><p></p><dl></dl></div><button id="launch" class="main"></button></div>
     <nav class="pager" aria-label="Planets"><button class="prev" aria-label="Previous planet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><span class="dots"></span><button class="next" aria-label="Next planet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button></nav>
   </section>
   <section id="dome" hidden>
-    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Step back</button>
+    <button class="back"><kbd data-pad="back" hidden></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Step back</button>
     <div id="plaque"><div aria-live="polite"><h2></h2><p class="kind"></p><p class="about"></p><dl></dl><small></small></div><button id="unlook" hidden>Whole ecodome</button></div>
   </section>
 </main>
 <div id="flash" aria-hidden="true"><i></i></div>
 <div id="ride" hidden></div>
 <script>try { const k = 'eris.ride', r = JSON.parse(sessionStorage.getItem(k)); sessionStorage.removeItem(k); if (r) { const e = document.getElementById('ride'); e.outerHTML = r.html; document.getElementById('ride').style.setProperty('--gone', `${r.since - Date.now()}ms`); document.body.className = 'film riding'; globalThis.erisRide = r; } } catch { /* a fresh start */ }</script>
-<button id="skip" hidden>Skip</button>
+<button id="skip" hidden><kbd data-pad="back" hidden></kbd>Skip</button>
 <div id="top"><section id="goal"><div class="now"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="gem" d="M12 2.500 20 12l-8 9.500L4 12Z"/><path class="tick" d="m5 12.500 4.700 4.700L19 7.500"/></svg><p role="status"></p></div><div id="drops" hidden></div><div id="bag" hidden></div><button id="point" aria-label="Point the way"></button></section>
 <div id="card" role="status"></div></div>
 <div id="beacon" hidden aria-hidden="true"><div><svg viewBox="0 0 24 24"><path d="M12 2.500 20 12l-8 9.500L4 12Z"/></svg><i></i></div><span></span></div>
-<div id="acts"><button id="use" hidden><kbd>E</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><small aria-hidden="true"></small><span></span></button><button id="scan" hidden aria-label="Scan"><kbd>F</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.4"/></svg><span>Scan</span></button></div>
+<div id="acts"><button id="use" hidden><kbd data-act="use"></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><small aria-hidden="true"></small><span></span></button><button id="scan" hidden aria-label="Scan"><kbd data-act="scan"></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.4"/></svg><span>Scan</span></button></div>
 <div id="hint" class="gone"><p role="status"></p><button aria-label="Dismiss tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
 <div id="renew" role="status" hidden><span>A new version is ready</span><button class="now">Reload</button><button class="shut" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
 <div id="touch" hidden>
@@ -69,20 +69,20 @@
 <button id="open" aria-label="ERIS's menu" aria-expanded="false" aria-controls="menu"><canvas width="128" height="170"></canvas></button>
 <button id="book" aria-label="Collection log" aria-expanded="false" aria-controls="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6c3.5-.2 6.5.3 8.5 1.8 2-1.5 5-2 8.5-1.8V4.7C17 4.5 14 5 12 6.5Zm0 0v13.6"/></svg><b></b></button>
 <aside id="log" class="panel" aria-label="Collection log" inert>
-  <header><h1>Log</h1><button class="done">Done</button></header>
+  <header><h1>Log</h1><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
   <article id="entry" hidden></article>
   <div id="entries"></div>
 </aside>
 <aside id="station" class="panel" aria-label="Field station" inert>
-  <header><h1></h1><button class="done">Done</button></header>
+  <header><h1></h1><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
   <div class="body"></div>
 </aside>
 <aside id="saves" class="panel" aria-label="Save game" inert>
-  <header><h1>Save game</h1><button class="done">Done</button></header>
+  <header><h1>Save game</h1><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
   <p class="note">Pick where to keep this game.</p><ul class="saves"></ul>
 </aside>
 <aside id="menu" class="panel" aria-label="ERIS's menu" inert>
-  <header><h1></h1><button class="done">Done</button></header>
+  <header><h1></h1><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
   <div class="tabs" role="tablist" aria-label="ERIS's menu"><button role="tab" id="tab-eris" aria-controls="page-eris">ERIS</button><button role="tab" id="tab-trip" aria-controls="page-trip"></button><button role="tab" id="tab-settings" aria-controls="page-settings">Settings</button></div>
   <div class="page" id="page-eris" role="tabpanel" aria-labelledby="tab-eris">
     <h2>Colour <span id="skin"></span></h2><div id="skins" class="row"></div>
@@ -100,9 +100,20 @@
     <h2><label for="zoom">Zoom</label></h2><input class="slide" type="range" id="zoom" min="0" max="100">
     <button id="auto" class="switch" role="switch" aria-checked="true"><span>Auto-target<small>ERIS picks the nearest thing to scan or use. Tapping something always targets it, and tapping it again uses it.</small></span><i></i></button>
     <button id="wide" class="switch" role="switch" aria-checked="false"><span>Fullscreen<small></small></span><i></i></button>
-    <h2 class="keys">Controls</h2>
-    <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel, or + and −</dd><dt>Log</dt><dd>L</dd><dt>Close a message</dt><dd>Escape</dd><dt>This menu</dt><dd>C</dd><dt>Sound on or off</dt><dd>M</dd><dt>Fullscreen</dt><dd>G</dd></dl>
+    <button id="controls" class="switch">
+      <span>Controls<small>Change the keys and the controller's buttons.</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button>
     <div id="again"><h2>Start over</h2><p class="note"></p><button id="reset"></button></div>
+  </div>
+  <div class="page" id="page-controls" hidden>
+    <button id="uncontrols"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg>Settings</button>
+    <div class="tabs" role="tablist" aria-label="Controls"><button role="tab" id="tab-keys" aria-controls="binds">Keyboard</button><button role="tab" id="tab-pad" aria-controls="binds">Controller</button></div>
+    <p class="note" id="binds-about"></p>
+    <ul id="binds"></ul>
+    <h2><label for="look">Look speed</label></h2><input class="slide" type="range" id="look" min="40" max="200" step="10">
+    <button id="invert" class="switch" role="switch" aria-checked="false"><span>Invert up and down</span><i></i></button>
+    <button id="swap" class="switch" role="switch" aria-checked="false"><span>Swap the sticks</span><i></i></button>
+    <button id="unbind">Reset to defaults</button>
+    <p id="binds-say" role="status"></p>
   </div>
 </aside>
 <script type="module" src="/src/main.js"></script>

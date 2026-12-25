@@ -60,30 +60,36 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 
 ## Controls
 
-| | PC | Phone |
-| --- | --- | --- |
-| Move | WASD or arrows | Joystick; push further to run |
-| Run | Shift | |
-| Jump | Space, hold to go higher | Jump button, hold to go higher |
-| Climb a notched wall, with grips, or roots, without | Push against it | Push against it |
-| Leap on a wall | Space while pushing up or sideways; with no direction it lets go | Jump while pushing up or sideways; with no direction it lets go |
-| Move along a ledge | Push sideways while hanging | Push sideways while hanging |
-| Glide, with the glider | Space again in the air; once more folds the wings | Jump again in the air; once more folds the wings |
-| Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go |
-| Target | Click something | Tap something |
-| Auto-target on or off | T, or ERIS's menu | ERIS's menu |
-| Scan | F | Scan button |
-| Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears left of Jump |
-| Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
-| Call a far animal, with the sound emitter | Click it, then E | Tap it, then Call |
-| Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu |
-| Close a message | Its X, or Escape | Its X |
-| Have ERIS point the way | Click the goal | Tap the goal |
-| Collection log | L, or the book button | Book button |
-| ERIS's menu | C, or the face button | Face button |
-| Sound on or off | M, or the speaker on the title | Speaker on the title |
-| Settings | The button under the speaker on the title, or ERIS's menu | The same |
-| Fullscreen | G, the button on the title, or ERIS's menu | Button on the title, or ERIS's menu |
+| | PC | Phone | Controller (Xbox names) |
+| --- | --- | --- | --- |
+| Move | WASD or arrows | Joystick; push further to run | Left stick; push further to run |
+| Run | Shift | | |
+| Jump | Space, hold to go higher | Jump button, hold to go higher | A, hold to go higher |
+| Climb a notched wall, with grips, or roots, without | Push against it | Push against it | Push against it |
+| Leap on a wall | Space while pushing up or sideways; with no direction it lets go | Jump while pushing up or sideways; with no direction it lets go | A while pushing up or sideways; with no direction it lets go |
+| Move along a ledge | Push sideways while hanging | Push sideways while hanging | Push sideways while hanging |
+| Glide, with the glider | Space again in the air; once more folds the wings | Jump again in the air; once more folds the wings | A again in the air; once more folds the wings |
+| Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go | Jump at it and keep pushing; pull back to let go |
+| Target | Click something, or R for the next one | Tap something | Right and left bumper go through the targets on screen |
+| Auto-target on or off | T, or ERIS's menu | ERIS's menu | D-pad down, or ERIS's menu |
+| Scan | F | Scan button | Y |
+| Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears left of Jump | X |
+| Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick | Right stick |
+| Call a far animal, with the sound emitter | Click it, then E | Tap it, then Call | Bumpers, then X |
+| Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu | Triggers, or ERIS's menu |
+| Close a message | Its X, or Escape | Its X | B; once more lets go of the target |
+| Have ERIS point the way | Q, or click the goal | Tap the goal | D-pad up |
+| Collection log | L, or the book button | Book button | View |
+| ERIS's menu | C, Escape when nothing is open, or the face button | Face button | Menu |
+| Sound on or off | M, or the speaker on the title | Speaker on the title | Can be set |
+| Settings | The button under the speaker on the title, or ERIS's menu | The same | The same |
+| Fullscreen | G, the button on the title, or ERIS's menu | Button on the title, or ERIS's menu | Can be set |
+
+These are the defaults. "Controls", in Settings, changes any key, mouse button or controller button: pick it, then press the new one. If something else had it, the two swap, and nothing can be left without. Escape, the left mouse button and the controller's menu buttons are fixed. The page also has look speed, inverted looking and swapped sticks. All of it is kept on the device, under `eris.controls`.
+
+In menus, the arrows, the keys for walking, the left stick and the D-pad move the highlight. A picks, B goes back, the bumpers turn to another tab and the right stick scrolls. Only the Skip button's own button, B, skips a scene.
+
+Labels follow what was used last: keys, touch, or the buttons of an Xbox, PlayStation or Switch controller, drawn in `src/glyphs.js`. To show one in a message, write its action in braces, such as `{jump}`; the actions are in `src/binds.js`. Browsers show a page no controller until one of its buttons is pressed, and some don't let a controller start sound or fullscreen, so those may take one tap or key first.
 
 Buttons also work while a thumb is on the joystick. Browsers don't make a click out of a second finger, so `src/tap.js` does.
 
@@ -471,6 +477,9 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/soundscape.js`: wind, water, machines and animal calls in the meadow
 - `src/portraits.js`: pictures for the log
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu
+- `src/binds.js`: which key or controller button does what, and the rules for changing it, with no rendering. A new action needs a line in `ACTIONS` and an answer in `act()` in `src/input.js`
+- `src/pad.js`, `src/menus.js`: reading a controller, and moving the highlight in menus with it or with keys
+- `src/controls.js`, `src/device.js`, `src/glyphs.js`: the Controls page, what the labels on screen show, and the drawings of buttons
 - `src/settings.js`: the Settings page, in ERIS's menu and on the title
 - `src/fullscreen.js`: fullscreen, and going back to it after the page reloads
 - `src/eris.js`: loads ERIS from `../concepts/eris`, so the game and the viewer share one model
