@@ -9,7 +9,14 @@ const PLANETS = ['meadow', 'forest', 'coast', 'ice', 'sky', 'city'];
 export const nameOf = n => n === AUTO ? 'Autosave' : `Save ${n}`;
 // Saves from before the field station had a bag on each planet; those are added up
 const oldKit = o => ({ bag: PLANETS.reduce((all, p) => { const b = cleanBag(o[p]?.bag); for (const k in b) all[k] = Math.min(99, (all[k] || 0) + b[k]); return all; }, {}) });
+const MARK = 'ERIS1.';
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+
+// The saves inside a copy made by pack, or null if the text is not one or part of it is missing. Chat apps may add spaces and line breaks.
+export function readCopy(text) {
+  const t = String(text).replace(/\s+/g, ''); if (!t.startsWith(MARK)) return null; let o; try { o = JSON.parse(atob(t.slice(MARK.length))); } catch { return null; }
+  const found = plain(o) ? [AUTO, ...SLOTS].filter(n => plain(o[n])) : []; return found.length ? Object.fromEntries(found.map(n => [n, o[n]])) : null;
+}
 
 export function makeSaves(disk, now = Date.now) {
   const memory = {};        // private browsing can refuse storage; the game then lasts as long as the page
@@ -31,6 +38,13 @@ export function makeSaves(disk, now = Date.now) {
     empty: () => SLOTS.find(n => !s.read(n)),
     // The save written last. A new game that never left orbit only counts when there is nothing else.
     latest: () => s.all().filter(o => o.save).sort((a, b) => landed(b.save) - landed(a.save) || b.save.last - a.save.last)[0]?.n,
+    // Every save as one line of text, to keep somewhere else or carry to another device
+    pack: () => MARK + btoa(JSON.stringify(Object.fromEntries(s.all().filter(o => o.save).map(o => [o.n, o.save]))).replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))),
+    // Puts such a copy back in place of every save here. All of them change, or none do.
+    unpack(text) {
+      const copy = readCopy(text); if (!copy) return false; const all = [AUTO, ...SLOTS], before = all.map(n => get(key(n))), put = (n, v) => v == null ? (drop(key(n)), true) : set(key(n), v);
+      if (all.map(n => put(n, copy[n] ? JSON.stringify(copy[n]) : null)).every(Boolean)) return true; all.forEach((n, i) => put(n, before[i])); return false;
+    },
     // Where to go after the page reloads, read once
     next(v) { if (v) return set('eris.next', JSON.stringify(v)); const o = json('eris.next'); drop('eris.next'); return o; },
   };

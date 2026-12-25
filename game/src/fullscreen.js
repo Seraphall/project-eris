@@ -3,7 +3,8 @@ const KEY = 'eris.fullscreen';
 
 export function makeFullscreen({ button, toggle }) {
   const root = document.documentElement, note = toggle.querySelector('small'), is = () => !!document.fullscreenElement;
-  let refused = !document.fullscreenEnabled || !root.requestFullscreen, wanted = take();
+  const filled = !is() && matchMedia('(display-mode: fullscreen)').matches;       // installed on a phone, where the game has the whole screen from the start
+  let refused = filled || !document.fullscreenEnabled || !root.requestFullscreen, wanted = take();
 
   // Going back to the ship reloads the page, which ends fullscreen. Browsers only start it again from a tap or a key press, so the next one does.
   function take() { try { const v = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); return !!v; } catch { return false; } }
@@ -13,7 +14,7 @@ export function makeFullscreen({ button, toggle }) {
 
   function show() {
     const on = is(); button.hidden = refused; button.classList.toggle('on', on); button.setAttribute('aria-label', on ? 'Leave fullscreen' : 'Fullscreen');
-    toggle.disabled = refused; toggle.setAttribute('aria-checked', on); note.textContent = refused ? 'This browser or app does not allow it.' : 'Hides everything around the game.';
+    toggle.disabled = refused; toggle.setAttribute('aria-checked', on); note.textContent = filled ? 'The installed game already fills the screen.' : refused ? 'This browser or app does not allow it.' : 'Hides everything around the game.';
   }
   async function enter() { wanted = false; try { await root.requestFullscreen({ navigationUI: 'hide' }); } catch { refused = !is(); show(); } }
   function flip() { wanted = false; if (refused) return; if (is()) document.exitFullscreen().catch(() => {}); else enter(); }

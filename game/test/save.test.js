@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTO, domeLog, health, landed, makeSaves } from '../src/save.js';
+import { AUTO, domeLog, health, landed, makeSaves, readCopy } from '../src/save.js';
 
 const disk = (o = {}) => ({ o, getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); }, removeItem: k => { delete o[k]; } });
 
@@ -47,4 +47,17 @@ test('an ecodome starts with the base and holds what was scanned on that planet'
 test('a new game that never left orbit does not hide an older one', () => {
   let t = 100; const s = makeSaves(disk(), () => t++), down = { made: 1, played: 9, meadow: { x: 1, z: 2 } };
   s.write(1, down); s.create(AUTO); assert.equal(s.latest(), 1); s.write(AUTO, { ...down, made: 2 }); assert.equal(s.latest(), AUTO);
+});
+test('a backup carries every save to another device', () => {
+  const a = makeSaves(disk(), () => 50), b = makeSaves(disk()); a.write(AUTO, { made: 5, played: 90, skin: 'ocean', meadow: { x: 1, z: 2, log: ['gate'] } }); a.copy(AUTO, 2); b.create(3);
+  const text = a.pack(); assert.equal(b.unpack(`  ${text.slice(0, 40)}\n${text.slice(40)}\n`), true); assert.deepEqual(b.all(), a.all()); assert.equal(b.read(3), null); assert.equal(b.read(AUTO).last, 50);
+});
+test('a backup that is cut short or is something else changes nothing', () => {
+  const a = makeSaves(disk()), b = makeSaves(disk()); a.create(1); b.create(2); const text = a.pack(), was = b.all();
+  for (const t of ['', 'hello', text.slice(0, -9), text.slice(3), 'ERIS1.' + btoa('{}'), 'ERIS1.' + btoa('[1]'), 'ERIS1.' + btoa('{"auto":4}')]) { assert.equal(readCopy(t), null); assert.equal(b.unpack(t), false); }
+  assert.deepEqual(b.all(), was);
+});
+test('a backup that does not fit puts the old saves back', () => {
+  const a = makeSaves(disk()); a.create(AUTO); a.create(1); const d = disk(), b = makeSaves(d); b.create(2); const was = b.all(), set = d.setItem; let left = 1; d.setItem = (k, v) => { if (k.endsWith('.1') && left-- > 0) throw new Error('full'); set(k, v); };
+  assert.equal(b.unpack(a.pack()), false); assert.deepEqual(b.all(), was);
 });

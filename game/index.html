@@ -17,11 +17,29 @@
     <button id="full" aria-label="Fullscreen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <h1><small>Project</small>ERIS</h1>
     <p>Ecosystem Research and Identification Scanner</p>
-    <nav aria-label="Main menu"><button id="resume" class="main" hidden>Continue<small></small></button><button id="fresh">New game</button><button id="load" hidden>Load game</button></nav>
+    <nav aria-label="Main menu"><button id="resume" class="main" hidden>Continue<small></small></button><button id="fresh">New game</button><button id="load" hidden>Load game</button><button id="copies">Backup</button><button id="install" hidden>Install</button><button id="renew" hidden>Update ready<small>Tap to restart</small></button></nav>
   </section>
   <section id="slots" hidden>
     <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
     <h2></h2><p></p><ul class="saves"></ul><button id="drop" hidden>Go on without it</button>
+  </section>
+  <section id="backup" hidden>
+    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
+    <h2>Backup</h2>
+    <p class="what"></p>
+    <div class="pair"><button id="out-file">Save a file</button><button id="out-text">Copy as text</button></div>
+    <h3>Restore a backup</h3>
+    <p>Pick a backup file, or paste the text here.</p>
+    <textarea id="in-text" rows="3" aria-label="Backup text" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="pair"><button id="in-file">Pick a file</button><button id="in-go" disabled>Restore</button></div>
+    <p class="say" role="status"></p>
+    <input id="in-pick" type="file" hidden>
+  </section>
+  <section id="getting" hidden>
+    <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Title</button>
+    <h2>Install on iPhone or iPad</h2>
+    <ol><li>Open this page in Safari.</li><li>Tap Share. It may be inside the "…" button.</li><li>Pick "Add to Home Screen", then Add.</li></ol>
+    <p>The installed game keeps its own saves. If you have already played here, use Backup to take them along.</p>
   </section>
   <section id="planets" hidden>
     <button class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Ship</button>
@@ -69,7 +87,7 @@
   <h2>Colour <span id="skin"></span></h2><div id="skins" class="row"></div>
   <h2 class="keys">Controls</h2>
   <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel, or + and −</dd><dt>Log</dt><dd>L</dd><dt>Close a message</dt><dd>Escape</dd><dt>This menu</dt><dd>C</dd><dt>Sound on or off</dt><dd>M</dd><dt>Fullscreen</dt><dd>G</dd></dl>
-  <h2>Progress</h2><p class="note">The autosave keeps up as you play. Save game keeps a separate copy.</p><div class="row"><button id="map" hidden>Star map</button><button id="leave">Return to the ship</button><button id="reset">Start over</button></div>
+  <h2>Progress</h2><p class="note">The autosave keeps up as you play. Save game keeps a separate copy. Backup, on the title screen, takes your games to another device.</p><div class="row"><button id="map" hidden>Star map</button><button id="leave">Return to the ship</button><button id="reset">Start over</button></div>
 </aside>
 <script type="module" src="/src/main.js"></script>
 </body>
