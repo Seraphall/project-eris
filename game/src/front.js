@@ -67,15 +67,16 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   // Every game that is taken up again starts on the ship, with ERIS waking up on the charging cradle. Planets keep their progress.
   function load(n) { const run = () => { if (n !== AUTO) saves.copy(n, AUTO); board('wake'); }; if (n === AUTO) run(); else keep(run, n); }
 
-  function planet() {
-    const p = PLANETS[pick], s = saves.read(AUTO) || saves.read(saves.create(AUTO)), down = p.open && landed(s, p.id), b = $('#launch'); onPick(pick);
+  // lap: 1 when the list went on from the last planet to the first, -1 the other way
+  function planet(lap = 0) {
+    const p = PLANETS[pick], s = saves.read(AUTO) || saves.read(saves.create(AUTO)), down = p.open && landed(s, p.id), b = $('#launch'); onPick(pick, lap);
     planets.querySelector('h2').textContent = p.name; planets.querySelector('p').textContent = p.open && p.healed(s[p.id]) ? p.done : p.text;
     const facts = []; if (p.open) facts.push(['Scanned', scanned(s, p)]); if (down) { const [what, n, all] = p.repaired(s[p.id]); facts.push([what, `${n} of ${all}`]); }
     planets.querySelector('dl').replaceChildren(...facts.flatMap(([a, c]) => [el('dt', { textContent: a }), el('dd', { textContent: c })]));
     b.textContent = !p.open ? 'Out of reach' : 'Launch ERIS'; b.disabled = !p.open;
     paged();
   }
-  const paged = () => { planets.querySelector('.prev').disabled = pick === 0; planets.querySelector('.next').disabled = pick === PLANETS.length - 1; [...planets.querySelector('.dots').children].forEach((d, i) => d.setAttribute('aria-current', i === pick)); };
+  const paged = () => { [...planets.querySelector('.dots').children].forEach((d, i) => d.setAttribute('aria-current', i === pick)); };
 
   // The words next to an ecodome: about the whole of it, or about one thing that was tapped
   function plaque() {
@@ -86,7 +87,8 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
     dome.querySelector('small').textContent = !e && known.length ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} anything in the dome to read about it.` : '';
   }
   function look(id = '') { if (now !== 'dome' || id === seen) return; if (!id) sound.play('close'); seen = id; onLook(id); plaque(); }
-  function move(i) { i = Math.max(0, Math.min(PLANETS.length - 1, i)); if (now !== 'planets' || i === pick) return; sound.play('swoosh', { pitch: i > pick ? 1.08 : .92 }); pick = i; planet(); }
+  // The planets go round: one past the last is the first, and one before the first is the last
+  function move(i) { if (now !== 'planets' || i === pick) return; const lap = Math.floor(i / PLANETS.length); sound.play('swoosh', { pitch: i > pick ? 1.08 : .92 }); pick = i - lap * PLANETS.length; planet(lap); }
   planets.querySelector('.dots').append(...PLANETS.map((p, i) => { const b = el('button', { onclick: () => move(i) }, el('i')); b.setAttribute('aria-label', `Planet ${i + 1}, ${p.name}`); return b; }));
   planets.querySelector('.prev').onclick = () => move(pick - 1); planets.querySelector('.next').onclick = () => move(pick + 1);
 
