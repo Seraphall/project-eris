@@ -34,6 +34,15 @@ export const FOREST = [
   { id: 'plate', kind: 'Ancient machine', name: 'Second star tablet', where: 'On the ruins, one jump past the moonwell.', text: 'The same four worlds. The arrow from the meadow ends here, beside a closed eye. Another leaves for the third world, carrying a small sun.', view: [1.75, .7] },
   { id: 'skyglass', kind: 'Ancient machine', name: 'Sky glass', where: 'On the tall tower west of the base. Its walls are notched, for climbing with hooks.', text: 'A telescope as big as ERIS. Its bearings are locked, so it only ever looked at one point in the sky. That point is Sedgemere.', view: [3.6, 1.2] },
 ];
+// Aboard the ship. No note says who else is aboard, or whether anyone is, and the cockpit's says nothing about what is inside.
+export const SHIP = [
+  { id: 'cradle', kind: 'Ship part', name: 'Charging cradle', where: 'In the charging bay.', text: 'It fits ERIS exactly, down to the ears. The small green mark at the top looks older than the rest of the ship.', view: [2.6, 1.1] },
+  { id: 'starmap', kind: 'Ship part', name: 'Star map', where: 'In the middle of the navigation room.', text: 'Four worlds, joined by lines. The lines are not flight paths. The map shows them anyway.', view: [2.7, .95] },
+  { id: 'archive', kind: 'Ship part', name: 'Archive', where: 'West of the navigation room.', text: 'Keeps every scan, and a short record of the mission. New records turn up by themselves as the work goes on.', view: [1.9, .65] },
+  { id: 'droppod', kind: 'Ship part', name: 'Drop pod', where: 'In the pod bay.', text: 'Takes ERIS down to a planet, and unfolds into a base once it is there. There is room inside for one small robot and nothing else.', view: [3, 1.2] },
+  { id: 'sealed', kind: 'Ship part', name: 'Sealed door', where: 'In the hall.', text: 'Stone and bronze, in a ship made of neither. Writing runs around the edge, too faint for this scanner to read.', view: [3.8, 1.45] },
+  { id: 'cockpit', kind: 'Ship part', name: 'Cockpit door', where: 'In the navigation room.', text: 'ERIS can open every ordinary door on the ship except this one. The scan stops at the surface.', view: [3.9, 1.5] },
+];
 // The worlds on the planet select, in the same order as WORLDS in space.js. Only planets with `open` can be landed on.
 // id is where a save keeps the planet's progress. done is the text once it has healed. repaired counts what has been fixed so far.
 const count = (o, ok) => Object.values(o || {}).filter(ok).length;
@@ -42,4 +51,4 @@ export const PLANETS = [
   { id: 'forest', name: 'Gloamwold', open: true, entries: FOREST, text: 'One side of this world never sees its star, and a forest grew there that lived by its own glow. Someone left the lights on.', done: 'The lamps are out, and the forest lights itself again.', healed: s => !!s?.light?.healed, repaired: s => ['Groves dark', s?.light?.healed ? 3 : count(s?.light?.lit, k => k <= .02), 3] },
   ...[1, 2].map(() => ({ name: 'Uncharted world', open: false, text: 'The ship can see lights on the surface. ERIS cannot land here yet.' })),
 ];
-export const byId = Object.fromEntries([...MEADOW, ...FOREST].map(e => [e.id, e]));
+export const byId = Object.fromEntries([...MEADOW, ...FOREST, ...SHIP].map(e => [e.id, e]));

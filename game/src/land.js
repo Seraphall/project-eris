@@ -1,6 +1,6 @@
 // The ground under ERIS. Each planet describes its own, and enter() makes it the one that physics, the camera, the landing
-// and the ecodome use. A page only ever visits one planet, because leaving a planet reloads it.
-//   { heightAt(x, z), solids, edge, base: { x, z, y }, dome }
+// and the ecodome use. A page only ever visits one planet, because leaving a planet reloads it. The ship can come before that.
+//   { heightAt(x, z), solids, edge, base: { x, z, y }, dome, roofAt(x, z) }  roofAt is only for indoors, and keeps the camera under the ceiling
 export const land = {};
-export const enter = place => Object.assign(land, place);
+export function enter(place) { for (const k in land) delete land[k]; return Object.assign(land, place); }
 export const heightAt = (x, z) => land.heightAt(x, z);

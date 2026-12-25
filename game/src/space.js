@@ -1,4 +1,5 @@
-// Everything before the landing: the ship in orbit, the planets, and the camera moves between them.
+// The ship in orbit from outside, the planets, and the camera moves between them. While ERIS walks around aboard (mode 'walk'), play.js has the camera
+// and this file only keeps what is outside the windows moving. The rooms are in ship/.
 import * as T from 'three';
 import ERIS from './eris.js';
 import { clamp, lerp, random, smooth } from './level.js';
@@ -102,7 +103,7 @@ export function buildSpace(eris, grounds) {
   scene.add(eris.root); const head = eris.root.getObjectByName('head');
 
   const eye = V(), look = V(), wantEye = V(), wantLook = V(), up = V(0, 1, 0), DIR = V(), TURN = new T.Quaternion(); let goal = worlds[0];       // goal: the planet the pod or the signal is heading for
-  const s = { mode: 'title', t: 0, pick: 0, shift: [0, 0], w: 1, h: 1, fresh: true, face: '', faceFor: 0 };
+  const s = { mode: 'title', t: 0, pick: 0, shift: [0, 0], w: 1, h: 1, fresh: true, face: '', faceFor: 0 }; let inside = null;       // inside: the rooms, once ERIS has been aboard
   const act = { act: 'sit', face: 'neutral', view: null }, walk = { x: 0, z: 0, yaw: 0, dist: 0, go: 0, in: false };
   const place = (x, y, z, yaw) => { eris.root.position.set(x, y, z); eris.root.rotation.set(0, yaw, 0); eris.root.visible = true; };
   const cut = (a, b) => { eye.set(...a); look.set(...b); };
@@ -110,7 +111,7 @@ export function buildSpace(eris, grounds) {
 
   // The launch, in seconds. ERIS hops in, the pod lifts off, then it falls toward the planet.
   const HOP = .7, AIR = .95, SHUT = 2, LIFT = 2.75, FALL = 5.5, END = 9.1;
-  const launchCues = () => makeCues([[.05, 'lid'], [HOP - .1, 'chirp', 'happy'], [HOP, 'jump'], [HOP + AIR, 'land', { ground: 'stone', hard: .7 }], [SHUT, 'lid'], [LIFT - .8, 'clamps'], [LIFT - .4, 'ignite'], [FALL, 'swoosh', { pitch: .6, gain: 1.4 }]]); let cue = null;
+  const launchCues = quick => makeCues(quick ? [[FALL, 'swoosh', { pitch: .6, gain: 1.4 }]] : [[.05, 'lid'], [HOP - .1, 'chirp', 'happy'], [HOP, 'jump'], [HOP + AIR, 'land', { ground: 'stone', hard: .7 }], [SHUT, 'lid'], [LIFT - .8, 'clamps'], [LIFT - .4, 'ignite'], [FALL, 'swoosh', { pitch: .6, gain: 1.4 }]]); let cue = null;
   function launch(t, clock) {
     cue(t);
     const jump = clamp((t - HOP) / AIR), hopping = t > HOP && jump < 1, TOP = 2.95, IN = 1.12;
@@ -145,13 +146,17 @@ export function buildSpace(eris, grounds) {
     scene, cam, state: s, worlds, sun, rooms,
     size(w, h, pixels) { s.w = w; s.h = h; px.value = pixels; cam.aspect = w / h; },
     setHealth: (i, k) => worlds[i].paint(k),
-    go(mode) { if (mode !== 'dome') { walk.in = false; rooms.update(0, 0, { open: false }); } s.inside = false; s.mode = mode; s.t = 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(); if (mode === 'dive') sound.play('dive'); s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
+    board(rooms) { inside = rooms; },
+    // from: the camera that is in use now, when that is not this one. quick: leaves out the first half of the launch.
+    go(mode, { from, quick } = {}) { const aboard = s.mode === 'walk'; if (inside) inside.visible = mode === 'walk'; pod.visible = mode !== 'walk'; if (from) { eye.copy(from.position); from.getWorldDirection(look).multiplyScalar(6).add(eye); cam.position.copy(eye); s.shift = [0, 0]; s.fresh = false; }
+      if (mode !== 'walk') { sun.target.position.set(0, 0, 0); sun.position.copy(SUN).multiplyScalar(30); } if (mode !== 'dome') { walk.in = false; rooms.update(0, 0, { open: false }); } s.inside = aboard && mode === 'dome'; s.mode = mode; s.t = quick ? FALL : 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(quick); if (mode === 'dive') sound.play('dive'); s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
     react(face, sec = 1.4) { s.face = face; s.faceFor = sec; },
     ends: () => s.mode === 'launch' ? END : 1.9,
     // How white the screen is, from 0 to 1
     flash: () => s.mode === 'launch' ? smooth(END - .75, END - .05, s.t) : s.mode === 'dive' ? smooth(1.2, 1.85, s.t) : 0,
     worldAt(x, y) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x / s.w * 2 - 1, 1 - y / s.h * 2), cam); let best = -1, low = 1e9; worlds.forEach((w, i) => { const at = r.ray.intersectSphere(new T.Sphere(w.pos, w.r * 1.08), V()); if (at && at.distanceTo(cam.position) < low) { low = at.distanceTo(cam.position); best = i; } }); return best; },
-    update(dt, clock) {
+    update(dt, clock, watcher) {       // watcher: the camera in use while ERIS walks around
+      if (s.mode === 'walk') { s.t += dt; rooms.around(dt, clock); worlds.forEach(w => w.update(clock)); ship.update(clock, 0); sky.position.copy(watcher.position); stars.position.copy(watcher.position); sun.position.copy(SUN).multiplyScalar(30).add(sun.target.position); return; }
       s.t += dt; s.faceFor -= dt; beat = clock; let sx = 0, sy = 0; const still = s.calm;
       if (s.mode === 'title' || s.mode === 'planets') {
         pose(0, clock, 0); place(-.55, .02, 4.9, 2.45); act.act = 'sit'; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(3.5) ? 'happy' : 'neutral';

@@ -3,9 +3,10 @@
 import * as T from 'three';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
-import { clamp, lerp } from './level.js';
+import { clamp, lerp, smooth } from './level.js';
 import { FLOOR, makeGarden } from './dome.js';
 import { domeShell, podModel } from './waterworks.js';
+import { TUNNEL, domeAt } from './ship/rooms.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI, V = () => new T.Vector3(), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const AT = [0, 3.7, -10.4], ROOM = 5.3;       // where the floor is on the ship, and how wide the room is
@@ -19,9 +20,12 @@ export function buildObservatory(ship, worlds, grounds) {
   // --- The room, and the neck that joins it to the cabin
   add(root, loft([[-1.9, 2.4, 2.6, .6], [-.3, 3.4, 3.2, .8]]), shell, [0, 0, .2], [-PI / 2, 0, 0]);
   add(root, cyl(ROOM + .15, ROOM - 1.2, .55, 40), shell, [0, -.3, 0]); add(root, cyl(ROOM, ROOM, .06, 40), deep, [0, -.03, 0]);
-  add(root, new T.TorusGeometry(ROOM + .02, .1, 6, 48), shell, [0, .12, 0], [PI / 2, 0, 0]); add(root, new T.TorusGeometry(ROOM - .16, .035, 4, 48), warm, [0, .05, 0], [PI / 2, 0, 0]);
-  const roof = add(root, new T.SphereGeometry(ROOM, 28, 9, 0, PI * 2, 0, PI / 2), ERIS.glass('#8fc9c9'), [0, .12, 0]); roof.scale.y = .78; roof.renderOrder = 3;
-  for (let i = 0; i < 4; i++) { const h = group(root, [0, .12, 0]); h.scale.y = .78; add(h, new T.TorusGeometry(ROOM + .01, .055, 4, 36, PI), shell, [0, 0, 0], [0, .3 + i * PI / 4, 0]).castShadow = false; }
+  const hoop = (r, thick, sides) => { const gap = Math.asin((TUNNEL.w + .06) / r); return new T.TorusGeometry(r, thick, sides, 48, 2 * PI - 2 * gap).rotateZ(gap - PI / 2); };       // a ring with an opening for the tunnel
+  add(root, hoop(ROOM + .02, .1, 6), shell, [0, .12, 0], [PI / 2, 0, 0]); add(root, hoop(ROOM - .16, .035, 4), warm, [0, .05, 0], [PI / 2, 0, 0]);
+  const roof = add(root, new T.SphereGeometry(ROOM, 32, 10, 0, PI * 2, 0, PI / 2), ERIS.glass('#8fc9c9'), [0, .12, 0]);
+  const { w, y1, x2, y2 } = TUNNEL, f = v => v.toFixed(3); roof.material.vertexShader = roof.material.vertexShader.replace('void main(){', 'varying vec3 vCut;void main(){vCut=position;');       // no glass where the tunnel comes through
+  roof.material.fragmentShader = roof.material.fragmentShader.replace('void main(){', `varying vec3 vCut;void main(){float cx=abs(vCut.x)-${f(w + .08)},cy=vCut.y*.78+.06;if(vCut.z<0.&&cx<0.&&cy<${f(y2 + .08)}&&cx*${f(y2 - y1)}+(cy-${f(y1 + .1)})*${f(w - x2)}<0.)discard;`); roof.scale.y = .78; roof.renderOrder = 3;
+  for (let i = 0; i < 4; i++) { const h = group(root, [0, .12, 0]); h.scale.y = .78; add(h, new T.TorusGeometry(ROOM + .01, .055, 4, 36, PI), shell, [0, 0, 0], [0, PI / 8 + i * PI / 4, 0]).castShadow = false; }
   const table = group(root); add(table, cyl(ROOM - .75, ROOM - .75, .06, 40), dark, [0, .03, 0]); for (let i = 0; i < 12; i++) { const a = i * PI / 6; add(table, box(.04, .02, .5, .005), deep, [Math.sin(a) * (ROOM - 1.05), .065, Math.cos(a) * (ROOM - 1.05)], [0, a, 0]); } add(table, cyl(.9, .9, .05, 24), deep, [0, .06, 0]); add(table, new T.TorusGeometry(.9, .03, 4, 28), glow, [0, .08, 0], [PI / 2, 0, 0]);
 
   // --- One stand and glass dome for each world
@@ -35,7 +39,7 @@ export function buildObservatory(ship, worlds, grounds) {
 
   // Which way each world lies, seen from the room. Its dome stops a little to one side, so the planet shows next to it.
   const facing = worlds.map(w => Math.atan2(w.pos.x - AT[0], w.pos.z - AT[2])), o = new T.Object3D(), p = V(), q = V();
-  const s = { at: -1, dome: null, item: '', pitch: .3, zoom: 1, rest: 9, calm: false };
+  const s = { at: -1, dome: null, item: '', pitch: .3, zoom: 1, rest: 9, calm: false, walk: 0 };       // walk: 1 while ERIS walks around in here, then back to 0 as the turntable takes over
   // A dome that hasn't been started is still packed in its drop pod, as on the planet before there is a base
   function fill(i, log) {
     const d = stands[i], w = worlds[i], ground = grounds[w.id]; d.pod.visible = !log; d.lab.visible = !!log; const known = (log || []).filter(id => ground && Object.hasOwn(ground.dome.places, id)), key = known.join(); if (d.home && key === d.key) return; d.key = key;
@@ -50,6 +54,8 @@ export function buildObservatory(ship, worlds, grounds) {
     state: s, room: root,
     // logs: for each world, what has been scanned there, or null when it has no dome yet
     fill(logs) { logs.forEach((log, i) => fill(i, log)); },
+    // While ERIS walks through the room, the domes stand still in a half circle facing the door
+    around(dt, t) { s.walk = 1; s.dome = null; s.at = -1; s.item = ''; mark.visible = false; table.rotation.y = 0; stands.forEach((d, n) => { const p = domeAt(n); d.g.position.set(p.x - AT[0], .06, p.z - AT[2]); d.g.rotation.y = d.spin; d.garden?.update(dt, t); }); root.updateWorldMatrix(true, true); },
     pick(id) { s.item = id || ''; s.rest = 0; },
     // Dragging turns the dome itself, so the planet behind it stays in view
     drag(dx, dy) { if (!s.dome) return; s.dome.spin += dx * .0085; s.pitch = clamp(s.pitch + dy * .005, .08, 1.2); s.rest = 0; },
@@ -63,9 +69,9 @@ export function buildObservatory(ship, worlds, grounds) {
     // open: is anyone looking? pick: the world being looked at. Writes where the camera should be into eye and look, and says where ERIS goes.
     update(dt, t, { open, pick, tall, aspect, fov, eye, look }) {
       if (!open) { s.dome = null; s.at = -1; s.item = ''; s.zoom = 1; s.pitch = .3; return null; }
-      if (s.at < 0) s.at = pick; if (s.dome !== stands[pick]) { s.dome = stands[pick]; s.zoom = 1; s.pitch = .3; }
+      if (s.at < 0) s.at = s.walk ? 1.5 : pick; s.walk = s.calm ? 0 : Math.max(0, s.walk - dt / 1.1); const still = smooth(0, 1, s.walk); if (s.dome !== stands[pick]) { s.dome = stands[pick]; s.zoom = 1; s.pitch = .3; }
       s.at += (pick - s.at) * (s.calm ? 1 : 1 - Math.exp(-dt * 3.4)); s.rest += dt;
-      const i = Math.min(worlds.length - 2, Math.floor(Math.max(0, s.at))), aim = lerp(facing[i], facing[i + 1], s.at - i) + (tall ? .12 : .2);
+      const i = Math.min(worlds.length - 2, Math.floor(Math.max(0, s.at))), aim = lerp(lerp(facing[i], facing[i + 1], s.at - i) + (tall ? .12 : .2), 0, still);
       table.rotation.y = aim - s.at * STEP;
       const back = s.item && s.dome.garden.items[s.item];
       stands.forEach((d, n) => {

@@ -1,0 +1,118 @@
+// The ship as the first place in the game, and the way to every other. play.js runs it like a planet; this file says what is aboard and what happens there.
+// It is built into the scene of space.js, so the planets outside the windows are the real ones, and the star map and the ecodomes open without a cut.
+import * as T from 'three';
+import ERIS from '../eris.js';
+import { clamp, lerp, smooth } from '../level.js';
+import { PLANETS, SHIP } from '../entries.js';
+import { health, landed } from '../save.js';
+import { makePortraits } from '../portraits.js';
+import { makeCues, sound } from '../sound.js';
+import { bake } from '../living.js';
+import { crop } from '../station/models.js';
+import { makeArchive } from './archive.js';
+import { RECORDS, found, recovered } from './records.js';
+import { FLOOR, ROOMS, SHIP_LAND, SPOTS, START, TUBS, domeAt, roomAt, stuck } from './rooms.js';
+import { THINGS, buildRooms, dark, deep, glow, modelOf, shell, sign } from './parts.js';
+
+const { mat, add, group, box, cyl, span } = ERIS, PI = Math.PI, STANDBY = .22;
+const FACE = { cradle: 0, starmap: 0, archive: PI / 2, droppod: -PI / 2, sealed: -PI / 2, cockpit: PI }, HIGH = { cradle: 1.3, starmap: 1.4, archive: 1, droppod: 1.5, sealed: 1.4, cockpit: 1.5 };
+const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115] };       // what a recovered world adds to its planter and to the shelf in the pod bay
+const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.'];
+
+// grounds: the planets that can be landed on, by id. how: 'wake' or 'pod'. onMap() opens the star map, onDome(i) an ecodome.
+export function makeShip({ space, grounds, how, onMap, onDome }) {
+  return {
+    id: 'ship', hub: true, scene: space.scene, entries: SHIP, land: SHIP_LAND, modelOf, treats: [], gauges: { names: {}, path: '', colour: '' }, portraits: { 'Ship part': '#c3d2de' },
+    reach: Object.fromEntries(SHIP.map(e => [e.id, 3.6])), size: { cradle: [.8, .9, 1], starmap: [1, .5, .9], archive: [.6, .4, .8], droppod: [1, 1.1, 1], sealed: [1, 1, 1.2], cockpit: [1, 1.2, 1.3], ...Object.fromEntries(PLANETS.map((_, i) => ['dome' + i, [.95, .7, .7]])) }, words: { complete: 'ERIS has scanned everything aboard that can be scanned.' },
+
+    async build({ scene, saved, file, breathe }) {
+      await document.fonts?.load('600 50px Oxanium').catch(() => {}); const root = group(scene, [0, 0, 0], 'inside'), hull = group(scene, [0, 0, 0], 'outside'), lamps = buildRooms(root, hull), at = {}, made = {}; await breathe();
+      for (const id in SPOTS) { const s = SPOTS[id], g = group(root, [s.x, FLOOR, s.z], id); g.rotation.y = FACE[id]; made[id] = THINGS[id](g); if (!made[id]) bake(g); at[id] = { id, x: s.x, y: FLOOR + HIGH[id], z: s.z, room: s.room }; }
+      const name = sign('Cockpit', .7); name.position.set(SPOTS.cockpit.x, FLOOR + 3.24, SPOTS.cockpit.z - .02); name.rotation.y = PI; root.add(name);
+      const domes = PLANETS.map((p, i) => ({ ...domeAt(i), y: FLOOR + 1, room: 'dome' })), targets = Object.values(at);
+      // --- Smaller things: racks in the archive, the pod's ring and shelf, planters
+      const still = group(root);       // everything that never moves ends up in a few large meshes
+      const racks = [], done = found({ ...file, ship: saved }).length; for (const z of [-24.15, -18.35]) { add(still, box(6, 2.6, .66, .05), deep(), [-12.6, FLOOR + 1.3, z]); const s = z < -20 ? 1 : -1; for (let i = 0; i < 5; i++) { add(still, box(1, 2.2, .06, .02), dark(), [-15 + i * 1.2, FLOOR + 1.35, z + s * .33]); if (racks.length < RECORDS.length) racks.push(add(still, box(.72, .1, .03, .01), mat('#80c0ff', { glow: 1.1, id: 'rack' + racks.length }), [-15 + i * 1.2, FLOOR + 1.75, z + s * .37])); for (let k = 0; k < 5; k++) add(still, box(.72, .03, .03, .005), shell(), [-15 + i * 1.2, FLOOR + .5 + k * .2, z + s * .37]); } }
+      const { x: px, z: pz } = SPOTS.droppod; add(still, cyl(2.15, 2.25, .05, 28), dark(), [px, FLOOR + .02, pz]); add(still, new T.TorusGeometry(2.05, .03, 4, 36), glow(), [px, FLOOR + .06, pz], [PI / 2, 0, 0]);
+      add(still, box(6.4, 1.1, .6, .04), deep(), [8.2, FLOOR + .55, -25.2]); add(still, box(6.5, .07, .68, .02), shell(), [8.2, FLOOR + 1.1, -25.18]);
+      const healed = PLANETS.map(p => !!p.open && landed(file, p.id) && p.healed(file[p.id]));
+      PLANETS.forEach((p, i) => {
+        const x = 5.9 + i * 1.55; add(still, cyl(.42, .46, .06, 16), dark(), [x, FLOOR + 1.16, -25.18]); const [tx, tz] = TUBS[i]; add(still, box(1, .5, 1, .06), shell(), [tx, FLOOR + .25, tz]); add(still, box(1.04, .05, 1.04, .01), i < 2 && healed[i] ? glow() : dark(), [tx, FLOOR + .42, tz]); add(still, box(.84, .06, .84, .01), mat(healed[i] ? '#4d3a2c' : '#80634a', { rough: 1 }), [tx, FLOOR + .5, tz]);
+        if (!healed[i]) return; const [k, size] = KEEPSAKE[p.id], g = group(still, [x, FLOOR + 1.19, -25.18]); g.scale.setScalar(size); g.add(grounds[p.id].modelOf(k).g);
+        const bed = group(root, [tx, FLOOR + .53, tz]); GROWS[p.id].forEach((c, n) => { const m = crop(c); m.position.set([-.2, .2, 0][n], 0, [-.15, -.08, .22][n]); m.rotation.y = n * 2; m.scale.setScalar(.85); bed.add(m); }); bake(bed);       // on its own, because plants sway from the ground up
+      });
+      bake(still);
+      const hatch = add(root, box(1.86, 2.8, .12, .04), deep(), [stuck.x, 0, stuck.z]), stripe = add(hatch, box(1.7, .08, .14, .01), mat('#ffcf6a', { glow: .5 }), [0, 1.24, 0]); stripe.castShadow = false;
+      await breathe();
+      // Three lights are enough: they move to the rooms closest to ERIS
+      const lights = [0, 1, 2].map(() => { const l = new T.PointLight('#dcefff', 0, 13, 1.35); root.add(l); return l; });
+      space.board(root);
+
+      // --- Power. Rooms wake up as worlds recover.
+      const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), read = saved.read | 0, sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null;
+      const full = id => power >= ROOMS[id].wakes, level = Object.fromEntries(Object.keys(ROOMS).map(id => [id, full(id) ? 1 : STANDBY])), cool = new T.Color('#dcefff'), warm = new T.Color('#ffab66'), tone = new T.Color(); let rise = how === 'wake' ? 0 : 1;
+      stuck.off = freed; const map = made.starmap, sick = map.worlds.map(m => m.material.color.clone()), fit = ['#8db75f', '#2fb3a4'].map(c => new T.Color(c));
+      map.worlds.forEach((m, i) => { if (fit[i]) { m.material.color.copy(sick[i]).lerp(fit[i], health(file, PLANETS[i].id)); m.material.emissive.copy(m.material.color); } });
+      const rows = {}, shots = (p, id) => (rows[p] ||= makePortraits(here.gl, grounds[p].modelOf, grounds[p].portraits))(id, true), archive = makeArchive(document.querySelector('#station'), shots), state = ui => ({ ...file, ship: { log: [...ui.log] } });
+      racks.forEach((r, i) => { const on = i < done; r.material.emissiveIntensity = on ? 1.1 : 0; r.material.color.set(on ? '#80c0ff' : '#46545a'); });
+
+      const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => true, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, text, { sec: 7 }); } });
+      return {
+        sun: space.sun, targets, start: START[how], zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
+        settle() {}, save: () => ({ power, freed, read }), health: () => 1, waterAt: () => -99, ground: () => 'stone',
+        uses(game) {
+          here = game; const { ui } = game;
+          return [
+            { text: 'Use the star map', at: at.starmap, r: 2.1, on: () => true, run() { sound.play('confirm'); onMap(); } },
+            { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { const s = state(ui); archive.show(s); read = found(s).length; ui.toggle('station', true); } },
+            { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
+            ...domes.map((d, i) => ({ text: 'Look into the ecodome', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
+            door('sealed', 'A sealed door', 'It doesn\'t move. There is writing around the edge, too faint for ERIS\'s scanner. Another kind of light might bring it out.'),
+            door('cockpit', 'Locked'),
+          ];
+        },
+        goal({ ui }) {
+          if (!freed) return ui.log.has('cradle') ? 'The door is stuck halfway. Jump over it.' : 'Scan the charging cradle.';
+          if (!landed(file)) return 'Choose a planet at the star map.';
+          const fresh = found(state(ui)).length - read; if (fresh > 0) return `New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`;
+          return now >= PLANETS.filter(p => p.open).length ? 'Every world in reach has recovered. Their ecodomes are in the observatory.' : 'Choose where to go next at the star map.';
+        },
+        // What a new player should do next, see guide.js
+        lead({ ui }) { return !freed ? ui.log.has('cradle') ? { at: { x: stuck.x, y: FLOOR + 1.9, z: stuck.z }, by: 'jump' } : { at: at.cradle, by: 'scan' } : landed(file) ? null : { at: at.starmap, by: 'use' }; },
+        meters: () => null,
+        step(dt, { ui, body, feel, store }) {
+          if (!freed && body.z > stuck.z + .5) { freed = true; stuck.off = true; sound.play('lid', { at: stuck }); feel('happy', 2.4, .3); store(); }
+          if (power < now && (wait -= dt) < 0) { power = now; sound.play('windup'); feel('surprised', 2.6, .8); ui.tell('More of the ship is awake', `${WOKEN[Math.min(power, WOKEN.length - 1)]} It happened when ${PLANETS.filter((_, i) => healed[i]).at(-1).name} recovered.`, { sec: 10 }); store(); }
+        },
+        scenery(dt, { body, view, film }) {
+          clock += dt; sound.listen(body.x, body.z, view.yaw); if (!film) rise = Math.min(1, rise + dt * .8);
+          for (const id in level) { const want = full(id) ? 1 : STANDBY; level[id] += (want - level[id]) * (1 - Math.exp(-dt * 1.4)); const l = lamps[id], k = level[id]; l.emissive.copy(tone.copy(warm).lerp(cool, smooth(STANDBY, .9, k))); l.color.copy(l.emissive); l.emissiveIntensity = (.25 + .95 * k) * rise; }
+          const rooms = Object.entries(ROOMS).filter(([, r]) => !r.low).map(([id, r]) => { const x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2; return { id, x, z, far: Math.hypot(Math.max(0, Math.abs(body.x - x) - (r.x1 - r.x0) / 2), Math.max(0, Math.abs(body.z - z) - (r.z1 - r.z0) / 2)) }; }).sort((a, b) => a.far - b.far).slice(0, 3);
+          for (const l of lights) { const i = rooms.findIndex(r => r.id === l.userData.room); if (i >= 0) rooms.splice(i, 1); else l.userData.room = ''; }       // a light stays where it is while its room is close
+          for (const l of lights) { if (!l.userData.room) { const r = rooms.shift(); l.userData.room = r.id; l.position.set(r.x, FLOOR + 2.7, r.z); l.intensity = 0; } const k = level[l.userData.room], want = (3 + 13 * k) * rise; l.intensity += (want - l.intensity) * (1 - Math.exp(-dt * 5)); l.color.copy(warm).lerp(cool, smooth(STANDBY, .9, k)); }
+          map.holo.rotation.y = clock * .16; map.holo.position.y = 1.42 + Math.sin(clock * .9) * .02; for (const w of map.worlds) w.rotation.y = clock * .4;
+          sunk = clamp(sunk + (freed ? dt / .7 : 0)); hatch.position.y = FLOOR + .72 - 1.4 - smooth(0, 1, sunk) * .85; hatch.visible = sunk < 1; space.sun.target.position.set(body.x, FLOOR, body.z);
+        },
+        // Waking up: the lights come on, ERIS opens its eyes, stands and hops down from the cradle
+        arrive({ body, me, tall }) {
+          const UP = 3, HOP = 4.1, OUT = 4.75, END = 6.4, { x, z } = SPOTS.cradle, eye = new T.Vector3(), look = new T.Vector3(), q = new T.Quaternion(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0); let t = 0;
+          const cue = makeCues([[.5, 'windup'], [1.7, 'chirp', 'neutral'], [UP, 'servo'], [UP + .4, 'chirp', 'happy'], [HOP, 'jump'], [OUT, 'land', { ground: 'stone', hard: .7 }]]);
+          const a = {
+            over: false, act: 'sit', face: 'speechless', crouch: 0, hidden: false, x, y: FLOOR + .18, z, yaw: 0, skip() { t = END; }, time: () => t,
+            step(dt) {
+              t += dt; if (t < END) cue(t); rise = t > END ? 1 : t < .5 ? 0 : Math.min(1, span(t, .5, .62) * .4 * (t < .8 || t > 1 ? 1 : .3) + span(t, 1.1, 2.6)); const j = clamp((t - HOP) / (OUT - HOP));
+              a.act = t < UP ? 'sit' : j > 0 && j < 1 ? j < .5 ? 'jump' : 'fall' : 'rest'; a.face = t < 1.7 ? 'speechless' : t < UP + .3 ? 'surprised' : t < END - .4 ? 'happy' : ''; a.z = lerp(z, body.z, j); a.y = lerp(FLOOR + .18, FLOOR, j) + Math.sin(j * PI) * .35; a.x = x; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
+              if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
+            },
+            film() {
+              if (a.over) return; const { cam } = here.view, k = smooth(OUT + .2, END, t), far = lerp(tall ? 1.9 : 1.75, tall ? 3.6 : 3, smooth(1.6, UP + .6, t)) + 2 * clamp((t - HOP) / .8), turn = .42 - smooth(0, UP, t) * .2;
+              look.set(a.x, FLOOR + lerp(.72, 1.05, smooth(UP, UP + .6, t)), lerp(z, body.z, clamp((t - HOP) / .8) * .6)); eye.set(x + Math.sin(turn) * far, FLOOR + 1.12, z + Math.cos(turn) * far); q.setFromRotationMatrix(M.lookAt(eye, look, Y));
+              cam.position.lerpVectors(eye, cam.position, k); if (k > 0) { cam.position.x += Math.sin(k * PI) * 1.7; } cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), k); if (k > 0) { q.setFromRotationMatrix(M.lookAt(cam.position, look.set(body.x, FLOOR + 1.12, body.z), Y)); cam.quaternion.slerp(q, Math.sin(k * PI)); } cam.updateMatrixWorld();
+            },
+          };
+          return a;
+        },
+      };
+    },
+  };
+}

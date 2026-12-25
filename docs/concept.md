@@ -2,7 +2,7 @@
 
 ## Premise
 
-An ancient civilization once colonized this planetary system, then vanished. Its work left every ecosystem damaged, each in a different way and to a different degree. You visit the planets and send down a remote control robot called ERIS, the Ecosystem Research and Identification Scanner.
+An ancient civilization once colonized this planetary system, then vanished. Its work left every ecosystem damaged, each in a different way and to a different degree. A ship visits the planets and sends down a robot called ERIS, the Ecosystem Research and Identification Scanner.
 
 ## What the player does
 
@@ -32,10 +32,12 @@ Three.js, running in the browser on mobile and PC. It can be wrapped as an app l
 
 ## Structure
 
+The ship is the first place in the game and the hub for the rest. ERIS wakes up there, walks to the star map, and comes back between planets. It wakes up room by room as worlds recover. The cockpit is a locked room that even ERIS can't enter.
+
 Planets are open. Most can be visited very early, and every planet has areas that need things made on other planets. The base is a working field station with a greenhouse, a wildlife bay and a workshop. Puzzles and lore link the planets through the ancient civilization that ruined them.
 
 ## Still to decide
 
 - The next planets
 - The other two worlds on the planet select, which are placeholders
-- What the clear lens from Gloamwold is for
+- What the clear lens from Gloamwold is for, and what opens the ship's sealed door
