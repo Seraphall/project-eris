@@ -30,8 +30,12 @@ Three.js, running in the browser on mobile and PC. It can be wrapped as an app l
 1. **Sedgemere, the drying meadow** (playable; the name is a draft). Ancient pumps still drain the river. The player stops them and redirects the water.
 2. **Gloamwold, the night forest** (playable; the name is a draft). A forest that lived by its own glow, on the side of a world that never sees its star. Ancient lamps have burned there ever since. The player uses mirrors and moonlight to make them believe it is morning.
 
+## Structure
+
+Planets are open. Most can be visited very early, and every planet has areas that need things made on other planets. The base is a working field station with a greenhouse, a wildlife bay and a workshop. Puzzles and lore link the planets through the ancient civilization that ruined them.
+
 ## Still to decide
 
 - The next planets
 - The other two worlds on the planet select, which are placeholders
-- Whether later planets should be locked until earlier ones have healed
+- What the clear lens from Gloamwold is for

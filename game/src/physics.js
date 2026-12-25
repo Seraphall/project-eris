@@ -1,4 +1,4 @@
-// Walking, running, jumping and climbing ledges for one upright body. No renderer needed.
+// Walking, running, jumping, and climbing ledges and notched walls, for one upright body. No renderer needed.
 import { clamp, lerp, smooth } from './level.js';
 import { heightAt, land } from './land.js';
 
@@ -54,15 +54,46 @@ export function findLedge(b, wish, vx = b.vx, vz = b.vz) {
     const hx = x + nx * RADIUS, hz = z + nz * RADIUS, tx = x - nx * INSET, tz = z - nz * INSET;
     if (top - floorAt(hx, hz, b.y) < .5 || Math.abs(floorAt(tx, tz, top) - top) > .15) continue;       // low enough to step onto, or no floor up there
     if (blocked(b.solids, s, hx, hz, b.y + .12, top + TALL) || blocked(b.solids, s, tx, tz, top + STEP_UP, top + TALL)) continue;
-    return { s, nx, nz, x, z, top };
+    return { s, nx, nz, x, z, top, half: (alongZ ? s.hz : s.hx) - .25 };
   }
   return null;
 }
+// --- Notched walls. Boxes marked `climb` have faces a body with grips can hold anywhere: `b.climber` says it has them.
+// Pushing on goes up, pulling back goes down, sideways follows the wall, and a jump leaps off. Near the top it becomes a ledge.
+const RISE = 1.7, SHUFFLE = 1.2;                                // metres a second, up and sideways
+const LEAN = .12;                                               // seconds of pushing before ERIS takes hold from the ground
+export function findWall(b, wish) {
+  for (const s of b.solids) {
+    if (!s.climb || !covers(s, b.x, b.z, RADIUS + .06) || s.y1 - b.y < HANG || b.y + HANG < s.y0) continue;
+    const [lx, lz] = local(s, b.x, b.z), alongZ = Math.abs(lx) - s.hx > Math.abs(lz) - s.hz, c = Math.cos(s.yaw), n = Math.sin(s.yaw), world = (x, z) => [x * c + z * n, -x * n + z * c];
+    const [nx, nz] = alongZ ? world(Math.sign(lx), 0) : world(0, Math.sign(lz)), push = -(wish.x * nx + wish.z * nz); if (push < .4 || push < .6 * Math.hypot(wish.x, wish.z)) continue;
+    const half = (alongZ ? s.hz : s.hx) - .25, u = clamp(alongZ ? lz : lx, -half, half), [ox, oz] = alongZ ? world(Math.sign(lx) * s.hx, u) : world(u, Math.sign(lz) * s.hz);
+    return { s, nx, nz, x: s.x + ox, z: s.z + oz, top: s.y1, half, wall: true, went: 0 };
+  }
+  return null;
+}
+function stepWall(b, wish, dt) {
+  const g = b.grip, s = g.s, push = -(wish.x * g.nx + wish.z * g.nz), side = wish.z * g.nx - wish.x * g.nz, part = v => Math.abs(v) < .35 ? 0 : clamp(v / 1.5, -1, 1); g.t += dt; b.vx = b.vy = b.vz = 0;
+  if (wish.jump) { b.grip = null; b.regrab = .3; b.vx = g.nx * 3.2; b.vz = g.nz * 3.2; b.vy = 4.4; b.jumped = true; return b; }
+  const free = (x, y, z) => !blocked(b.solids, s, x + g.nx * RADIUS, z + g.nz * RADIUS, y + .12, y + TALL);
+  // Sideways, as far as both hands fit
+  const at = (g.x - s.x) * -g.nz + (g.z - s.z) * g.nx, to = clamp(at + part(side) * SHUFFLE * dt, -g.half, g.half), x = g.x - g.nz * (to - at), z = g.z + g.nx * (to - at); let moved = 0;
+  if (to !== at && free(x, b.y, z)) { g.x = x; g.z = z; moved = Math.abs(to - at); }
+  const k = 1 - Math.exp(-18 * dt); b.x += (g.x + g.nx * RADIUS - b.x) * k; b.z += (g.z + g.nz * RADIUS - b.z) * k;
+  const up = part(push) * RISE * dt, y = Math.min(b.y + up, g.top - HANG); if (up < 0 || free(g.x, y, g.z)) { moved += Math.abs(y - b.y); b.y = y; } g.went += moved;
+  let floor = heightAt(b.x, b.z); for (const q of b.solids) if (q !== s && covers(q, b.x, b.z, RADIUS - .03)) { const t = topAt(q, b.x, b.z); if (t <= b.y + STEP_UP) floor = Math.max(floor, t); }
+  if (b.y <= floor + .02 && push < .35) { b.y = floor; b.grip = null; b.regrab = .35; b.grounded = true; b.jumped = false; return b; }       // back on the ground
+  b.y = Math.max(b.y, floor);
+  // Hands on the edge: climb over it, if there is room up there
+  const tx = g.x - g.nx * INSET, tz = g.z - g.nz * INSET; if (b.y >= g.top - HANG - .001 && push > .35 && !blocked(b.solids, s, tx, tz, g.top + STEP_UP, g.top + TALL)) g.wall = false;
+  return b;
+}
 function stepGrip(b, wish, dt) {
+  if (b.grip.wall) return stepWall(b, wish, dt);
   const g = b.grip, push = -(wish.x * g.nx + wish.z * g.nz); g.t += dt; b.vx = b.vy = b.vz = 0;
   const letGo = () => { b.grip = null; b.regrab = .35; b.vx = g.nx * .8; b.vz = g.nz * .8; };
   if (!g.climb) {
-    if (push < -.4) { letGo(); return b; }
+    if (push < -.4) { if (b.climber && g.s.climb) Object.assign(g, { wall: true, went: g.went || 0 }); else letGo(); return b; }
     const k = 1 - Math.exp(-18 * dt); b.x += (g.x + g.nx * RADIUS - b.x) * k; b.z += (g.z + g.nz * RADIUS - b.z) * k;
     if (g.t > CATCH && push > .4 || wish.jump) { g.climb = 1e-6; g.from = [b.x, b.y, b.z]; g.time = .24 + .2 * (g.top - b.y); return b; }
     if (push > .4) return b;
@@ -76,7 +107,7 @@ function stepGrip(b, wish, dt) {
   return b;
 }
 
-export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, solids: land.solids });
+export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, lean: 0, solids: land.solids });
 
 // wish: { x, z } target velocity in m/s, jump: pressed this frame, hold: jump still held
 export function stepBody(b, wish, dt) {
@@ -104,7 +135,9 @@ export function stepBody(b, wish, dt) {
   const r = Math.hypot(b.x, b.z); if (r > land.edge) { b.x *= land.edge / r; b.z *= land.edge / r; }
 
   // Near the top of a jump, or falling: catch an edge in front
+  const wall = b.regrab <= 0 ? findWall(b, wish) : null; b.lean = wall ? b.lean + dt : 0;       // without grips, `lean` says how long ERIS has been pushing at a wall it can't hold
   if (!b.grounded && b.vy < .8 && b.regrab <= 0) { const g = findLedge(b, wish, vx, vz); if (g) { b.grip = { ...g, t: 0, climb: 0 }; b.vx = b.vy = b.vz = 0; return b; } }
+  if (wall && b.climber && b.vy < 2.5 && b.lean > (b.grounded ? LEAN : 0)) { b.grip = { ...wall, t: 0, climb: 0 }; b.vx = b.vy = b.vz = b.lean = 0; b.grounded = false; return b; }
 
   b.y += b.vy * dt;
   const floor = floorAt(b.x, b.z, b.grounded ? b.y : b.y - STEP_UP + .12 + Math.max(0, -b.vy * dt));

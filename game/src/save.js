@@ -2,9 +2,13 @@
 // Play always runs on the autosave. Saving copies it into a slot, and loading copies a slot back over it.
 // A save is { made, last, played, skin, at, meadow: { water, log, deployed, x, z, ... }, forest: { light, log, ... } }. A planet's part stays
 // empty until ERIS has landed there, and `at` is the planet visited last.
+// `kit` is what ERIS carries to every planet: { bag, upgrades }.
+import { cleanBag } from './station/rules.js';
 export const SLOTS = [1, 2, 3], AUTO = 'auto';
 const PLANETS = ['meadow', 'forest'];
 export const nameOf = n => n === AUTO ? 'Autosave' : `Save ${n}`;
+// Saves from before the field station had a bag on each planet; those are added up
+const oldKit = o => ({ bag: PLANETS.reduce((all, p) => { const b = cleanBag(o[p]?.bag); for (const k in b) all[k] = Math.min(99, (all[k] || 0) + b[k]); return all; }, {}) });
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 
 export function makeSaves(disk, now = Date.now) {
@@ -16,7 +20,7 @@ export function makeSaves(disk, now = Date.now) {
   const key = n => `eris.slot.${n}`;
   const s = {
     get, set,
-    read(n) { const o = json(key(n)); return o && { made: +o.made || 0, last: +o.last || 0, played: +o.played || 0, skin: typeof o.skin === 'string' ? o.skin : 'silver', at: PLANETS.includes(o.at) ? o.at : 'meadow', ...Object.fromEntries(PLANETS.map(p => [p, plain(o[p]) ? o[p] : {}])) }; },
+    read(n) { const o = json(key(n)); return o && { made: +o.made || 0, last: +o.last || 0, played: +o.played || 0, skin: typeof o.skin === 'string' ? o.skin : 'silver', at: PLANETS.includes(o.at) ? o.at : 'meadow', kit: plain(o.kit) ? o.kit : oldKit(o), ...Object.fromEntries(PLANETS.map(p => [p, plain(o[p]) ? o[p] : {}])) }; },
     write(n, o) { return set(key(n), JSON.stringify({ ...o, last: now() })); },
     create(n) { s.write(n, { made: now(), played: 0, skin: 'silver', meadow: {} }); return n; },
     remove(n) { drop(key(n)); },

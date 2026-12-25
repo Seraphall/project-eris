@@ -32,6 +32,7 @@ export const FOREST = [
   { id: 'mirror', kind: 'Ancient machine', name: 'Turning mirror', where: 'On a post, between the groves.', text: 'Passes a beam of light along to the next one. It clicks into a few fixed directions. Lamplight drowns a thin beam, so the way has to be dark.', view: [3.5, 1.4] },
   { id: 'well', kind: 'Ancient machine', name: 'Moonwell', where: 'On top of the stepped ruins.', text: 'Gathers moonlight into one beam, bright enough to pass for a sunrise. The shutter was closed the day the lamps came on.', view: [3.6, .9] },
   { id: 'plate', kind: 'Ancient machine', name: 'Second star tablet', where: 'On the ruins, one jump past the moonwell.', text: 'The same four worlds. The arrow from the meadow ends here, beside a closed eye. Another leaves for the third world, carrying a small sun.', view: [1.75, .7] },
+  { id: 'skyglass', kind: 'Ancient machine', name: 'Sky glass', where: 'On the tall tower west of the base. Its walls are notched, for climbing with hooks.', text: 'A telescope as big as ERIS. Its bearings are locked, so it only ever looked at one point in the sky. That point is Sedgemere.', view: [3.6, 1.2] },
 ];
 // The worlds on the planet select, in the same order as WORLDS in space.js. Only planets with `open` can be landed on.
 // id is where a save keeps the planet's progress. done is the text once it has healed. repaired counts what has been fixed so far.

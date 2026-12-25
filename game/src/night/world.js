@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
-import { bake, feet } from '../living.js';
+import { bake, feet, merge } from '../living.js';
 import { COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, open, solids, terrain } from './level.js';
 import { PLANTS, dusky, lampAt } from './flora.js';
 
@@ -29,7 +29,12 @@ export function buildWorld(scene) {
   const ruins = group(scene, [0, 0, 0], 'ruins'), stone = mat('#4b566c', { rough: .9, rim: .25 }), cap = mat('#76849c', { rough: .9, rim: .25 }), glyph = mat('#b9a2ff', { glow: 1.1 });
   for (const s of solids) {
     if (s.kind === 'block') {
-      const g = group(ruins, [s.x, 0, s.z]), w = s.hx * 2, d = s.hz * 2, h = s.y1 - s.y0; g.rotation.y = s.yaw; add(g, box(w - .08, h - .14, d - .08, .05), stone, [0, s.y0 + (h - .14) / 2, 0]); add(g, box(w, .16, d, .035), cap, [0, s.y1 - .08, 0]);
+      const g = group(ruins, [s.x, 0, s.z]), w = s.hx * 2, d = s.hz * 2, h = s.y1 - s.y0; g.rotation.y = s.yaw; add(g, box(w - .08, h - .14, d - .08, .05), s.climb ? cap : stone, [0, s.y0 + (h - .14) / 2, 0]); add(g, box(w, .16, d, .035), s.climb ? stone : cap, [0, s.y1 - .08, 0]);
+      if (s.climb) {       // rows of notches: the sign of a wall that grips can hold
+        const cuts = [], across = Math.round((w - .5) / .62), up = Math.floor((h - .7) / .5); for (let q = 0; q < 4; q++) for (let i = 0; i <= across; i++) for (let j = 0; j < up; j++) { const a = q * Math.PI / 2, u = (i / across - .5) * (w - .7) + (j % 2 ? .1 : -.1), k = w / 2 - .035; cuts.push([new T.BoxGeometry(.26, .1, .05), [Math.sin(a) * k + Math.cos(a) * u, s.y1 - .5 - j * .5, Math.cos(a) * k - Math.sin(a) * u], [0, a, 0]]); }
+        add(g, merge(cuts), mat('#1a2032', { rough: 1, rim: 0 })); for (let q = 0; q < 4; q++) for (const e of [-1, 1]) { const a = q * Math.PI / 2, u = e * (w / 2 - .14), k = w / 2 - .03; add(g, box(.05, h - 1, .03, .005), glyph, [Math.sin(a) * k + Math.cos(a) * u, s.y0 + h / 2, Math.cos(a) * k - Math.sin(a) * u], [0, a, 0]); }
+        continue;
+      }
       for (const [x, z, r, len] of [[0, s.hz - .03, 0, w], [0, -s.hz + .03, Math.PI, w], [s.hx - .03, 0, Math.PI / 2, d], [-s.hx + .03, 0, -Math.PI / 2, d]]) { if (h < 1.6) continue; const f = group(g, [x, s.y1 - .6, z]), n = Math.max(1, Math.round(len / 1.5)); f.rotation.y = r; for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 1.15; add(f, new T.TorusGeometry(.15, .03, 4, 8, Math.PI), glyph, [u, 0, 0]); add(f, box(.34, .06, .05, .01), glyph, [u, -.09, 0]); } }
     } else if (s.kind === 'stone') { const g = group(ruins, [s.x, s.y0, s.z]), h = s.y1 - s.y0; g.rotation.set(s.lean, hash(s.x, s.z) * 3, s.lean); add(g, box(1.25, h, .9, .12), stone, [0, h / 2, 0]); add(g, box(.12, h * .5, .95, .01), glyph, [0, h * .55, 0]); }
   }

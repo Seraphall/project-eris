@@ -3,6 +3,7 @@ import * as T from 'three';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
 import { sound } from './sound.js';
+import { ITEMS, TREATS } from './station/rules.js';
 
 const { mat, add, group } = ERIS, MEET = 13;                        // seconds before an animal that can't get here gives up
 const PICK = {
@@ -20,11 +21,11 @@ const PET = {
   glintmole: { small: true, eats: 'spores', offer: 'Offer spores', again: 'Say hello', likes: 'Likes hushcap spores', far: 4.5, gap: .7, hold: 2.6, won: 'It ate every last spore and wiggled its nose. This glintmole is a friend now.' },
   duskwing: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5, gap: 0, hold: 4.5, won: 'It landed on ERIS\'s hand to rest its wings. It has been flying for a very long time.' },
 };
-export const BAG = { seeds: ['Seeds', '#f0a45c'], juice: ['Juice', '#c98ae0'], spores: ['Spores', '#5ff0e0'], nectar: ['Nectar', '#b79bff'] };
+export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));
 
-// onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
-export function makePals({ life, eris, ui, scene, saved, onFriend }) {
-  const bag = Object.fromEntries(Object.keys(BAG).map(k => [k, Number.isInteger(saved.bag?.[k]) && saved.bag[k] > 0 ? Math.min(99, saved.bag[k]) : 0])), told = new Set(), bare = [];
+// kit holds the satchel. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
+export function makePals({ life, eris, ui, scene, saved, kit, onFriend }) {
+  const { bag } = kit, told = new Set(), bare = [];
   const friends = new Set(Array.isArray(saved.friends) ? saved.friends : []); for (const a of life.all) a.friend = friends.has(a.key);
   const tally = id => [life.all.filter(a => a.id === id && a.friend).length, life.all.filter(a => a.id === id).length]; ui.setFriends(id => PET[id] ? tally(id) : null);
 
@@ -47,12 +48,12 @@ export function makePals({ life, eris, ui, scene, saved, onFriend }) {
   }
 
   return {
-    bag, friends, save: () => ({ bag, friends: [...friends] }),
+    friends, save: () => ({ friends: [...friends] }), kinds: () => [...new Set(life.all.filter(a => a.friend).map(a => a.id))],
     // What can be done with a target, if anything
     useOf(t) {
       const p = PICK[t?.id], c = PET[t?.id];
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
-        t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); bag[p.item] = Math.min(99, bag[p.item] + p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
+        t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); kit.gain(p.item, p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
       if (c) return { text: t.a.friend ? c.again : c.offer, at: t, r: c.far, on: () => t.on && !t.a.busy && (t.a.friend || !c.eats || bag[c.eats] > 0), likes: !t.a.friend && c.eats && !bag[c.eats] ? c.likes : '', meet: true };
       return null;

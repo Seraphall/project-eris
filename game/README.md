@@ -33,6 +33,7 @@ npm test          # movement, puzzle, save and time of day tests
 | Move | WASD or arrows | Joystick; push further to run |
 | Run | Shift | |
 | Jump | Space, hold to go higher | Jump button, hold to go higher |
+| Climb a notched wall, with grips | Push against it; jump leaps off | Push against it; jump leaps off |
 | Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go |
 | Target | Click something | Tap something |
 | Auto-target on or off | T, or ERIS's menu | ERIS's menu |
@@ -70,6 +71,33 @@ A glass-roofed room on the ship keeps an ecodome for every world. Open it from p
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
 - In the forest, hushcaps give spores and nightbells give nectar. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
+
+## The field station
+
+Three buildings unfold beside the pod on every planet once the base is up. A gold marker floats over one that has something ready.
+
+- **Greenhouse:** three beds. Threadgrass grows into fibre and thirstbulbs into resin. Hushcaps and nightbells give back more spores and nectar than they take.
+- **Wildlife bay:** animals befriended on that planet rest here and can be sent out. Each kind brings back something else, such as the claws that mud skitters dig up.
+- **Workshop:** turns materials and salvaged ancient parts into upgrades for ERIS.
+
+The satchel and upgrades go with ERIS to every planet. Beds and helpers belong to one planet's station and carry on, by time played, while ERIS is somewhere else.
+
+![The field station](docs/station.jpg)
+
+### Open planets, closed corners
+
+Every planet can be visited early and healed with ERIS as it is. Each one can also have areas that need something made with materials from another planet. The first:
+
+- **Climbing grips** need four threadgrass fibre, two bulb resin, two bronze springs from still pumps, and two shed claws. All of those come from Sedgemere, and Gloamwold's glintmoles can also find springs.
+- They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens. The lens has no use yet.
+
+![ERIS on the notched tower](docs/tower.jpg)
+
+Items, crops, helpers and upgrades are lists in `src/station/rules.js`. An upgrade that changes how ERIS moves is switched on in `fit()` in `src/play.js`.
+
+## Notched walls
+
+With the grips, pushing against a wall marked `climb: true` in a level's solids climbs it. Pull back to go down, push sideways to move along, let go to hang on, and jump to leap off. Without them ERIS can't hold the wall.
 
 ## Ledges
 
@@ -120,7 +148,7 @@ Progress is saved in the browser. "Start over" in ERIS's menu clears this planet
 4. When the western grove is dark, glintmoles come out of their burrow. Give one hushcap spores and it hands over a prism.
 5. Fit the prism in the middle mirror. It splits the beam, and with all three groves dark at once the lamps shut down for good.
 
-A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, glintmoles in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 15 entries: five plants, five animals and five ancient machines.
+A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, glintmoles in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 16 entries: five plants, five animals and six ancient machines. One of the machines is on the notched tower, which needs climbing grips.
 
 The forest does not use the day and night cycle, because its star never rises.
 
@@ -128,6 +156,7 @@ The forest does not use the day and night cycle, because its star never rises.
 
 `src/play.js` runs any planet. A planet is an object that says what is in it and what happens there; its shape is described at the top of that file. `src/meadow.js` and `src/night/forest.js` are the two examples. To add one:
 
+- Name the treats its plants give in `treats`, and add `stationSolids(BASE)` to its solids
 - List its log entries in `src/entries.js` and fill in its line in `PLANETS`
 - Add its id to `PLANETS` in `src/save.js`, and how far it has recovered to `health`
 - Add it to `GROUND` in `src/main.js`, and give its world in `src/space.js` a set of `lush` colours
@@ -153,6 +182,7 @@ The forest does not use the day and night cycle, because its star never rises.
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
+- `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings stand (both without rendering), `models.js` the buildings and `panel.js` their screens
 - `src/dome.js`: what lives in an ecodome, at a base or in the observatory
 - `src/observatory.js`: the room on the ship with every ecodome
 - `src/entries.js`: names and notes in the collection log and planet select

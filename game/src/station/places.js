@@ -1,0 +1,11 @@
+// Where the field station's three buildings stand around the pod: the same on every planet, on the flat ground of the base.
+// `face` is the way the front looks. No rendering, so levels and tests can use it.
+export const PLACES = {
+  greenhouse: { x: -5, z: -1.3, face: .75, hx: 1.65, hz: .95, tall: 2.3 },
+  bay: { x: -2.9, z: -5.7, face: .4, hx: 1.65, hz: 1.05, tall: 2.2 },
+  workshop: { x: 2, z: -5.5, face: -.15, hx: 1.5, hz: .8, tall: 2.3 },
+};
+// Solids for a planet's level. They stay off until the base has unfolded.
+export const stationSolids = base => Object.entries(PLACES).map(([id, p]) => ({ type: 'box', kind: 'station', id, x: base.x + p.x, z: base.z + p.z, yaw: p.face, hx: p.hx, hz: p.hz, y0: base.y - 1, y1: base.y + p.tall, off: true }));
+// Is a spot clear of the buildings and the ground in front of them? For keeping plants out.
+export const offStation = (base, x, z) => Object.values(PLACES).every(p => Math.hypot(x - base.x - p.x, z - base.z - p.z) > 2.4);
