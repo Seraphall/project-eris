@@ -252,7 +252,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
 
   size(innerWidth, innerHeight); step(1 / 60, true); played = file.played; ready = true;
   eris.root.visible = true;       // the launch hides ERIS once it is inside the pod
-  if (film) { arrival = hub ? at.arrive({ body, me, tall: W / H < .8 }) : first ? makeArrival({ pod: at.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8, pace: eris.pace(0) }) : trip('back'); step(1 / 60); } else { store(); onReady(); if (first || hub) ui.firstHint(); }
+  if (film) { arrival = hub ? at.arrive({ body, me, tall: W / H < .8, pace: eris.pace(0) }) : first ? makeArrival({ pod: at.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8, pace: eris.pace(0) }) : trip('back'); step(1 / 60); } else { store(); onReady(); if (first || hub) ui.firstHint(); }
   // For automated tests
   ERIS.game = { nature, kit, station, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, veil, ui, gl, life, targets, works, arrival: () => arrival };
   return { scene, cam: view.cam, step, size, tell: ui.tell, skip: () => arrival?.skip(), white: () => arrival?.white?.() || 0,
