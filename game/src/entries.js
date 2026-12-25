@@ -65,7 +65,7 @@ export const COAST = [
 ];
 // The islands' notes keep to what ERIS can see, too
 export const SKY = [
-  { id: 'driftpine', kind: 'Plant', name: 'Driftpine', where: 'The only tree on the islands. Look for flat plates of needles.', text: 'Each root is wrapped around a stone, and lets go of it for nothing. When the ground gave up on staying down, these stayed where they were.', view: [5, 2.2] },
+  { id: 'driftpine', kind: 'Plant', name: 'Driftpine', where: 'The only tree on the islands. Look for flat plates of needles.', text: 'Each root is wrapped around a stone, and lets go of it for nothing. When the ground gave up on staying down, these stayed where they were.', view: [5.8, 2.6] },
   { id: 'tetherbloom', kind: 'Plant', name: 'Tetherbloom', where: 'Round, pale and fluffy, on a thin stalk. All over the orchard island.', text: 'Its seeds are lighter than air, and the stalk is there to hold them back. The fibre is stronger than anything else that thin.', view: [1.7, .7] },
   { id: 'skyplum', kind: 'Plant', name: 'Skyplum', where: 'Low bushes with purple fruit. The fruit hangs up, not down.', text: 'A ripe plum pulls at its thread until something bites it off. The wood underneath is light, and very hard to snap. Anchorbacks can smell one from across an island.', view: [1.6, .6] },
   { id: 'cloudmoss', kind: 'Plant', name: 'Cloudmoss', where: 'Soft green cushions, covered in drops.', text: 'Drinks passing clouds. It needs no roots, so on an island without weight it floats a little way off the ground, and doesn\'t seem to mind.', view: [1, .14] },

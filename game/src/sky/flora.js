@@ -27,7 +27,7 @@ export function adrift(color, o = {}, { lift = 0, tall = 0, bend = false, pale =
       #endif
       #include <project_vertex>`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${LOOSE_GLSL}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${pale ? '{ float free = looseAt(vW.xz), lum = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(1.02, .92, 1.16) + vec3(.03, .02, .05) + diffuseColor.rgb * .1, free * .8); }' : ''}`);
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${pale ? '{ float free = looseAt(vW.xz), lum = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(.94, .78, 1.3) + vec3(.02, .0, .05) + diffuseColor.rgb * .22, free * .82); }' : ''}`);
   };
   m.customProgramCacheKey = () => `${key}adrift${lift}${tall}${bend}${pale}`; return m;
 }
@@ -36,9 +36,9 @@ const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4)), ball = (r, d =
 // Each plant is a list of [geometry, colour, options, options while it has no weight]
 export const PLANTS = {
   driftpine: [      // flat plates of needles, with roots that hold a stone each
-    [merge([[cyl(.12, .24, 3.2, 6), [0, 1.6, 0]], ...fan(5, (i, a) => [cyl(.05, .1, .95, 5), [Math.cos(a) * .32, .16, Math.sin(a) * .32], [Math.sin(a) * 1.05, 0, -Math.cos(a) * -1.05]])]), '#8a6652', { rough: .9, rim: .15 }, { pale: false }],
-    [merge([[new T.ConeGeometry(1.75, .55, 8), [0, 2.2, 0]], [new T.ConeGeometry(1.4, .55, 8), [.1, 2.95, 0], [0, .4, .05]], [new T.ConeGeometry(1.02, .5, 7), [-.05, 3.6, .05], [0, .9, -.05]], [new T.ConeGeometry(.6, .7, 6), [0, 4.15, 0]]]), '#3f8f86', { sway: .002, rim: .2 }, { tall: .16 }],
-    [merge(fan(9, (i, a) => [ball(.11, 0), [Math.cos(a) * (.7 + (i % 3) * .32), 1.98 + (i % 3) * .1, Math.sin(a) * (.7 + (i % 3) * .32)], [0, a, 0], [1, 1.4, 1]])), '#f2b56a', { glow: .15, rim: .2 }, { lift: .9 }]],
+    [merge([[cyl(.12, .24, 4, 6), [0, 2, 0]], ...fan(5, (i, a) => [cyl(.05, .1, .95, 5), [Math.cos(a) * .32, .16, Math.sin(a) * .32], [Math.sin(a) * 1.05, 0, -Math.cos(a) * -1.05]])]), '#8a6652', { rough: .9, rim: .15 }, { pale: false }],
+    [merge([[new T.ConeGeometry(1.5, .5, 8), [0, 3, 0]], [new T.ConeGeometry(1.25, .5, 8), [.1, 3.65, 0], [0, .4, .05]], [new T.ConeGeometry(.92, .48, 7), [-.05, 4.25, .05], [0, .9, -.05]], [new T.ConeGeometry(.55, .7, 6), [0, 4.8, 0]]]), '#3f8f86', { sway: .002, rim: .2 }, { tall: .16 }],
+    [merge(fan(9, (i, a) => [ball(.11, 0), [Math.cos(a) * (.6 + (i % 3) * .28), 2.78 + (i % 3) * .1, Math.sin(a) * (.6 + (i % 3) * .28)], [0, a, 0], [1, 1.4, 1]])), '#f2b56a', { glow: .15, rim: .2 }, { lift: .9 }]],
   tetherbloom: [
     [merge([[cyl(.012, .016, .9, 4), [0, .45, 0]], ...fan(5, (i, a) => [blade(.32, .05), [Math.sin(a) * .03, 0, Math.cos(a) * .03], [1.05 * Math.cos(a), 0, -1.05 * Math.sin(a)]])]), '#6fae7c', { sway: .1, rim: .2 }, { tall: .5, bend: true }],
     [merge([[ball(.2, 1), [0, 1.06, 0], [0, 0, 0], [1, .95, 1]], ...fan(14, (i, a) => { const y = 1 - (i + .5) / 7, r = Math.sqrt(1 - y * y); return [ball(.075, 0), [Math.cos(a) * r * .22, 1.06 + y * .21, Math.sin(a) * r * .22]]; })]), '#fff3da', { sway: .1, glow: .22, rim: .5 }, { lift: .5 }]],

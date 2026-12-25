@@ -4,7 +4,7 @@ import { heightAt, land } from './land.js';
 
 export const RADIUS = .24, TALL = 1.6, STEP_UP = .34, GRAVITY = 15, JUMP = 5.9, STEEP = 1.05;
 // The glider: how fast it sinks and flies in metres a second, and how much air it needs under it to open
-export const SINK = 1.15, FLY = 6.2, ROOM = .9;
+export const SINK = 1.15, FLY = 6.2, ROOM = .5;
 
 const local = (s, x, z) => { const dx = x - s.x, dz = z - s.z, c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [dx * c - dz * n, dx * n + dz * c]; };
 export function topAt(s, x, z) {
