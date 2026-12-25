@@ -54,7 +54,7 @@ function sign(text, k) {
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.Mesh(new T.PlaneGeometry(2.6, .366), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: new T.Color('#cfe6ff').multiplyScalar(k) }));
 }
 // Windows: which wall they are in, and from where to where along it
-const WINDOWS = [['nav', 'x', 1, -4.9, -1.95], ['nav', 'x', 1, 1.95, 4.9], ['charge', 'z', -1, -35.9, -32.1], ['archive', 'z', -1, -24.2, -18.3], ['bay', 'x', 1, 7.3, 13.7], ['bay', 'z', 1, -24.2, -18.3]], LOW = .95, HIGH = 2.8;
+const WINDOWS = [['nav', 'x', 1, -4.9, -1.95], ['nav', 'x', 1, 1.95, 4.9], ['charge', 'z', -1, -35.9, -32.1], ['archive', 'z', -1, -24.2, -18.3], ['bay', 'x', 1, 7.3, 13.7], ['bay', 'z', 1, -24.2, -18.3], ['beyond', 'z', 1, -29.1, -26.9]], LOW = .95, HIGH = 2.8;
 const NICHES = [['charge', 'x', -1, SPOTS.cockpit.x - doorWide - .04, SPOTS.cockpit.x + doorWide + .04]];       // where a closed door is set into the wall
 const cutout = (list, w) => list.filter(v => v[0] === w.room && v[1] === w.along && v[2] === w.out);
 
@@ -85,6 +85,7 @@ export function buildRooms(root, body) {
   }
   // Frames round the doorways, with the name of the room on the side of the navigation room
   for (const d of DOORS) {
+    if (d.plain) continue;
     const g = group(root, [d.x, FLOOR, d.z]); if (d.along === 'z') g.rotation.y = PI / 2; const f = group(g);
     for (const s of [-1, 1]) { add(f, box(.16, DOOR, .74, .03), shell(), [s * (doorWide + .03), DOOR / 2, 0]); for (const q of [-1, 1]) add(f, box(.03, DOOR - .5, .02, .005), glow(), [s * (doorWide + .06), DOOR / 2, q * .375]); add(f, box(.03, DOOR - .3, .3, .01), deep(), [s * (doorWide - .055), DOOR / 2 - .02, 0]); } add(f, box(doorWide * 2 + .3, .18, .74, .04), shell(), [0, DOOR, 0]); add(f, box(doorWide * 2, .03, .56, .008), dark(), [0, .012, 0]); for (const q of [-1, 1]) add(f, box(doorWide * 2, .012, .05, .003), deep(), [0, .024, q * .2]); bake(f);
     if (d.sign) { const s = sign(d.sign, 1), back = d.to !== 'archive'; s.position.set(0, DOOR + .29, back ? -.27 : .27); s.rotation.y = back ? PI : 0; g.add(s); }

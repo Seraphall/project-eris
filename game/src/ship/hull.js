@@ -69,8 +69,8 @@ function stern(g) {
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = -14.6 + i * 1.5, w = [5.42, 5.04, 4.72, 4.36][i]; add(g, box(.12, .3, .7, .03), warm(), [s * w, 1.45, z], [0, s * -.2, 0]); }
 }
 
-// Each block of the ship: x0, x1, z0, z1. The last two are closed: what lies past the sealed door, and its twin on the other side of the hall.
-const BLOCKS = [...['charge', 'hall', 'nav', 'archive', 'bay'].map(id => { const r = ROOMS[id]; return [r.x0, r.x1, r.z0, r.z1]; }), [2.25, 5.6, -29.95, -26.05], [-5.6, -2.25, -29.95, -26.05]];
+// Each block of the ship: x0, x1, z0, z1. The last one is closed: the twin, on the other side of the hall, of what lies past the sealed door.
+const BLOCKS = [...['charge', 'hall', 'nav', 'archive', 'bay'].map(id => { const r = ROOMS[id]; return [r.x0, r.x1, r.z0, r.z1]; }), (({ x0, x1, z0, z1 }) => [x0 + .25, x1, z0, z1])(ROOMS.beyond), [-5.6, -2.25, -29.95, -26.05]];
 export function buildHull(root, lamp) {
   const g = group(root, [0, 0, 0], 'hull');
   BLOCKS.forEach(([x0, x1, z0, z1], i) => {
@@ -78,7 +78,7 @@ export function buildHull(root, lamp) {
     const slab = (y0, y1, shrink, m, up) => { const a = [W, D, .3], b = [W - shrink, D - shrink, .3]; add(c, loft(up ? [[0, ...a], [y1 - y0, ...b]] : [[0, ...b], [y1 - y0, ...a]]), m, [0, y0, 0], [-PI / 2, 0, 0]); };
     const bay = i === 4; if (bay) { const X = c.position.x, Z = c.position.z, R = (s, y) => [X - (W - s) / 2, X + (W - s) / 2, Z - (D - s) / 2, Z + (D - s) / 2, FLOOR + y]; add(g, steps([R(0, roof + .002), R(.9, roof + .42), hatchAt(0, roof + .42), hatchAt(0, TALL)]), shell()); add(g, steps([hatchAt(.42, roof + .4), hatchAt(.34, roof + .6), hatchAt(.04, roof + .6), hatchAt(.04, roof + .3)]), deep()); for (const s of [-1, 1]) add(g, box(.07, .04, HATCH.half * 1.7, .01), warm(), [HATCH.x + s * (HATCH.half + .19), FLOOR + roof + .61, HATCH.z]); }       // the drop pod leaves through this one
     else slab(roof + .002, roof + .42, .9, shell(), true); slab(-1.1, -.302, 1.4, shell(), false); if (i !== 1 && !bay) add(c, box(W * .5, .16, D * .5, .05), deep(), [0, roof + .46, 0]);
-    if (i > 2 && !bay) for (const s of [-1, 1]) add(c, box(W * .3, .1, .5, .03), dark(), [W * .05, roof + .56, s * D * .13]); if (i > 4) add(c, new T.BoxGeometry(w - .55, TALL + .5, d - .6), plate(), [0, TALL / 2 - .05, 0]);
+    if (i > 2 && !bay) for (const s of [-1, 1]) add(c, box(W * .3, .1, .5, .03), dark(), [W * .05, roof + .56, s * D * .13]); if (i > 5) add(c, new T.BoxGeometry(w - .55, TALL + .5, d - .6), plate(), [0, TALL / 2 - .05, 0]);
   });
   // The body under the rooms, from the bow to the stern below the observatory, and a ridge along the roof
   add(g, loft([[-38.4, 8.2, 4.1, 1.2, 1.4], [-30, 9.4, 4.5, 1.3, 1.2], [-26, 12.6, 4.6, 1.3, 1.15], [-17, 12.6, 4.4, 1.3, 1.25], [-12, 9.4, 3.9, 1.1, 1.3], [-7.4, 7.2, 3.2, 1, 1.55], [-5, 5, 2.4, .8, 1.75]]), deep()); stern(g);
