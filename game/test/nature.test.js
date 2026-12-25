@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { COAST, FOREST, ICEWORLD, MEADOW, SKY } from '../src/entries.js';
+import { CITY, COAST, FOREST, ICEWORLD, MEADOW, SKY } from '../src/entries.js';
 import { NEW } from '../src/nature/entries.js';
 import { GROW, NEED, makePlots, seedling } from '../src/nature/plots.js';
 import { CLEAR, FADE, SPELL, makeWeather } from '../src/nature/weather.js';
@@ -13,8 +13,10 @@ import { FOREST_LAND } from '../src/night/level.js';
 import { COAST_LAND, SEA } from '../src/coast/level.js';
 import { ICE_LAND } from '../src/ice/level.js';
 import { SKY_LAND } from '../src/sky/level.js';
+import { CITY_LAND } from '../src/city/level.js';
+import { CALM, LEVELS } from '../src/city/tide.js';
 
-const LANDS = { meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND, sky: SKY_LAND }, LOGS = { meadow: MEADOW, forest: FOREST, coast: COAST, ice: ICEWORLD, sky: SKY };
+const LANDS = { meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND, sky: SKY_LAND, city: CITY_LAND }, LOGS = { meadow: MEADOW, forest: FOREST, coast: COAST, ice: ICEWORLD, sky: SKY, city: CITY };
 const rnd = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647, SICK = { health: 0, night: 0, gold: 0 }, WELL = { health: 1, night: 0, gold: .2 };
 
 test('weather comes and goes, and never twice the same in a row while there is a choice', () => {
@@ -36,7 +38,7 @@ test('weather is saved, and damaged saves start clear', () => {
 test('every animal that needs a kind of weather can be met on a planet that is well', () => {
   for (const id in WORLDS) for (const b of Object.values(WORLDS[id].beasts)) { if (b.kind) assert.ok(WORLDS[id].weather[b.kind].when(WELL) > 0); if (b.from) assert.ok(b.from < 1); }
 });
-test('all fifteen animals have a log entry, a place in the ecodome and a reach', () => {
+test('all the animals have a log entry, a place in the ecodome and a reach', () => {
   for (const id in WORLDS) { const w = WORLDS[id], ids = Object.keys(w.beasts).sort(); assert.deepEqual(NEW[id].map(e => e.id).sort(), ids); assert.deepEqual(Object.keys(w.dome).sort(), ids); for (const k of ids) assert.equal(LOGS[id].filter(e => e.id === k).length, 1); }
   const all = Object.values(LOGS).flat().map(e => e.id), once = new Set(all); for (const id in NEW) for (const e of NEW[id]) assert.equal(all.filter(x => x === e.id).length, 1, e.id); assert.ok(once.size > 90);
 });
@@ -65,4 +67,7 @@ test('new friends bring seedlings for a patch on their own planet', () => { for 
 test('no new text says who runs ERIS, or whether anyone does', () => {
   const words = [...Object.values(NEW).flat().flatMap(e => [e.name, e.where, e.text]), ...Object.values(WORLDS).flatMap(w => [w.cut, w.sick, ...Object.values(w.weather).flatMap(k => [k.name, k.text])]), ...readFileSync(new URL('../src/nature/nature.js', import.meta.url), 'utf8').match(/'(?:[^'\\\n]|\\.)*'|`[^`\n]*`/g).filter(s => / /.test(s))].join(' ');
   assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|humans?|you|your|we|I|nobody|no one|someone|alone)\b/);
+});
+test('in the city, sillblooms go above the sea it keeps and lantern kelp in water ERIS can wade through', () => {
+  for (const [x, z, crop] of WORLDS.city.plots) for (let a = 0; a < 6.28; a += .5) { const deep = LEVELS[CALM] - CITY_LAND.heightAt(x + Math.cos(a) * WORLDS.city.wide, z + Math.sin(a) * WORLDS.city.wide); if (crop === 'lanternkelp') assert.ok(deep > .5 && deep < 1.02, `${deep}`); else assert.ok(deep < -.3, `${deep}`); }
 });

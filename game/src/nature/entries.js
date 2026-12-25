@@ -25,4 +25,9 @@ export const NEW = {
     { id: 'drizzlebell', kind: 'Animal', name: 'Drizzlebell', where: 'Comes out in the rain.', text: 'Fills up with rain, floats, lets it go and floats a little higher. Each bell rings when it is full.', view: [1.3, -.1] },
     { id: 'rootpup', kind: 'Animal', name: 'Rootpup', where: 'Moves in where the cut ground has grown over.', text: 'Puts down roots when it naps, so that it wakes up on the same island. Rolls in tetherbloom fluff at every chance.', view: [1.1, .28] },
   ],
+  city: [
+    { id: 'rooftern', kind: 'Animal', name: 'Rooftern', where: 'Circles over the roofs once the sea has started to drop.', text: 'Nests under loose tiles and dives for threadfins straight from the gutter. It keeps to the same few roofs, whatever the water does to the houses below.', view: [1.05, .2] },
+    { id: 'gutterfrog', kind: 'Animal', name: 'Gutterfrog', where: 'On the dry streets while it rains.', text: 'Lives in the rain pipes and comes out when they start to sing. A drainpipe makes its call twice as deep, and it knows which pipes are the good ones.', view: [.9, .13] },
+    { id: 'sillmarten', kind: 'Animal', name: 'Sillmarten', where: 'Moves in where the paving was taken up, once something grows there.', text: 'The colour of a roof tile, and as hard to spot on a roof. Carries berries from sill to sill and drops about half, which may be how sillblooms got everywhere.', view: [1.15, .25] },
+  ],
 };

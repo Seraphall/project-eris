@@ -14,6 +14,7 @@ import { LOCKS, SLUICES, makeTide, makeWell } from './tide.js';
 import { buildWorld } from './world.js';
 import { buildWorks } from './works.js';
 import { buildLife, modelOf } from './life.js';
+import { PLANTS, soaked } from './flora.js';
 import { makeVoices } from './voices.js';
 
 const FELL = ['The sea is going down. The square at the bottom of the city is coming out of the water.', 'The sea is going down. The low street is coming out of the water, with a barge on it.', 'The sea is going down. The middle street is coming out of the water.'];
@@ -59,7 +60,7 @@ export const city = {
       else ui.tell(`${n} of 3 keys`, 'Something heavy drew back inside the wall of the great well.', { sec: 8 });
     }
     return {
-      tide, well, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
+      nature: { alive: () => tide.healed ? 1 : 0, grows: id => PLANTS[id].map(([geo, color, o, d]) => [geo, soaked(color, o, d)]) }, tide, well, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() {}, health, save: () => ({ time: sky.time, tide: tide.save(), well: well.save(), gaskets: [...gaskets], wet }),
       waterAt: seaAt, ground: (x, z) => inWell(x, z) || streetAt(x, z) >= 0 && Math.hypot(x, z) < 38 ? 'stone' : 'sand',
       onSkin(skin) { eyes = skin.Eyes; if (well.answer) works.eyes = eyes; world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },

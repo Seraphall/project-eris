@@ -137,6 +137,7 @@ export const CITY = [
   { id: 'asker', kind: 'Ancient machine', name: 'The last machine', where: 'On the pillar in the great well.', text: 'It has been running longer than anything else ERIS has scanned. It has no moving parts to speak of. It is waiting for something, and it is patient.', view: [3.6, 1.3] },
   { id: 'waterlines', kind: 'Ancient writing', name: 'Waterlines', where: 'On a wall along the middle street.', text: 'A line for every year, with a few words beside it. The lines come closer together toward the top. The last one is a hand higher, and has nothing beside it.', view: [5, 1.5] },
   { id: 'lowstone', kind: 'Ancient writing', name: 'Stone by the stair', where: 'At the bottom of the drop. The words have faded, and need another kind of light.', text: '"Five worlds paid for this one, and it will not be enough. So we have made something to go after us and put them right. Turn the key once for each."', view: [2.6, .95, .2] },
+  ...NEW.city,
 ];
 // Aboard the ship. No note says who else is aboard, or whether anyone is, and the cockpit's says nothing about what is inside.
 export const SHIP = [

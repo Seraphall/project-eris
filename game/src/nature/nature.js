@@ -18,12 +18,13 @@ export const enliven = p => { const w = WORLDS[p.id]; if (!w) return p; return {
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, WET = { rain: 1, shower: 1, squall: 1 };
 
 // at: what the planet's build() returned. at.nature: { alive(x, z), share(layer, x, z) }: how far a spot has recovered, 0 to 1, and how much of a layer falls there.
+// grows(id): a plant's shapes and materials, for a planet whose plants need more than their model. at.hold(): true while a scene plays, which clears the weather.
 export function buildNature(planet, at, { scene, saved, kit, played, few }) {
   const cfg = WORLDS[planet.id], old = saved && typeof saved === 'object' ? saved : {}, { heightAt: height, solids } = land, surface = (x, z) => at.waterAt(x, z), met = new Set((Array.isArray(old.met) ? old.met : []).filter(k => Object.hasOwn(cfg.weather, k)));
-  const weather = makeWeather(cfg.weather, old.weather), plots = makePlots(cfg.plots, played, old.plots), sky = buildWeather(scene, cfg.weather, few), beds = buildPlots(scene, cfg, { height, modelOf: planet.modelOf, planet: planet.id });
-  const wild = makeWild(scene, { beasts: cfg.beasts, height, surface, solids, edge: planet.id === 'sky' ? 70 : 43, plots: cfg.plots, grown: i => plots.k[i] >= 1, taken: (x, z) => Math.hypot(x - land.dome.x, z - land.dome.z) < land.dome.r + .4 || Math.hypot(x - land.base.x, z - land.base.z) < 2.4 });
-  for (const t of beds.found) t.on = false; let bow = 0, bolt = 9, flash = 0, bells = 1, tell = null; const hears = Object.keys(cfg.beasts).filter(id => cfg.beasts[id].kind), loops = [...new Set(Object.values(cfg.weather).flatMap(w => Object.keys(w.loops || {})))];
-  const alive = i => at.nature.alive(cfg.plots[i][0], cfg.plots[i][1]) > .5, name = id => CROPS[id].name.toLowerCase(), now = () => { const s = at.world.daylight?.state; return { health: at.health(), night: s ? s.night : 1, gold: s ? s.gold : 0 }; };
+  const weather = makeWeather(cfg.weather, old.weather), plots = makePlots(cfg.plots, played, old.plots), sky = buildWeather(scene, cfg.weather, few || cfg.light), beds = buildPlots(scene, cfg, { height, grows: at.nature.grows || (id => planet.modelOf(id).g.children.filter(m => m.isMesh).map(m => [m.geometry, m.material])), planet: planet.id });
+  const wild = makeWild(scene, { beasts: cfg.beasts, height, surface, solids, edge: planet.id === 'sky' ? 70 : planet.id === 'city' ? 47 : 43, plots: cfg.plots, grown: i => plots.k[i] >= 1, taken: (x, z) => Math.hypot(x - land.dome.x, z - land.dome.z) < land.dome.r + .4 || Math.hypot(x - land.base.x, z - land.base.z) < 2.4 });
+  for (const t of beds.found) t.on = false; let still = 1, bow = 0, bolt = 9, flash = 0, bells = 1, tell = null; const hears = Object.keys(cfg.beasts).filter(id => cfg.beasts[id].kind), loops = [...new Set(Object.values(cfg.weather).flatMap(w => Object.keys(w.loops || {})))];
+  const dry = i => surface(cfg.plots[i][0], cfg.plots[i][1]) < height(cfg.plots[i][0], cfg.plots[i][1]), alive = i => at.nature.alive(cfg.plots[i][0], cfg.plots[i][1]) > .5, name = id => CROPS[id].name.toLowerCase(), now = () => { const s = at.world.daylight?.state; return { health: at.health(), night: s ? s.night : 1, gold: s ? s.gold : 0 }; };
   beds.update(plots.k);
   return {
     get hush() { return weather.kind === 'squall' ? weather.k * .35 : 0; },       // the music steps back from a squall
@@ -39,9 +40,9 @@ export function buildNature(planet, at, { scene, saved, kit, played, few }) {
     })),
     // game: what play.js gives a planet to work with
     update(dt, { ui, me, body, clock, view, film, feel, store }) {
-      const n = now(), eager = kind => hears.some(id => cfg.beasts[id].kind === kind && !ui.log.has(id)), turned = film || !me.deployed ? null : weather.step(dt, n, eager), w = cfg.weather[weather.kind], k = smooth(0, 1, weather.k), share = id => at.nature.share?.(id, body.x, body.z) ?? 1; if (film) { sound.loop('shower', 0); sound.loop('bluster', 0); }
+      const n = now(), eager = kind => hears.some(id => cfg.beasts[id].kind === kind && !ui.log.has(id)), held = !!at.hold?.(), turned = film || held || !me.deployed ? null : weather.step(dt, n, eager), w = cfg.weather[weather.kind], k = smooth(0, 1, weather.k) * (still = clamp(still + (held ? -dt : dt))), under = view.cam.position.y < surface(view.cam.position.x, view.cam.position.z), share = id => at.nature.share?.(id, body.x, body.z) ?? 1; if (film) { sound.loop('shower', 0); sound.loop('bluster', 0); }
       if (turned?.start) tell = met.has(turned.start) ? null : turned.start; if (turned?.end && cfg.weather[turned.end].bow && n.night < .3) bow = 45;
-      if (tell && k > .3 && !me.act && !ui.telling && !ui.state.open) { met.add(tell); ui.tell(cfg.weather[tell].name, cfg.weather[tell].text, { sec: 8 }); feel('surprised', 2.2, .2); tell = null; store(); }
+      if (tell && k > .3 && !under && !me.act && !ui.telling && !ui.state.open) { met.add(tell); ui.tell(cfg.weather[tell].name, cfg.weather[tell].text, { sec: 8 }); feel('surprised', 2.2, .2); tell = null; store(); }
       // The light
       air.cloud = (w?.cloud || 0) * k; air.fog = (w?.fog || 0) * k; if (w) { air.far = w.far ?? 60; air.tone.set(w.tone); }
       flash = Math.max(0, flash - dt * 2.6); if (w?.flash && k > .8 && !calm && (bolt -= dt) < 0) { bolt = 14 + Math.random() * 22; if (Math.random() < w.flash * 1.6) { flash = 1; sound.play('thunder', { wait: 1.2 + Math.random() * 1.6 }); } } air.flash = flash * flash;
@@ -50,7 +51,7 @@ export function buildNature(planet, at, { scene, saved, kit, played, few }) {
       if (planet.id === 'meadow' && weather.kind === 'rain' && k > .5 && (bells -= dt) < 0) { bells = .5 + Math.random() * 1.6; const a = Math.random() * 6.283; sound.play('treebell', { at: { x: body.x + Math.sin(a) * 9, z: body.z + Math.cos(a) * 9 }, reach: 24, pitch: [1, 1.125, 1.25, 1.5, 1.667][Math.floor(Math.random() * 5)] }); }
       sky.update(dt, { kind: weather.kind, k, body, camera: view.cam, height, surface, share, sun, bow: s ? smooth(0, 5, bow) * smooth(.05, .25, s.up) * smooth(.95, .5, s.up) : 0, tone: air.tone, brightness: clamp(1 - n.night * (s ? .78 : .35) - (n.gold || 0) * .1) });
       for (const i of plots.step(dt, weather.kind in WET ? k : 0)) {
-        sound.play('goal'); if (plots.whole) { ui.tell('The ground has closed over', `All ${cfg.plots.length} patches have grown over. From above, there is nothing left to see but the pegs.`, { sec: 10 }); feel('love', 5, .6); sound.play('friend', { wait: .4 }); } else { const beast = Object.keys(cfg.beasts).find(id => cfg.beasts[id].way === 'nest'); ui.tell('A patch has grown over', plots.grown === 1 && !ui.log.has(beast) ? `The ${name(cfg.plots[i][2])} has taken hold, and something small has already moved in.` : `${plots.grown} of ${cfg.plots.length} patches are green again.`, { sec: 7 }); feel('happy', 3, .5); } store();
+        sound.play('goal'); if (plots.whole) { ui.tell('The ground has closed over', `All ${cfg.plots.length} patches have grown over. From above, there is nothing left to see but the pegs.`, { sec: 10 }); feel('love', 5, .6); sound.play('friend', { wait: .4 }); } else { const beast = Object.keys(cfg.beasts).find(id => cfg.beasts[id].way === 'nest'); ui.tell('A patch has grown over', wild.all.some(a => a.id === beast && a.home) || ui.log.has(beast) || !dry(i) ? `${plots.grown} of ${cfg.plots.length} patches are green again.` : `The ${name(cfg.plots[i][2])} has taken hold, and something small has already moved in.`, { sec: 7 }); feel('happy', 3, .5); } store();
       }
       beds.update(plots.k); wild.update(dt, { kind: weather.kind, k, health: n.health, night: n.night, body, t: clock });
     },

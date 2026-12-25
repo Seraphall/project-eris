@@ -1,6 +1,7 @@
 // What lives, falls and grows on each planet besides its puzzle. Only data, so levels and tests can use it.
 //   weather: { kind: { when(now), layers, cloud, fog, far, tone, mist, splash, loops, bow, flash, wet, name, text } }  see weather.js and weatherview.js
-//   plots: [x, z, plant] and how wide they are, see plots.js
+//   plots: [x, z, plant, what grows between it if not mix] and how wide they are, see plots.js
+//   light: true draws less of everything that falls
 //   beasts: { id: { n, way, ... } }, see wild.js
 // Nothing here is needed to heal a planet. Names and texts are first drafts for Koji to change.
 import { PONDS } from '../level.js';
@@ -62,6 +63,19 @@ export const WORLDS = {
     beasts: { drizzlebell: { n: 3, way: 'drift', kind: 'rain', tall: 0 }, rootpup: { n: 2, way: 'nest', tall: .3 }, kitefinch: { n: 5, way: 'flock', from: .2, tall: .2 } },
     reach: { kitefinch: 9, drizzlebell: 7 }, size: { drizzlebell: [.4, .3, .5], rootpup: [.4, .35, .3], kitefinch: [.35, .25, .2] },
     dome: { drizzlebell: [2.8, .8, .6, { fly: .9 }], rootpup: [3, 1.38, .7], kitefinch: [1.2, .75, .7, { fly: 1.5 }] },
+  },
+  // The heaviest planet to draw, so its weather is made of light and one thin layer at a time: no mist sheets, and fewer drops
+  city: {
+    weather: {
+      rain: { when: w => w.health > .95 ? .8 : 1, layers: ['rain'], cloud: .75, fog: .3, far: 70, tone: '#9db4b6', splash: true, loops: { shower: .75 }, bow: true, wet: 1, flash: .2, name: 'Rain', text: 'It runs from roof to street and from street to sea, the way the city was built to let it.' },
+      smoke: { when: w => .7 + w.gold * .5, layers: [], cloud: .35, fog: .75, far: 48, tone: '#d3dfda', name: 'Sea smoke', text: 'The far roofs go first, then the streets. The lights in the windows stay.' },
+      glimmer: { when: w => w.health > .95 ? w.night * 1.8 : 0, layers: ['glimmer'], tone: '#1b4659', name: 'Glimmer', text: 'The lantern kelp has let go of its smallest floats. They come up out of the water, and keep going.' },
+    },
+    light: true, wide: 2.2, plots: [[24.5, -.5, 'sillbloom'], [-33.5, 9.5, 'sillbloom'], [-3.2, 14.5, 'lanternkelp', 'cupcoral'], [-10.5, -8.5, 'lanternkelp', 'cupcoral']], mix: 'stairmoss', grass: '#86bd78', soil: ['#6b6256', '#7fae72'],
+    cut: 'A neat six-sided piece of paving was taken up here, and never put back. The soil under it is old, and very tired.', sick: 'The sea still comes and goes over it. Nothing will hold until the water has settled.',
+    beasts: { gutterfrog: { n: 2, way: 'leap', kind: 'rain', tall: .15 }, sillmarten: { n: 1, way: 'nest', tall: .25 }, rooftern: { n: 3, way: 'flock', from: .2, tall: .2 } },
+    reach: { rooftern: 9, gutterfrog: 6 }, size: { gutterfrog: [.35, .25, .2], sillmarten: [.4, .3, .25], rooftern: [.4, .3, .2] },
+    dome: { gutterfrog: [2.75, 1.36, 1], sillmarten: [5, 1.4, .8], rooftern: [2.4, .75, .6, { fly: 1.55 }] },
   },
 };
 // Is a spot clear of a planet's cut ground? Its own plants and grass stay off it.

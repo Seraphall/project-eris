@@ -26,6 +26,7 @@ export const ITEMS = {
   gasket: { name: 'Old gasket', colour: '#c08a5a', where: 'Take one from a sluice in Fathomstead once it is open.' },
   // Seedlings, for planting cut ground. The key is start_ and the crop, see nature/plots.js
   start_threadgrass: { name: 'Threadgrass seedlings', colour: '#a9c96a' }, start_thirstbulb: { name: 'Thirstbulb seedlings', colour: '#a35d78' }, start_hushcap: { name: 'Hushcap seedlings', colour: '#38c8d8' }, start_nightbell: { name: 'Nightbell seedlings', colour: '#7d63c9' }, start_whisperreed: { name: 'Whisper reed seedlings', colour: '#9fc27a' }, start_saltpillow: { name: 'Saltpillow seedlings', colour: '#e6a9b8' }, start_tetherbloom: { name: 'Tetherbloom seedlings', colour: '#e9dca0' }, start_skyplum: { name: 'Skyplum seedlings', colour: '#8f6fc4' }, start_emberbud: { name: 'Emberbud seedlings', colour: '#ef8a58' }, start_frostlace: { name: 'Frostlace seedlings', colour: '#a9cfe8' },
+  start_lanternkelp: { name: 'Lantern kelp seedlings', colour: '#8fa83f' }, start_sillbloom: { name: 'Sillbloom seedlings', colour: '#e8c3d2' },
   lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with notched walls. Something on top of it still shines.' },
 };
 export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k) && !SEEDLINGS.includes(k));
@@ -66,6 +67,7 @@ export const HELPERS = {
   dunepip: { name: 'Dunepip', uses: 'berries', gives: 'start_saltpillow', yields: 2, sec: 45, text: 'Digs up saltpillows with the roots still on.' },
   mosshare: { name: 'Mosshare', uses: 'kernels', gives: 'start_emberbud', yields: 2, sec: 45, text: 'Remembers a few of the kernels it buried. They have sprouted.' },
   rootpup: { name: 'Rootpup', uses: 'fluff', gives: 'start_tetherbloom', yields: 2, sec: 45, text: 'Comes home with seedlings between its toes.' },
+  sillmarten: { name: 'Sillmarten', uses: 'brine', gives: 'start_sillbloom', yields: 2, sec: 45, text: 'Knows which window boxes still have something in them.' },
   rillotter: { name: 'Rillotter', uses: 'pearls', gives: 'glass', yields: 1, sec: 45, text: 'Has a whole collection of glass, and will trade.' },
   tilecrab: { name: 'Tilecrab', uses: 'brine', gives: 'pearls', yields: 3, sec: 45, text: 'Walks along the bottom, where the kelp drops its pearls.' },
   lamplet: { name: 'Lamplet', gives: 'brine', yields: 3, sec: 45, text: 'Drifts from sill to sill and comes back sticky.' },

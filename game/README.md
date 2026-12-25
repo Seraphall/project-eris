@@ -124,15 +124,15 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 
 ## Living planets
 
-The first five planets have weather, animals that come with it, and ground to replant. Fathomstead has none of this yet. The three animals add three entries to each log, on top of the counts further down. None of it is needed to heal a planet, and it all works with older saves. The code is in `src/nature/`.
+Every planet has weather, animals that come with it, and ground to replant. The three animals add three entries to each log, on top of the counts further down. None of it is needed to heal a planet, and it all works with older saves. The code is in `src/nature/`.
 
 ![Rain, sporefall, a squall, snow and rain that falls upwards](docs/living-weather.jpg)
 
 ![A cut patch, and the same patch grown over](docs/living-patch.jpg)
 
-- **Weather** comes and goes every few minutes, and depends on how well the planet is. Sedgemere has dry wind until it recovers, then rain and mist. Gloamwold has ground mist, sporefall and falling stars. Stillsound has sea fog, squalls and petal wind. Hoarfell has fresh snow, diamond dust and spring rain. On Driftholm the rain falls up wherever an island is loose. Fog never closes in further than about 40 metres, so machines and marks stay readable, and lightning is left out when the device asks for less motion.
+- **Weather** comes and goes every few minutes, and depends on how well the planet is. Sedgemere has dry wind until it recovers, then rain and mist. Gloamwold has ground mist, sporefall and falling stars. Stillsound has sea fog, squalls and petal wind. Hoarfell has fresh snow, diamond dust and spring rain. On Driftholm the rain falls up wherever an island is loose. Fathomstead has rain, sea smoke and, once it is healed, lights that rise out of the water at night. It is the heaviest planet to draw, so its weather is kept light. None of it shows under water, and it clears while a scene plays. Fog never closes in further than about 40 metres, so machines and marks stay readable, and lightning is left out when the device asks for less motion.
 - **Wildlife:** three new animals on each of them. One comes out for one kind of weather, one moves in on replanted ground and can become a friend, and the third is a flock that circles and lands every now and then. On Sedgemere the third is a heron that hunts in full ponds.
-- **Replanting:** each has four six-sided patches where the living ground was cut out. A grown greenhouse bed can be harvested, or lifted as three seedlings, which is enough for one patch. A patch can be planted once the land around it has recovered. It takes 100 seconds of play to grow over, half that in rain, and keeps growing while ERIS is away. New friends can bring seedlings too.
+- **Replanting:** each has four six-sided patches where the living ground was cut out. In Fathomstead two of them are kelp beds in shallow water. A grown greenhouse bed can be harvested, or lifted as three seedlings, which is enough for one patch. A patch can be planted once the land around it has recovered. It takes 100 seconds of play to grow over, half that in rain, and keeps growing while ERIS is away. New friends can bring seedlings too.
 - `src/nature/worlds.js` lists all of it for each planet. `buildWeather`'s `LOOKS` in `weatherview.js` says what falls.
 
 ## The field station

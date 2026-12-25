@@ -103,5 +103,18 @@ export const BEASTS = {
     return (t, v, s) => { for (const { e, s: q } of ears) e.rotation.z = q * Math.sin(t * (v > .5 ? 9 : 1.6)) * .14; tail.rotation.z = Math.sin(t * (s?.treat ? 15 : 7)) * (s?.treat ? .7 : .35); };
   } }),
   kitefinch: g => bird(g, { back: '#e8763e', belly: '#ffe2a8', wing: '#f29a4a', tip: '#8f3f74', beak: '#5b4636', legs: .1, long: .42, chord: .17, size: .85, bill: .06, fork: .42, beat: 14 }),
+  // --- Fathomstead
+  gutterfrog(g) {       // state.hop: 0 to 1, a leap
+    const skin = mat('#3f9c8f', { rough: .3, rim: .6 }), pale = mat('#f2e7b8', { rough: .5, rim: .4 }), spot = mat('#ffc65c', { rough: .3, glow: .35 }), body = group(g, [0, .11, 0]); add(body, loft([[-.16, .1, .07, .03, -.02], [-.04, .22, .15, .05, .01], [.08, .22, .13, .045, .03], [.18, .12, .06, .025, .01]]), skin); const chin = add(body, ball(.085), pale, [0, -.015, .09]); chin.scale.set(1.15, .7, .9);
+    add(body, merge([-1, 1].map(s => [ball(.042), [s * .075, .1, .09]])), skin); add(body, merge([-1, 1].map(s => [ball(.024, 0), [s * .092, .108, .112]])), dark()); add(body, merge([[-.05, .092, -.03], [.055, .088, -.06], [0, .078, -.11]].map(p => [ball(.02, 0), p, [0, 0, 0], [1, .5, 1]])), spot);
+    const back = [-1, 1].map(s => { const l = group(body, [s * .1, -.02, -.09]); add(l, merge([[box(.05, .055, .17, .015), [s * .035, .01, .04], [.35, s * .5, 0]], [box(.035, .03, .15, .008), [s * .06, -.05, .03], [-.2, s * -.3, 0]], [box(.09, .014, .1, .004), [s * .075, -.082, .09]]]), skin); return l; }), front = [-1, 1].map(s => { const l = group(body, [s * .085, -.01, .1]); add(l, merge([[box(.028, .09, .028, .006), [s * .02, -.045, .01], [0, 0, s * .3]], [box(.06, .012, .06, .004), [s * .035, -.084, .025]]]), skin); return l; }); condense(g);
+    return (t, v, s) => { const h = s?.hop || 0, up = Math.sin(h * PI), sing = Math.max(0, Math.sin(t * .9)) ** 6; body.position.y = .11 + up * .5; body.rotation.x = up ? -Math.cos(h * PI) * .7 : -.16; for (const l of back) { l.rotation.x = up * 1.5; l.scale.z = 1 + up * .7; } for (const l of front) l.rotation.x = -up * .9; const k = 1 + sing * (.35 + Math.sin(t * 22) * .08) * (1 - up); chin.scale.set(1.15 * k, .7 * k, .9 * k); };
+  },
+  sillmarten: g => critter(g, { coat: '#b8674c', pale: '#f8e6cc', size: 1, round: .82, legs: .1, ears: .085, dress({ body, head, fur, soft, k }) {
+    add(body, loft([[-.36 * k, .11 * k, .11 * k, .035], [-.12 * k, .17 * k, .17 * k, .05]]), fur); const tail = group(body, [0, .02 * k, -.34 * k]), far = group(tail, [0, 0, -.18 * k]); add(tail, loft([[-.2 * k, .1 * k, .1 * k, .03], [0, .06 * k, .06 * k, .02]]), fur); add(far, loft([[-.2 * k, .025 * k, .025 * k, .008], [-.1 * k, .11 * k, .11 * k, .035], [0, .1 * k, .1 * k, .03]]), soft);
+    add(head, merge([0, 1, 2, 3, 4].map(i => [blade(.055 * k, .03 * k), [.06 * k, .085 * k, .02 * k], [Math.cos(i * 1.257) * 1.15, 0, -Math.sin(i * 1.257) * 1.15]])), mat('#fff0f4', { glow: .2, double: true })); add(head, ball(.014 * k, 0), mat('#4f6fe0', { glow: .3 }), [.06 * k, .095 * k, .02 * k]);
+    return (t, v, s, { hop }) => { tail.rotation.x = .35 - hop * .5 + Math.sin(t * 1.4) * .1; tail.rotation.y = Math.sin(t * (s?.treat ? 6 : 1.8)) * .35; far.rotation.x = .3; far.rotation.y = Math.sin(t * (s?.treat ? 6 : 1.8) - .8) * .4; };
+  } }),
+  rooftern: g => bird(g, { back: '#93a9b5', belly: '#fbfdfb', wing: '#b9cbd3', tip: '#2c4350', beak: '#e2604a', legs: .06, long: .7, chord: .15, size: 1, bill: .11, fork: .32, beat: 8 }),
 };
 export const beastOf = id => { const g = new T.Group(); return { g, pose: BEASTS[id](g) }; };
