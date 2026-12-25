@@ -35,7 +35,7 @@ test('a save keeps the puzzle where it was', () => {
   const d = fresh(); d.load({ turn: { m1: 9, m2: 'x' }, open: 1 }); assert.deepEqual(d.turn, { m1: 0, m2: 0, m3: 0, m4: 0 }); d.load(undefined); assert.equal(d.open, false);
 });
 test('beams stay clear of the ground, trees and lamps', () => {
-  const lines = [[{ ...WELL, h: 1.5 }, MIRRORS.m1], ...Object.values(MIRRORS).flatMap(m => m.stops.map(s => [m, s])), ...Object.keys(EYES).map(k => [EYES[k], BEHIND[k]])];
+  const lines = [[{ ...WELL, h: .78 }, MIRRORS.m1], ...Object.values(MIRRORS).flatMap(m => m.stops.map(s => [m, s])), ...Object.keys(EYES).map(k => [EYES[k], BEHIND[k]])];
   for (const [a, b] of lines) { const d = Math.hypot(b.x - a.x, b.z - a.z); for (let i = 0; i <= 20; i++) { const k = i / 20, x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, y = a.y + (a.h || HIGH) + (b.y + HIGH - a.y - (a.h || HIGH)) * k; assert.ok(y > heightAt(x, z) + .9, `buried at ${x},${z}`); if (k * d > 1.5 && (1 - k) * d > 1.5) for (const s of solids) if (['tree', 'lamp', 'stone', 'rock', 'mirror', 'eye'].includes(s.kind)) assert.ok(s.y1 < y - .1 || Math.hypot(x - s.x, z - s.z) > s.r, `${s.kind} in the way at ${x},${z}`); } }
 });
 test('ERIS can walk from the base to every machine and the burrow', () => {

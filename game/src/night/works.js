@@ -12,7 +12,7 @@ import { MOON } from './world.js';
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
 const stone = () => mat('#4b566c', { rough: .9, rim: .25, pulse: true }), cap = () => mat('#76849c', { rough: .9, rim: .25, pulse: true }), bronze = () => mat('#8a7fa8', { rough: .4, metal: .45, rim: .4 }), glyph = () => mat('#b9a2ff', { glow: 1.1 });
 const silver = () => mat('#dfeaff', { rough: .12, metal: .6, rim: .8, glow: .12 }), glass = () => mat('#a9d8ff', { rough: .1, glow: .35, rim: 1 });
-const BEAM = '#cfe4ff', WARM = '#ffd58a', EMIT = 1.45;       // EMIT: how far above the tower the moonwell's beam leaves
+const BEAM = '#cfe4ff', WARM = '#ffd58a', LENS = { y: .78, z: .95 }, DISH = 1.85;       // where the moonwell's lens sits, clear of the dish at every angle, and the height the dish turns at
 
 // --- Models, shared with the collection log and the ecodome
 function lampModel(g, tall, head, still = g) {
@@ -29,11 +29,11 @@ function mirrorModel(g) {        // faces +z
   add(g, cyl(.38, .5, .4, 8), stone(), [0, .15, 0]); add(g, cyl(.13, .17, 1.35, 6), cap(), [0, .95, 0]); const h = group(g, [0, HIGH, 0], 'mirror');
   add(h, new T.TorusGeometry(.7, .08, 5, 14), bronze()); add(h, cyl(.64, .64, .05, 14), silver(), [0, 0, .01], [PI / 2, 0, 0]); add(h, cyl(.13, .13, .2, 6), bronze(), [0, -.76, 0]); for (const s of [-1, 1]) add(h, box(.1, .34, .16, .02), bronze(), [s * .78, 0, 0]); add(h, cyl(.2, .24, .06, 6), glyph(), [0, 0, .03], [PI / 2, 0, 0]); return h;
 }
-function wellModel(g) {          // the head sends its beam along +z. Returns the shutter's petals.
-  add(g, cyl(.95, 1.15, .45, 10), stone(), [0, .2, 0]); add(g, cyl(.86, .86, .14, 10), cap(), [0, .47, 0]); add(g, cyl(.18, .3, .5, 8), bronze(), [0, .7, 0]);
-  const dish = group(g, [0, 1.3, 0], 'dish'); add(dish, cyl(1.05, .3, .42, 10, true), mat('#dfeaff', { rough: .15, metal: .55, rim: .8, glow: .1, double: true }), [0, 0, 0]); add(dish, new T.TorusGeometry(1.05, .07, 5, 14), bronze(), [0, .21, 0], [PI / 2, 0, 0]);
-  const petals = [...Array(6)].map((_, i) => { const p = group(dish, [0, .27, 0]); p.rotation.y = i * PI / 3; const q = group(p, [0, 0, 1]); add(q, loft([[-.98, .06, .05, .01], [0, 1.08, .06, .02]]), stone()); add(q, box(.3, .03, .1, .01), glyph(), [0, .04, -.28]); return q; });
-  const lens = group(g, [0, .95, .55], 'lens'); add(lens, cyl(.2, .3, .3, 8), bronze(), [0, 0, 0], [PI / 2, 0, 0]); add(lens, cyl(.15, .15, .04, 8), glass(), [0, 0, .17], [PI / 2, 0, 0]); return { dish, petals };
+function wellModel(g) {          // the head sends its beam along +z. The dish tips as one piece around the ball it stands on, high enough to clear the lens. Returns it, the shutter's petals and the lens's glass.
+  add(g, cyl(.95, 1.15, .45, 10), stone(), [0, .2, 0]); add(g, cyl(.86, .86, .14, 10), cap(), [0, .47, 0]); add(g, cyl(.15, .28, DISH - .5, 8), bronze(), [0, DISH / 2 + .2, 0]);
+  const dish = group(g, [0, DISH, 0], 'dish'); add(dish, new T.IcosahedronGeometry(.32, 1), bronze()); add(dish, cyl(1.05, .3, .42, 10, true), mat('#dfeaff', { rough: .15, metal: .55, rim: .8, glow: .1, double: true }), [0, .3, 0]); add(dish, new T.TorusGeometry(1.05, .07, 5, 14), bronze(), [0, .51, 0], [PI / 2, 0, 0]);
+  const petals = [...Array(6)].map((_, i) => { const p = group(dish, [0, .57, 0]); p.rotation.y = i * PI / 3; const q = group(p, [0, 0, 1]); add(q, loft([[-.98, .06, .05, .01], [0, 1.08, .06, .02]]), stone()); add(q, box(.3, .03, .1, .01), glyph(), [0, .04, -.28]); return q; });
+  add(g, box(.13, .13, LENS.z, .02), cap(), [0, LENS.y, LENS.z / 2]); const lens = group(g, [0, LENS.y, LENS.z], 'lens'), eye = mat('#a9d8ff', { rough: .1, glow: .35, rim: 1 }); add(lens, cyl(.3, .16, .36, 10), cap(), [0, 0, -.02], [PI / 2, 0, 0]); add(lens, new T.TorusGeometry(.27, .05, 5, 14), bronze(), [0, 0, .17]); add(lens, new T.SphereGeometry(.24, 12, 8), eye, [0, 0, .16]).scale.z = .35; return { dish, petals, eye };
 }
 function prismModel(g, k = 1) { add(g, new T.OctahedronGeometry(.3 * k, 0), glass()).scale.y = 1.35; add(g, new T.OctahedronGeometry(.4 * k, 0), ERIS.glass('#e6f4ff')).scale.y = 1.35; return g; }
 function plateModel(g) {
@@ -82,10 +82,10 @@ export function buildWorks(scene, light) {
   const facing = (m, stop) => { const a = source[m], p = MIRRORS[m], n = q => { const d = Math.hypot(q.x - p.x, q.z - p.z); return [(q.x - p.x) / d, (q.z - p.z) / d]; }, [ax, az] = n(a), [bx, bz] = n(stop); return Math.atan2(ax + bx, az + bz); };
   for (const k in MIRRORS) { const p = MIRRORS[k], g = group(scene, [p.x, p.y, p.z], 'mirror'), h = mirrorModel(g), yaws = p.stops.map(s => facing(k, s)); mirrors[k] = { g, h, yaws, a: yaws[light.turn[k]], up: 1 }; const t = { id: 'mirror', key: k, x: p.x, y: p.y + 2, z: p.z }; mirrors[k].target = t; found.push(t); }
   mirrors.m4.up = light.raised ? 1 : 0; const prism = prismModel(group(scene, [MIRRORS.m2.x, MIRRORS.m2.y + HIGH, MIRRORS.m2.z], 'prism'), 1.5);
-  // --- The moonwell
-  const wg = group(scene, [WELL.x, WELL.y, WELL.z], 'well'), { dish, petals } = wellModel(wg); wg.rotation.y = Math.atan2(MIRRORS.m1.x - WELL.x, MIRRORS.m1.z - WELL.z); dish.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), MOON.clone().applyAxisAngle(new T.Vector3(0, 1, 0), -wg.rotation.y).lerp(new T.Vector3(0, 1, 0), .25).normalize()); let shutter = light.open ? 1 : 0; found.push({ id: 'well', x: WELL.x, y: WELL.y + 1.1, z: WELL.z });
+  // --- The moonwell. Its dish lies level until it is opened, then all of it turns to face the moon.
+  const wg = group(scene, [WELL.x, WELL.y, WELL.z], 'well'), { dish, petals, eye } = wellModel(wg); wg.rotation.y = Math.atan2(MIRRORS.m1.x - WELL.x, MIRRORS.m1.z - WELL.z); const level = new T.Quaternion(), toMoon = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), MOON.clone().applyAxisAngle(new T.Vector3(0, 1, 0), -wg.rotation.y)); let shutter = light.open ? 1 : 0, aimed = shutter; found.push({ id: 'well', x: WELL.x, y: WELL.y + 1.1, z: WELL.z });
   const tube = 'varying vec2 u;varying float fd;varying vec3 n,v;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);fd=length(m.xyz);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}';
-  const shaft = add(scene, cyl(1.7, .95, 90, 14, true), shader(tube, 'varying vec2 u;varying vec3 n,v;uniform float k;void main(){float f=pow(abs(dot(normalize(n),v)),1.6);gl_FragColor=vec4(.62,.8,1.,f*k*.3*(1.-u.y)*smoothstep(0.,.02,u.y));\n#include <colorspace_fragment>\n}', { k: { value: 0 } }, ADD)); shaft.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), MOON); shaft.position.set(WELL.x, WELL.y + 1.3, WELL.z).addScaledVector(MOON, 45); shaft.frustumCulled = false;
+  const shaft = add(scene, cyl(1.7, .95, 90, 14, true), shader(tube, 'varying vec2 u;varying vec3 n,v;uniform float k;void main(){float f=pow(abs(dot(normalize(n),v)),1.6);gl_FragColor=vec4(.62,.8,1.,f*k*.3*(1.-u.y)*smoothstep(0.,.02,u.y));\n#include <colorspace_fragment>\n}', { k: { value: 0 } }, ADD)); shaft.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), MOON); shaft.position.set(WELL.x, WELL.y + DISH, WELL.z).addScaledVector(MOON, 45.4); shaft.frustumCulled = false;
   {   // the second star tablet
     const g = group(scene, [plate.x, COURT.y + TOP, plate.z], 'plate'); plateModel(g); g.rotation.y = Math.atan2(WELL.x - plate.x, WELL.z - plate.z); found.push({ id: 'plate', x: plate.x, y: COURT.y + TOP + .8, z: plate.z });
   }
@@ -99,7 +99,7 @@ export function buildWorks(scene, light) {
     const tubes = [add(g, new T.CylinderGeometry(.07, .07, 1, 8, 1, true), sh('#ffffff', '.95', '.7')), add(g, new T.CylinderGeometry(.24, .24, 1, 10, 1, true), sh('#8fc0ff', '.5', '2.2'))]; for (const m of tubes) m.frustumCulled = false;
     const tip = add(scene, new T.IcosahedronGeometry(.3, 1), shader(tube, 'varying vec3 n,v;void main(){gl_FragColor=vec4(.8,.92,1.,pow(abs(dot(normalize(n),v)),2.5)*.8);\n#include <colorspace_fragment>\n}', {}, ADD)); return pool[i] = { g, u, tip };
   }
-  const high = p => p === WELL ? EMIT - .5 : HIGH;
+  const high = p => p === WELL ? LENS.y : HIGH;
   // --- The burrow, with what the glintmoles have collected
   const hole = group(scene, [HOLE.x, heightAt(HOLE.x, HOLE.z), HOLE.z], 'burrow'), soil = mat('#4d4658', { rough: 1, rim: .15 }); add(hole, new T.TorusGeometry(.95, .42, 5, 11), soil, [0, .05, 0], [PI / 2, 0, 0]); add(hole, cyl(.75, .75, .05, 10), mat('#0b0d14', { rough: 1, rim: 0 }), [0, .06, 0]); for (let i = 0; i < 9; i++) { const a = i * .72 + .4, r = 1.15 + (i % 3) * .28; add(hole, i % 2 ? new T.OctahedronGeometry(.08, 0) : box(.13, .05, .1, .01), i % 3 ? bronze() : glyph(), [Math.cos(a) * r, .22 - (i % 3) * .06, Math.sin(a) * r], [i, a, .3]); } bake(hole);
   const loot = prismModel(group(scene, [HOLE.x + 1.05, heightAt(HOLE.x, HOLE.z) + .72, HOLE.z + .55]), .8);
@@ -118,9 +118,9 @@ export function buildWorks(scene, light) {
       for (const k in mirrors) { const m = mirrors[k], want = m.yaws[light.turn[k]], d = Math.atan2(Math.sin(want - m.a), Math.cos(want - m.a)); m.a += d * (1 - Math.exp(-dt * 6)); m.h.rotation.y = m.a; }
       const m4 = mirrors.m4; m4.up += ((light.raised ? 1 : 0) - m4.up) * Math.min(1, dt * 3); m4.g.rotation.set((1 - m4.up) * 1.38, 0, (1 - m4.up) * .3); m4.g.position.y = MIRRORS.m4.y + (1 - m4.up) * .28; m4.target.y = MIRRORS.m4.y + lerp(.6, 2, m4.up); m4.target.z = MIRRORS.m4.z + (1 - m4.up) * 1.4;
       prism.visible = light.prism; prism.rotation.y = clock * .5; prism.position.y = MIRRORS.m2.y + HIGH + Math.sin(clock * 1.2) * .04; mirrors.m2.h.visible = !light.prism; loot.visible = !light.have && !light.prism; loot.rotation.y = clock * .8;
-      shutter += ((light.open ? 1 : 0) - shutter) * Math.min(1, dt * 2.2); petals.forEach(p => { p.rotation.x = shutter * 1.95; }); shaft.material.uniforms.k.value = smooth(.3, 1, shutter); shaft.visible = shutter > .05;
+      shutter += ((light.open ? 1 : 0) - shutter) * Math.min(1, dt * 2.2); aimed += ((light.open ? 1 : 0) - aimed) * Math.min(1, dt * 1.5); dish.quaternion.slerpQuaternions(level, toMoon, smooth(0, 1, aimed)); petals.forEach(p => { p.rotation.x = shutter * 1.95; }); eye.emissiveIntensity = .35 + smooth(.3, 1, shutter) * 1.6; shaft.material.uniforms.k.value = smooth(.3, 1, shutter); shaft.visible = shutter > .05;
       light.beams.forEach((b, i) => {
-        const r = ray(i); A.set(b.a.x, b.a.y + high(b.a), b.a.z); B.set(b.b.x, b.b.y + high(b.b), b.b.z); const len = A.distanceTo(B); D.subVectors(B, A).normalize(); r.g.visible = r.tip.visible = true; r.g.position.copy(A).addScaledVector(D, len * b.k / 2); r.g.quaternion.setFromUnitVectors(UP, D); r.g.scale.set(1, Math.max(.001, len * b.k), 1); r.u.len.value = len * b.k; r.u.held.value = b.held ? 1 : 0; r.tip.position.copy(A).addScaledVector(D, len * b.k); r.tip.visible = !b.held;
+        const r = ray(i); A.set(b.a.x, b.a.y + high(b.a), b.a.z); B.set(b.b.x, b.b.y + high(b.b), b.b.z); if (b.a === WELL) { const d = Math.hypot(B.x - A.x, B.z - A.z), k = (LENS.z + .2) / d; A.x += (B.x - A.x) * k; A.z += (B.z - A.z) * k; } const len = A.distanceTo(B); D.subVectors(B, A).normalize(); r.g.visible = r.tip.visible = true; r.g.position.copy(A).addScaledVector(D, len * b.k / 2); r.g.quaternion.setFromUnitVectors(UP, D); r.g.scale.set(1, Math.max(.001, len * b.k), 1); r.u.len.value = len * b.k; r.u.held.value = b.held ? 1 : 0; r.tip.position.copy(A).addScaledVector(D, len * b.k); r.tip.visible = !b.held;
       });
       for (let i = light.beams.length; i < pool.length; i++) pool[i].g.visible = pool[i].tip.visible = false;
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened, 0, 1), clock, this.lid); dome.off = opened < .5;
