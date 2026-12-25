@@ -16,6 +16,7 @@ import { makeFront } from './front.js';
 import { AUTO, domeLog, health, landed, makeSaves } from './save.js';
 import { sound } from './sound.js';
 import { makeShip } from './ship/ship.js';
+import { recovered } from './ship/records.js';
 
 const GROUND = { meadow, forest, coast, sky, ice, city };       // the planets that can be landed on
 const $ = s => document.querySelector(s), canvas = $('#view'), flash = $('#flash'), skip = $('#skip');
@@ -34,8 +35,8 @@ function start() {
   });
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
-  const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(v => { mute.classList.toggle('off', !v); mute.setAttribute('aria-label', v ? 'Turn sound off' : 'Turn sound on'); });
-  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.volume ? 'on' : 'off'}`, 'Press M to switch it. The volume is in ERIS\'s menu.', { sec: 3 }); } });
+  const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(() => { mute.classList.toggle('off', !sound.on); mute.setAttribute('aria-label', sound.on ? 'Turn sound off' : 'Turn sound on'); });
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, 'Press M to switch it. The volumes are in ERIS\'s menu.', { sec: 3 }); } });
 
   // --- On the ship. It is built the first time ERIS walks aboard, and waits while the star map is open or ERIS leans in to an ecodome.
   function look(name) { document.body.classList.remove('front', 'film'); if (name) document.body.classList.add(name); }       // which of the screens the page is showing
@@ -52,7 +53,7 @@ function start() {
 
   // --- The trip down
   function go(p) {
-    if (busy) return; busy = true; planet = GROUND[p.id]; hub?.close(); const s = saves.read(AUTO); front.show(''); front.stop(); look('film'); const known = landed(s, planet.id), pod = s.aboard || !known; if (pod) space.rooms.fill(PLANETS.map(w => domeLog(s, w.id))); space.go(pod ? 'launch' : 'dive', { quick: known });       // the launch flies past the observatory
+    if (busy) return; busy = true; planet = GROUND[p.id]; hub?.close(); const s = saves.read(AUTO); front.show(''); front.stop(); look('film'); const known = landed(s, planet.id); space.rooms.fill(PLANETS.map(w => domeLog(s, w.id))); space.go('launch', { quick: known });       // the launch flies past the observatory
     if (calm) return land(false); skip.hidden = false; skip.focus({ preventScroll: true });
   }
   const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
@@ -92,9 +93,16 @@ function start() {
   function size() { const w = innerWidth, h = innerHeight; if (w === W && h === H || !w || !h) return; W = w; H = h; gl.setPixelRatio(pixels); gl.setSize(w, h, false); (game || space).size(w, h, pixels); hub?.size(w, h); }
   function pace(dt) { slow = dt > 1 / 42 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 1.5 && pixels > .8) { pixels = Math.max(.75, pixels * .8); slow = 0; W = 0; } }
   const draw = () => { size(); const v = game || (walking ? hub : space); gl.render(v.scene, v.cam); };
+  // The music for the title and the ship, which gains a player for every world that has recovered. play.js does the planets.
+  let told = -1, share = 0;
+  function score() {
+    const { mode } = space.state; if (mode === 'launch') return sound.music('');
+    if ((told -= 1) < 0) { told = 60; const s = saves.read(AUTO), open = PLANETS.filter(p => p.open); share = s ? recovered(s) / open.length : 0; }
+    sound.music(!walking && (front.screen === 'home' || front.screen === 'slots') ? 'title' : 'ship', { health: share });
+  }
   function step(dt) {
-    if (game) return game.step(dt); if (space.state.mode === 'gone') return; clock += dt; ERIS.uniforms.uTime.value = clock; size(); if (walking) hub.step(dt); if (walking) space.update(dt, clock, hub.cam); else space.update(dt, clock); sound.loop('ship', space.state.mode === 'launch' ? .4 : .8);
-    if (space.state.mode === 'launch' || space.state.mode === 'dive') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
+    if (game) return game.step(dt); if (space.state.mode === 'gone') return; clock += dt; ERIS.uniforms.uTime.value = clock; size(); if (walking) hub.step(dt); if (walking) space.update(dt, clock, hub.cam); else space.update(dt, clock); sound.loop('ship', space.state.mode === 'launch' ? .4 : .8); score();
+    if (space.state.mode === 'launch') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
   }
   function loop(ms) {
     if (hold) return; requestAnimationFrame(loop); const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;

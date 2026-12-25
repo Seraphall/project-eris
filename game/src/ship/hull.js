@@ -83,7 +83,7 @@ export function buildHull(root, lamp) {
   // The body under the rooms, from the bow to the stern below the observatory, and a ridge along the roof
   add(g, loft([[-38.4, 8.2, 4.1, 1.2, 1.4], [-30, 9.4, 4.5, 1.3, 1.2], [-26, 12.6, 4.6, 1.3, 1.15], [-17, 12.6, 4.4, 1.3, 1.25], [-12, 9.4, 3.9, 1.1, 1.3], [-7.4, 7.2, 3.2, 1, 1.55], [-5, 5, 2.4, .8, 1.75]]), deep()); stern(g);
   const top = FLOOR + TALL + .55; add(g, loft([[-39.2, 2.2, .5, .15, top - .1], [-36, 3.2, .9, .3, top], [-30, 3.2, .9, .3, top], [-26, 3.8, 1.2, .4, top + .1], [-19, 3.2, 1, .35, top], [-17, 2, .4, .15, top - .15]]), shell()); for (const z of [-34, -31, -28, -25, -22]) add(g, box(1.5, .1, 1.4, .03), dark(), [0, top + (z > -29 ? .68 : .46), z]);
-  // Plates and small lights on the roof of the navigation room, where ERIS sits on the title screen
+  // Plates and small lights on the roof of the navigation room
   const flat = FLOOR + TALL + .62; for (const q of [-1, 1]) { for (const z of [-24.1, -22, -19.9, -18.3]) add(g, box(2.3, .012, .045, .003), dark(), [q * 3.95, flat, z]); add(g, box(.045, .012, 7.2, .003), dark(), [q * 4, flat, -21.1]); add(g, box(.7, .09, .5, .03), deep(), [q * 4.6, flat + .03, -20.9]); for (let i = 0; i < 3; i++) add(g, box(.56, .03, .06, .01), dark(), [q * 4.6, flat + .08, -21.05 + i * .15]); add(g, box(1.7, .03, .05, .01), glow(), [q * 3.95, flat, -17.42]); for (const z of [-19.1, -23]) add(g, cyl(.05, .07, .06, 8), warm(), [q * 3.05, flat + .02, z]); }
   // Wings: a long edge sweeping back from the bow, tips past the rooms, a fin on each, and the engines below
   for (const s of [-1, 1]) {

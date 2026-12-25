@@ -55,9 +55,9 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const auto = $('#auto'), setAuto = on => { state.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); };
   auto.onclick = () => setAuto(!state.auto); setAuto(state.auto);
 
-  const level = $('#volume'); level.oninput = () => sound.setVolume(level.value / 100); level.onchange = () => sound.chirp('happy');
-  level.addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End)/.test(e.code)) e.stopPropagation(); });       // these move the slider, not ERIS
-  sound.onVolume(v => { if (Math.round(v * 100) !== +level.value) level.value = Math.round(v * 100); level.style.setProperty('--full', `${v * 100}%`); });
+  const levels = { effects: $('#volume'), music: $('#music') }; levels.effects.onchange = () => sound.chirp('happy');
+  for (const k in levels) { const e = levels[k]; e.oninput = () => sound.setVolume(k, e.value / 100); e.addEventListener('keydown', v => { if (/^(Arrow|Page|Home|End)/.test(v.code)) v.stopPropagation(); }); }       // those keys move the slider, not ERIS
+  sound.onVolume(v => { for (const k in levels) { const e = levels[k]; if (Math.round(v[k] * 100) !== +e.value) e.value = Math.round(v[k] * 100); e.style.setProperty('--full', `${v[k] * 100}%`); } });
 
   // Zoom, 0 to 1. Kept once it has been still for a moment, because a pinch changes it many times a second.
   const lens = $('#zoom'); let keepZoom = 0; const drawZoom = k => { lens.value = Math.round(k * 100); lens.style.setProperty('--full', `${k * 100}%`); }, showZoom = k => { drawZoom(k); clearTimeout(keepZoom); keepZoom = setTimeout(() => store.set('eris.zoom', k.toFixed(3)), 300); };
