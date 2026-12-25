@@ -35,7 +35,7 @@ cd game
 npm install
 npm run dev       # also prints an address for phones on the same network
 npm run build     # writes dist/index.html, one self-contained file
-npm test          # movement, puzzle, ship, save and time of day tests
+npm test          # movement, puzzle, ship, save, music and time of day tests
 ```
 
 ## Controls
@@ -66,11 +66,11 @@ The face button shows the same expression as ERIS, blinks included, so you can s
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
-- A new game starts on the ship. Continue goes to wherever ERIS was left, on the ship or on a planet.
+- A new game starts on the ship. Continue and Load game start there too: ERIS wakes up on the charging cradle, wherever the game was left. The planets keep all their progress.
 - Star map: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell turns from white to green as its hearths are lit, and Driftholm loses its violet haze as its islands get their weight back. All five can be visited from the start, and each keeps its own progress in a save. The last world is a placeholder that matches the map on the star tablet.
-- The title screen shows ERIS sitting on the roof of the ship.
-- The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Continuing a game that was left on a planet flies the camera down to ERIS. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
-- "Return to the ship" in ERIS's menu goes back to the pod bay.
+- The title screen shows ERIS sitting on the roof of the ship, with only stars behind.
+- The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
+- "Return to the ship" in ERIS's menu goes back to the pod bay, without the wake-up.
 
 ## The ship
 
@@ -115,6 +115,19 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
 - In the forest, hushcaps give spores and nightbells give nectar. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
+
+## Living planets
+
+Every planet has weather, animals that come with it, and ground to replant. None of it is needed to heal a planet, and it all works with older saves. The code is in `src/nature/`.
+
+| Rain on Sedgemere | Replanted ground |
+| --- | --- |
+| ![Rain over the healed meadow](docs/living-rain.jpg) | ![A tuftling on a patch that has grown over](docs/living-patch.jpg) |
+
+- **Weather** comes and goes every few minutes, and depends on how well the planet is. Sedgemere has dry wind until it recovers, then rain and mist. Gloamwold has ground mist, sporefall and falling stars. Stillsound has sea fog, squalls and petal wind. Hoarfell has fresh snow, diamond dust and spring rain. On Driftholm the rain falls up wherever an island is loose. Fog never closes in further than about 40 metres, so machines and marks stay readable, and lightning is left out when the device asks for less motion.
+- **Wildlife:** three new animals on each planet. One comes out for one kind of weather, one moves in on replanted ground and can become a friend, and the third is a flock that circles and lands every now and then. On Sedgemere the third is a heron that hunts in full ponds.
+- **Replanting:** each planet has four six-sided patches where the living ground was cut out. A grown greenhouse bed can be harvested, or lifted as three seedlings, which is enough for one patch. A patch can be planted once the land around it has recovered. It takes 100 seconds of play to grow over, half that in rain, and keeps growing while ERIS is away. New friends can bring seedlings too.
+- `src/nature/worlds.js` lists all of it for each planet. `buildWeather`'s `LOOKS` in `weatherview.js` says what falls.
 
 ## The field station
 
@@ -180,12 +193,27 @@ A day on Sedgemere lasts 12 minutes: nearly 8 with the sun up and a little over 
 
 ## Sound
 
-Every sound is made in code with the Web Audio API, so there are no audio files. Browsers stay silent until the first tap or key press. The volume is kept on the device.
+Every sound is made in code with the Web Audio API, so there are no audio files. Browsers stay silent until the first tap or key press. Music and sound effects have their own volume in ERIS's menu, kept on the device. M and the speaker on the title turn both off and on.
 
 - Sounds in the valley come from where they happen: they get louder as ERIS gets closer, and move left and right with the camera.
 - The pumps and the turbine run in time with their moving parts and fall silent when the water is turned away.
 - Footsteps change between dry ground, grass, stone and water. Insects and small calls return where the land is green again.
 - To add a sound, write it in `EFFECTS` in `src/sfx.js` and call `sound.play('name')`. `MIX` in the same file sets the balance.
+
+## Music
+
+The music is made in code too. Each place has a score in `src/music/scores.js`, written as chords, tunes and who plays them.
+
+- One tune runs through all of it: three notes that climb, and a fourth that answers. On a damaged world the answer is missing. Healing the world brings it back, in a fuller arrangement and usually a brighter key.
+- While a world recovers, players join one by one. `from` and `till` on a part say at which health, 0 to 1. After dark, some parts give way to quieter ones (`day` and `night`).
+- Aboard, every recovered world adds an instrument to the ship's music. The title and the ship share key and speed, so one leads into the other at the end of a phrase.
+- After about three rounds the music rests for a while and leaves room for the world's own sounds.
+- It steps aside for sounds with something to say, such as a new find (`MOMENTS` in `src/music/band.js`). On Stillsound there is no music within earshot of a horn that still calls, and no tune anywhere until the beacon has its answer, because the puzzle there is about listening.
+- The instruments are worked out as short samples when they are needed, a few milliseconds per frame. Playing them takes very little: about 1% of one core on a PC.
+- `sound.score('question')` and `sound.score('ending')` play the two pieces for the end of the game over whatever else is on. The ending plays once and hands back by itself. `sound.score('')` stops either one.
+- `test/music.test.js` checks that bars are full, that long notes fit their chords and that hurt worlds never answer the tune.
+
+A new planet gets music by adding a score under its id. Without one it stays quiet. A planet can also return `hush(body)`, from 0 to 1, for places where the music should step back.
 
 ## How the meadow works
 
@@ -267,6 +295,8 @@ The log has 18 entries: five plants, five animals and eight ancient machines. Th
 - Name the treats its plants give in `treats`, and add `stationSolids(BASE)` to its solids
 - List its log entries in `src/entries.js` and fill in its line in `PLANETS`
 - Add its id to `PLANETS` in `src/save.js`, and how far it has recovered to `health`
+- For weather, animals that come with it and replanting: add it to `src/nature/worlds.js` and `src/nature/entries.js`, return `nature` from `build()`, and keep its own plants off the patches with `uncut`. A planet without `nature` just goes without
+- Write its music in `src/music/scores.js`, under its id
 - Add it to `GROUND` in `src/main.js`, and give its world in `src/space.js` a set of `lush` colours
 - In `src/ship/ship.js`, say what grows in its planter and which keepsake goes on the shelf, and write its records
 
@@ -300,11 +330,13 @@ The log has 18 entries: five plants, five animals and eight ancient machines. Th
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
 - `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings stand (both without rendering), `models.js` the buildings and `panel.js` their screens
+- `src/nature/`: weather, visiting animals and replanting on any planet. `worlds.js` and `entries.js` are the data, `weather.js` and `plots.js` the rules (all without rendering), `weatherview.js` rain, snow, mist and rainbows, `air.js` what weather does to the light, `beasts.js` the animals' models, `wild.js` how they behave, `plotview.js` the patches, and `nature.js` puts it together
 - `src/dome.js`: what lives in an ecodome, at a base or in the observatory
 - `src/observatory.js`: the room on the ship with every ecodome
 - `src/entries.js`: names and notes in the collection log and planet select
 - `src/sfx.js`: how each sound is made, and how loud it is
 - `src/sound.js`: volume, position, echo and starting on the first tap
+- `src/music/`: the music. `scores.js` is every piece as notes and `notes.js` reads them (both without audio), `voices.js` makes the instruments and `band.js` plays
 - `src/soundscape.js`: wind, water, machines and animal calls in the meadow
 - `src/portraits.js`: pictures for the log
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu

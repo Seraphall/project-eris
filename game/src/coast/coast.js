@@ -5,6 +5,7 @@ import { COAST } from '../entries.js';
 import { closest } from '../guide.js';
 import { listen } from '../listening.js';
 import { makeClock } from '../clock.js';
+import { smooth } from '../level.js';
 import { sound } from '../sound.js';
 import { BEACON, COAST_LAND, COVES, EAR, SEA, SLAB, STONES, TALLY, heightAt } from './level.js';
 import { makeCalls } from './calls.js';
@@ -39,6 +40,8 @@ export const coast = {
     return {
       nature: { alive: quietAt }, calls, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { setQuiet(calls.loud, spread); }, health, save: () => ({ time: sky.time, calls: calls.save(), tongues: [...taken], door: works.door, heard }),
+      // The horns and stones are there to be listened to, so no music plays within earshot of a horn that still calls
+      hush: body => IDS.reduce((k, id) => Math.max(k, Math.min(1, calls.loud[id] * 4) * smooth(38, 28, Math.hypot(COVES[id].horn.x - body.x, COVES[id].horn.z - body.z))), 0),
       waterAt: (x, z) => heightAt(x, z) < SEA ? SEA : -99, ground: (x, z) => heightAt(x, z) < .5 ? 'sand' : quietAt(x, z) > .5 ? 'grass' : 'dry',
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
       // The first lullseal to be won over gives the note that no stone can

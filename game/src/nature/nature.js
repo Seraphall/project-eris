@@ -14,7 +14,7 @@ import { makeWild } from './wild.js';
 import { WORLDS } from './worlds.js';
 
 // A planet with its new animals: how far the scanner reaches them, their tap areas, their places in the ecodome and their models
-export const enliven = p => { const w = WORLDS[p.id]; return { ...p, reach: { ...p.reach, ...w.reach }, size: { ...p.size, ...w.size }, dome: { ...p.dome, places: { ...p.dome.places, ...Object.fromEntries(Object.entries(w.dome).map(([id, [a, r, k, move]]) => [id, [a, r, k, ...(move ? [move] : [])]])) } }, modelOf: id => BEASTS[id] ? beastOf(id) : p.modelOf(id) }; };
+export const enliven = p => { const w = WORLDS[p.id]; if (!w) return p; return { ...p, reach: { ...p.reach, ...w.reach }, size: { ...p.size, ...w.size }, dome: { ...p.dome, places: { ...p.dome.places, ...Object.fromEntries(Object.entries(w.dome).map(([id, [a, r, k, move]]) => [id, [a, r, k, ...(move ? [move] : [])]])) } }, modelOf: id => BEASTS[id] ? beastOf(id) : p.modelOf(id) }; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, WET = { rain: 1, shower: 1, squall: 1 };
 
 // at: what the planet's build() returned. at.nature: { alive(x, z), share(layer, x, z) }: how far a spot has recovered, 0 to 1, and how much of a layer falls there.
@@ -26,6 +26,7 @@ export function buildNature(planet, at, { scene, saved, kit, played, few }) {
   const alive = i => at.nature.alive(cfg.plots[i][0], cfg.plots[i][1]) > .5, name = id => CROPS[id].name.toLowerCase(), now = () => { const s = at.world.daylight?.state; return { health: at.health(), night: s ? s.night : 1, gold: s ? s.gold : 0 }; };
   beds.update(plots.k);
   return {
+    get hush() { return weather.kind === 'squall' ? weather.k * .35 : 0; },       // the music steps back from a squall
     weather, plots, wild, beds, air, targets: [...wild.found, ...beds.found], animals: wild.all, save: () => ({ weather: weather.save(), plots: plots.save(), met: [...met] }),
     // The line under the goal once a planet is well: about the patches only while that is something ERIS could be doing
     goal(ui, body) { if (at.health() < .999 || plots.whole) return ''; const close = cfg.plots.some(([x, z], i) => plots.k[i] < 1 && Math.hypot(x - body.x, z - body.z) < 9); return close || ui.log.size >= planet.entries.length - 2 || cfg.plots.some((_, i) => plots.ready(i, kit)) ? `Replant the cut ground: ${plots.grown} of ${cfg.plots.length} grown over.` : ''; },
