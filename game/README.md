@@ -47,18 +47,18 @@ npm test          # movement, puzzle, save and time of day tests
 
 ## Before the landing
 
-- Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
+- Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
 - Planet select: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Both can be visited from the start, and each keeps its own progress in a save. The other two worlds are placeholders that match the map on the star tablet.
 - The first trip plays the launch and the landing. Later trips fly the camera down to where ERIS was left. Skip or Escape ends either one, and devices set to reduce motion go straight to the planet.
 - "Return to the ship" in ERIS's menu goes back to planet select.
 
 ## The observatory
 
-A glass-roofed room on the ship keeps an ecodome for every world. Open it from planet select, or from the title once a base has been set up.
+A glass-roofed room on the ship keeps an ecodome for every world. Open it from planet select, or from the title with the button under the speaker.
 
 ![An ecodome in the observatory](docs/observatory.jpg)
 
-- A dome holds everything scanned on its planet so far. It stays empty until there is a base there. When the whole log is scanned, the dome counts as complete: its rim turns gold and sparks drift up inside.
+- A dome holds everything scanned on its planet so far. Until ERIS sets up a base there, the dome is still packed in its closed drop pod. When the whole log is scanned, the dome counts as complete: its rim turns gold and sparks drift up inside.
 - Drag to turn a dome, and pinch or use the mouse wheel to zoom. Tap something in it to read its note. The arrow buttons or the left and right keys go to the next dome, and the up and down keys go through what is in it.
 - It shows the game in the autosave. "Start over" on a planet empties that planet's dome.
 - A new planet gets its dome from the `dome` part of its own file. Nothing has to be added in `src/observatory.js`.

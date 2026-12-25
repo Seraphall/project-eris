@@ -25,7 +25,8 @@ export function makeSaves(disk, now = Date.now) {
     unsaved() { const a = s.read(AUTO); return landed(a) && !SLOTS.some(n => { const o = s.read(n); return landed(o) && o.made === a.made && Math.abs(a.played - o.played) < 30; }); },
     all: () => [AUTO, ...SLOTS].map(n => ({ n, save: s.read(n) })),
     empty: () => SLOTS.find(n => !s.read(n)),
-    latest: () => s.all().filter(o => o.save).sort((a, b) => b.save.last - a.save.last)[0]?.n,
+    // The save written last. A new game that never left orbit only counts when there is nothing else.
+    latest: () => s.all().filter(o => o.save).sort((a, b) => landed(b.save) - landed(a.save) || b.save.last - a.save.last)[0]?.n,
     // Where to go after the page reloads, read once
     next(v) { if (v) return set('eris.next', JSON.stringify(v)); const o = json('eris.next'); drop('eris.next'); return o; },
   };

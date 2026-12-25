@@ -38,7 +38,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   function show(name, keep) {
     now = name; for (const n in all) all[n].hidden = n !== name;
     if (name === 'home') {
-      const n = saves.latest(), s = n && saves.read(n); $('#resume').hidden = !s; $('#load').hidden = !s; $('#fresh').classList.toggle('main', !s); $('#visit').hidden = !PLANETS.some(p => domeLog(s, p.id));
+      const n = saves.latest(), s = n && saves.read(n); $('#resume').hidden = !s; $('#load').hidden = !s; $('#fresh').classList.toggle('main', !s); $('#visit').hidden = !s;
       if (s) { $('#resume small').textContent = landed(s) ? `${nameOf(n)}, ${where(s)}` : `${nameOf(n)}, waiting in orbit`; } onSlot(n || 0);
     }
     if (name === 'slots') list(); if (name === 'planets') planet(); if (name === 'dome') { const s = saves.read(AUTO); onDomes(PLANETS.map(p => domeLog(s, p.id))); seen = ''; plaque(); }
@@ -76,8 +76,8 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   // The words next to an ecodome: about the whole of it, or about one thing that was tapped
   function plaque() {
     const p = PLANETS[pick], log = domeLog(saves.read(AUTO), p.id), known = log ? p.entries.filter(e => log.includes(e.id)) : [], e = known.find(k => k.id === seen), whole = !!log && known.length === p.entries.length; onPick(pick); paged(dome);
-    dome.querySelector('h2').textContent = e ? e.name : p.open ? p.name : 'Empty ecodome'; dome.classList.toggle('whole', whole && !e); $('#unlook').hidden = !e;
-    dome.querySelector('.kind').textContent = e ? e.kind : ''; dome.querySelector('.about').textContent = e ? e.text : !p.open ? 'Waiting for a world that ERIS can reach.' : !log ? 'Set up a base on this planet to start its ecodome.' : whole ? 'Complete. Everything that ERIS can scan here has a place in the dome.' : known.length ? `${known.length} of ${p.entries.length} scanned so far.` : 'Only soil so far. Everything ERIS scans here will move in.';
+    dome.querySelector('h2').textContent = e ? e.name : p.name; dome.classList.toggle('whole', whole && !e); $('#unlook').hidden = !e;
+    dome.querySelector('.kind').textContent = e ? e.kind : ''; dome.querySelector('.about').textContent = e ? e.text : !p.open ? 'ERIS cannot land here yet, so this ecodome is still packed in its pod.' : !log ? 'Still packed in its drop pod. Set up a base on this planet to open its ecodome.' : whole ? 'Complete. Everything that ERIS can scan here has a place in the dome.' : known.length ? `${known.length} of ${p.entries.length} scanned so far.` : 'Only soil so far. Everything ERIS scans here will move in.';
     dome.querySelector('dl').replaceChildren(...(log && !e ? [...new Set(p.entries.map(k => k.kind))].flatMap(k => { const of = l => l.filter(x => x.kind === k).length; return [el('dt', { textContent: k + 's' }), el('dd', { textContent: `${of(known)} of ${of(p.entries)}` })]; }) : []));
     dome.querySelector('small').textContent = !e && known.length ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} anything in the dome to read about it.` : '';
   }
