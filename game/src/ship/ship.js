@@ -68,7 +68,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
             ...domes.map((d, i) => ({ text: 'Look into the ecodome', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
             door('sealed', ['A sealed door', 'It doesn\'t move. There is writing around the edge, too faint for ERIS\'s scanner. Another kind of light might bring it out.']),
-            door('cockpit', ['The cockpit', 'Locked. It does not open for ERIS.']),
+            door('cockpit', ['Locked']),
           ];
         },
         goal({ ui }) {

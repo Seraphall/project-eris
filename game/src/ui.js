@@ -87,7 +87,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   function dismiss() { if (!card.classList.contains('on')) return; clearTimeout(timer); card.classList.remove('on'); sound.play('close'); $('#view').focus({ preventScroll: true }); }
   shut.onclick = dismiss; const quiet = () => { clearTimeout(timer); card.classList.remove('on'); hint.classList.add('gone'); };
   function tell(title, text, { kind, id, sec = 7 } = {}) {
-    const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); words.append(el('p', { textContent: text }));
+    const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); if (text) words.append(el('p', { textContent: text }));
     card.replaceChildren(...(id ? [portrait(id, true)] : []), words, shut); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
   }
   let tagWide = 0, doing = '';
