@@ -61,7 +61,7 @@ npm test          # movement, puzzle, ship, save and time of day tests
 | Sound on or off | M, or the speaker on the title | Speaker on the title |
 | Fullscreen | G, the button on the title, or ERIS's menu | Button on the title, or ERIS's menu |
 
-The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind.
+The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
 ## Before the landing
 
