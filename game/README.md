@@ -42,6 +42,12 @@ npm run build     # writes dist/index.html, one self-contained file
 npm test          # movement, puzzle, ship, save, music and time of day tests
 ```
 
+## Icon
+
+<img src="icons/icon-192.png" width="96" alt="ERIS's face in front of a green planet">
+
+The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` makes them again after a change to the model; `tools/icon.html` holds the lighting and backgrounds. `icon-1024.png` is for app stores, `maskable-512.png` is for Android, which cuts it to its own shape, and `favicon.png` is what browser tabs show.
+
 ## Controls
 
 | | PC | Phone |
