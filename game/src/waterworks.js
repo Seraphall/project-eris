@@ -138,18 +138,21 @@ export function domeShell(g, R, light = mat('#80c0ff', { glow: 1.1 })) {
   for (let i = 0; i < 3; i++) add(g, new T.TorusGeometry(R + .01, .045, 4, 24, Math.PI), shell, [0, .32, 0], [0, i * Math.PI / 3, 0]);
   return add(g, new T.SphereGeometry(R, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), ERIS.glass('#bff3ee'), [0, .32, 0]);
 }
-// The landing pod. The function it returns poses it: k runs from 0 (just landed) to 1 (a working base), lid from 0 (shut) to 1 (open)
+// The landing pod. The function it returns poses it: k runs from 0 (just landed) to 1 (a working base), lid from 0 (shut) to 1 (open).
+// ramp, from 0 to 1, lets the panel on the +z side down to the ground, where a second length slides out of it. Behind that panel is a doorway. A planet doesn't pass it: the landing sets it as userData.ramp on the pod. RAMP has the way in.
+export const RAMP = { foot: 2.95, top: .95, floor: 1 };
 export function podModel(g) {
   const shell = mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .35, metal: .25 }), dark = mat('#17181b', { rough: .85, rim: .3 }), glow = mat('#80c0ff', { glow: 1.1 });
-  add(g, cyl(.95, 1.1, .5, 10), deep, [0, .65, 0]); add(g, cyl(.86, .9, 1.1, 10, true), mat('#17181b', { rough: .85, rim: .3, double: true }), [0, 1.4, 0]); add(g, cyl(.88, .88, .04, 10), dark, [0, .98, 0]);       // hollow, with a floor for ERIS
+  add(g, cyl(.95, 1.1, .5, 10), deep, [0, .65, 0]); add(g, new T.CylinderGeometry(.86, .9, 1.1, 9, 1, true, Math.PI * .147, Math.PI * 1.706).toNonIndexed(), mat('#17181b', { rough: .85, rim: .3, double: true }), [0, 1.4, 0]); add(g, cyl(.88, .88, .04, 10), dark, [0, .98, 0]);       // hollow, with a floor for ERIS
   const lid = group(g, [0, 1.92, -.9], 'lid'); add(lid, cyl(.5, .92, .4, 10), shell, [0, .18, .9]); add(g, cyl(.96, .96, .07, 10), glow, [0, .93, 0]);
   const legs = [0, 1, 2, 3].map(i => { const l = group(g); l.rotation.y = i * Math.PI / 2 + .78; add(l, box(.16, .16, .95, .03), dark, [0, .42, 1.15], [.6, 0, 0]); add(l, cyl(.26, .32, .12, 8), deep, [0, .06, 1.6]); return l; });
   const petals = [0, 1, 2, 3, 4].map(i => { const h = group(g); h.rotation.y = i * Math.PI * .4; const p = group(h, [0, .92, .93]); add(p, loft([[0, 1.05, .1, .03], [1, 1, .1, .03], [1.25, .7, .08, .03]]), shell, [0, 0, 0], [-Math.PI / 2, 0, 0]); add(p, box(.5, .06, .03, .01), glow, [0, .6, .06]); return p; });
+  const slide = group(petals[0]); add(slide, box(.8, 1.16, .05, .02), deep, [0, .62, -.075]); const treads = group(petals[0]); for (let i = 0; i < 5; i++) { add(slide, box(.6, .035, .02, .006), glow, [0, .24 + i * .2, -.102]); add(treads, box(.6, .035, .02, .006), glow, [0, .2 + i * .18, -.052]); } slide.visible = treads.visible = false;
   const mast = group(g, [0, 2.2, 0]); add(mast, cyl(.05, .07, 1.5, 6), deep, [0, .75, 0]); const dish = group(mast, [0, 1.55, 0]); add(dish, cyl(.7, .16, .26, 10, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .12, .14], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.08, 0), glow, [0, .32, .34]);
   const lab = group(g, [dome.x - BASE.x, 0, dome.z - BASE.z]), glass = domeShell(lab, dome.r - .13);
-  const tube = add(g, cyl(.42, .42, 1.7, 8), deep, [(dome.x - BASE.x) * .4, .45, (dome.z - BASE.z) * .4], [0, 0, 0]); tube.rotation.set(0, -Math.atan2(dome.z - BASE.z, dome.x - BASE.x), Math.PI / 2, 'YXZ');
-  return (k, t, open = 0) => {
-    lid.rotation.x = -open * 1.9; petals.forEach((p, i) => { p.rotation.x = span(k, i * .04, .35 + i * .04) * 1.95; }); const up = span(k, .25, .6); mast.scale.set(1, Math.max(.02, up), 1); mast.visible = up > 0; dish.rotation.y = t * .5;
+  const tube = group(g, [(dome.x - BASE.x) * .4, .45, (dome.z - BASE.z) * .4]); add(tube, cyl(.42, .42, 1.7, 8), deep); tube.rotation.set(0, -Math.atan2(dome.z - BASE.z, dome.x - BASE.x), Math.PI / 2, 'YXZ');
+  return (k, t, open = 0, ramp = g.userData.ramp || 0) => {
+    lid.rotation.x = -open * 1.9; petals.forEach((p, i) => { p.rotation.x = span(k, i * .04, .35 + i * .04) * 1.95; }); if (ramp > 0) petals[0].rotation.x = Math.max(petals[0].rotation.x, smooth(0, .7, ramp) * 1.99); slide.visible = ramp > .35; treads.visible = ramp > .05; slide.position.y = smooth(.45, 1, ramp) * 1.0; const up = span(k, .25, .6); mast.scale.set(1, Math.max(.02, up), 1); mast.visible = up > 0; dish.rotation.y = t * .5;
     const l = span(k, .4, .8); lab.visible = tube.visible = l > 0; lab.scale.set(Math.max(.01, l), Math.max(.01, span(k, .5, .95)), Math.max(.01, l)); tube.scale.y = Math.max(.01, l); glass.visible = l > .1;
   };
 }

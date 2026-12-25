@@ -1,7 +1,7 @@
 // The ship around the rooms, as seen through the windows and from the observatory: hull, roof, the cockpit's outside, and the tunnel into the observatory.
 import * as T from 'three';
 import ERIS from '../eris.js';
-import { DOME, FLOOR, ROOMS, TALL, TUNNEL, WALLS, domeEdge } from './rooms.js';
+import { DOME, FLOOR, HATCH, ROOMS, TALL, TUNNEL, WALLS, domeEdge } from './rooms.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const shell = () => mat('#e2e7f0', { rough: .35, metal: .1, rim: .2 }), deep = () => mat('#a3abb8', { rough: .4, metal: .25 }), dark = () => mat('#23262b', { rough: .85, rim: .25 }), glow = () => mat('#80c0ff', { glow: 1.1 }), warm = () => mat('#ffcf86', { glow: 1 });
@@ -44,10 +44,29 @@ function bow(g) {
   for (const s of [-1, 1]) { add(g, pipe([[-49.3, 1.7], [-45, 2.95], [-40.8, 3.85], [-38, 4.15]].map(([z, x]) => [s * (x + .01), 1.75, z]), .06, 5), glow()); add(g, box(.5, .7, 1.7, .12), deep(), [s * 3.72, 2.3, -40.3]); for (let i = 0; i < 4; i++) add(g, box(.1, .5, .16, .02), dark(), [s * 3.98, 2.3, -40.9 + i * .4]); }
   add(g, cyl(.05, .08, 2, 6), deep(), [0, 1.75, -52.7], [PI / 2, 0, 0]); add(g, new T.IcosahedronGeometry(.1, 0), warm(), [0, 1.75, -53.7]);
 }
-// The engines under the wings, pointing back past the launch deck
+// Faces between rectangles that lie level, each [x0, x1, z0, z1, y], from the outside of a shape up, over its top and down into a hole
+export function steps(list) {
+  const v = [], at = ([x0, x1, z0, z1, y]) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+  for (let i = 0; i + 1 < list.length; i++) { const a = at(list[i]), b = at(list[i + 1]); for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; v.push(...a[k], ...b[k], ...b[n], ...a[k], ...b[n], ...a[n]); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
+}
+export const hatchAt = (out, y) => [HATCH.x - HATCH.half - out, HATCH.x + HATCH.half + out, HATCH.z - HATCH.half - out, HATCH.z + HATCH.half + out, FLOOR + y];
+// The doors in the roof of the pod bay, which slide apart into the roof. Returns a function that opens them, from 0 to 1.
+export function buildHatch(root) {
+  const g = group(root, [HATCH.x, FLOOR + 4.1, HATCH.z], 'hatch'), h = HATCH.half, doors = [-1, 1].map(s => { const d = group(g); add(d, box(h * 2, .2, h, .03), shell(), [0, 0, s * h / 2]); for (const y of [-.11, .11]) { add(d, box(h * 1.7, .04, h * .62, .015), deep(), [0, y, s * h * .54]); add(d, box(h * 1.7, .03, .06, .008), warm(), [0, y, s * .16]); } return d; });
+  return k => doors.forEach((d, i) => { d.position.z = (i ? 1 : -1) * k * (h - .04); });
+}
+// The engines under the wings, pointing back past the observatory
 function engine(g, s) {
   const e = group(g, [s * 10.6, 1.35, 0]), along = [PI / 2, 0, 0]; add(e, loft([[-28.4, 2, 1.6, .5, .1], [-26.6, 3.1, 2.9, .9, 0], [-18, 3.3, 3.1, .95, 0], [-15.6, 2.5, 2.5, .8, 0]]), shell()); add(e, loft([[-28.5, 1.5, 1.1, .35, .1], [-28.3, 1.5, 1.1, .35, .1]]), dark());
   for (const z of [-25.4, -21.6, -18.2]) add(e, loft([[z - .2, 3.36, 3.16, .97], [z + .2, 3.36, 3.16, .97]]), deep()); add(e, cyl(1.32, .95, 1.5, 14, true), mat('#23262b', { rough: .85, rim: .25, double: true }), [0, 0, -14.95], along); add(e, cyl(.93, .93, .08, 14), glow(), [0, 0, -15.3], along); add(e, new T.TorusGeometry(1.32, .07, 5, 18), deep(), [0, 0, -14.2]);
+}
+
+// The stern, tucked in under the observatory: a collar where the body ends, the main engine, and lit portholes along the sides
+function stern(g) {
+  const along = [PI / 2, 0, 0]; add(g, loft([[-8.2, 7.9, 3.6, 1.1, 1.5], [-7.7, 7.75, 3.5, 1.1, 1.53]]), shell()); add(g, loft([[-5.5, 5.75, 2.85, .9, 1.7], [-4.9, 5.2, 2.6, .85, 1.75], [-4.5, 3.6, 2.1, .7, 1.75]]), shell()); add(g, loft([[-4.6, 3.1, 1.7, .6, 1.75], [-4.44, 3.1, 1.7, .6, 1.75]]), dark());
+  for (const s of [-1, 1]) { const x = s * .82; add(g, cyl(.7, .48, 1.1, 12, true), mat('#23262b', { rough: .85, rim: .25, double: true }), [x, 1.75, -3.95], along); add(g, cyl(.5, .5, .06, 12), glow(), [x, 1.75, -4.3], along); add(g, new T.TorusGeometry(.7, .05, 5, 16), deep(), [x, 1.75, -3.4]); }
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = -14.6 + i * 1.5, w = [5.42, 5.04, 4.72, 4.36][i]; add(g, box(.12, .3, .7, .03), warm(), [s * w, 1.45, z], [0, s * -.2, 0]); }
 }
 
 // Each block of the ship: x0, x1, z0, z1. The last two are closed: what lies past the sealed door, and its twin on the other side of the hall.
@@ -57,12 +76,15 @@ export function buildHull(root, lamp) {
   BLOCKS.forEach(([x0, x1, z0, z1], i) => {
     const w = x1 - x0 + 1, d = z1 - z0 + 1, c = group(g, [(x0 + x1) / 2, FLOOR, (z0 + z1) / 2]), W = w - .52, D = d - .52, roof = TALL + .2;
     const slab = (y0, y1, shrink, m, up) => { const a = [W, D, .3], b = [W - shrink, D - shrink, .3]; add(c, loft(up ? [[0, ...a], [y1 - y0, ...b]] : [[0, ...b], [y1 - y0, ...a]]), m, [0, y0, 0], [-PI / 2, 0, 0]); };
-    slab(roof + .002, roof + .42, .9, shell(), true); slab(-1.1, -.302, 1.4, shell(), false); if (i !== 1) add(c, box(W * .5, .16, D * .5, .05), deep(), [0, roof + .46, 0]);
-    if (i > 2) for (const s of [-1, 1]) add(c, box(W * .3, .1, .5, .03), dark(), [W * .05, roof + .56, s * D * .13]); if (i > 4) add(c, new T.BoxGeometry(w - .55, TALL + .5, d - .6), plate(), [0, TALL / 2 - .05, 0]);
+    const bay = i === 4; if (bay) { const X = c.position.x, Z = c.position.z, R = (s, y) => [X - (W - s) / 2, X + (W - s) / 2, Z - (D - s) / 2, Z + (D - s) / 2, FLOOR + y]; add(g, steps([R(0, roof + .002), R(.9, roof + .42), hatchAt(0, roof + .42), hatchAt(0, TALL)]), shell()); add(g, steps([hatchAt(.42, roof + .4), hatchAt(.34, roof + .6), hatchAt(.04, roof + .6), hatchAt(.04, roof + .3)]), deep()); for (const s of [-1, 1]) add(g, box(.07, .04, HATCH.half * 1.7, .01), warm(), [HATCH.x + s * (HATCH.half + .19), FLOOR + roof + .61, HATCH.z]); }       // the drop pod leaves through this one
+    else slab(roof + .002, roof + .42, .9, shell(), true); slab(-1.1, -.302, 1.4, shell(), false); if (i !== 1 && !bay) add(c, box(W * .5, .16, D * .5, .05), deep(), [0, roof + .46, 0]);
+    if (i > 2 && !bay) for (const s of [-1, 1]) add(c, box(W * .3, .1, .5, .03), dark(), [W * .05, roof + .56, s * D * .13]); if (i > 4) add(c, new T.BoxGeometry(w - .55, TALL + .5, d - .6), plate(), [0, TALL / 2 - .05, 0]);
   });
-  // The body under the rooms, from the bow to the launch deck, and a ridge along the roof
-  add(g, loft([[-38.4, 8.2, 4.1, 1.2, 1.4], [-30, 9.4, 4.5, 1.3, 1.2], [-26, 12.6, 4.6, 1.3, 1.15], [-17, 12.6, 4.4, 1.3, 1.25], [-12, 8.6, 3.5, 1, 1.2], [-8.6, 5.2, 2.6, .6, 1.1]]), deep());
+  // The body under the rooms, from the bow to the stern below the observatory, and a ridge along the roof
+  add(g, loft([[-38.4, 8.2, 4.1, 1.2, 1.4], [-30, 9.4, 4.5, 1.3, 1.2], [-26, 12.6, 4.6, 1.3, 1.15], [-17, 12.6, 4.4, 1.3, 1.25], [-12, 9.4, 3.9, 1.1, 1.3], [-7.4, 7.2, 3.2, 1, 1.55], [-5, 5, 2.4, .8, 1.75]]), deep()); stern(g);
   const top = FLOOR + TALL + .55; add(g, loft([[-39.2, 2.2, .5, .15, top - .1], [-36, 3.2, .9, .3, top], [-30, 3.2, .9, .3, top], [-26, 3.8, 1.2, .4, top + .1], [-19, 3.2, 1, .35, top], [-17, 2, .4, .15, top - .15]]), shell()); for (const z of [-34, -31, -28, -25, -22]) add(g, box(1.5, .1, 1.4, .03), dark(), [0, top + (z > -29 ? .68 : .46), z]);
+  // Plates and small lights on the roof of the navigation room, where ERIS sits on the title screen
+  const flat = FLOOR + TALL + .62; for (const q of [-1, 1]) { for (const z of [-24.1, -22, -19.9, -18.3]) add(g, box(2.3, .012, .045, .003), dark(), [q * 3.95, flat, z]); add(g, box(.045, .012, 7.2, .003), dark(), [q * 4, flat, -21.1]); add(g, box(.7, .09, .5, .03), deep(), [q * 4.6, flat + .03, -20.9]); for (let i = 0; i < 3; i++) add(g, box(.56, .03, .06, .01), dark(), [q * 4.6, flat + .08, -21.05 + i * .15]); add(g, box(1.7, .03, .05, .01), glow(), [q * 3.95, flat, -17.42]); for (const z of [-19.1, -23]) add(g, cyl(.05, .07, .06, 8), warm(), [q * 3.05, flat + .02, z]); }
   // Wings: a long edge sweeping back from the bow, tips past the rooms, a fin on each, and the engines below
   for (const s of [-1, 1]) {
     const m = p => s < 0 ? p.map(([x, z]) => [-x, z]).reverse() : p; add(g, sheet(m([[3.6, -37.6], [5.2, -36.4], [15.4, -26.2], [15.4, -25.4], [3.6, -25.4]]), 1, true), shell(), [0, FLOOR - .72, 0]); add(g, sheet(m([[15.3, -26], [21.5, -18.2], [21.5, -15], [19.4, -15], [15.3, -17]]), .5, true), shell(), [0, FLOOR - .62, 0]);
