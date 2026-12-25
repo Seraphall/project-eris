@@ -47,7 +47,7 @@ npm test          # movement, puzzle, ship, save, music and time of day tests
 
 Every merge to `main` that changes the game tests it and publishes `dist-pwa/` on GitHub Pages (`.github/workflows/pages.yml`). From there it can be installed: "Install" on the title in Chrome or Edge, or Share, then "Add to Home Screen" on an iPhone. It gets its own icon and window and plays without internet.
 
-- `src/pwa/sw.js` keeps the whole game on the device. A new version is fetched in the background; the title then offers "Update ready", and any reload uses it.
+- `src/pwa/sw.js` keeps the whole game on the device. A new version is fetched in the background; "A new version is ready" then shows on the title or the ship, never on a planet, and any reload uses it.
 - `src/pwa/install.js` is the Install button, updates, and asking the browser to keep the saves. It is left out of the plain build.
 - All games on the same github.io address share one storage. ERIS's keys start with `eris.` and its caches with `eris-game-`; the worker leaves the rest alone.
 - An installed game on an iPhone has its own saves, apart from Safari's. "Backup" on the title takes them across.
