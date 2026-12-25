@@ -5,6 +5,7 @@ import { COURT, PONDS, clamp, heightAt, lerp, random, smooth, solids, tablet } f
 import { covers } from './physics.js';
 import { PLANTS, blade, condense, merge, wetness } from './living.js';
 import { MACHINES } from './waterworks.js';
+import { HIDDEN } from './hollow/view.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d);
@@ -51,6 +52,7 @@ const BUILD = {
 export function modelOf(id) {
   const g = new T.Group();
   if (BUILD[id]) return { g, pose: BUILD[id](g) };
+  if (HIDDEN[id]) { HIDDEN[id](g); return { g }; }
   if (MACHINES[id]) { MACHINES[id](g); return { g }; }
   for (const [geo, c, o] of PLANTS[id]) add(g, geo, mat(c, o)); return { g };
 }

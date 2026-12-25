@@ -24,6 +24,7 @@ import { makeArrival } from './arrive.js';
 import { sound } from './sound.js';
 import { UPGRADES, makeKit, makeStation } from './station/rules.js';
 import { buildStation, wearEmitter, wearGrips } from './station/models.js';
+import { wearLight } from './hollow/view.js';
 import { makePanel } from './station/panel.js';
 
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s);
@@ -37,7 +38,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit);
   onScene(scene);
   let gone = false, played = file.played, ready = false, arrival = null;
-  const fit = () => { body.climber = kit.has('grips'); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); }; fit();
+  const fit = () => { body.climber = kit.has('grips'); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); }; fit();
   const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, onToggle: () => input.release(), onReset: () => { gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), [here]: {} }); onLeave(); }, onLeave: () => { store(); gone = true; onLeave(); }, portrait: picture });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => { if (arrival) return; if (on === false && !ui.state.open) ui.dismiss(); else ui.toggle(on === false ? '' : 'menu', on); }, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
   at.sun.shadow.map?.dispose(); at.sun.shadow.map = null; at.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);

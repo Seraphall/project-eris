@@ -19,6 +19,16 @@ const stream = () => shader('varying vec2 u;varying float fd;void main(){u=uv;ve
     #include <colorspace_fragment>
   }`.replace('uniform float uTime,', 'uniform float uTime,uEnd,'), { ...COLOURS, f: fog, head: { value: 0 }, tail: { value: 0 }, uEnd: { value: 1 } }, { side: T.DoubleSide });
 
+// Still water, with ripples around ERIS
+export const pondShader = () => shader(`varying vec3 w,v;varying float fd;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;v=cameraPosition-w;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}`,
+      `varying vec3 w,v;varying float fd;uniform vec3 a,b,f,uFeet,uTint;uniform float uTime,wake;${CELL}
+       void main(){float fr=pow(1.-max(normalize(v).y,0.),2.5),foam=smoothstep(.09,.03,cell(w.xz*.85));
+         float d=distance(w.xz,uFeet.xz),ring=smoothstep(.82,.97,sin(d*13.-uTime*8.))*smoothstep(1.7,.25,d)*wake;
+         vec3 c=mix(a,b,fr)+foam*.22+ring*.45;c=mix(c*uTint,f,smoothstep(24.,92.,fd));
+         gl_FragColor=vec4(c,min(1.,.5+fr*.4+foam*.15+ring*.4));
+         #include <colorspace_fragment>
+       }`, { ...COLOURS, f: fog, uFeet: feet, wake: { value: 0 } });
+
 export function buildWaterworks(scene, water) {
   fog.value = scene.fog.color;
   const stone = mat('#5d6b69', { rough: .9, rim: .15, pulse: true }), cap = mat('#93a39c', { rough: .9, rim: .15, pulse: true }), dark = mat('#3a4544', { rough: .95 }), bronze = mat('#b98a4e', { rough: .45, metal: .35, rim: .3 }), glyph = mat('#35d9b0', { glow: 1.1 });
@@ -79,14 +89,7 @@ export function buildWaterworks(scene, water) {
   // --- Ponds
   const ponds = PONDS.map((p, i) => {
     const g = new T.CircleGeometry(p.r + 2.5, 40); g.rotateX(-Math.PI / 2);
-    const m = add(scene, g, shader(`varying vec3 w,v;varying float fd;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;v=cameraPosition-w;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}`,
-      `varying vec3 w,v;varying float fd;uniform vec3 a,b,f,uFeet,uTint;uniform float uTime,wake;${CELL}
-       void main(){float fr=pow(1.-max(normalize(v).y,0.),2.5),foam=smoothstep(.09,.03,cell(w.xz*.85));
-         float d=distance(w.xz,uFeet.xz),ring=smoothstep(.82,.97,sin(d*13.-uTime*8.))*smoothstep(1.7,.25,d)*wake;
-         vec3 c=mix(a,b,fr)+foam*.22+ring*.45;c=mix(c*uTint,f,smoothstep(24.,92.,fd));
-         gl_FragColor=vec4(c,min(1.,.5+fr*.4+foam*.15+ring*.4));
-         #include <colorspace_fragment>
-       }`, { ...COLOURS, f: fog, uFeet: feet, wake: { value: 0 } }), [p.x, p.y, p.z], [0, 0, 0], 'pond');
+    const m = add(scene, g, pondShader(), [p.x, p.y, p.z], [0, 0, 0], 'pond');
     const pads = group(scene, [p.x, p.y, p.z]), at = [[-.3, .35], [.42, .1], [.05, -.45], [-.45, -.25]].map(([x, z], k) => { const o = group(pads, [x * p.r, 0, z * p.r]); o.rotation.y = k * 1.9 + i; for (const [geo, c, opt] of PLANTS.lily) add(o, geo, mat(c, opt)); return o; });
     return { p, m, pads, at, spots: at.map(o => { const s = { id: 'lily', x: p.x + o.position.x, y: p.y, z: p.z + o.position.z, on: false }; found.push(s); return s; }) };
   });

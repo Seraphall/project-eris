@@ -15,6 +15,13 @@ export const MEADOW = [
   { id: 'pump', kind: 'Ancient machine', name: 'Drain pump', where: 'One stands beside each pond.', text: 'Pulls water out of the pond faster than a channel can fill it. It has no engine. Power arrives through a line in the ground.', view: [4.6, 1.5] },
   { id: 'turbine', kind: 'Ancient machine', name: 'Turbine', where: 'Follow the glowing lines in the ground.', text: 'The first channel pours over this wheel, and the wheel powers every pump in the valley. If the water stopped coming here, so would the pumps.', view: [7.6, 2.6] },
   { id: 'tablet', kind: 'Ancient machine', name: 'Star tablet', where: 'At the very top of the ruins.', text: 'A map with four worlds, joined by lines. The meadow is marked with a drop of water and an arrow that points away from it, toward the others.', view: [1.75, .7] },
+  // The hidden corner, which needs the light scanner. The writing is a draft: it hints at the story without settling it.
+  { id: 'sedge', kind: 'Plant', name: 'Mere sedge', where: 'Somewhere that never dried out.', text: 'Blue heads that only open beside water that stays. The valley was full of it once. A few seeds would be enough to start again at a full pond.', view: [1.5, .55] },
+  { id: 'keeper', kind: 'Ancient machine', name: 'Tipping cup', where: 'Somewhere that never dried out.', text: 'It fills, tips over and swings back, and that is all it does. The only ancient machine in the valley that gives water instead of taking it. It has never stopped.', view: [2.5, .95] },
+  { id: 'asked', kind: 'Ancient writing', name: 'Writing at the spring', where: 'On a smooth stone where the water comes out. Too faded to see.', text: '"The valley had more water than it could use. We asked for a little." Above the words: one line, and a drop.', view: [2.3, .85, .15] },
+  { id: 'given', kind: 'Ancient writing', name: 'Writing at the turbine', where: 'On a smooth stone near the turbine. Too faded to see.', text: '"The forest asked for light. We turned the river to make it." Above the words: two lines, and a closed eye.', view: [2.3, .85, .15] },
+  { id: 'quiet', kind: 'Ancient writing', name: 'Writing at the ruins', where: 'On a smooth stone at the foot of the ruins. Too faded to see.', text: '"Then the shore asked for quiet. We gave it that as well." Above the words: three lines, and waves.', view: [2.3, .85, .15] },
+  { id: 'kept', kind: 'Ancient writing', name: 'Writing in the hollow', where: 'Somewhere that never dried out.', text: '"Keep one corner as it was. Whoever mends the rest will need to know what it looked like." The mark above the words is the same as the one on ERIS\'s charging cradle.', view: [2.4, .92, .15] },
 ];
 export const FOREST = [
   { id: 'veilwood', kind: 'Plant', name: 'Veilwood', where: 'Tall, with long hanging threads.', text: 'Glowing threads hang from its crown to guide moths in. Under a lamp the threads go dull, and nothing visits.', view: [7, 3.2] },
@@ -62,7 +69,7 @@ export const SHIP = [
   { id: 'starmap', kind: 'Ship part', name: 'Star map', where: 'In the middle of the navigation room.', text: 'Four worlds, joined by lines. The lines are not flight paths. The map shows them anyway.', view: [2.7, .95] },
   { id: 'archive', kind: 'Ship part', name: 'Archive', where: 'West of the navigation room.', text: 'Keeps every scan, and a short record of the mission. New records turn up by themselves as the work goes on.', view: [1.9, .65] },
   { id: 'droppod', kind: 'Ship part', name: 'Drop pod', where: 'In the pod bay.', text: 'Takes ERIS down to a planet, and unfolds into a base once it is there. There is room inside for one small robot and nothing else.', view: [3, 1.2] },
-  { id: 'sealed', kind: 'Ship part', name: 'Sealed door', where: 'In the hall.', text: 'Stone and bronze, in a ship made of neither. Writing runs around the edge, too faint for this scanner to read.', view: [3.8, 1.45] },
+  { id: 'sealed', kind: 'Ship part', name: 'Sealed door', where: 'In the hall.', text: 'Stone and bronze, in a ship made of neither. Faint writing runs around the edge.', view: [3.8, 1.45] },
   { id: 'cockpit', kind: 'Ship part', name: 'Cockpit door', where: 'In the charging bay.', text: 'ERIS can open every ordinary door on the ship except this one. The scan stops at the surface.', view: [3.9, 1.5] },
 ];
 // The worlds on the planet select, in the same order as WORLDS in space.js. Only planets with `open` can be landed on.

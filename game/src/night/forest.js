@@ -44,7 +44,7 @@ export const forest = {
         ...Object.keys(MIRRORS).map(k => ({ text: 'Turn the mirror', at: mirror(k), r: 3, on: () => !!me.deployed && !light.stuck(k) && !(k === 'm2' && light.have), run() { light.click(k); sound.play('mirror', { at: MIRRORS[k] }); } })),
         { text: 'Stand the mirror up', at: mirror('m4'), r: 3.4, on: () => !!me.deployed && !light.raised, run() { light.raised = true; sound.play('raise', { at: MIRRORS.m4 }); feel('happy', 1.6, .7); } },
         { text: 'Open the shutter', at: targets.find(t => t.id === 'well'), r: 2.8, on: () => !!me.deployed && !light.open, run() { light.open = true; sound.play('shutter', { at: WELL }); feel('surprised', 2.6, .9); ui.tell('The moonwell is awake', 'It gathers the moonlight into one beam and sends it down to a mirror near the base.', { sec: 9 }); } },
-        { text: 'Take the lens', at: targets.find(t => t.id === 'skyglass'), r: 2.4, on: () => !!me.deployed && !lens, run() { lens = true; kit.gain('lens', 1); sound.play('prism', { at: SKYGLASS }); feel('love', 3, .6); ui.tell('A clear lens', 'It slides out of the sky glass without a scratch. It must be good for something, so ERIS takes it along.', { sec: 8 }); } },
+        { text: 'Take the lens', at: targets.find(t => t.id === 'skyglass'), r: 2.4, on: () => !!me.deployed && !lens, run() { lens = true; kit.gain('lens', 1); sound.play('prism', { at: SKYGLASS }); feel('love', 3, .6); ui.tell('A clear lens', 'It slides out of the sky glass without a scratch. The workshop can fit it to ERIS\'s scanner.', { sec: 8 }); } },
       ],
       goal({ ui }) {
         const has = id => ui.log.has(id), n = dark(), far = light.dark('west') || light.dark('east');

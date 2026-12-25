@@ -18,6 +18,8 @@ export const RECORDS = [
   { id: 'moved', title: 'The small sun', on: has('forest', 'cradled'), text: 'The stand in Gloamwold is empty, and the light on Stillsound\'s beacon would fit it exactly.' },
   { id: 'grain', title: 'The casing', on: has('coast', 'beacon'), text: 'A sample from the beacon and a sample from ERIS\'s shell were compared. The instrument reported one sample.' },
   { id: 'reply', title: 'Stillsound, beacon answered', on: well('coast'), text: 'Three notes were enough. The beacon gave them back in the same voice.' },
+  { id: 'stones', title: 'Three stones', on: s => ['asked', 'given', 'quiet'].every(id => has('meadow', id)(s)), text: 'The valley, the forest, the shore. The writing follows the arrows on the tablets, so the third world has a coast.' },
+  { id: 'corner', title: 'One corner', on: has('meadow', 'kept'), text: 'Part of Sedgemere was walled off and left untouched, to be copied from later. The mark on the wall is the mark on the cradle.' },
   { id: 'dark', title: 'Gloamwold, lamps out', on: well('forest'), text: 'The scans were finished before the forest lit up. Stayed to watch anyway.' },
 ];
 export const found = save => RECORDS.filter(r => r.on(save));

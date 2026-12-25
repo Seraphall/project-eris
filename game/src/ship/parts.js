@@ -13,6 +13,7 @@ const glow = () => mat('#80c0ff', { glow: 1.1 }), stone = () => mat('#5d6b69', {
 // The mark on the ancient machines, small enough to miss
 function mark(g, size, k) { add(g, new T.TorusGeometry(size, size * .09, 4, 20, PI * 1.55), old(k), [0, 0, 0], [0, 0, .9]); for (const [x, y] of [[0, 0], [.62, -.62]]) add(g, new T.OctahedronGeometry(size * .17, 0), old(k), [x * size, y * size, 0]); }
 
+export const doorWriting = () => mat('#6b8f86', { glow: .12, id: 'doorwriting' });
 // Things that can be scanned. Each stands on y = 0 and faces +z.
 export const THINGS = {
   cradle(g) {
@@ -35,7 +36,7 @@ export const THINGS = {
   droppod(g) { podModel(g)(0, 0); bake(g); },
   sealed(g) {
     add(g, box(2.5, 2.9, .16, .05), stone(), [0, 1.45, .04]); add(g, cyl(1.12, 1.18, .16, 16), mat('#6f7f7b', { rough: .9 }), [0, 1.42, .14], [PI / 2, 0, 0]); add(g, new T.TorusGeometry(1.14, .06, 5, 32), bronze(), [0, 1.42, .2]); add(g, new T.TorusGeometry(.62, .035, 5, 24), bronze(), [0, 1.42, .23]); add(g, cyl(.2, .26, .14, 8), bronze(), [0, 1.42, .25], [PI / 2, 0, 0]); add(g, new T.IcosahedronGeometry(.13, 1), mat('#a9d8ff', { rough: .1, rim: .9 }), [0, 1.42, .3]);
-    for (let i = 0; i < 16; i++) { const a = i * PI / 8; add(g, box(.03, i % 3 ? .12 : .22, .02, .004), mat('#6b8f86', { glow: .12 }), [Math.sin(a) * .88, 1.42 + Math.cos(a) * .88, .235], [0, 0, -a]); }       // writing, almost worn away
+    for (let i = 0; i < 16; i++) { const a = i * PI / 8; add(g, box(.03, i % 3 ? .12 : .22, .02, .004), doorWriting(), [Math.sin(a) * .88, 1.42 + Math.cos(a) * .88, .235], [0, 0, -a]); }       // writing, almost worn away
   },
   // Set into the wall, in the same frame as the open doorways. Its lights are amber where theirs are blue.
   cockpit(g) {

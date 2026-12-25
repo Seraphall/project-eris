@@ -1,6 +1,7 @@
 // The first planet's valley: ground shape and everything solid in it. Pure data, so the physics tests can use it without a renderer.
 import { enter, land } from './land.js';
 import { stationSolids } from './station/places.js';
+import { hollowSolids, offHollow, shapeHollow } from './hollow/rules.js';
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -53,7 +54,7 @@ function shape(x, z) {
   const [d, y] = nearChannel(x, z); h = lerp(h, y, smooth(5, 1.5, d));
   for (const p of PONDS) { const d = Math.hypot(x - p.x, z - p.z) + (noise(x * .4, z * .4) - .5) * 1.4; h -= DEEP * smooth(p.r, p.r - 3.4, d); }
   const r = Math.hypot(x, z);
-  return h + smooth(46, 56, r) * (8.5 + 8 * noise(x * .07 + 7, z * .07)) + smooth(66, 110, r) * 26 * noise(x * .05 + 3, z * .05);
+  return shapeHollow(h + smooth(46, 56, r) * (8.5 + 8 * noise(x * .07 + 7, z * .07)) + smooth(66, 110, r) * 26 * noise(x * .05 + 3, z * .05), x, z);
 }
 
 // Ground mesh lines sit close together near the middle and spread out toward the hills.
@@ -110,6 +111,9 @@ const rnd = random(11);
 function scatter(n, gap, max, make) { let tries = 0; for (let got = 0; got < n && tries++ < n * 40;) { const a = rnd() * Math.PI * 2, r = 6 + (max - 6) * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (clear(x, z, gap)) { solids.push(make(x, z, heightAt(x, z))); got++; } } }
 scatter(34, 4.5, 45, (x, z, y) => { const size = .8 + rnd() * .55; return { type: 'cyl', kind: 'tree', x, z, r: .24 * size, y0: y - .5, y1: y + 5 * size, ground: y, size, turn: rnd() * 6.3 }; });
 scatter(30, 2, 44, (x, z, y) => { const size = .45 + rnd() ** 2 * 1.1; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
+// The hidden corner comes last and clears its own room, so every other tree and rock stays where it was
+for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offHollow(solids[i].x, solids[i].z)) solids.splice(i, 1);
+solids.push(...hollowSolids(heightAt));
 export { solids };
 // The valley is where ERIS stands until another planet is entered
 export const VALLEY = { heightAt, solids, edge: EDGE, base: BASE, dome };
