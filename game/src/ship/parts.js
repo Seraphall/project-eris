@@ -3,8 +3,8 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { bake } from '../living.js';
 import { podModel } from '../waterworks.js';
-import { CRATES, DOOR, DOORS, FLOOR, ROOMS, SPOTS, TALL, WALLS, doorWide } from './rooms.js';
-import { buildHull, depth } from './hull.js';
+import { CRATES, DOOR, DOORS, FLOOR, HATCH, ROOMS, SPOTS, TALL, WALLS, doorWide } from './rooms.js';
+import { buildHull, depth, hatchAt, steps } from './hull.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const shell = () => mat('#e2e7f0', { rough: .5, metal: .05, rim: .12 }), panel = () => mat('#b9c3cf', { rough: .7, rim: .1 }), deep = () => mat('#7f8a98', { rough: .6, metal: .15, rim: .15 }), dark = () => mat('#2b3138', { rough: .85, rim: .2 }), deck = () => mat('#59646f', { rough: .9, rim: .08 });
@@ -50,7 +50,8 @@ export function modelOf(id) { const g = new T.Group(); THINGS[id](g); return { g
 
 function sign(text, k) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 72; const x = c.getContext('2d'); x.font = '600 50px Oxanium, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(text, 256, 40);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.Mesh(new T.PlaneGeometry(2.6, .366), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: new T.Color('#cfe6ff').multiplyScalar(k) }));
+  const t = new T.CanvasTexture(c); document.fonts?.load('600 50px Oxanium').then(() => { x.clearRect(0, 0, 512, 72); x.fillText(text, 256, 40); t.needsUpdate = true; }, () => {});       // drawn again once the font is there
+  t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.Mesh(new T.PlaneGeometry(2.6, .366), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: new T.Color('#cfe6ff').multiplyScalar(k) }));
 }
 // Windows: which wall they are in, and from where to where along it
 const WINDOWS = [['nav', 'x', 1, -4.9, -1.95], ['nav', 'x', 1, 1.95, 4.9], ['charge', 'z', -1, -35.9, -32.1], ['archive', 'z', -1, -24.2, -18.3], ['bay', 'x', 1, 7.3, 13.7], ['bay', 'z', 1, -24.2, -18.3]], LOW = .95, HIGH = 2.8;
@@ -63,12 +64,12 @@ export function buildRooms(root, body) {
   const S = (...a) => put(body, (w, h, d) => new T.BoxGeometry(w, h, d), ...a), W = (...a) => put(fixed, (w, h, d) => box(w, h, d, .01), ...a), slab = (w, h, d, m, p) => add(body, new T.BoxGeometry(w, h, d), m, p);
   for (const id in ROOMS) {
     const r = ROOMS[id], w = r.x1 - r.x0, d = r.z1 - r.z0, x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, lamp = lamps[id] = mat('#dcefff', { glow: 1.1, id: 'lamp-' + id }); if (r.low) continue;
-    slab(w + .5, .3, d + .5, deck(), [x, FLOOR - .15, z]); slab(w + .5, .2, d + .5, panel(), [x, FLOOR + TALL + .1, z]);       // each reaches halfway to the next room
+    slab(w + .5, .3, d + .5, deck(), [x, FLOOR - .15, z]); const bay = id === 'bay', [h0, h1] = hatchAt(.09, 0); if (bay) add(body, steps([hatchAt(0, TALL), [r.x0 - .25, r.x1 + .25, r.z0 - .25, r.z1 + .25, FLOOR + TALL]]), panel()); else slab(w + .5, .2, d + .5, panel(), [x, FLOOR + TALL + .1, z]);       // each reaches halfway to the next room
     // Seams in the deck, a darker border along the walls, beams and long lights on the ceiling
     const nx = Math.round(w / 1.4), nz = Math.round(d / 1.4); for (let i = 1; i < nx; i++) add(fixed, box(.035, .012, d, .002), dark(), [r.x0 + i * w / nx, FLOOR + .002, z]); for (let i = 1; i < nz; i++) add(fixed, box(w, .01, .035, .002), dark(), [x, FLOOR + .002, r.z0 + i * d / nz]);
-    const beams = Math.max(1, Math.round(d / 2.2)); for (let i = 0; i < beams; i++) add(fixed, box(w, .16, .2, .04), shell(), [x, FLOOR + TALL - .05, r.z0 + (i + .5) * d / beams]);
-    for (const s of w > 5 ? [-1, 1] : [0]) { add(fixed, box(.5, .1, d * .74, .03), deep(), [x + s * w * .27, FLOOR + TALL - .13, z]); add(fixed, box(.26, .05, d * .7, .01), lamp, [x + s * w * .27, FLOOR + TALL - .19, z]).castShadow = false; }
-    if (w > 5) { add(fixed, box(w * .3, .06, d * .62, .02), deep(), [x, FLOOR + TALL - .01, z]); for (const s of [-1, 1]) add(fixed, new T.CylinderGeometry(.05, .05, d - .1, 6), panel(), [x + s * w * .13, FLOOR + TALL - .19, z], [PI / 2, 0, 0]); }
+    const beams = Math.max(1, Math.round(d / 2.2)); for (let i = 0; i < beams; i++) { const c = r.z0 + (i + .5) * d / beams, cut = bay && Math.abs(c - HATCH.z) < HATCH.half + .1; for (const [p, q] of cut ? [[r.x0, h0], [h1, r.x1]] : [[r.x0, r.x1]]) add(fixed, box(q - p, .16, .2, .04), shell(), [(p + q) / 2, FLOOR + TALL - .05, c]); }
+    for (const s of w > 5 ? [-1, 1] : [0]) { const lx = bay ? s < 0 ? 7.9 : 14.2 : x + s * w * .27; add(fixed, box(.5, .1, d * .74, .03), deep(), [lx, FLOOR + TALL - .13, z]); add(fixed, box(.26, .05, d * .7, .01), lamp, [lx, FLOOR + TALL - .19, z]).castShadow = false; }
+    if (bay) add(fixed, steps([hatchAt(-.02, TALL + .05), hatchAt(-.02, TALL - .14), hatchAt(.24, TALL - .1), hatchAt(.24, TALL + .05)]), deep()); else if (w > 5) { add(fixed, box(w * .3, .06, d * .62, .02), deep(), [x, FLOOR + TALL - .01, z]); for (const s of [-1, 1]) add(fixed, new T.CylinderGeometry(.05, .05, d - .1, 6), panel(), [x + s * w * .13, FLOOR + TALL - .19, z], [PI / 2, 0, 0]); }
   }
   for (const w of WALLS) {
     const { along, at, out, room } = w; if (room === 'neck') continue; const thick = depth(w), lo = Math.min(at, at + out * thick), hi = Math.max(at, at + out * thick), face = (a, b) => [Math.min(at - out * a, at - out * b), Math.max(at - out * a, at - out * b)], wins = cutout(WINDOWS, w), [niche] = cutout(NICHES, w), lamp = lamps[room];
@@ -99,6 +100,7 @@ function fittings(g) {
   const { charge, hall, nav, archive, bay } = ROOMS, E = -PI / 2, B = PI / 2;
   pipes(-3.12, charge.z0, 0); locker(charge.x1, -34, E, 3); vent(-2.3, charge.z1, PI); vent(2.3, charge.z1, PI); pipes(hall.x0, -28.9, B, TALL - .2, 4); vent(hall.x0, -27.2, B);
   locker(-3.1, nav.z0, 0); vent(3.1, nav.z0, 0); pipes(nav.x0, -23.2, B); pipes(nav.x1, -19.2, E); vent(archive.x1, -23.5, E); vent(archive.x1, -18.8, E); pipes(bay.x0, -23.6, B, TALL - .2, 4); locker(bay.x0, -18.7, B); vent(9.3, bay.z0, 0, 2.3); vent(13, bay.z0, 0, 2.3);
+  { const o = at(SPOTS.droppod.x, SPOTS.droppod.z, 0); add(o, cyl(2.15, 2.25, .05, 28), dark(), [0, .02, 0]); add(o, new T.TorusGeometry(2.05, .03, 4, 36), glow(), [0, .06, 0], [PI / 2, 0, 0]); }       // the ring the drop pod stands on
   for (const c of CRATES) { const o = at(c.x, c.z, c.turn); for (let i = 0; i < c.n; i++) { const k = i ? .74 : .9, o2 = group(o, [i * .06, i * .78, 0]); o2.rotation.y = i * .35; add(o2, box(k, .74, k, .05), i ? shell() : deep(), [0, .39, 0]); for (const y of [.08, .7]) add(o2, box(k + .05, .09, k + .05, .03), dark(), [0, y, 0]); add(o2, box(.22, .12, k + .04, .01), bronze(), [0, .42, 0]); } }
 }
 export { sign, dark, deep, glow, shell };

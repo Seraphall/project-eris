@@ -59,7 +59,8 @@ The face button shows the same expression as ERIS, blinks included, so you can s
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
 - A new game starts on the ship. Continue goes to wherever ERIS was left, on the ship or on a planet.
 - Star map: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet. All three can be visited from the start, and each keeps its own progress in a save. The last world is a placeholder that matches the map on the star tablet.
-- The first trip to a planet plays the whole launch and landing. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Continuing a game that was left on a planet flies the camera down to ERIS. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
+- The title screen shows ERIS sitting on the roof of the ship.
+- The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Continuing a game that was left on a planet flies the camera down to ERIS. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
 - "Return to the ship" in ERIS's menu goes back to the pod bay.
 
 ## The ship
@@ -68,11 +69,13 @@ The first place in the game, and the way to all the others.
 
 ![The navigation room](docs/ship.jpg)
 
+![The title screen, the walk up the ramp and the launch](docs/launch.jpg)
+
 - **Charging bay:** where ERIS wakes up. The way out teaches scanning and jumping.
 - **Navigation:** the star map. It is also in ERIS's menu everywhere on the ship, so a planet is never more than a few taps away.
 - **Observatory:** the ecodomes, to walk between and lean in to.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
-- **Pod bay:** climb in to choose a planet and launch. A shelf holds a keepsake from each recovered world.
+- **Pod bay:** climb in to choose a planet and launch. The pod that stands here is the one that flies, and it leaves through the hatch above it (`HATCH` in `src/ship/rooms.js`). A shelf holds a keepsake from each recovered world.
 - **Sealed door:** in the hall. The light scanner reads its faint writing, but it stays shut for now.
 - **Cockpit:** in the bow, behind a door in the charging bay that is locked, also for ERIS. The game never says what is inside.
 
@@ -82,7 +85,7 @@ While a player is new, a marker floats over the next objective, or waits at the 
 
 The words on the ship never say who is aboard or whether anyone is. `test/ship.test.js` checks this for the records and the ship's log.
 
-To add a record, write it in `src/ship/records.js`. Rooms, doorways and how many recovered worlds a room needs are in `src/ship/rooms.js`. `src/ship/parts.js` draws the inside, and `src/ship/hull.js` the outside: the hull, the cockpit and the tunnel to the observatory. Rooms stand half a unit apart and each draws its walls, deck and ceiling only up to the middle of that gap. Two faces in the same place flicker.
+To add a record, write it in `src/ship/records.js`. Rooms, doorways and how many recovered worlds a room needs are in `src/ship/rooms.js`. `src/ship/parts.js` draws the inside, and `src/ship/hull.js` the outside: the hull, the cockpit, the hatch over the pod bay, the stern and the tunnel to the observatory. Rooms stand half a unit apart and each draws its walls, deck and ceiling only up to the middle of that gap. Two faces in the same place flicker.
 
 ## The observatory
 
@@ -230,7 +233,7 @@ ERIS can wade, and the current carries it back when the water gets too deep.
 - `src/main.js`: starts the game, runs the loop and hands over between the title, the ship and the planets
 - `src/front.js`: the title, saves and star map, and the words beside an ecodome
 - `src/ship/`: the inside of the ship. `ship.js` puts it together, `rooms.js` is the layout and `records.js` the archive's records (both without rendering), `parts.js` the rooms and things in them, and `archive.js` the archive's screen
-- `src/space.js`: the ship from outside, the planets, and the launch
+- `src/space.js`: the space around the ship, the planets, the title screen's view and the launch
 - `src/flight.js`: thruster flames and re-entry heat
 - `src/arrive.js`: the landing
 - `src/save.js`: the autosave and three manual saves, with no rendering

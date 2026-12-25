@@ -1,5 +1,5 @@
 // The ship as the first place in the game, and the way to every other. play.js runs it like a planet; this file says what is aboard and what happens there.
-// It is built into the scene of space.js, so the planets outside the windows are the real ones, and the star map opens and ERIS leans in to an ecodome without a cut.
+// It is in the scene of space.js, which also draws the rooms, so the planets outside the windows are the real ones, and the star map opens and ERIS leans in to an ecodome without a cut.
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
@@ -12,7 +12,7 @@ import { crop } from '../station/models.js';
 import { makeArchive } from './archive.js';
 import { RECORDS, found, recovered } from './records.js';
 import { FLOOR, RACKS, ROOMS, SHIP_LAND, SPOTS, START, TUBS, domeAt, roomAt, stuck } from './rooms.js';
-import { THINGS, buildRooms, dark, deep, glow, doorWriting, modelOf, shell, sign } from './parts.js';
+import { THINGS, dark, deep, glow, doorWriting, modelOf, shell, sign } from './parts.js';
 
 const { mat, add, group, box, cyl, span } = ERIS, PI = Math.PI, STANDBY = .22;
 const FACE = { cradle: 0, starmap: 0, archive: PI / 2, droppod: -PI / 2, sealed: -PI / 2, cockpit: 0 }, HIGH = { cradle: 1.3, starmap: 1.4, archive: 1, droppod: 1.5, sealed: 1.4, cockpit: 1.5 };
@@ -26,14 +26,14 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
     reach: Object.fromEntries(SHIP.map(e => [e.id, 3.6])), size: { cradle: [.8, .9, 1], starmap: [1, .5, .9], archive: [.6, .4, .8], droppod: [1, 1.1, 1], sealed: [1, 1, 1.2], cockpit: [1, 1.2, 1.3], ...Object.fromEntries(PLANETS.map((_, i) => ['dome' + i, [.95, .7, .7]])) }, words: { complete: 'ERIS has scanned everything aboard that can be scanned.' },
 
     async build({ scene, saved, file, breathe }) {
-      await document.fonts?.load('600 50px Oxanium').catch(() => {}); const root = group(scene, [0, 0, 0], 'inside'), hull = group(scene, [0, 0, 0], 'outside'), lamps = buildRooms(root, hull), at = {}, made = {}; await breathe();
-      for (const id in SPOTS) { const s = SPOTS[id], g = group(root, [s.x, FLOOR, s.z], id); g.rotation.y = FACE[id]; made[id] = THINGS[id](g); if (!made[id]) bake(g); at[id] = { id, x: s.x, y: FLOOR + HIGH[id], z: s.z, room: s.room }; }
+      const { root, lamps } = space.aboard, at = {}, made = {}; await breathe();
+      for (const id in SPOTS) { const s = SPOTS[id], g = group(root, [s.x, FLOOR, s.z], id); g.rotation.y = FACE[id]; if (id !== 'droppod') made[id] = THINGS[id](g); if (!made[id]) bake(g);       // the drop pod is the one in space.js that flies
+        at[id] = { id, x: s.x, y: FLOOR + HIGH[id], z: s.z, room: s.room }; }
       const name = sign('Cockpit', .7); name.position.set(SPOTS.cockpit.x, FLOOR + 3.24, SPOTS.cockpit.z + .02); root.add(name);
       const domes = PLANETS.map((p, i) => ({ ...domeAt(i), y: FLOOR + 1, room: 'dome' })), targets = Object.values(at);
-      // --- Smaller things: racks in the archive, the pod's ring and shelf, planters
+      // --- Smaller things: racks in the archive, the shelf, planters
       const still = group(root);       // everything that never moves ends up in a few large meshes
       const racks = [], done = found({ ...file, ship: saved }).length; for (const z of RACKS) { add(still, box(7.6, 2.6, .66, .05), deep(), [-10.8, FLOOR + 1.3, z]); const s = z < -20 ? 1 : -1; for (let i = 0; i < 6; i++) { add(still, box(1, 2.2, .06, .02), dark(), [-13.8 + i * 1.2, FLOOR + 1.35, z + s * .33]); if (racks.length < RECORDS.length) racks.push(add(still, box(.72, .1, .03, .01), mat('#80c0ff', { glow: 1.1, id: 'rack' + racks.length }), [-13.8 + i * 1.2, FLOOR + 1.75, z + s * .37])); for (let k = 0; k < 5; k++) add(still, box(.72, .03, .03, .005), shell(), [-13.8 + i * 1.2, FLOOR + .5 + k * .2, z + s * .37]); } }
-      const { x: px, z: pz } = SPOTS.droppod; add(still, cyl(2.15, 2.25, .05, 28), dark(), [px, FLOOR + .02, pz]); add(still, new T.TorusGeometry(2.05, .03, 4, 36), glow(), [px, FLOOR + .06, pz], [PI / 2, 0, 0]);
       add(still, box(6.4, 1.1, .6, .04), deep(), [11.2, FLOOR + .55, -25.2]); add(still, box(6.5, .07, .68, .02), shell(), [11.2, FLOOR + 1.1, -25.18]);
       const healed = PLANETS.map(p => !!p.open && landed(file, p.id) && p.healed(file[p.id]));
       PLANETS.forEach((p, i) => {
@@ -46,7 +46,6 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       await breathe();
       // Three lights are enough: they move to the rooms closest to ERIS
       const lights = [0, 1, 2].map(() => { const l = new T.PointLight('#dcefff', 0, 13, 1.35); root.add(l); return l; });
-      space.board(root);
 
       // --- Power. Rooms wake up as worlds recover.
       const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), read = saved.read | 0, sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null;
