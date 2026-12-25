@@ -55,7 +55,7 @@ function shellModel(g, done, none) {
 }
 // The last machine: a wide dark disc on a stem, with the mark on it. The dots look a lot like eyes, or like nothing at all.
 function askerModel(g, m) {
-  add(g, cyl(.55, .7, .3, 12), stone(), [0, .1, 0]); add(g, cyl(.12, .3, .9, 8), bronze(), [0, .65, 0]); const head = group(g, [0, 1.62, 0], 'head'); add(head, cyl(.78, .78, .2, 26), cap(), [0, 0, 0], [PI / 2, 0, 0]); add(head, cyl(.68, .7, .06, 26), mat('#0a1216', { rough: .12, rim: .9 }), [0, 0, .11], [PI / 2, 0, 0]); add(head, merge(mark(.46, .032)), m, [0, 0, .16]); for (let i = 0; i < 6; i++) { const a = -.9 + i * .36; add(g, box(.09, .05, .05, .01), glow('world' + i, '#4f6a6a'), [Math.sin(a) * .56, .27, Math.cos(a) * .56], [0, a, 0]); } return head;
+  add(g, cyl(.55, .7, .3, 12), stone(), [0, .1, 0]); add(g, cyl(.12, .3, .9, 8), bronze(), [0, .65, 0]); add(g, loft([[.9, .13, .07, .03], [1.62, .2, .07, .04], [1.95, .1, .05, .02]]), bronze(), [0, 0, -.13]); const head = group(g, [0, 1.62, 0], 'head'); add(head, cyl(.78, .78, .2, 26), cap(), [0, 0, 0], [PI / 2, 0, 0]); add(head, cyl(.68, .7, .06, 26), mat('#0a1216', { rough: .12, rim: .9 }), [0, 0, .11], [PI / 2, 0, 0]); add(head, merge(mark(.46, .032)), m, [0, 0, .16]); for (let i = 0; i < 6; i++) { const a = -.9 + i * .36; add(g, box(.09, .05, .05, .01), glow('world' + i, '#4f6a6a'), [Math.sin(a) * .56, .27, Math.cos(a) * .56], [0, a, 0]); } return head;
 }
 const plain = () => mat(OPEN, { glow: 1, id: 'city-log' });
 export const MACHINES = {

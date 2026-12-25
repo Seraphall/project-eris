@@ -40,7 +40,7 @@ export const city = {
     const health = () => tide.healed ? 1 : SLUICES.filter(id => tide.open[id]).length / 4; works.worlds = whole();
     // The answer has been given. The same thing happens whichever it was.
     function finish(game) {
-      const { ui, feel, store, body, me } = game; works.eyes = eyes; feel('neutral', 6, 99); store(); sound.score?.('ending'); let t = 0; Object.assign(body, { x: 0, y: PILLAR.top, z: WELL.z + .75, vx: 0, vy: 0, vz: 0 }); me.yaw = Math.PI; me.act = null;
+      const { ui, feel, store, body, me } = game; works.eyes = eyes; feel('neutral', 6, 99); store(); sound.score('ending'); let t = 0; Object.assign(body, { x: 0, y: PILLAR.top, z: WELL.z + .75, vx: 0, vy: 0, vz: 0 }); me.yaw = Math.PI; me.act = null;
       const view = filmed(() => { t = Math.max(t, END - .6); }), at = new T.Vector3(), look = new T.Vector3();
       film = { step(dt, cam) {
         t += dt; works.rise.value = smooth(2.4, 8, t); const up = smooth(3, 8.4, t), over = smooth(7.6, 13.6, t), a = smooth(1.6, 5.4, t) * Math.PI, r = lerp(3.05, 7.2, smooth(2, 6.4, t)), mid = WELL.z - .5;
@@ -50,8 +50,8 @@ export const city = {
       } };
     }
     function question(game) {
-      const { ui, feel, me } = game; held = true; works.asks = true; sound.score?.('question'); sound.play('asker', { at: { x: 0, z: WELL.z } }); ui.dismiss(); me.lock = null; feel('speechless', 9, 99);
-      ask('Who is operating this unit?', [['I am', 'spoke'], ['Say nothing', 'silent']], a => { held = false; works.asks = false; if (!a) { sound.score?.(''); return; } well.reply(a); finish(game); });
+      const { ui, feel, me } = game; held = true; works.asks = true; sound.score('question'); sound.play('asker', { at: { x: 0, z: WELL.z } }); ui.dismiss(); me.lock = null; feel('speechless', 9, 99);
+      ask('Who is operating this unit?', [['I am', 'spoke'], ['Say nothing', 'silent']], a => { held = false; works.asks = false; if (!a) { sound.score(''); return; } well.reply(a); finish(game); });
     }
     function unlocked(id, game) {
       const { ui, feel, store } = game; if (!well.unlock(id)) return; const n = LOCKS.filter(well.has).length; feel('happy', 3, 1); store(); sound.play('chain', { wait: .9 });

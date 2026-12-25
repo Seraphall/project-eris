@@ -51,7 +51,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       const lights = [0, 1, 2].map(() => { const l = new T.PointLight('#dcefff', 0, 13, 1.35); root.add(l); return l; });
 
       // --- Power. Rooms wake up as worlds recover.
-      const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), read = saved.read | 0, sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null, beyond = !!saved.beyond, slid = beyond ? 1 : 0, const last = !!file.city?.well?.answer;       // last: the last machine has had its answer, whichever it was
+      const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), read = saved.read | 0, sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null, beyond = !!saved.beyond, slid = beyond ? 1 : 0; const last = !!file.city?.well?.answer;       // last: the last machine has had its answer, whichever it was
       seal.off = beyond;
       const full = id => power >= ROOMS[id].wakes, level = Object.fromEntries(Object.keys(ROOMS).map(id => [id, full(id) ? 1 : STANDBY])), cool = new T.Color('#dcefff'), warm = new T.Color('#ffab66'), tone = new T.Color(); let rise = how === 'wake' ? 0 : 1;
       stuck.off = freed; const map = made.starmap, sick = map.worlds.map(m => m.material.color.clone()), fit = ['#8db75f', '#2fb3a4', '#f09ab4', '#7fd6c0', '#b8d977', '#4fd0c0'].map(c => new T.Color(c));
