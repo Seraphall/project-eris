@@ -293,5 +293,6 @@ ERIS.designs.eris = function () {
     rock.position.y = -.2 + now.rock[0] * .29; rock.visible = now.rock[0] > .02;
   }
   setSkin('silver');
-  return { root, update, setSkin, pace, focus: .86, size: 1.22, speed: 1.0, poses: ['rest', 'go', 'scan', 'reach', 'point', 'proud', 'sit'] };
+  const mask = { canvas: cv, get drawn() { return drawn; } };     // the face as last drawn, for showing it elsewhere; `drawn` changes whenever the picture does
+  return { root, update, setSkin, pace, mask, focus: .86, size: 1.22, speed: 1.0, poses: ['rest', 'go', 'scan', 'reach', 'point', 'proud', 'sit'] };
 };
