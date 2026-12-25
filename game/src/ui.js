@@ -29,8 +29,9 @@ const DEEDS = {
 };
 
 // treats: what the satchel shows on this planet. entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
-// portrait(id, known) returns a canvas picture of a log entry. mask is ERIS's face, which the menu button copies.
-export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, portrait, mask, zoom, onZoom }) {
+// portrait(id, known) returns a canvas picture of a log entry. isNew(id) says whether an entry has never been opened, and onOpen(id) hears when it is.
+// mask is ERIS's face, which the menu button copies.
+export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, portrait, isNew, onOpen, mask, zoom, onZoom }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'); icon.imageSmoothingQuality = 'high'; let shown = null;
   // The menu button wears the same face as ERIS, blinks included. It is only copied when the face was redrawn.
@@ -86,7 +87,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     $('#entry').hidden = true; const kinds = [...new Set(ENTRIES.map(e => e.kind))], plural = k => k + 's';
     $('#entries').replaceChildren(...kinds.flatMap(k => { const list = ENTRIES.filter(e => e.kind === k); return [
       el('h2', {}, plural(k), el('span', { textContent: `${list.filter(e => log.has(e.id)).length} of ${list.length}` })),
-      el('div', { className: 'grid' }, ...list.map(e => { const known = log.has(e.id), b = el('button', { className: known ? '' : 'unknown' }, portrait(e.id, known), known ? e.name : 'Unknown'); b.onclick = () => show(e.id); return b; }))]; }));
+      el('div', { className: 'grid' }, ...list.map(e => { const known = log.has(e.id), b = el('button', { className: known ? '' : 'unknown' }, portrait(e.id, known), known ? e.name : 'Unknown'); if (known && isNew(e.id)) b.append(el('span', { className: 'tag', textContent: 'New' })); b.onclick = () => { b.querySelector('.tag')?.remove(); if (known) onOpen(e.id); show(e.id); }; return b; }))]; }));
   }
   $('#book').classList.remove('new'); const count = () => { $('#book b').textContent = `${log.size}/${ENTRIES.length}`; };
   function learn(id, quiet) { const fresh = !log.has(id); log.add(id); count(); if (fresh && !quiet) $('#book').classList.add('new'); return fresh; }
