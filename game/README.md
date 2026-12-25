@@ -120,9 +120,9 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 
 Every planet has weather, animals that come with it, and ground to replant. None of it is needed to heal a planet, and it all works with older saves. The code is in `src/nature/`.
 
-| Rain on Sedgemere | Replanted ground |
-| --- | --- |
-| ![Rain over the healed meadow](docs/living-rain.jpg) | ![A tuftling on a patch that has grown over](docs/living-patch.jpg) |
+![Rain, sporefall, a squall, snow and rain that falls upwards](docs/living-weather.jpg)
+
+![A cut patch, and the same patch grown over](docs/living-patch.jpg)
 
 - **Weather** comes and goes every few minutes, and depends on how well the planet is. Sedgemere has dry wind until it recovers, then rain and mist. Gloamwold has ground mist, sporefall and falling stars. Stillsound has sea fog, squalls and petal wind. Hoarfell has fresh snow, diamond dust and spring rain. On Driftholm the rain falls up wherever an island is loose. Fog never closes in further than about 40 metres, so machines and marks stay readable, and lightning is left out when the device asks for less motion.
 - **Wildlife:** three new animals on each planet. One comes out for one kind of weather, one moves in on replanted ground and can become a friend, and the third is a flock that circles and lands every now and then. On Sedgemere the third is a heron that hunts in full ponds.
