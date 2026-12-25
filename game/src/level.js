@@ -1,5 +1,6 @@
 // The first planet's valley: ground shape and everything solid in it. Pure data, so the physics tests can use it without a renderer.
 import { enter, land } from './land.js';
+import { stationSolids } from './station/places.js';
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -94,7 +95,7 @@ for (const id in GATES) { const g = GATES[id]; solids.push({ type: 'cyl', kind: 
 for (const p of PONDS) solids.push({ type: 'cyl', kind: 'pump', x: p.pump[0], z: p.pump[1], r: 1, y0: p.y - 1, y1: p.y + 3.2 });
 solids.push({ type: 'box', kind: 'turbine', x: TURBINE.x, z: TURBINE.z, yaw: 0, hx: 2.4, hz: 1.5, y0: TURBINE.y - 1, y1: TURBINE.y + 5 });
 export const pod = { type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.y - 1, y1: BASE.y + 2.5 }, dome = { type: 'cyl', kind: 'dome', x: BASE.x + 4.9, z: BASE.z - 1.4, r: 2.45, y0: BASE.y - 1, y1: BASE.y + 2.6, off: true };
-solids.push(pod, dome);
+solids.push(pod, dome, ...stationSolids(BASE));
 const [TX, TZ] = place(-1.2, 6.35); export const tablet = { type: 'cyl', kind: 'tablet', x: TX, z: TZ, r: .45, y0: COURT.y + 4.6, y1: COURT.y + 5.9 };
 solids.push(tablet);
 // The fallen slab in the south channel. Pushing it slides it sideways, clear of the water, on the side away from ERIS.

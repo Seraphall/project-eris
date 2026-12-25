@@ -4,7 +4,7 @@ import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
 import { bake, col, merge } from '../living.js';
 import { podModel } from '../waterworks.js';
-import { BASE, COURT, EYES, GROVES, HIGH, HOLE, LAMPS, MIRRORS, TOP, WELL, dome, heightAt, plate } from './level.js';
+import { BASE, COURT, EYES, GROVES, HIGH, HOLE, LAMPS, MIRRORS, SKYGLASS, TOP, WELL, dome, heightAt, plate } from './level.js';
 import { MOON } from './world.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
@@ -38,7 +38,14 @@ function plateModel(g) {
   add(g, box(.9, 1.15, .16, .05), stone(), [0, .75, 0], [-.25, 0, 0]); add(g, cyl(.5, .6, .3, 8), cap(), [0, .15, 0]); const q = glyph(), f = group(g, [0, .77, .1]); f.rotation.x = -.25;
   for (const [x, y, r] of [[0, .25, .05], [-.22, .02, .08], [.2, -.05, .06], [-.05, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); for (const [x, y, l, a] of [[-.11, .13, .28, .8], [-.02, -.01, .32, -.16]]) add(f, box(l, .025, .02, .004), q, [x, y, 0], [0, 0, a]); add(f, new T.TorusGeometry(.13, .014, 4, 10, PI), q, [-.22, .02, 0], [0, 0, PI]);
 }
+// A telescope on a turntable, pointing up and along +z. Returns the lens, which can be taken out.
+function skyModel(g) {
+  add(g, cyl(.62, .8, .3, 10), stone(), [0, .15, 0]); add(g, cyl(.5, .5, .08, 10), bronze(), [0, .34, 0]); for (const s of [-1, 1]) add(g, loft([[0, .16, .5, .04], [1.05, .14, .24, .04]]), cap(), [s * .42, .34, 0], [-PI / 2, 0, 0]); add(g, cyl(.07, .07, 1, 8), bronze(), [0, 1.3, 0], [0, 0, PI / 2]);
+  const tube = group(g, [0, 1.3, 0], 'tube'); tube.rotation.x = -.62; add(tube, cyl(.31, .25, 1.5, 10, true), mat('#8a7fa8', { rough: .4, metal: .45, rim: .4, double: true }), [0, 0, .35], [PI / 2, 0, 0]); add(tube, cyl(.2, .2, .5, 10), stone(), [0, 0, -.55], [PI / 2, 0, 0]); add(tube, cyl(.1, .13, .2, 8), bronze(), [0, 0, -.88], [PI / 2, 0, 0]); for (const z of [-.3, .4, 1.08]) add(tube, new T.TorusGeometry(z > 1 ? .32 : .29, .04, 5, 14), bronze(), [0, 0, z]);
+  for (let i = 0; i < 4; i++) add(g, box(.12, .1, .03, .005), glyph(), [Math.sin(i * PI / 2) * .7, .16, Math.cos(i * PI / 2) * .7], [0, i * PI / 2, 0]); const lens = add(tube, new T.SphereGeometry(.27, 12, 8), glass(), [0, 0, 1.02]); lens.scale.z = .3; return lens;
+}
 export const MACHINES = {
+  skyglass(g) { skyModel(g); },
   lamp(g) { lampModel(g, 6.4, mat(WARM, { glow: 1.3 })); }, eye(g) { eyeModel(g, mat('#cfe4ff', { glow: 1 })); }, mirror(g) { mirrorModel(g); }, plate: plateModel,
   well(g) { const { dish, petals } = wellModel(g); dish.rotation.x = -.5; petals.forEach(p => { p.rotation.x = 1.9; }); },
 };
@@ -73,6 +80,7 @@ export function buildWorks(scene, light) {
   {   // the second star tablet
     const g = group(scene, [plate.x, COURT.y + TOP, plate.z], 'plate'); plateModel(g); g.rotation.y = Math.atan2(WELL.x - plate.x, WELL.z - plate.z); found.push({ id: 'plate', x: plate.x, y: COURT.y + TOP + .8, z: plate.z });
   }
+  const sg = group(scene, [SKYGLASS.x, SKYGLASS.y, SKYGLASS.z], 'skyglass'), lens = skyModel(sg); sg.rotation.y = Math.atan2(BASE.x - SKYGLASS.x, BASE.z - SKYGLASS.z); found.push({ id: 'skyglass', x: SKYGLASS.x, y: SKYGLASS.y + 1.3, z: SKYGLASS.z });
   bake(still);
   // --- Beams, taken from a pool as the light spreads. They thin out close to the camera, so one overhead never hides ERIS.
   const pool = [], UP = new T.Vector3(0, 1, 0), A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3();
@@ -90,9 +98,9 @@ export function buildWorks(scene, light) {
   // --- Base
   const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let opened = 0;
   return {
-    found, mirrors, lid: 0, pod,
+    found, mirrors, lid: 0, pod, lens: true,
     update(dt, clock, deployed, view) {
-      px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
+      lens.visible = this.lens; px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
       for (const g of GROVES) { const k = light.lit[g.id], flick = k > .02 && k < .98 ? .75 + .25 * Math.sin(clock * 43) * Math.sin(clock * 17) : 1; heads[g.id].emissiveIntensity = k * 1.5 * flick; heads[g.id].color.lerpColors(cold, hot, k); }
       for (const k in irises) { const s = light.sees[k] ? 1 : 0; irises[k].emissiveIntensity += ((s ? 2.4 : .15) - irises[k].emissiveIntensity) * Math.min(1, dt * 5); }
       for (const k in mirrors) { const m = mirrors[k], want = m.yaws[light.turn[k]], d = Math.atan2(Math.sin(want - m.a), Math.cos(want - m.a)); m.a += d * (1 - Math.exp(-dt * 6)); m.h.rotation.y = m.a; }

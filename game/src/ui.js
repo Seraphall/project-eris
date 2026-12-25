@@ -17,12 +17,14 @@ const DEEDS = {
   Set: ['Set up', 'M3.5 11.5 12 4.5l8.5 7M6 10v9.5h12V10M10 19.5v-5h4v5'], Collect: ['Collect', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 13.5v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
   Turn: ['Turn', 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5'], Push: ['Push', 'M3 12h9.5M9 8l4 4-4 4M17 4.5h3.5v15H17Z'], Open: ['Open', 'M12 9.5V3M9 5.8 12 2.9l3 2.9M12 14.5V21M9 18.2l3 2.9 3-2.9M4 12h16'],
   Fit: ['Fit', 'M12 4 20 18.5H4ZM12 4v14.5'], Stand: ['Lift', 'M12 16V4.5M7.5 9 12 4.5 16.5 9M5 20h14'], Offer: ['Offer', GIFT], Pet: ['Pet', HEART], Wave: ['Wave', PALM], Say: ['Greet', PALM], Hold: ['Reach', PALM],
+  Tend: ['Tend', 'M12 20.5V11M12 13C12 8.500 8.8 6.500 4 6.500 4 11 7 13 12 13ZM12 11c0-4.500 3-7 8-7 0 4.500-3 7-8 7ZM6.500 20.500h11'], Visit: ['Visit', 'M12 12.500c-2.600 0-4.800 2.300-4.800 4.600 0 1.800 1.300 2.700 2.700 2.400a10 10 0 0 1 4.200 0c1.400.3 2.700-.6 2.700-2.400 0-2.300-2.200-4.600-4.800-4.600ZM5 9.500v1.500M9.500 5v2M14.500 5v2M19 9.500v1.500'],
+  Use: ['Build', 'M14.500 6.500a4 4 0 0 0-5.400 4.900L3.500 17 7 20.500l5.600-5.600a4 4 0 0 0 4.900-5.400L15 12l-3-3Z'], Take: ['Take', 'M12 3.500v9M8.300 9 12 12.700 15.700 9M4 13.500v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
 };
 
-// entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
+// treats: what the satchel shows on this planet. entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
 // portrait(id, known) returns a canvas picture of a log entry
-export function makeUI({ entries: ENTRIES, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, portrait }) {
-  const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
+export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, portrait }) {
+  const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'), tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tc = tmp.getContext('2d');
   const mark = (sel, key, v) => document.querySelectorAll(sel).forEach(e => e.setAttribute('aria-pressed', e.dataset[key] === v));
 
@@ -90,7 +92,7 @@ export function makeUI({ entries: ENTRIES, gauges, store, saves, skin, onSave, o
   drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="${colour}" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
   const rects = Object.fromEntries(Object.keys(NAMES).map(p => [p, document.querySelector(`#c-${p} rect`)])), use = $('#use'), scan = $('#scan'), aim = $('#mark'), ring = aim.querySelector('circle'), tag = aim.querySelector('span');
 
-  const bagEl = $('#bag'); bagEl.innerHTML = Object.entries(BAG).map(([k, [label, c]]) => `<span data-item="${k}"><i style="background:${c}"></i>${label} <b></b></span>`).join('');
+  const bagEl = $('#bag'); bagEl.innerHTML = Object.entries(BAG).filter(([k]) => treats.includes(k)).map(([k, [label, c]]) => `<span data-item="${k}"><i style="background:${c}"></i>${label} <b></b></span>`).join('');
   const items = Object.fromEntries([...bagEl.children].map(e => [e.dataset.item, e]));
 
   const hint = $('#hint');
@@ -106,7 +108,7 @@ export function makeUI({ entries: ENTRIES, gauges, store, saves, skin, onSave, o
     // Once per frame
     refresh({ goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
       text(goal, goalText); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
-      bagEl.hidden = !Object.values(bag).some(Boolean); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
+      bagEl.hidden = !Object.keys(items).some(k => bag[k]); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 
         if (tag.textContent !== (name || '')) { tag.textContent = name || ''; tagWide = tag.offsetWidth / 2 + 10; }

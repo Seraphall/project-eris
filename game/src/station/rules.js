@@ -1,0 +1,67 @@
+// The field station's rules: what ERIS carries, what grows, what animals bring back, and what the workshop makes. No rendering.
+// The satchel and upgrades belong to ERIS and go to every planet. Each planet's station has its own beds and its own helpers.
+export const ITEMS = {
+  // Treats, gathered from plants
+  seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0' }, nectar: { name: 'Nectar', colour: '#b79bff' },
+  // Materials. where: how to get one, shown while the workshop is short of it
+  fibre: { name: 'Threadgrass fibre', colour: '#e0c27a', where: 'Grow threadgrass in a greenhouse. The seeds come from Sedgemere.' },
+  resin: { name: 'Bulb resin', colour: '#e58a5a', where: 'Grow thirstbulbs in a greenhouse. The juice comes from Sedgemere.' },
+  spring: { name: 'Bronze spring', colour: '#b98a4e', where: 'Take one from a drain pump in Sedgemere once the pumps are still.' },
+  claw: { name: 'Shed claw', colour: '#f1cf9f', where: 'Befriend a mud skitter in Sedgemere, then send it out from the wildlife bay.' },
+  // Found, with no use yet
+  lens: { name: 'Clear lens', colour: '#a9d8ff', note: 'Taken from the sky glass in Gloamwold. The workshop has no use for it yet.' },
+};
+export const TREATS = ['seeds', 'juice', 'spores', 'nectar'], MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k));
+// What the greenhouse grows: how much of a treat it takes, what comes out, and how many seconds that takes
+export const BEDS = 3, CROPS = {
+  threadgrass: { name: 'Threadgrass', uses: 'seeds', n: 2, gives: 'fibre', yields: 2, sec: 60 },
+  thirstbulb: { name: 'Thirstbulb', uses: 'juice', n: 2, gives: 'resin', yields: 2, sec: 60 },
+  hushcap: { name: 'Hushcap', uses: 'spores', n: 2, gives: 'spores', yields: 5, sec: 45 },
+  nightbell: { name: 'Nightbell', uses: 'nectar', n: 2, gives: 'nectar', yields: 5, sec: 45 },
+};
+// What a friend finds when it is sent out: which treat it takes along, if any, and what it comes back with
+export const HELPERS = {
+  dewback: { name: 'Dewback', uses: 'seeds', gives: 'juice', yields: 3, sec: 45, text: 'Knows where thirstbulbs hide.' },
+  skitter: { name: 'Mud skitter', uses: 'juice', gives: 'claw', yields: 1, sec: 45, text: 'Digs up old claws from deep in the mud.' },
+  petalwing: { name: 'Petalwing', gives: 'seeds', yields: 3, sec: 45, text: 'Carries seeds from the far side of the valley.' },
+  moonhart: { name: 'Moonhart', uses: 'nectar', gives: 'spores', yields: 4, sec: 45, text: 'Finds hushcaps along the herd\'s old trails.' },
+  glintmole: { name: 'Glintmole', uses: 'spores', gives: 'spring', yields: 1, sec: 60, text: 'Hoards anything that shines, bronze included.' },
+  duskwing: { name: 'Duskwing', gives: 'nectar', yields: 3, sec: 45, text: 'Visits every flower in the forest.' },
+};
+export const UPGRADES = {
+  grips: { name: 'Climbing grips', needs: { fibre: 4, resin: 2, spring: 2, claw: 2 }, text: 'Hooked bands for ERIS\'s hands. They hold on walls with rows of notches cut into them.', made: 'Push against a notched wall to climb it. Jump to leap off.' },
+};
+
+const MOST = 99, whole = n => Number.isInteger(n) && n > 0 ? Math.min(MOST, n) : 0, plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+export const cleanBag = bag => Object.fromEntries(Object.keys(ITEMS).map(k => [k, whole(bag?.[k])]));
+// What ERIS carries everywhere
+export function makeKit(saved) {
+  const bag = cleanBag(saved?.bag), upgrades = new Set((Array.isArray(saved?.upgrades) ? saved.upgrades : []).filter(u => Object.hasOwn(UPGRADES, u)));
+  return {
+    bag, upgrades, has: u => upgrades.has(u), save: () => ({ bag: { ...bag }, upgrades: [...upgrades] }),
+    gain(item, n) { bag[item] = Math.min(MOST, bag[item] + n); },
+    ready: u => !upgrades.has(u) && Object.entries(UPGRADES[u].needs).every(([k, n]) => bag[k] >= n),
+    craft(u) { if (!this.ready(u)) return false; for (const [k, n] of Object.entries(UPGRADES[u].needs)) bag[k] -= n; upgrades.add(u); return true; },
+  };
+}
+// One planet's station. now() is the time played in seconds, so beds and helpers carry on while ERIS is on another planet.
+export function makeStation(kit, now, saved) {
+  const since = t => Number.isFinite(t) ? Math.min(t, now()) : now(), list = Array.isArray(saved?.beds) ? saved.beds : [];
+  const beds = Array.from({ length: BEDS }, (_, i) => { const b = list[i]; return plain(b) && Object.hasOwn(CROPS, b.crop) ? { crop: b.crop, at: since(b.at) } : null; });
+  const out = Object.fromEntries(Object.entries(plain(saved?.out) ? saved.out : {}).filter(([k]) => Object.hasOwn(HELPERS, k)).map(([k, t]) => [k, since(t)]));
+  const share = (t, sec) => Math.min(1, (now() - t) / sec), pay = r => { if (r.uses) kit.bag[r.uses] -= r.n ?? 1; }, afford = r => !r.uses || kit.bag[r.uses] >= (r.n ?? 1);
+  const s = {
+    beds, out, save: () => ({ beds: beds.map(b => b && { ...b }), out: { ...out } }),
+    grown: i => beds[i] ? share(beds[i].at, CROPS[beds[i].crop].sec) : 0,
+    canPlant: crop => afford(CROPS[crop]),
+    plant(i, crop) { if (beds[i] || !s.canPlant(crop)) return false; pay(CROPS[crop]); beds[i] = { crop, at: now() }; return true; },
+    pick(i) { if (s.grown(i) < 1) return null; const c = CROPS[beds[i].crop]; beds[i] = null; kit.gain(c.gives, c.yields); return c; },
+    away: k => Object.hasOwn(out, k) ? share(out[k], HELPERS[k].sec) : null,        // null: at home. 1: back, with something to hand over
+    canSend: k => s.away(k) === null && afford(HELPERS[k]),
+    send(k) { if (!s.canSend(k)) return false; pay(HELPERS[k]); out[k] = now(); return true; },
+    welcome(k) { if (s.away(k) !== 1) return null; delete out[k]; const h = HELPERS[k]; kit.gain(h.gives, h.yields); return h; },
+    // Is something waiting for ERIS there?
+    waiting: kind => kind === 'greenhouse' ? beds.some((_, i) => s.grown(i) >= 1) : kind === 'bay' ? Object.keys(out).some(k => s.away(k) >= 1) : Object.keys(UPGRADES).some(kit.ready),
+  };
+  return s;
+}

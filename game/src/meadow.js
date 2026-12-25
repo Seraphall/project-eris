@@ -13,6 +13,7 @@ import { makeSoundscape } from './soundscape.js';
 
 export const meadow = {
   id: 'meadow', entries: MEADOW, land: VALLEY, modelOf,
+  treats: ['seeds', 'juice'],
   gauges: { names: { east: 'East', west: 'West', south: 'South' }, path: 'M12 2C8 8 4 12.5 4 18a8 8 0 0 0 16 0C20 12.5 16 8 12 2Z', colour: '#6fd8e0' },
   reach: { belltree: 7, turbine: 9, pump: 7, gate: 5.5, dewback: 6.5, petalwing: 6 },       // how far the scanner reaches, 4.8 m for the rest
   size: { slab: [1.1, .4, .5], belltree: [1, 3.8, 1.5], turbine: [2.2, 2.4, 1.6], pump: [.9, 1.4, 1.4], gate: [1, .5, .8], dewback: [.7, .5, .5], threadgrass: [.4, .5, .4], lily: [.6, .15, .05] },       // tap area in metres: radius, up, down
@@ -24,17 +25,19 @@ export const meadow = {
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. Look around and find out what happened here.', complete: 'ERIS has met everything that lives in this valley.' },
 
   async build({ scene, saved, breathe }) {
-    const water = makeWater(CHANNELS), sky = makeClock({ time: saved.time }); water.load(saved.water);
+    const water = makeWater(CHANNELS), sky = makeClock({ time: saved.time }); water.load(saved.water); const taken = new Set((Array.isArray(saved.springs) ? saved.springs : []).filter(id => PONDS.some(p => p.id === id)));      // pumps that have given up a spring
     const world = buildWorld(scene); await breathe(); const works = buildWaterworks(scene, water); await breathe(); const life = buildLife(scene, water), voices = makeSoundscape({ water, works, life }); await breathe();
     life.setFerns(world.found.filter(f => f.id === 'bellfern')); const targets = [...world.found, ...works.found, ...life.found];
     return {
       water, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { for (let i = 0; i < 60; i++) spread(water.ponds, water.healed, 1); },
-      save: () => ({ time: sky.time, water: water.save() }), health: () => PONDS.reduce((k, p) => k + water.ponds[p.id], 0) / 3, waterAt: works.pondAt, ground: (x, z) => wetness(x, z) > .5 ? 'grass' : 'dry',
+      save: () => ({ time: sky.time, water: water.save(), springs: [...taken] }), health: () => PONDS.reduce((k, p) => k + water.ponds[p.id], 0) / 3, waterAt: works.pondAt, ground: (x, z) => wetness(x, z) > .5 ? 'grass' : 'dry',
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
-      uses: ({ me, body, feel }) => [
+      uses: ({ me, body, feel, kit, ui }) => [
         ...Object.keys(GATES).map(id => ({ text: 'Turn the gate', at: targets.find(t => t.id === 'gate' && t.x === GATES[id].x && t.z === GATES[id].z), r: 3, on: () => !!me.deployed && Math.abs(body.y - GATES[id].y) < 1.5, run() { water.turn(id); sound.play('gate', { at: GATES[id] }); } })),
         { text: 'Push the slab', only: 'slab', at: { x: slab.x, y: slab.y1 - .5, z: slab.z }, r: 2.4, on: () => !!me.deployed && !water.cleared, run() { water.cleared = (body.x - slab.x) * slab.push[0] + (body.z - slab.z) * slab.push[1] > 0 ? -1 : 1; sound.play('slab', { at: slab }); feel('angry', 1.3, .05); } },
+        // A pump holds still for this only while the turbine is off
+        ...PONDS.map(p => ({ text: 'Take a spring', at: targets.find(t => t.id === 'pump' && t.x === p.pump[0] && t.z === p.pump[1]), r: 3, on: () => !!me.deployed && water.power === 0 && !taken.has(p.id), run() { taken.add(p.id); kit.gain('spring', 1); sound.play('raise', { at: { x: p.pump[0], z: p.pump[1] } }); ui.tell('A bronze spring', `The pump won't miss it. ERIS has ${kit.bag.spring}. The workshop can use ancient parts like this.`, { sec: 6 }); } })),
       ],
       goal({ ui }) {
         const has = id => ui.log.has(id), n = PONDS.filter(p => water.full[p.id]).length;
