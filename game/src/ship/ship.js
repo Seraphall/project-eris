@@ -56,7 +56,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       const rows = {}, shots = (p, id) => (rows[p] ||= makePortraits(here.gl, grounds[p].modelOf, grounds[p].portraits))(id, true), archive = makeArchive(document.querySelector('#station'), shots), state = ui => ({ ...file, ship: { log: [...ui.log] } });
       racks.forEach((r, i) => { const on = i < done; r.material.emissiveIntensity = on ? 1.1 : 0; r.material.color.set(on ? '#80c0ff' : '#46545a'); });
 
-      const door = (id, lines) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => true, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(...lines, { sec: 7 }); } });
+      const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => true, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, text, { sec: 7 }); } });
       return {
         sun: space.sun, targets, start: START[how], zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
         settle() {}, save: () => ({ power, freed, read }), health: () => 1, waterAt: () => -99, ground: () => 'stone',
@@ -67,8 +67,8 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { const s = state(ui); archive.show(s); read = found(s).length; ui.toggle('station', true); } },
             { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
             ...domes.map((d, i) => ({ text: 'Look into the ecodome', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
-            door('sealed', ['A sealed door', 'It doesn\'t move. There is writing around the edge, too faint for ERIS\'s scanner. Another kind of light might bring it out.']),
-            door('cockpit', ['Locked']),
+            door('sealed', 'A sealed door', 'It doesn\'t move. There is writing around the edge, too faint for ERIS\'s scanner. Another kind of light might bring it out.'),
+            door('cockpit', 'Locked'),
           ];
         },
         goal({ ui }) {
