@@ -1,7 +1,8 @@
 // Areas past the hills: more ground on a planet, reached through a pass that only opens with something made on another one.
 // This file shapes the land and keeps the rules they share, with no rendering, so levels and tests can use it. view.js draws them.
 //   An area: { id, x, z, r: how wide its floor is, y: how high, wall: how high the cliffs around it stand, edge: how far from the middle ERIS can get,
-//   pass: [[x, z, y], ...] from the planet to its floor, half: half the width of the pass, floor(x, z, y): optional, the height of the floor }
+//   pass: [[x, z, y], ...] from the planet to its floor, half: half the width of the pass, floor(x, z, y): optional, the height of the floor,
+//   skirt: how far past the floor the hills around it begin, and how far they are at full height }
 // Nothing in an area is needed to heal a planet, or for the ending.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
@@ -12,8 +13,8 @@ export function nearPath(path, x, z) {
 }
 // Cuts an area into the hills. h is the height without it.
 export function carve(h, x, z, A) {
-  const d = gap(A, x, z); if (d < A.r + 26) {
-    h = Math.max(h, lerp(h, A.y + A.wall, smooth(A.r + 24, A.r + 9, d)));                                      // hills high enough on every side
+  const d = gap(A, x, z), [from, full] = A.skirt ?? [24, 9]; if (d < A.r + 26) {
+    h = Math.max(h, lerp(h, A.y + A.wall, smooth(A.r + from, A.r + full, d)));                                      // hills high enough on every side
     h = lerp(h, A.floor ? A.floor(x, z, A.y) : A.y, smooth(A.r + 5, A.r, d));
   }
   const [far, y] = nearPath(A.pass, x, z), wide = A.half ?? 1.7; return far < wide + 2 && d > A.r - 1 ? lerp(h, y, smooth(wide + 1.8, wide, far)) : h;

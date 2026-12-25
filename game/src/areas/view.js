@@ -10,13 +10,14 @@ import { inArea, plain } from './area.js';
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 
 // Adds an area to a planet. area: { land: from its rules, models: { id: g => pose }, places: for the ecodome, reach, size, build(env) }.
-// build() gets what a planet's build() gets, and `at`, what that returned. It returns { targets, uses(game), step(dt, game), update(dt, game), goal(game), save(), waterAt(x, z) }.
+// build() gets what a planet's build() gets, and `at`, what that returned. It returns { targets, uses(game), step(dt, game), update(dt, game), goal(game), save(), waterAt(x, z), rise(body): air that lifts a glider }.
 // goal is only asked for while ERIS is inside, and update only runs while ERIS is close enough to see it.
-export const expand = (planet, area) => ({
+export const expand = (planet, area, rise = planet.land.rise) => ({
   ...planet, reach: { ...planet.reach, ...area.reach }, size: { ...planet.size, ...area.size }, dome: { ...planet.dome, places: { ...planet.dome.places, ...area.places } }, modelOf: id => { if (!area.models[id]) return planet.modelOf(id); const g = new T.Group(); return { g, pose: area.models[id](g) || undefined }; },
   async build(env) {
-    const at = await planet.build(env); await env.breathe(); const root = group(env.scene, [0, 0, 0], area.land.id), a = area.build({ ...env, scene: root, world: env.scene, at, saved: plain(env.saved.area) }), was = { uses: at.uses, save: at.save, goal: at.goal, step: at.step, scenery: at.scenery, waterAt: at.waterAt, onFriend: at.onFriend };
-    at.targets.push(...a.targets); if (at.life && a.animals) at.life.all.push(...a.animals); let seen = !!plain(env.saved.area).seen; const live = a.targets.map(t => t.on);
+    const at = await planet.build(env); await env.breathe(); const root = group(env.scene, [0, 0, 0], area.land.id), a = area.build({ ...env, scene: root, world: env.scene, at, saved: plain(env.saved.area) }), was = { uses: at.uses, save: at.save, goal: at.goal, step: at.step, scenery: at.scenery, waterAt: at.waterAt };
+    if (a.rise) planet.land.rise = b => rise?.(b) || a.rise(b);
+    at.targets.push(...a.targets); if (at.life && a.animals) at.life.all.push(...a.animals); let seen = !!plain(env.saved.area).seen;
     return Object.assign(at, {
       area: a, uses: game => [...was.uses.call(at, game), ...a.uses(game)], save: () => ({ ...was.save.call(at), area: { ...a.save(), seen } }), goal: game => game.ui && inArea(area.land, game.body) && a.goal(game) || was.goal.call(at, game),
       step(dt, game) { was.step.call(at, dt, game); a.step?.(dt, game); if (!seen && inArea(area.land, game.body, -2)) { seen = true; game.ui.tell(area.name, area.hello, { kind: 'New area', sec: 9 }); game.feel('surprised', 3, .4); game.store(); } },
