@@ -129,6 +129,6 @@ export function buildWorks(scene, calls) {
       niche.update(dt, clock, this.door); tally.on = this.door;
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened), clock, this.lid); dome.off = opened < .5;
     },
-    built: () => opened >= 1, settle() { opened = 1; niche.settle(this.door); },
+    built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; niche.settle(this.door); },
   };
 }

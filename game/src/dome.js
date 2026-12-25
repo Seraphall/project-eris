@@ -39,12 +39,14 @@ export function makeGarden(root, r, { places: PLACES, modelOf, green: lush = '#8
 }
 // The dome at the base. New arrivals wait until ERIS is near enough to watch them appear.
 export function buildDome(scene, options) {
-  const { base: BASE, dome } = land, root = group(scene, [dome.x, BASE.y + FLOOR, dome.z], 'ecodome'), garden = makeGarden(root, dome.r, options), { here, items } = garden; let wait = 0;
+  const { base: BASE, dome } = land, root = group(scene, [dome.x, BASE.y + FLOOR, dome.z], 'ecodome'), garden = makeGarden(root, dome.r, options), { here, items } = garden; let wait = 0, on = null;
   return {
     here, settle: garden.settle,
+    // at: { x, y, z, s } while the dome is being packed or unpacked, null once it stands
+    carry(at) { on = at; const s = at ? Math.max(.01, at.s) : 1; root.scale.setScalar(s); root.position.set(at ? at.x : dome.x, (at ? at.y : BASE.y) + FLOOR * s, at ? at.z : dome.z); },
     update(dt, t, body, log, built) {
-      root.visible = built; if (!built) return; const d = Math.hypot(body.x - dome.x, body.z - dome.z); wait -= dt;
-      if (d < 11 && wait < 0) { const next = [...log].find(id => !items[id]); if (next) { garden.place(next); wait = .55; sound.play('pop', { at: dome, pitch: 1 + here.length * .03 }); } }
+      root.visible = on ? on.s > .01 : built; if (!root.visible) return; const d = Math.hypot(body.x - dome.x, body.z - dome.z); wait -= dt;
+      if (d < 11 && wait < 0 && !on) { const next = [...log].find(id => !items[id]); if (next) { garden.place(next); wait = .55; sound.play('pop', { at: dome, pitch: 1 + here.length * .03 }); } }
       garden.update(dt, t, d > 45);
     },
   };

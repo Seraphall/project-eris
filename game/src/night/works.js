@@ -125,6 +125,6 @@ export function buildWorks(scene, light) {
       for (let i = light.beams.length; i < pool.length; i++) pool[i].g.visible = pool[i].tip.visible = false;
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened, 0, 1), clock, this.lid); dome.off = opened < .5;
     },
-    built: () => opened >= 1, settle() { opened = 1; niche.settle(this.door); sleepers.settle(this.awake); },
+    built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; niche.settle(this.door); sleepers.settle(this.awake); },
   };
 }
