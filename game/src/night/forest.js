@@ -25,7 +25,7 @@ export const forest = {
   size: { veilwood: [1, 3.8, 1.5], lamp: [.7, 2.8, 2], eye: [.8, 1.2, 1.7], mirror: [.7, .9, 1.7], well: [1.1, .8, .9], skyglass: [.8, 1, 1.2], cradled: [.55, .5, .7], 'niche-door': [.9, 1.2, .9], 'niche-door-shut': [.9, 1.2, .9], moonhart: [.65, .8, .9], duskwing: [.4, .2, .2], hushowl: [.4, .3, .4], emberfly: [.5, .3, .3], nightbell: [.4, .3, .6] },
   dome: { green: '#2f6a58', places: {
     veilwood: [0, 0, .3], hushcap: [.5, .95, .75], nightbell: [2.2, .95, .68], starmoss: [3.5, 1, .9], glarevine: [5, 1.05, .6],
-    lamp: [1.3, 1.75, .17], eye: [2.6, 1.75, .24], mirror: [3.7, 1.75, .25], well: [4.7, 1.72, .27], plate: [6.05, 1.8, .42], skyglass: [.35, 1.75, .26], cradled: [5.4, 1.78, .3], firstlight: [1.25, 1.02, .85],
+    lamp: [1.3, 1.75, .17], eye: [2.6, 1.75, .24], mirror: [3.7, 1.75, .25], well: [4.7, 1.72, .22], plate: [6.05, 1.8, .42], skyglass: [.35, 1.75, .26], cradled: [5.4, 1.78, .3], firstlight: [1.25, 1.02, .85],
     moonhart: [0, 1.42, .32, { walk: .22 }], glintmole: [0, .62, .55, { walk: .25 }], hushowl: [5.5, 1.35, .5], duskwing: [0, .7, .75, { fly: 1.25 }], emberfly: [2, .8, .8, { fly: .85 }],
   } },
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. It should be dark here. Find out why it isn\'t.', complete: 'ERIS has met everything that lives in this forest.' },

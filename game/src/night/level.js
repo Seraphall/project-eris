@@ -68,7 +68,7 @@ const cyl = (kind, p, r, y0, y1, o) => { const s = { type: 'cyl', kind, x: p.x, 
 const [PX, PZ] = place(-4.9, -.5); export const plate = cyl('tablet', { x: PX, z: PZ }, .45, COURT.y + TOP, COURT.y + TOP + 1.3);
 solids.push(nicheSolid(NICHE));
 cyl('skyglass', SKYGLASS, .5, GY, GY + 1.5);
-cyl('well', WELL, .95, WELL.y - .5, WELL.y + 1.1);
+cyl('well', WELL, .95, WELL.y - .5, WELL.y + 2.4);
 for (const k in MIRRORS) cyl('mirror', MIRRORS[k], .4, MIRRORS[k].y - .5, MIRRORS[k].y + 3.2);
 for (const k in EYES) cyl('eye', EYES[k], .62, EYES[k].y - .5, EYES[k].y + 3.4);
 for (const s of STONES) cyl('stone', s, .8, s.y - .6, s.y + 3.6, { lean: (s.x % 3) * .03 });
