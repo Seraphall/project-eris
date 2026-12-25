@@ -429,6 +429,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/news.js`: which log entries and records carry a "New" tag, with no rendering
 - `src/play.js`: the game loop on any planet and on the ship: controls, scanning, interacting, saving, and how movement drives ERIS's animation
 - `src/limbs.js`: where ERIS's hands and feet are while it climbs, with no rendering
+- `src/moves.js`: what ERIS's body does while it works, plays and waits, with no rendering. `MOVES` are for the interact button: a new kind of action needs its first word in `DO` there, as well as in `DEEDS` in `ui.js`. `EMOTES` are celebrations and idles, started with `game.emote(name)`
 - `src/land.js`: the ground and solid objects of the planet ERIS is on
 - `src/meadow.js`: the first planet, what is in it and what happens there
 - `src/night/`: the second planet. `forest.js` puts it together, `level.js` is the ground, `light.js` the puzzle (both without rendering), `flora.js` the plants and the shader that makes them glow, `world.js` the look, sky and light, `works.js` the machines and beams, `life.js` the animals and `voices.js` the sounds

@@ -10,6 +10,7 @@ import { makeCues, sound } from '../sound.js';
 import { bake } from '../living.js';
 import { RAMP } from '../waterworks.js';
 import { crop } from '../station/models.js';
+import { rising } from '../moves.js';
 import { makeArchive } from './archive.js';
 import { RECORDS, found, recovered } from './records.js';
 import { title } from '../ask.js';
@@ -134,7 +135,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           over: false, act: 'sit', face: 'speechless', crouch: 0, hidden: false, x, y: FLOOR + .18, z, yaw: 0, skip() { t = END; }, time: () => t,
           step(dt) {
             t += dt; if (t < END) cue(t); rise = t > END ? 1 : t < .5 ? 0 : Math.min(1, span(t, .5, .62) * .4 * (t < .8 || t > 1 ? 1 : .3) + span(t, 1.1, 2.6)); const j = clamp((t - HOP) / (OUT - HOP));
-            a.act = t < UP ? 'sit' : j > 0 && j < 1 ? j < .5 ? 'jump' : 'fall' : 'rest'; a.face = t < 1.7 ? 'speechless' : t < UP + .3 ? 'surprised' : t < END - .4 ? 'happy' : ''; a.z = lerp(z, body.z, j); a.y = lerp(FLOOR + .18, FLOOR, j) + Math.sin(j * PI) * .35; a.x = x; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
+            a.act = t < UP ? 'sit' : j > 0 && j < 1 ? j < .5 ? 'jump' : 'fall' : 'rest'; a.pose = t > UP && t < HOP - .02 ? rising(t - UP) : undefined; a.face = t < 1.7 ? 'speechless' : t < UP + .3 ? 'surprised' : t < END - .4 ? 'happy' : ''; a.z = lerp(z, body.z, j); a.y = lerp(FLOOR + .18, FLOOR, j) + Math.sin(j * PI) * .35; a.x = x; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
             if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
           },
           film() {

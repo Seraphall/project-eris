@@ -52,7 +52,7 @@ export const city = {
     }
     function question(game) {
       const { ui, feel, me } = game; held = true; works.asks = true; sound.score('question'); sound.play('asker', { at: { x: 0, z: WELL.z } }); ui.dismiss(); me.lock = null; feel('speechless', 9, 99);
-      ask('Who is operating this unit?', [['I am', 'spoke'], ['Say nothing', 'silent']], a => { held = false; works.asks = false; if (!a) { sound.score(''); return; } well.reply(a); finish(game); });
+      ask('Who is operating this unit?', [['I am', 'spoke'], ['Say nothing', 'silent']], a => { held = false; works.asks = false; if (!a) { sound.score(''); return; } well.reply(a); finish(game); game.emote(a, 1.2); });
     }
     function unlocked(id, game) {
       const { ui, feel, store } = game; if (!well.unlock(id)) return; const n = LOCKS.filter(well.has).length; feel('happy', 3, 1); store(); sound.play('chain', { wait: .9 });

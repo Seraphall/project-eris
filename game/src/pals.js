@@ -102,7 +102,7 @@ export function makePals({ life, eris, ui, scene, saved, kit, body, onFriend }) 
     meet(thing, body) {
       if (called?.a === thing.at.a) called = null; else release();
       const a = thing.at.a, c = PET[a.id], food = !a.friend && c.eats, small = c.small || !c.fly && a.size < .8;
-      return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: Math.atan2(a.x - body.x, a.z - body.z), gap: a.id === 'dewback' ? (small ? 1.22 : food ? c.gap : c.gap - .12) : c.gap, pose: small ? 'reach' : food || c.fly ? 'offer' : 'pet' };
+      return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: Math.atan2(a.x - body.x, a.z - body.z), gap: a.id === 'dewback' ? (small ? 1.22 : food ? c.gap : c.gap - .12) : c.gap, pose: c.fly ? 'perch' : small ? food ? 'low' : c.treat === 'wave' ? c.again.startsWith('Knock') ? 'knock' : 'wave' : 'reach' : food ? 'offer' : 'pet' };       // offer and reach are poses in eris.js, the others are in moves.js
     },
     // Returns true while the meeting goes on
     step(m, dt, body, stop) {

@@ -61,7 +61,7 @@ export const locks = {
       state, save: () => state.save(), targets: [...TAPS.map(t => ({ id: 'warmtap', x: t.x, y: t.y + .95, z: t.z })), ...COLUMNS.map((c, i) => ({ id: 'icestair', get x() { return c.x + c.r * .8; }, get y() { return F + Math.min(1.6, cols[i].y); }, z: c.z })), { id: 'icenote', x: NOTE.x, y: NOTE.y + 1, z: NOTE.z }, ...leaves.filter((_, i) => i % 5 === 0).map(p => ({ id: 'lensleaf', x: p[0], y: p[1] + .35, z: p[2] })), ...fish.map(f => f.a)],
       waterAt: (x, z) => Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + .1 ? POOL.y : -99,
       uses: ({ me, ui, feel, store, kit }) => [
-        ...TAPS.map(t => ({ text: 'Warm the tap', at: { x: t.x, y: t.y + .95, z: t.z }, r: 1.5, on: () => !!me.deployed && cols.every((q, i) => Math.abs(q.y - stand(state.at[i])) < .05), run() {
+        ...TAPS.map(t => ({ text: 'Warm the tap', get move() { return kit.has('heat') ? 'heat' : 'attempt'; }, at: { x: t.x, y: t.y + .95, z: t.z }, r: 1.5, on: () => !!me.deployed && cols.every((q, i) => Math.abs(q.y - stand(state.at[i])) < .05), run() {
           if (!kit.has('heat')) { sound.play('fizzle', { gain: .4 }); feel('confused', 2.6, .5); ui.tell('Frozen shut', 'ERIS holds the tap in both hands for a while. Nothing. It needs something that is really hot.', { sec: 8 }); return; }
           const n = state.pour(t.from, t.to); sound.play(n ? 'ember' : 'locked', { at: t }); if (n) sound.play('gate', { at: t, wait: .3 }); if (!told) { told = true; ui.tell(n ? 'Water moves under the ice' : 'Nothing moves', n ? 'One column sinks and another one rises. It runs until the first is empty, or the second can go no higher.' : 'Either there is no water on this side, or the other column is as high as it can go.', { sec: 9 }); } if (n) store();
         } })),

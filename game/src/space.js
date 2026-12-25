@@ -7,6 +7,7 @@ import { RAMP, podModel } from './waterworks.js';
 import { makeFlight } from './flight.js';
 import { condense } from './living.js';
 import { buildObservatory } from './observatory.js';
+import { leaning } from './moves.js';
 import { FLOOR, SPOTS, domeAt, leanAt } from './ship/rooms.js';
 import { buildRooms } from './ship/parts.js';
 import { buildHatch } from './ship/hull.js';
@@ -134,7 +135,7 @@ export function buildSpace(eris, grounds) {
     const k = clamp((t - WALK) / (IN - WALK)), far = FROM * (1 - k), shut = smooth(SHUT, SHUT + .55, t), up = smooth(DOORS, LIFT + .3, t);
     // Along the deck, up the ramp and onto the pod's floor. Once inside, ERIS turns to face the door and sits, so the lid can close.
     const step = RAMP.floor * clamp((RAMP.foot - far) / (RAMP.foot - RAMP.top)); place(home.x - far, home.y + step - .05 * (far > RAMP.foot) - smooth(SHUT - .15, SHUT + .2, t) * .2, home.z, Math.PI * (.5 - smooth(IN, IN + .5, t))); if (t > SHUT + .6) eris.root.visible = false;
-    walk.go = smooth(WALK, WALK + .25, t) * (1 - smooth(IN - .2, IN + .05, t)); walk.dist = (FROM - far) * eris.pace(0); act.act = walk.go > .1 ? 'go' : t > SHUT - .25 ? 'sit' : 'rest'; act.face = t < IN ? 'happy' : 'alert'; act.crouch = 0;
+    walk.go = smooth(WALK, WALK + .25, t) * (1 - smooth(IN - .2, IN + .05, t)); walk.dist = (FROM - far) * eris.pace(0); act.act = walk.go > .1 ? 'go' : t > SHUT - .25 ? 'sit' : 'rest'; act.face = t < IN ? 'happy' : 'alert'; act.pose = undefined; act.crouch = 0;
     pose(0, clock, span(t, OPEN, OPEN + .5) - shut, span(t, OPEN + .1, WALK) - span(t, SHUT - .1, SHUT + .5)); hatch(smooth(DOORS, LIFT - .1, t)); bulb.position.set(home.x - 3.2, FLOOR + 2.5, home.z + 2.2); bulb.intensity = t < FALL ? 17 - up * 10 : 0;
     const rise = Math.max(0, t - LIFT), away = clamp((t - FALL) / (END - FALL)), p = pod.position; p.copy(home); pod.quaternion.copy(AFT); let f = smooth(LIFT - .4, LIFT + .05, t) * .75, h = 0;
     if (t < FALL) { p.y += rise ** 2 * 1.75 + smooth(0, .8, rise) * .3; p.z += Math.max(0, rise - 2.1) ** 2 * 2.4; pod.quaternion.premultiply(LEAN.setFromAxisAngle(SIDE, smooth(2.1, 3.6, rise) * .5)); }       // straight up until it is clear of the ship
@@ -159,7 +160,7 @@ export function buildSpace(eris, grounds) {
     const { x, z } = domeAt(s.pick), to = leanAt(s.pick), a = domeAt(s.pick).a + Math.PI, d = to.turn - walk.at, step = s.calm ? Math.abs(d) : Math.min(Math.abs(d), Math.min(1.5, Math.abs(d) * 4 + .1) / walk.r * dt), far = Math.abs(d) > .03;
     walk.at += Math.sign(d) * step; walk.r += (1.5 - walk.r) * (s.calm ? 1 : 1 - Math.exp(-dt * 5)); walk.dist += step * walk.r * eris.pace(0); walk.go += ((far ? 1 : 0) - walk.go) * (1 - Math.exp(-dt * 10)); if (walk.go < .004) walk.go = 0;
     walk.x = x + Math.sin(a + walk.at) * walk.r; walk.z = z + Math.cos(a + walk.at) * walk.r; const want = a + walk.at + (far && Math.abs(d) > .15 ? Math.sign(d) * Math.PI / 2 : Math.PI), q = want - walk.yaw; walk.yaw += Math.atan2(Math.sin(q), Math.cos(q)) * (s.calm ? 1 : 1 - Math.exp(-dt * 7)); walk.bend += ((far ? 0 : .16) - walk.bend) * (1 - Math.exp(-dt * 4));
-    place(walk.x, FLOOR, walk.z, walk.yaw); eris.root.rotation.set(walk.bend, walk.yaw, 0, 'YXZ'); act.act = walk.go > .1 ? 'go' : 'rest'; act.crouch = walk.bend * .4; act.face = s.faceFor > 0 ? s.face : clock17(6) ? 'happy' : 'neutral';
+    place(walk.x, FLOOR, walk.z, walk.yaw); act.act = walk.go > .1 ? 'go' : 'rest'; act.pose = walk.bend > .01 ? leaning(walk.bend / .16) : undefined; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(6) ? 'happy' : 'neutral';
   }
   // Once the planet select has gone past an end, every world, and the ship beside the first, is drawn at whichever of its places along the endless row is nearest to the view. Until then, and in every other mode, they are where they belong.
   let looped = false; const lapOf = x => looped ? Math.round((look.x - x) / LAP) : 0, line = () => { worlds.forEach(w => { w.root.position.x = w.pos.x + LAP * lapOf(w.pos.x); }); hull.position.x = deck.position.x = LAP * lapOf(0); const mid = (worlds[0].pos.x + worlds.at(-1).pos.x) / 2; trail.position.x = LAP * lapOf(mid); trail.children.forEach((l, i) => { l.visible = !i || looped; }); };
@@ -191,7 +192,7 @@ export function buildSpace(eris, grounds) {
       if (s.mode === 'walk') { s.t += dt; rooms.around(dt, clock); worlds.forEach(w => w.update(clock)); sky.position.copy(watcher.position); stars.position.copy(watcher.position); sun.position.copy(SUN).multiplyScalar(30).add(sun.target.position); return; }
       s.t += dt; s.faceFor -= dt; beat = clock; let sx = 0, sy = 0; const still = s.calm;
       if (s.mode === 'title' || s.mode === 'planets') {
-        place(SEAT.x, SEAT.y, SEAT.z, VIEW - .2); act.act = 'sit'; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(3.5) ? 'happy' : 'neutral';
+        place(SEAT.x, SEAT.y, SEAT.z, VIEW - .2); act.act = 'sit'; act.pose = undefined; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(3.5) ? 'happy' : 'neutral';
         if (s.mode === 'title') {
           const a = still ? 0 : Math.sin(clock * .13) * .12, w = wide(); cam.fov = lerp(55, 36, w);
           if (tall()) { wantEye.copy(round(a, 1.23, 3.58)); wantLook.copy(round(.06, .6, 0)); sy = -.075; } else { wantEye.copy(round(a, 1.13 + a * .3, 3.36)); wantLook.copy(round(0, .64, 0)); sx = -lerp(.1, .235, w); }

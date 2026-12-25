@@ -154,6 +154,10 @@ function stepGrip(b, wish, dt) {
   return b;
 }
 
+// How far it is from a body to the first solid thing in a direction, at a height above its feet, up to `far` metres
+export function wallAhead(b, ux, uz, h, far = .8) {
+  for (let d = 0; d < far; d += .02) { const x = b.x + ux * d, z = b.z + uz * d, y = b.y + h; if (b.solids.some(s => !s.off && s.y0 < y && covers(s, x, z, 0) && topAt(s, x, z) > y)) return d; } return far;
+}
 export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, glider: false, gliding: false, diver: false, swimming: false, safe: { x, z }, trap: null, carry: null, lean: 0, reach: null, slipped: false, solids: land.solids });
 
 // Where the ground ends in nothing (land.fall), a body that has dropped far enough is carried back up to the last place it stood safely
