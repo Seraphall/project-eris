@@ -162,9 +162,9 @@ export function buildSpace(eris, grounds) {
         if (s.mode === 'title' && !s.fresh) { const far = Math.hypot(eye.x - wantEye.x, eye.z - wantEye.z); wantEye.y += Math.min(60, far * .7); wantEye.x += Math.min(60, far * .5); }       // come back over the ship, not through it
         const f = s.fresh ? 1 : 1 - Math.exp(-dt * (s.mode === 'title' ? 3 : 2.6)); eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f; s.fresh = false;
       } else if (s.mode === 'dome') {
-        pose(0, clock, 0); cam.fov = tall() ? 54 : 40; stroll(rooms.update(dt, clock, { open: true, pick: s.pick, tall: tall(), aspect: s.w / s.h, fov: cam.fov, eye: wantEye, look: wantLook }), dt);
+        const upright = s.h >= s.w; pose(0, clock, 0); cam.fov = upright ? 54 : 40; stroll(rooms.update(dt, clock, { open: true, pick: s.pick, tall: upright, aspect: s.w / s.h, fov: cam.fov, eye: wantEye, look: wantLook }), dt);
         const far = Math.hypot(eye.x - wantEye.x, eye.z - wantEye.z); if (far < 5) s.inside = true; if (!s.inside && !still) wantEye.y += Math.min(60, far * .7);       // arrive through the glass roof
-        if (tall()) sy = s.h < 700 ? .235 : .16; else sx = -.13 * wide() - .02; const f = still && s.t < .1 ? 1 : 1 - Math.exp(-dt * (s.inside ? 4 : 2.8)); eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f; s.fresh = false;
+        if (upright) sy = s.h < 700 ? .235 : lerp(.2, .16, clamp((s.h - 740) / 110)); else sx = -.13 * wide() - .02; const f = still && s.t < .1 ? 1 : 1 - Math.exp(-dt * (s.inside ? 4 : 2.8)); eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f; s.fresh = false;
       } else { s.shift = [0, 0]; if (s.mode === 'launch') launch(Math.min(s.t, END), clock); else dive(Math.min(s.t, 1.9)); }
       cam.position.copy(eye); cam.up.copy(up); cam.lookAt(look); cam.setViewOffset(s.w, s.h, s.shift[0] * s.w, s.shift[1] * s.h, s.w, s.h); cam.updateMatrixWorld();
       sky.position.copy(eye); stars.position.copy(eye); act.view = eye;
