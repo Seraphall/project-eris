@@ -25,7 +25,7 @@ export function buildClouds(scene, shared, seed = 9) {
        #include <colorspace_fragment>
      }`, shared, { transparent: false, depthWrite: true }), list.length);
   list.forEach((q, i) => { const r = 172, h = Math.sqrt(1 - q.up * q.up); P.set(Math.cos(q.a) * h * r, q.up * r, Math.sin(q.a) * h * r); M.compose(P, Q.setFromEuler(E.set(0, -q.a + Math.PI / 2 + Math.sin(q.turn) * .3, 0)), S.set(q.r * q.wide, q.r * .74, q.r * .8)); m.setMatrixAt(i, M); show[i] = q.show; });
-  g.setAttribute('show', new T.InstancedBufferAttribute(show, 1)); m.frustumCulled = false; m.renderOrder = -1; scene.add(m); return m;
+  g.setAttribute('show', new T.InstancedBufferAttribute(show, 1)); m.frustumCulled = false; m.renderOrder = 8; scene.add(m); return m;       // after everything solid, just before the sky
 }
 
 // Birds that circle high above, far enough away to be only wings

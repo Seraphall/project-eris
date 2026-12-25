@@ -6,7 +6,7 @@ import { box, carve, cyl, gap, plain } from './area.js';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const COVE = {
   id: 'cove', x: 84, z: -6, y: 1.4, r: 14, wall: 17, edge: 41, half: 2.1, skirt: [13, 8.5], pass: [[77, -40, -6], [80, -31, -5.4], [83, -22, -5], [84, -14, -4.6]],
-  floor: (x, z, y) => y - 6 * smooth(2.5, -5.5, z - COVE.z),       // a beach in the south that runs down into deep water
+  floor: (x, z, y) => y - 6 * smooth(2.5, -8, z - COVE.z),       // a beach in the south that runs down into deep water, gently enough to walk out of it
 };
 export const LINES = { x: [60, 110, 46] };                          // extra lines for the ground mesh, see makeGround
 export const ARCH = { x: 82.4, z: -23.4, y: 0, yaw: -.3, under: -1.9 };       // rock over the tunnel, down to below the waves

@@ -4,6 +4,8 @@
 //   pass: [[x, z, y], ...] from the planet to its floor, half: half the width of the pass, floor(x, z, y): optional, the height of the floor,
 //   skirt: how far past the floor the hills around it begin, and how far they are at full height }
 // Nothing in an area is needed to heal a planet, or for the ending.
+import { land } from '../land.js';
+
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
 export const gap = (p, x, z) => Math.hypot(x - p.x, z - p.z);
@@ -27,3 +29,6 @@ export const box = (kind, at, lx, lz, w, d, from, to, o) => ({ type: 'box', kind
 export const cyl = (kind, at, lx, lz, r, from, to, o) => ({ type: 'cyl', kind, ...turned(at, lx, lz), r, y0: at.y + from, y1: at.y + to, ...o });
 
 export const plain = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+
+// The air of an area rises next to that of its planet. `land` is what physics reads, and it is a copy of the planet's.
+export const joinRise = (of, rise, more) => { land.rise = of.rise = b => rise?.(b) || more(b); };

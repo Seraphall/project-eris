@@ -88,7 +88,8 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     visit('greenhouse', 'Tend the greenhouse'), visit('bay', 'Visit the wildlife bay'), visit('workshop', 'Use the workshop'),
     ...at.uses(game), ...(nature ? nature.uses(game) : []),
   ];
-  const extras = uses.filter(u => u.only), [setUp] = uses; if (!hub) Object.assign(setUp.at, { id: 'pod', only: setUp }); for (const u of extras) Object.assign(u.at, { id: u.only, only: u });
+  const extras = uses.filter(u => u.only && !targets.includes(u.at)), [setUp] = uses;       // what is in `targets` can be scanned, so it has to stay one
+  if (!hub) Object.assign(setUp.at, { id: 'pod', only: setUp }); for (const u of extras) Object.assign(u.at, { id: u.only, only: u });
   // One thing can have several uses, such as a fallen mirror that has to stand before it turns. The one that is possible now counts.
   const useOf = t => t ? uses.find(u => u.at === t && u.on()) || uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && near(u.at, u.r) && Math.abs(u.at.y - body.y) < (u.tall || 2.6);
   // Domes, station buildings and stones stand close together, so what is nearest and what ERIS faces comes first. Uses of the same thing keep their order.
@@ -124,8 +125,9 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     for (const t of me.deployed ? [...targets, ...extras.map(u => u.at)] : [setUp.at]) {
       if (t.on === false || t.only && !t.only.on() || at.sees && !at.sees(t)) continue; const [r, up, down] = SIZE[t.id] || [.45, .3, .3], far = A.set(t.x, t.y, t.z).applyMatrix4(cam.matrixWorldInverse).z * -1; if (far < .4 || far > 45) continue;
       A.set(t.x, t.y + up, t.z).project(cam); B.set(t.x, t.y - down, t.z).project(cam); const ax = (A.x + 1) / 2 * W, ay = (1 - A.y) / 2 * H, bx = (B.x + 1) / 2 * W, by = (1 - B.y) / 2 * H, dx = bx - ax, dy = by - ay;
+      // An animal tapped right in its middle wins over a thing at the same place, but not over one next to it
       const k = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)), off = Math.hypot(px - ax - dx * k, py - ay - dy * k), size = r / far * half, slack = ui.state.touch ? 20 : 8; if (off > size + slack) continue;
-      const score = Math.max(0, off - size) / slack + off / (size + slack) * .5 + far * .04 + r * .25 - (t === me.lock ? .15 : 0); if (score < low && !hidden(t)) { low = score; best = t; }
+      const score = Math.max(0, off - size) / slack + off / (size + slack) * .5 + far * .04 + r * .25 - (t === me.lock ? .15 : 0) - (t.a ? .35 * Math.max(0, 1 - off / size) : 0); if (score < low && !hidden(t)) { low = score; best = t; }
     }
     if (best && best === me.lock && canUse(useOf(best))) me.poke = true; else if (best && best !== me.lock) sound.play('lock'); me.lock = best; return !!best;
   }

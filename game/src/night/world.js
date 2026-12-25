@@ -75,7 +75,7 @@ export function buildWorld(scene) {
 
   // --- Sky: a moon that never moves, stars that come back as the lamps go out, and curtains of light once they are all dark
   const wildness = { value: 0 }, healed = { value: 0 };
-  const sky = add(scene, new T.SphereGeometry(200, 32, 20), shader('varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  const sky = add(scene, new T.SphereGeometry(200, 32, 20), shader('varying vec3 d;void main(){d=normalize(position);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',
     `varying vec3 d;uniform vec3 m,f;uniform float uTime,wild,heal;
      float h(vec3 q){return fract(sin(dot(q,vec3(12.98,78.2,37.7)))*43758.5);}
      void main(){vec3 n=normalize(d);float y=n.y;
@@ -88,7 +88,7 @@ export function buildWorld(scene) {
        float r=distance(n,m),disc=smoothstep(.135,.131,r),cr=0.;if(r<.14){vec3 s=n-m;for(int i=0;i<5;i++){float j=float(i);vec2 o=vec2(sin(j*2.4),cos(j*2.4))*(.03+.016*j);float e=length(vec2(s.x*1.12,s.y*1.15)-o),R=.012+.01*fract(j*.37+.2);cr=max(cr,smoothstep(R,R-.004,e)*.1);}}c+=vec3(.2,.32,.45)*exp(-r*5.)*.55;
        c=mix(c,vec3(.86,.92,.97)-cr-smoothstep(.02,.2,distance(n,m+vec3(.05,.06,0.)))*.24,disc);gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
-     }`, { m: { value: MOON }, f: { value: new T.Color() }, wild: wildness, heal: healed }, { side: T.BackSide, transparent: false })); sky.renderOrder = -1; sky.frustumCulled = false;
+     }`, { m: { value: MOON }, f: { value: new T.Color() }, wild: wildness, heal: healed }, { side: T.BackSide, transparent: false })); sky.renderOrder = 9; sky.frustumCulled = false;
   // Spores that drift through the dark and vanish near a lamp
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([...Array(130)].flatMap(() => [rnd() * 22, rnd() * 5, rnd() * 22]), 3)); const lampHere = { value: 0 };
   const motes = new T.Points(pg, shader(`uniform float uTime;uniform vec3 uFeet;varying float k;void main(){vec3 p=position;p.y=mod(p.y+uTime*.12,5.);p.x+=sin(uTime*.3+p.z)*.5;p.xz=mod(p.xz-uFeet.xz,22.)-11.+uFeet.xz;p.y+=uFeet.y-.3;k=.5+.5*sin(uTime*1.1+position.z*9.);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(13.,52./-m.z);gl_Position=projectionMatrix*m;}`,
