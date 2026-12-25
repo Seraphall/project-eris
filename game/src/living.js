@@ -69,16 +69,19 @@ export function scatter(scene, geo, m, ms, shadow = true) {
   return { setMatrixAt(i, v) { const [q, k] = where[i]; q.setMatrixAt(k, v); q.instanceMatrix.needsUpdate = true; }, get visible() { return !!made[0]?.visible; }, set visible(v) { for (const q of made) q.visible = v; } };
 }
 function join(group, meshes, split = false) {
-  const sets = new Map(); for (const o of meshes) sets.set(o.material, [...(sets.get(o.material) || []), o]);
+  const sets = new Map(), mixed = ERIS.mixed(); for (const o of meshes) { const m = o.material.userData.look && !('KEEP' in o.material.defines) ? mixed : o.material; sets.set(m, [...(sets.get(m) || []), o]); }
   const M = new T.Matrix4(), inv = group.matrixWorld.clone().invert(), count = o => (o.geometry.index || o.geometry.attributes.position).count / 3;
   for (const [m, all] of sets) for (const ids of split ? pieces(all.map(o => [o.matrixWorld.elements[12], o.matrixWorld.elements[14]]), all.reduce((n, o) => n + count(o), 0)) : [all.map((_, i) => i)]) {
     const list = ids.map(i => all[i]), out = []; for (const o of list) { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); out.push(g.attributes.position.array); o.removeFromParent(); }
     const flat = new Float32Array(out.reduce((n, a) => n + a.length, 0)); let i = 0; for (const a of out) { flat.set(a, i); i += a.length; }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(flat, 3)); g.computeVertexNormals(); const q = new T.Mesh(g, m); q.castShadow = q.receiveShadow = true; group.add(q);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(flat, 3)); g.computeVertexNormals();
+    if (m === mixed) { const color = new Float32Array(flat.length), look = new Float32Array(flat.length / 3 * 4); let v = 0; list.forEach((o, k) => { const c = o.material.color, l = o.material.userData.look; for (let e = v + out[k].length / 3; v < e; v++) { c.toArray(color, v * 3); look.set(l, v * 4); } }); g.setAttribute('color', new T.BufferAttribute(color, 3)); g.setAttribute('look', new T.BufferAttribute(look, 4)); }
+    const q = new T.Mesh(g, m); q.castShadow = q.receiveShadow = true; group.add(q);
   }
 }
 const plain = o => o.isMesh && !o.isInstancedMesh && !o.material.isShaderMaterial;
-// Join meshes that share a material, so detailed models cost a few draw calls instead of hundreds. bake flattens a whole
+// Join meshes that share a material, so detailed models cost a few draw calls instead of hundreds. Plain materials
+// count as one, because their looks go into each point (mixed in kit.js). bake flattens a whole
 // group that never moves; condense joins only the pieces of each limb, so the limbs can still be posed.
 export function bake(group) { group.updateMatrixWorld(true); const list = []; group.traverse(o => { if (plain(o)) list.push(o); }); join(group, list, true); }
 export function condense(group) { group.updateMatrixWorld(true); const limbs = []; group.traverse(o => { if (o.isGroup) limbs.push(o); }); for (const l of limbs) join(l, l.children.filter(plain)); }
