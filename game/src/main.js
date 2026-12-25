@@ -40,7 +40,7 @@ function start() {
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
   const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(() => { mute.classList.toggle('off', !sound.on); mute.setAttribute('aria-label', sound.on ? 'Turn sound off' : 'Turn sound on'); });
-  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, 'Press M to switch it. The volumes are in ERIS\'s menu.', { sec: 3 }); } });
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, 'Press M to switch it. The volumes are in ERIS\'s menu, under Settings.', { sec: 3 }); } });
 
   // --- On the ship. It is built the first time ERIS walks aboard, and waits while the star map is open or ERIS leans in to an ecodome.
   function look(name) { document.body.classList.remove('front', 'film'); if (name) document.body.classList.add(name); }       // which of the screens the page is showing
@@ -48,7 +48,7 @@ function start() {
     if (busy) return; front.show(''); if (hub) { hub.resume(space.cam, space.beside()); space.go('walk'); walking = true; W = 0; ready(); return; }
     busy = true; look('film'); flash.className = 'dark wait'; flash.style.opacity = 1; await frame();
     try {
-      saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = () => { hub.pause(); front.open(); };
+      saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = i => { hub.pause(); front.open(i); };
       const made = await play(makeShip({ space, grounds: GROUND, how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, saves, slot: AUTO, film: how === 'wake' && !calm, breathe: frame, onReady: ready, onLeave: () => location.reload(), onScene() {}, onMap: map });
       space.go('walk'); hub = made; walking = true; W = 0; size(); step(1 / 60); await gl.compileAsync(space.scene, hub.cam); draw(); await frame(); last = performance.now(); busy = false;
       flash.className = 'dark clear'; flash.style.opacity = 0; if (document.body.classList.contains('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }

@@ -63,7 +63,7 @@
   <div id="stick" aria-hidden="true"><i></i></div>
   <button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14.5 12 7.5l7 7"/></svg></button>
 </div>
-<button id="open" aria-label="Change ERIS's look" aria-expanded="false" aria-controls="menu"><canvas width="128" height="170"></canvas></button>
+<button id="open" aria-label="ERIS's menu" aria-expanded="false" aria-controls="menu"><canvas width="128" height="170"></canvas></button>
 <button id="book" aria-label="Collection log" aria-expanded="false" aria-controls="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6c3.5-.2 6.5.3 8.5 1.8 2-1.5 5-2 8.5-1.8V4.7C17 4.5 14 5 12 6.5Zm0 0v13.6"/></svg><b></b></button>
 <aside id="log" class="panel" aria-label="Collection log" inert>
   <header><h1>Log</h1><button class="done">Done</button></header>
@@ -78,17 +78,29 @@
   <header><h1>Save game</h1><button class="done">Done</button></header>
   <p class="note">Pick where to keep this game.</p><ul class="saves"></ul>
 </aside>
-<aside id="menu" class="panel" aria-label="ERIS" inert>
-  <header><h1>ERIS</h1><button id="keep">Save game</button><button class="done">Done</button></header>
-  <button id="auto" class="switch" role="switch" aria-checked="true"><span>Auto-target<small>ERIS picks the nearest thing to scan or use. Tapping something always targets it, and tapping it again uses it.</small></span><i></i></button>
-  <h2><label for="music">Music</label></h2><input class="slide" type="range" id="music" min="0" max="100" step="5">
-  <h2><label for="volume">Sound effects</label></h2><input class="slide" type="range" id="volume" min="0" max="100" step="5">
-  <h2><label for="zoom">Zoom</label></h2><input class="slide" type="range" id="zoom" min="0" max="100">
-  <button id="wide" class="switch" role="switch" aria-checked="false"><span>Fullscreen<small></small></span><i></i></button>
-  <h2>Colour <span id="skin"></span></h2><div id="skins" class="row"></div>
-  <h2 class="keys">Controls</h2>
-  <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel, or + and −</dd><dt>Log</dt><dd>L</dd><dt>Close a message</dt><dd>Escape</dd><dt>This menu</dt><dd>C</dd><dt>Sound on or off</dt><dd>M</dd><dt>Fullscreen</dt><dd>G</dd></dl>
-  <h2>Progress</h2><p class="note">The autosave keeps up as you play. Save game keeps a separate copy. Backup, on the title screen, takes your games to another device.</p><div class="row"><button id="map" hidden>Star map</button><button id="leave">Return to the ship</button><button id="reset">Start over</button></div>
+<aside id="menu" class="panel" aria-label="ERIS's menu" inert>
+  <header><h1></h1><button class="done">Done</button></header>
+  <div class="tabs" role="tablist" aria-label="ERIS's menu"><button role="tab" id="tab-eris" aria-controls="page-eris">ERIS</button><button role="tab" id="tab-trip" aria-controls="page-trip"></button><button role="tab" id="tab-settings" aria-controls="page-settings">Settings</button></div>
+  <div class="page" id="page-eris" role="tabpanel" aria-labelledby="tab-eris">
+    <h2>Colour <span id="skin"></span></h2><div id="skins" class="row"></div>
+    <h2>Tools and upgrades</h2><ul id="tools" class="rows"></ul>
+  </div>
+  <div class="page" id="page-trip" role="tabpanel" aria-labelledby="tab-trip" hidden>
+    <button id="map" class="main">Open the star map</button>
+    <div id="world"></div>
+    <button id="leave"></button><button id="keep">Save game</button>
+    <p class="note">The autosave keeps up as you play. Save game keeps a separate copy. Backup, on the title screen, takes your games to another device.</p>
+  </div>
+  <div class="page" id="page-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <h2><label for="music">Music</label></h2><input class="slide" type="range" id="music" min="0" max="100" step="5">
+    <h2><label for="volume">Sound effects</label></h2><input class="slide" type="range" id="volume" min="0" max="100" step="5">
+    <h2><label for="zoom">Zoom</label></h2><input class="slide" type="range" id="zoom" min="0" max="100">
+    <button id="auto" class="switch" role="switch" aria-checked="true"><span>Auto-target<small>ERIS picks the nearest thing to scan or use. Tapping something always targets it, and tapping it again uses it.</small></span><i></i></button>
+    <button id="wide" class="switch" role="switch" aria-checked="false"><span>Fullscreen<small></small></span><i></i></button>
+    <h2 class="keys">Controls</h2>
+    <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel, or + and −</dd><dt>Log</dt><dd>L</dd><dt>Close a message</dt><dd>Escape</dd><dt>This menu</dt><dd>C</dd><dt>Sound on or off</dt><dd>M</dd><dt>Fullscreen</dt><dd>G</dd></dl>
+    <div id="again"><h2>Start over</h2><p class="note"></p><button id="reset"></button></div>
+  </div>
 </aside>
 <script type="module" src="/src/main.js"></script>
 </body>

@@ -63,7 +63,8 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   function board(how = 'pod') { const s = saves.read(AUTO); onSlot(AUTO); onDomes(PLANETS.map(p => domeLog(s, p.id))); onBoard(how); }
   // ERIS leans in to the ecodome it stands at
   function lean(i) { pick = i; onPick(i); show('dome'); }
-  function open() { pick = lastAt(saves.read(AUTO)); after = null; onSlot(AUTO); show('planets'); }
+  // The star map, on planet i or on the one visited last
+  function open(i = lastAt(saves.read(AUTO))) { pick = i; after = null; onSlot(AUTO); show('planets'); }
   // Every game that is taken up again starts on the ship, with ERIS waking up on the charging cradle. Planets keep their progress.
   function load(n) { const run = () => { if (n !== AUTO) saves.copy(n, AUTO); board('wake'); }; if (n === AUTO) run(); else keep(run, n); }
 
