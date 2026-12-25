@@ -13,6 +13,7 @@
 <main id="front">
   <section id="home">
     <button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="cross" d="m16 9.5 5 5M21 9.5l-5 5"/></svg></button>
+    <button id="full" aria-label="Fullscreen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <button id="visit" hidden><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0ZM3 19.5h18M12 16v-4.5M12 11.5c0-1.7 1.2-2.6 2.8-2.6 0 1.7-1.2 2.6-2.8 2.6Z"/></svg></i>Observatory</button>
     <h1><small>Project</small>ERIS</h1>
     <p>Ecosystem Research and Identification Scanner</p>
@@ -61,11 +62,12 @@
 </aside>
 <aside id="menu" class="panel" aria-label="ERIS" inert>
   <header><h1>ERIS</h1><button id="keep">Save game</button><button class="done">Done</button></header>
-  <button id="auto" role="switch" aria-checked="true"><span>Auto-target<small>ERIS picks the nearest thing to scan or use. Tapping something always targets it, and tapping it again uses it.</small></span><i></i></button>
+  <button id="auto" class="switch" role="switch" aria-checked="true"><span>Auto-target<small>ERIS picks the nearest thing to scan or use. Tapping something always targets it, and tapping it again uses it.</small></span><i></i></button>
   <h2><label for="volume">Sound</label></h2><input type="range" id="volume" min="0" max="100" step="5">
+  <button id="wide" class="switch" role="switch" aria-checked="false"><span>Fullscreen<small></small></span><i></i></button>
   <h2>Colour <span id="skin"></span></h2><div id="skins" class="row"></div>
   <h2 class="keys">Controls</h2>
-  <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel</dd><dt>Log</dt><dd>L</dd><dt>Close a message</dt><dd>Escape</dd><dt>This menu</dt><dd>C</dd><dt>Sound on or off</dt><dd>M</dd></dl>
+  <dl class="keys"><dt>Move</dt><dd>W A S D or arrows</dd><dt>Run</dt><dd>Shift</dd><dt>Jump</dt><dd>Space, hold to go higher</dd><dt>Target</dt><dd>Click it; T turns auto-target on or off</dd><dt>Scan</dt><dd>F</dd><dt>Interact</dt><dd>E, or click the target again</dd><dt>Look</dt><dd>Drag, or click empty ground to lock the mouse</dd><dt>Zoom</dt><dd>Mouse wheel</dd><dt>Log</dt><dd>L</dd><dt>Close a message</dt><dd>Escape</dd><dt>This menu</dt><dd>C</dd><dt>Sound on or off</dt><dd>M</dd><dt>Fullscreen</dt><dd>G</dd></dl>
   <h2>Progress</h2><p class="note">The autosave keeps up as you play. Save game keeps a separate copy.</p><div class="row"><button id="leave">Return to the ship</button><button id="reset">Start over</button></div>
 </aside>
 <script type="module" src="/src/main.js"></script>
