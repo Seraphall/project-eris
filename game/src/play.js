@@ -134,7 +134,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
         else { wish = { x: 0, z: 0 }; if (act0.t >= SCAN && !act0.done) {
           act0.done = true; me.pulse = .1; if (menu.auto) me.lock = null; ERIS.uniforms.uPulseAt.value.set(p.x, p.y, p.z); ERIS.uniforms.uPulseCol.value.set(ERIS.skins[menu.skin].Eyes);
           const e = byId[p.id], fresh = ui.learn(p.id); sound.play(fresh ? 'found' : 'known'); ui.tell(e.name, e.text, { kind: e.kind + (fresh ? ', new' : ''), id: p.id, sec: 9 }); feel(e.kind === 'Animal' ? 'love' : e.kind === 'Plant' ? 'happy' : fresh ? 'surprised' : 'neutral', 2.4, fresh ? .75 : .4);
-          if (fresh && ui.log.size === ENTRIES.length) setTimeout(() => { sound.play('complete'); ui.tell('Log complete', planet.words.complete); }, 9200); store();
+          if (fresh && ui.log.size === ENTRIES.length) setTimeout(() => { sound.play('complete'); ui.tell('Log complete', `${planet.words.complete} The ecodome is complete too, and can be visited in the ship's observatory.`, { sec: 10 }); }, 9200); store();
         } if (act0.t > SCAN + .5) me.act = null; }
       }
       if (me.act) me.yaw += Math.atan2(Math.sin(want), Math.cos(want)) * (1 - Math.exp(-dt * 9));

@@ -11,7 +11,7 @@ An ancient civilization once colonized this planetary system, then vanished. Its
 3. Find out what is harming the ecosystem.
 4. Solve that planet's unique problem and repair the damage.
 
-The puzzle is working out the right fix for each problem. The collection log is the long-term goal that runs alongside it.
+The puzzle is working out the right fix for each problem. The collection log is the long-term goal that runs alongside it. Everything scanned also gets a place in that planet's ecodome, and the ship's observatory shows all of them.
 
 ## ERIS
 

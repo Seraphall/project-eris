@@ -52,6 +52,17 @@ npm test          # movement, puzzle, save and time of day tests
 - The first trip plays the launch and the landing. Later trips fly the camera down to where ERIS was left. Skip or Escape ends either one, and devices set to reduce motion go straight to the planet.
 - "Return to the ship" in ERIS's menu goes back to planet select.
 
+## The observatory
+
+A glass-roofed room on the ship keeps an ecodome for every world. Open it from planet select, or from the title once a base has been set up.
+
+![An ecodome in the observatory](docs/observatory.jpg)
+
+- A dome holds everything scanned on its planet so far. It stays empty until there is a base there. When the whole log is scanned, the dome counts as complete: its rim turns gold and sparks drift up inside.
+- Drag to turn a dome, and pinch or use the mouse wheel to zoom. Tap something in it to read its note. The arrow buttons or the left and right keys go to the next dome, and the up and down keys go through what is in it.
+- It shows the game in the autosave. "Start over" on a planet empties that planet's dome.
+- A new planet gets its dome from the `dome` part of its own file. Nothing has to be added in `src/observatory.js`.
+
 ## Plants and animals
 
 - Threadgrass gives seeds and thirstbulbs give juice. Picked plants grow back once ERIS has moved on.
@@ -124,7 +135,7 @@ The forest does not use the day and night cycle, because its star never rises.
 ## Files
 
 - `src/main.js`: starts the game, runs the loop and hands over from orbit to the planet
-- `src/front.js`: the title, saves and planet select screens
+- `src/front.js`: the title, saves, planet select and observatory screens
 - `src/space.js`: the ship, the planets, and the launch
 - `src/flight.js`: thruster flames and re-entry heat
 - `src/arrive.js`: the landing
@@ -142,7 +153,8 @@ The forest does not use the day and night cycle, because its star never rises.
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
-- `src/dome.js`: what lives in the ecodome
+- `src/dome.js`: what lives in an ecodome, at a base or in the observatory
+- `src/observatory.js`: the room on the ship with every ecodome
 - `src/entries.js`: names and notes in the collection log and planet select
 - `src/sfx.js`: how each sound is made, and how loud it is
 - `src/sound.js`: volume, position, echo and starting on the first tap

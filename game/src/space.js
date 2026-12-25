@@ -4,6 +4,7 @@ import ERIS from './eris.js';
 import { clamp, lerp, random, smooth } from './level.js';
 import { podModel } from './waterworks.js';
 import { makeFlight } from './flight.js';
+import { buildObservatory } from './observatory.js';
 import { makeCues, sound } from './sound.js';
 
 const { mat, shader, add, group, loft, box, cyl, span } = ERIS, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -73,11 +74,12 @@ function buildShip(scene) {
   add(g, loft([[-10.4, 2.6, 1.6, .4, .8], [-9, 3.7, 2.6, .6, 1.2], [-6, 3.6, 2.4, .6, 1.1], [-4.7, 2.7, 1, .3, .5]]), shell); add(g, loft([[-6.1, 2.7, .7, .2, 1.65], [-5.15, 2.35, .62, .2, 1.18]]), mat('#0d1a20', { rough: .15, rim: .8 })); for (const s of [-1, 1]) add(g, box(.05, .3, 1.9, .02), warm, [s * 1.86, 1.35, -7.6]);
   for (const s of [-1, 1]) { const e = group(g, [s * 1.35, -.9, -11.4]); add(e, cyl(.75, 1, 1.8, 10), dark, [0, 0, 0], [Math.PI / 2, 0, 0]); add(e, cyl(.6, .6, .1, 10), glow, [0, 0, -.9], [Math.PI / 2, 0, 0]);
     const w = group(g, [s * 2.4, -1.5, -7]); add(w, box(2, .2, .3, .05), dark, [s * .9, 0, 0]); for (let i = 0; i < 3; i++) { const q = group(w, [s * (2.9 + i * 2.35), 0, 0]); add(q, box(2.2, .07, 3.4, .03), deep); add(q, box(2, .03, 3.2, .01), cell, [0, .045, 0]); } }
-  const mast = group(g, [1.1, 2.4, -8.6]); add(mast, cyl(.05, .08, 1.3, 6), deep, [0, .5, 0]); const dish = group(mast, [0, 1.2, 0]); add(dish, cyl(.95, .2, .35, 12, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .1, .1], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.1, 0), glow, [0, .45, .45]);
+  const mast = group(g, [1.35, 1.2, -4.2]); mast.scale.setScalar(.8); add(mast, cyl(.05, .08, 1.3, 6), deep, [0, .5, 0]); const dish = group(mast, [0, 1.2, 0]); add(dish, cyl(.95, .2, .35, 12, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .1, .1], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.1, 0), glow, [0, .45, .45]);
   return { g, update(t, free) { dish.rotation.y = t * .25; for (const c of clamps) c.rotation.x = free * .9; } };
 }
 
-export function buildSpace(eris) {
+// grounds: the planets that can be landed on, by id. Their ecodomes are shown in the observatory.
+export function buildSpace(eris, grounds) {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .1, 7000), rnd = random(77);
   const sky = add(scene, new T.SphereGeometry(5200, 24, 16), shader('varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     `varying vec3 d;float h(vec3 q){return fract(sin(dot(q,vec3(12.98,78.2,37.7)))*43758.5);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -91,7 +93,7 @@ export function buildSpace(eris) {
   const sun = new T.DirectionalLight('#fff3dc', 3); sun.position.copy(SUN).multiplyScalar(30); sun.castShadow = true; sun.shadow.mapSize.setScalar(1024); sun.shadow.normalBias = .03; sun.shadow.bias = -.0006; Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 70 });
   scene.add(sun, sun.target, new T.HemisphereLight('#bfe6e0', '#3b5a55', .62));
 
-  const worlds = WORLDS.map(w => buildWorld(scene, w)), ship = buildShip(scene);
+  const worlds = WORLDS.map(w => buildWorld(scene, w)), ship = buildShip(scene), rooms = buildObservatory(ship.g, worlds, grounds);
   {     // thin lines between the worlds, like the map on the star tablet
     const v = []; for (let i = 0; i < worlds.length - 1; i++) { const a = worlds[i].pos, b = worlds[i + 1].pos, d = b.clone().sub(a), len = d.length(); d.normalize(); for (let s = worlds[i].r * 1.35; s < len - worlds[i + 1].r * 1.35; s += 15) v.push(...a.clone().addScaledVector(d, s).toArray(), ...a.clone().addScaledVector(d, s + 6).toArray()); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: '#7fe3c8', transparent: true, opacity: .55 })));
@@ -101,7 +103,7 @@ export function buildSpace(eris) {
 
   const eye = V(), look = V(), wantEye = V(), wantLook = V(), up = V(0, 1, 0), DIR = V(), TURN = new T.Quaternion(); let goal = worlds[0];       // goal: the planet the pod or the signal is heading for
   const s = { mode: 'title', t: 0, pick: 0, shift: [0, 0], w: 1, h: 1, fresh: true, face: '', faceFor: 0 };
-  const act = { act: 'sit', face: 'neutral', view: null };
+  const act = { act: 'sit', face: 'neutral', view: null }, walk = { x: 0, z: 0, yaw: 0, dist: 0, go: 0, in: false };
   const place = (x, y, z, yaw) => { eris.root.position.set(x, y, z); eris.root.rotation.set(0, yaw, 0); eris.root.visible = true; };
   const cut = (a, b) => { eye.set(...a); look.set(...b); };
   const tall = () => s.w / s.h < .8, wide = () => clamp((s.w / s.h - .8) / .8);
@@ -130,31 +132,44 @@ export function buildSpace(eris) {
   // Going back to ERIS, who is already down there: only the signal travels
   function dive(t) { const k = smooth(0, 1.9, t); cam.fov = (tall() ? 54 : 40) + k * 22; eye.lerpVectors(s.from, goal.pos, k ** 2.2 * .62); look.copy(goal.pos); }
 
+  // ERIS in the observatory: walks along when another dome comes round
+  function stroll(to, dt) {
+    if (!walk.in || s.calm) Object.assign(walk, to, { in: true, go: 0 }); const dx = to.x - walk.x, dz = to.z - walk.z, d = Math.hypot(dx, dz), v = Math.min(1.5, d * 3), far = d > .05;
+    if (far) { const k = Math.min(1, v * dt / d); walk.x += dx * k; walk.z += dz * k; walk.dist += v * dt * eris.pace(0); } walk.go += ((far ? smooth(.1, 1, v) : 0) - walk.go) * (1 - Math.exp(-dt * 10)); if (walk.go < .004) walk.go = 0;
+    const want = far && v > .3 ? Math.atan2(dx, dz) : to.yaw, q = want - walk.yaw; walk.yaw += Math.atan2(Math.sin(q), Math.cos(q)) * (1 - Math.exp(-dt * 7)); place(walk.x, to.y, walk.z, walk.yaw);
+    act.act = walk.go > .1 ? 'go' : 'rest'; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(6) ? 'happy' : 'neutral';
+  }
+  let beat = 0; const clock17 = len => beat % 17 > 17 - len;       // now and then ERIS smiles
+
   return {
-    scene, cam, state: s, worlds, sun,
+    scene, cam, state: s, worlds, sun, rooms,
     size(w, h, pixels) { s.w = w; s.h = h; px.value = pixels; cam.aspect = w / h; },
     setHealth: (i, k) => worlds[i].paint(k),
-    go(mode) { s.mode = mode; s.t = 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(); if (mode === 'dive') sound.play('dive'); s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
+    go(mode) { if (mode !== 'dome') { walk.in = false; rooms.update(0, 0, { open: false }); } s.inside = false; s.mode = mode; s.t = 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(); if (mode === 'dive') sound.play('dive'); s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
     react(face, sec = 1.4) { s.face = face; s.faceFor = sec; },
     ends: () => s.mode === 'launch' ? END : 1.9,
     // How white the screen is, from 0 to 1
     flash: () => s.mode === 'launch' ? smooth(END - .75, END - .05, s.t) : s.mode === 'dive' ? smooth(1.2, 1.85, s.t) : 0,
     worldAt(x, y) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x / s.w * 2 - 1, 1 - y / s.h * 2), cam); let best = -1, low = 1e9; worlds.forEach((w, i) => { const at = r.ray.intersectSphere(new T.Sphere(w.pos, w.r * 1.08), V()); if (at && at.distanceTo(cam.position) < low) { low = at.distanceTo(cam.position); best = i; } }); return best; },
     update(dt, clock) {
-      s.t += dt; s.faceFor -= dt; let sx = 0, sy = 0; const still = s.calm;
+      s.t += dt; s.faceFor -= dt; beat = clock; let sx = 0, sy = 0; const still = s.calm;
       if (s.mode === 'title' || s.mode === 'planets') {
-        pose(0, clock, 0); place(-.55, .02, 4.9, 2.45); act.act = 'sit'; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock % 17 > 13.5 ? 'happy' : 'neutral';
+        pose(0, clock, 0); place(-.55, .02, 4.9, 2.45); act.act = 'sit'; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(3.5) ? 'happy' : 'neutral';
         if (s.mode === 'title') {
           const a = still ? 0 : Math.sin(clock * .13) * .12, w = wide(); cam.fov = lerp(55, 36, w);
           if (tall()) { wantEye.set(1.15 + a, 1.25, 1.75); wantLook.set(-.62, .62, 4.9); sy = -.075; } else { wantEye.set(1.15 + a, 1.15 + a * .3, 2); wantLook.set(-.55, .66, 4.9); sx = -lerp(.1, .235, w); }
         } else { const w = worlds[s.pick]; cam.fov = tall() ? 54 : 40; const far = w.r * (tall() ? 4.3 : 3.7); wantEye.copy(w.pos).add(V(far * .16, far * .1, -far)); wantLook.copy(w.pos); if (tall()) sy = .17; else sx = -.17; }
         if (s.mode === 'title' && !s.fresh) { const far = Math.hypot(eye.x - wantEye.x, eye.z - wantEye.z); wantEye.y += Math.min(60, far * .7); wantEye.x += Math.min(60, far * .5); }       // come back over the ship, not through it
         const f = s.fresh ? 1 : 1 - Math.exp(-dt * (s.mode === 'title' ? 3 : 2.6)); eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f; s.fresh = false;
+      } else if (s.mode === 'dome') {
+        pose(0, clock, 0); cam.fov = tall() ? 54 : 40; stroll(rooms.update(dt, clock, { open: true, pick: s.pick, tall: tall(), aspect: s.w / s.h, fov: cam.fov, eye: wantEye, look: wantLook }), dt);
+        const far = Math.hypot(eye.x - wantEye.x, eye.z - wantEye.z); if (far < 5) s.inside = true; if (!s.inside && !still) wantEye.y += Math.min(60, far * .7);       // arrive through the glass roof
+        if (tall()) sy = s.h < 700 ? .235 : .16; else sx = -.13 * wide() - .02; const f = still && s.t < .1 ? 1 : 1 - Math.exp(-dt * (s.inside ? 4 : 2.8)); eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f; s.fresh = false;
       } else { s.shift = [0, 0]; if (s.mode === 'launch') launch(Math.min(s.t, END), clock); else dive(Math.min(s.t, 1.9)); }
       cam.position.copy(eye); cam.up.copy(up); cam.lookAt(look); cam.setViewOffset(s.w, s.h, s.shift[0] * s.w, s.shift[1] * s.h, s.w, s.h); cam.updateMatrixWorld();
       sky.position.copy(eye); stars.position.copy(eye); act.view = eye;
       worlds.forEach(w => w.update(clock)); ship.update(clock, s.mode === 'launch' ? smooth(LIFT - .8, LIFT - .3, s.t) : 0);
-      eris.root.updateMatrixWorld(); eris.update(clock, { ...act, dt, rate: 9, go: 0, dist: 0 }); if (act.act === 'sit') head.rotation.x -= .42;       // looks up at the player instead of at its feet
+      eris.root.updateMatrixWorld(); eris.update(clock, { ...act, dt, rate: 9, go: s.mode === 'dome' ? walk.go : 0, dist: walk.dist }); if (act.act === 'sit') head.rotation.x -= .42;       // looks up at the player instead of at its feet
     },
     dispose() { scene.remove(eris.root); scene.traverse(o => { o.geometry?.dispose(); }); sun.shadow.map?.dispose(); },
   };

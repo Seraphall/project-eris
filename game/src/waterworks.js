@@ -129,6 +129,12 @@ function turbineModel(g, stone, cap, bronze, power, glyph) {
   add(w, new T.TorusGeometry(2.05, .13, 5, 16), bronze, [0, 0, .5]); add(w, new T.TorusGeometry(2.05, .13, 5, 16), bronze, [0, 0, -.5]);
   add(w, merge([...Array(8)].flatMap((_, i) => { const a = i / 8 * Math.PI * 2; return [[box(.9, .1, 1.15, .02), [Math.cos(a) * 1.85, Math.sin(a) * 1.85, 0], [0, 0, a]], [box(1.6, .1, .14, .02), [Math.cos(a) * 1, Math.sin(a) * 1, 0], [0, 0, a]]]; })), bronze); return w;
 }
+// The shell of an ecodome: a rim, a line of light and ribbed glass. R is the radius of the glass. Returns the glass.
+export function domeShell(g, R, light = mat('#80c0ff', { glow: 1.1 })) {
+  const shell = mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }); add(g, cyl(R + .13, R + .25, .4, 32), mat('#a3abb8', { rough: .35, metal: .25 }), [0, .12, 0]); add(g, cyl(R + .16, R + .16, .06, 32), light, [0, .3, 0]);
+  for (let i = 0; i < 3; i++) add(g, new T.TorusGeometry(R + .01, .045, 4, 24, Math.PI), shell, [0, .32, 0], [0, i * Math.PI / 3, 0]);
+  return add(g, new T.SphereGeometry(R, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), ERIS.glass('#bff3ee'), [0, .32, 0]);
+}
 // The landing pod. The function it returns poses it: k runs from 0 (just landed) to 1 (a working base), lid from 0 (shut) to 1 (open)
 export function podModel(g) {
   const shell = mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .35, metal: .25 }), dark = mat('#17181b', { rough: .85, rim: .3 }), glow = mat('#80c0ff', { glow: 1.1 });
@@ -137,8 +143,7 @@ export function podModel(g) {
   const legs = [0, 1, 2, 3].map(i => { const l = group(g); l.rotation.y = i * Math.PI / 2 + .78; add(l, box(.16, .16, .95, .03), dark, [0, .42, 1.15], [.6, 0, 0]); add(l, cyl(.26, .32, .12, 8), deep, [0, .06, 1.6]); return l; });
   const petals = [0, 1, 2, 3, 4].map(i => { const h = group(g); h.rotation.y = i * Math.PI * .4; const p = group(h, [0, .92, .93]); add(p, loft([[0, 1.05, .1, .03], [1, 1, .1, .03], [1.25, .7, .08, .03]]), shell, [0, 0, 0], [-Math.PI / 2, 0, 0]); add(p, box(.5, .06, .03, .01), glow, [0, .6, .06]); return p; });
   const mast = group(g, [0, 2.2, 0]); add(mast, cyl(.05, .07, 1.5, 6), deep, [0, .75, 0]); const dish = group(mast, [0, 1.55, 0]); add(dish, cyl(.7, .16, .26, 10, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .12, .14], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.08, 0), glow, [0, .32, .34]);
-  const lab = group(g, [dome.x - BASE.x, 0, dome.z - BASE.z]), R = dome.r - .13; add(lab, cyl(R + .13, R + .25, .4, 32), deep, [0, .12, 0]); add(lab, cyl(R + .16, R + .16, .06, 32), glow, [0, .3, 0]);
-  const glass = add(lab, new T.SphereGeometry(R, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), ERIS.glass('#bff3ee'), [0, .32, 0]); for (let i = 0; i < 3; i++) add(lab, new T.TorusGeometry(R + .01, .045, 4, 24, Math.PI), shell, [0, .32, 0], [0, i * Math.PI / 3, 0]);
+  const lab = group(g, [dome.x - BASE.x, 0, dome.z - BASE.z]), glass = domeShell(lab, dome.r - .13);
   const tube = add(g, cyl(.42, .42, 1.7, 8), deep, [(dome.x - BASE.x) * .4, .45, (dome.z - BASE.z) * .4], [0, 0, 0]); tube.rotation.set(0, -Math.atan2(dome.z - BASE.z, dome.x - BASE.x), Math.PI / 2, 'YXZ');
   return (k, t, open = 0) => {
     lid.rotation.x = -open * 1.9; petals.forEach((p, i) => { p.rotation.x = span(k, i * .04, .35 + i * .04) * 1.95; }); const up = span(k, .25, .6); mast.scale.set(1, Math.max(.02, up), 1); mast.visible = up > 0; dish.rotation.y = t * .5;
