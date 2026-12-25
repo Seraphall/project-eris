@@ -2,22 +2,27 @@
 // The satchel and upgrades belong to ERIS and go to every planet. Each planet's station has its own beds and its own helpers.
 export const ITEMS = {
   // Treats, gathered from plants
-  seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0' }, nectar: { name: 'Nectar', colour: '#b79bff' },
+  seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0', where: 'Collect them from hushcaps in Gloamwold.' }, nectar: { name: 'Nectar', colour: '#b79bff' }, berries: { name: 'Berries', colour: '#e8574f' }, syrup: { name: 'Syrup', colour: '#f0c25a' },
   // Materials. where: how to get one, shown while the workshop is short of it
   fibre: { name: 'Threadgrass fibre', colour: '#e0c27a', where: 'Grow threadgrass in a greenhouse. The seeds come from Sedgemere.' },
   resin: { name: 'Bulb resin', colour: '#e58a5a', where: 'Grow thirstbulbs in a greenhouse. The juice comes from Sedgemere.' },
   spring: { name: 'Bronze spring', colour: '#b98a4e', where: 'Take one from a drain pump in Sedgemere once the pumps are still.' },
   claw: { name: 'Shed claw', colour: '#f1cf9f', where: 'Befriend a mud skitter in Sedgemere, then send it out from the wildlife bay.' },
-  // Found, with no use yet
-  lens: { name: 'Clear lens', colour: '#a9d8ff', note: 'Taken from the sky glass in Gloamwold. The workshop has no use for it yet.' },
+  cane: { name: 'Hollow cane', colour: '#d8c98a', where: 'Grow whisper reeds in a greenhouse. The syrup comes from Stillsound.' },
+  salt: { name: 'Salt crystal', colour: '#d9f0f2', where: 'Grow saltpillows in a greenhouse. The berries come from Stillsound.' },
+  shell: { name: 'Echo shell', colour: '#f0b8a0', where: 'Befriend a knockshell in Stillsound, then send it out from the wildlife bay.' },
+  tongue: { name: 'Bronze tongue', colour: '#5f9f93', where: 'Take one from a call horn in Stillsound once it has its answer.' },
+  lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with notched walls. Something on top of it still shines.' },
 };
-export const TREATS = ['seeds', 'juice', 'spores', 'nectar'], MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k));
+export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup'], MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k));
 // What the greenhouse grows: how much of a treat it takes, what comes out, and how many seconds that takes
 export const BEDS = 3, CROPS = {
   threadgrass: { name: 'Threadgrass', uses: 'seeds', n: 2, gives: 'fibre', yields: 2, sec: 60 },
   thirstbulb: { name: 'Thirstbulb', uses: 'juice', n: 2, gives: 'resin', yields: 2, sec: 60 },
   hushcap: { name: 'Hushcap', uses: 'spores', n: 2, gives: 'spores', yields: 5, sec: 45 },
   nightbell: { name: 'Nightbell', uses: 'nectar', n: 2, gives: 'nectar', yields: 5, sec: 45 },
+  whisperreed: { name: 'Whisper reed', uses: 'syrup', n: 2, gives: 'cane', yields: 2, sec: 60 },
+  saltpillow: { name: 'Saltpillow', uses: 'berries', n: 2, gives: 'salt', yields: 2, sec: 60 },
 };
 // What a friend finds when it is sent out: which treat it takes along, if any, and what it comes back with
 export const HELPERS = {
@@ -27,9 +32,14 @@ export const HELPERS = {
   moonhart: { name: 'Moonhart', uses: 'nectar', gives: 'spores', yields: 4, sec: 45, text: 'Finds hushcaps along the herd\'s old trails.' },
   glintmole: { name: 'Glintmole', uses: 'spores', gives: 'spring', yields: 1, sec: 60, text: 'Hoards anything that shines, bronze included.' },
   duskwing: { name: 'Duskwing', gives: 'nectar', yields: 3, sec: 45, text: 'Visits every flower in the forest.' },
+  lullseal: { name: 'Lullseal', uses: 'berries', gives: 'syrup', yields: 3, sec: 45, text: 'Swims to the reeds that grow where ERIS can\'t wade.' },
+  knockshell: { name: 'Knockshell', uses: 'syrup', gives: 'shell', yields: 1, sec: 45, text: 'Knows every empty shell on the beach, and which ones ring.' },
+  thrumble: { name: 'Thrumble', gives: 'berries', yields: 3, sec: 45, text: 'Remembers where every saltpillow grows.' },
 };
 export const UPGRADES = {
   grips: { name: 'Climbing grips', needs: { fibre: 4, resin: 2, spring: 2, claw: 2 }, text: 'Hooked bands for ERIS\'s hands. They hold on walls with rows of notches cut into them.', made: 'Push against a notched wall to climb it. Jump to leap off.' },
+  emitter: { name: 'Sound emitter', needs: { cane: 4, salt: 2, tongue: 2, shell: 2 }, text: 'A ring of small horns that plays one clear note. Animals can hear it from far away, and so can some doors.', made: 'Target an animal far away and call it over. It also opens doors that listen for a note, and more than one world has those.' },
+  light: { name: 'Light scanner', needs: { lens: 1, spring: 1, resin: 2, spores: 4 }, text: 'A second lens for ERIS\'s scanner, lit by hushcap spores. It brings out writing that has faded from sight.', made: 'Faded writing shows up when ERIS comes close, and can be scanned. Sedgemere has a few stones that look blank.' },
 };
 
 const MOST = 99, whole = n => Number.isInteger(n) && n > 0 ? Math.min(MOST, n) : 0, plain = o => !!o && typeof o === 'object' && !Array.isArray(o);

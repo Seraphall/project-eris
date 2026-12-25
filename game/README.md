@@ -1,6 +1,6 @@
 # The game
 
-ERIS wakes up on a ship in orbit, which is the hub for every planet: walk around, pick a world on the star map, then launch and land. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back. A second planet is a night forest whose ancient lamps never switch off.
+ERIS wakes up on a ship in orbit, which is the hub for every planet: walk around, pick a world on the star map, then launch and land. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back. A second planet is a night forest whose ancient lamps never switch off. The third is a coast kept silent by a beacon that never stops calling.
 
 ![The title screen](docs/title.jpg)
 
@@ -13,6 +13,10 @@ ERIS wakes up on a ship in orbit, which is the hub for every planet: walk around
 | The forest under the lamps | The forest in the dark |
 | --- | --- |
 | ![Lamps lighting a grove](docs/forest-lit.jpg) | ![The same place, glowing by itself](docs/forest-dark.jpg) |
+
+| The coast under the horns | The coast in bloom |
+| --- | --- |
+| ![Grey dunes and shut flowers](docs/coast-hushed.jpg) | ![The same dunes with everything open](docs/coast-bloom.jpg) |
 
 Built with [Three.js](https://threejs.org) and Vite. It runs in the browser on phones and PC, and the build is a single HTML file that can later be wrapped as a phone or desktop app.
 
@@ -40,6 +44,7 @@ npm test          # movement, puzzle, ship, save and time of day tests
 | Scan | F | Scan button |
 | Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears left of Jump |
 | Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick |
+| Call a far animal, with the sound emitter | Click it, then E | Tap it, then Call |
 | Zoom | Mouse wheel | |
 | Close a message | Its X, or Escape | Its X |
 | Collection log | L, or the book button | Book button |
@@ -53,7 +58,7 @@ The face button shows the same expression as ERIS, blinks included, so you can s
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
 - A new game starts on the ship. Continue goes to wherever ERIS was left, on the ship or on a planet.
-- Star map: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Both can be visited from the start, and each keeps its own progress in a save. The other two worlds are placeholders that match the map on the star tablet.
+- Star map: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet. All three can be visited from the start, and each keeps its own progress in a save. The last world is a placeholder that matches the map on the star tablet.
 - The first trip to a planet plays the whole launch and landing. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Continuing a game that was left on a planet flies the camera down to ERIS. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
 - "Return to the ship" in ERIS's menu goes back to the pod bay.
 
@@ -68,7 +73,7 @@ The first place in the game, and the way to all the others.
 - **Observatory:** the ecodomes, to walk between and lean in to.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
 - **Pod bay:** climb in to choose a planet and launch. A shelf holds a keepsake from each recovered world.
-- **Sealed door:** in the hall. It is meant to open later, with an upgrade that can read its faint writing.
+- **Sealed door:** in the hall. The light scanner reads its faint writing, but it stays shut for now.
 - **Cockpit:** in the bow, behind a door in the charging bay that is locked, also for ERIS. The game never says what is inside.
 
 Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
@@ -116,11 +121,27 @@ The satchel and upgrades go with ERIS to every planet. Beds and helpers belong t
 Every planet can be visited early and healed with ERIS as it is. Each one can also have areas that need something made with materials from another planet. The first:
 
 - **Climbing grips** need four threadgrass fibre, two bulb resin, two bronze springs from still pumps, and two shed claws. All of those come from Sedgemere, and Gloamwold's glintmoles can also find springs.
-- They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens. The lens has no use yet.
+- They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens.
+- **Light scanner** needs that lens, one bronze spring, two bulb resin and four spores. It brings out faded writing, which opens a hidden corner of Sedgemere.
+- **Sound emitter** needs four hollow cane, two salt crystals, two bronze tongues from quiet horns and two echo shells, all from Stillsound. It calls befriendable animals over from far away on every planet, and opens doors that listen for a note. There is one on Stillsound and one at the foot of Gloamwold's eastern hills, each with a log entry behind it.
+- The grips also open the notched stack on Stillsound, with a log entry on top.
 
 ![ERIS on the notched tower](docs/tower.jpg)
 
 Items, crops, helpers and upgrades are lists in `src/station/rules.js`. An upgrade that changes how ERIS moves is switched on in `fit()` in `src/play.js`.
+
+## The hidden corner of Sedgemere
+
+*Spoilers.* Sedgemere can be healed without any of this.
+
+![Writing in the scanner's light, and the garden it leads to](docs/hollow.jpg)
+
+1. Three smooth stones look blank: at the spring, beside the turbine and at the foot of the ruins. Without the light scanner, ERIS notices once that something was written there. With it, the writing glows when ERIS is close and can be scanned.
+2. Each stone shows a symbol and one, two or three lines. Past the broken ring in the north-west stand three turning stones with the same lines on them. Set to drop, closed eye and waves, they open the wall.
+3. Behind it is a garden that never dried out, with a sedge that grows nowhere else, an ancient machine that gives water, and a fourth piece of writing.
+4. Sedge seeds from there can be planted at each full pond.
+
+The six new log entries bring the meadow's log to 19. What the writing says is in `src/entries.js`, and the two archive records about it are in `src/ship/records.js`. All of it is a draft. The layout and the rules are in `src/hollow/rules.js`; the answer to the puzzle follows from `STONES` there. To let another planet have faded writing, use `ink` and `words` in `src/hollow/view.js`.
 
 ## Notched walls
 
@@ -159,7 +180,7 @@ Every sound is made in code with the Web Audio API, so there are no audio files.
 2. Two more gates share the water between the east, west and south ponds. A full pond keeps its water while the pumps are off.
 3. A fallen slab blocks the south channel until ERIS pushes it aside.
 
-Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings and glass lilies only appear where there is some. The log has 13 entries: five plants, four animals and four ancient machines, one of them at the top of the ruins.
+Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings and glass lilies only appear where there is some. The log has 13 entries that ERIS can find as it is: five plants, four animals and four ancient machines, one of them at the top of the ruins. Six more need the light scanner.
 
 The ecodome at the base starts empty. A small living copy of everything ERIS scans appears in it, one by one, when ERIS comes back to the base.
 
@@ -175,13 +196,28 @@ Progress is saved in the browser. "Start over" in ERIS's menu clears this planet
 4. When the western grove is dark, glintmoles come out of their burrow. Give one hushcap spores and it hands over a prism.
 5. Fit the prism in the middle mirror. It splits the beam, and with all three groves dark at once the lamps shut down for good.
 
-A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, glintmoles in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 16 entries: five plants, five animals and six ancient machines. One of the machines is on the notched tower, which needs climbing grips.
+A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, glintmoles in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 17 entries: five plants, five animals and seven ancient machines. One of the machines is on the notched tower, which needs climbing grips, and one is behind a listening door, which needs the sound emitter.
 
 The forest does not use the day and night cycle, because its star never rises.
 
+## How the silent coast works
+
+Stillsound has three coves, and a call horn in each repeats a few notes over and over. After every call it leaves a gap. The answering stones around it then sound one by one, closest to the horn first. Push a stone to change its note, and give the horn its own notes back.
+
+Every note can be seen as well as heard, so the puzzle works with the sound off: low is orange and at the bottom, middle is yellow, high is blue and at the top, and the deep note is violet. The horn's bowls light up, rings spread over the ground, and the gem on a stone lights when its note was right.
+
+1. **Dunes:** three stones. Low, high, middle.
+2. **Flats:** four stones. This horn is broken and its bowls stay dark, but the sand mirror on the stepped ruins draws each note as a ring. High, low, middle, low.
+3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, low. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
+4. With all three coves quiet, answer the beacon at the end of the spit.
+
+Each quiet cove blooms by itself. The log has 18 entries: five plants, five animals and eight ancient machines. Two need upgrades: the listening ear on the notched stack, and the barge tally behind a listening door. None of that is needed to heal the planet.
+
+ERIS can wade, and the current carries it back when the water gets too deep.
+
 ## Adding a planet
 
-`src/play.js` runs any planet. A planet is an object that says what is in it and what happens there; its shape is described at the top of that file. `src/meadow.js` and `src/night/forest.js` are the two examples. To add one:
+`src/play.js` runs any planet. A planet is an object that says what is in it and what happens there; its shape is described at the top of that file. `src/meadow.js`, `src/night/forest.js` and `src/coast/coast.js` are the examples. To add one:
 
 - Name the treats its plants give in `treats`, and add `stationSolids(BASE)` to its solids
 - List its log entries in `src/entries.js` and fill in its line in `PLANETS`
@@ -202,6 +238,9 @@ The forest does not use the day and night cycle, because its star never rises.
 - `src/land.js`: the ground and solid objects of the planet ERIS is on
 - `src/meadow.js`: the first planet, what is in it and what happens there
 - `src/night/`: the second planet. `forest.js` puts it together, `level.js` is the ground, `light.js` the puzzle (both without rendering), `flora.js` the plants and the shader that makes them glow, `world.js` the look, sky and light, `works.js` the machines and beams, `life.js` the animals and `voices.js` the sounds
+- `src/coast/`: the third planet. `coast.js` puts it together, `level.js` is the ground and the sea's pull, `calls.js` the puzzle (both without rendering), `flora.js` the plants, the rings and the shader that greys everything within earshot of a horn, `world.js` the look, sea and sky, `works.js` the machines, `life.js` the animals and `voices.js` the sounds
+- `src/listening.js`: doors that open for the sound emitter, for any planet
+- `src/hollow/`: the hidden corner of the meadow. `rules.js` is the layout, the puzzle and what is saved (without rendering), and `view.js` the stones, the glowing writing, the garden and the lens ERIS wears
 - `src/level.js`: the meadow's ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping, ledges and collisions, with no rendering
 - `src/water.js`: the water puzzle, with no rendering

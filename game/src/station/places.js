@@ -9,3 +9,5 @@ export const PLACES = {
 export const stationSolids = base => Object.entries(PLACES).map(([id, p]) => ({ type: 'box', kind: 'station', id, x: base.x + p.x, z: base.z + p.z, yaw: p.face, hx: p.hx, hz: p.hz, y0: base.y - 1, y1: base.y + p.tall, off: true }));
 // Is a spot clear of the buildings and the ground in front of them? For keeping plants out.
 export const offStation = (base, x, z) => Object.values(PLACES).every(p => Math.hypot(x - base.x - p.x, z - base.z - p.z) > 2.4);
+// The stone around a door that listens, see ../listening.js. at: { x, z, y, yaw }
+export const nicheSolid = at => ({ type: 'box', kind: 'niche', x: at.x, z: at.z, yaw: at.yaw, hx: 1.7, hz: 1, y0: at.y - .8, y1: at.y + 3.1 });

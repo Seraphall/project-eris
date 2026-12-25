@@ -21,7 +21,7 @@ const SUN = V(.86, .42, -.36).normalize();        // direction toward the star
 export const WORLDS = [
   { id: 'meadow', at: [-200, -66, 420], r: 150, seed: 3, rough: 1, sky: '#ffdf9e', lushSky: '#a6ecdc', dry: ['#8a5a3c', '#c79a62', '#dcb469', '#cb9d57', '#b98a4c', '#efdcae'], lush: ['#2b9da6', '#dccf9c', '#a7c479', '#8db75f', '#4f9150', '#d9e6bd'], lamps: '#ff8a4a' },
   { id: 'forest', at: [-800, 20, 470], r: 112, seed: 11, rough: 1.5, sky: '#5f8f86', dry: ['#122233', '#1a3444', '#1d434e', '#193a4a', '#2a4c62', '#466a80'], lamps: '#ffd27a', lushSky: '#7fd8e8', lush: ['#123a52', '#1f7f86', '#2a5f63', '#2f9c94', '#5b57a6', '#8fd6cf'], night: true },
-  { id: 'three', at: [-1470, -70, 560], r: 178, seed: 23, rough: .7, sky: '#6d93a8', dry: ['#1f3f52', '#2a5064', '#41626a', '#4d6a68', '#58736c', '#7e938c'], lamps: '#35d9b0' },
+  { id: 'coast', at: [-1470, -70, 560], r: 178, seed: 23, rough: .7, sky: '#9fb8c4', lushSky: '#8fdcf0', dry: ['#3d6476', '#b3ab96', '#8d9890', '#98a096', '#7f8d8a', '#b4b8b4'], lush: ['#1f94a8', '#f0dfb4', '#8cc490', '#f09ab4', '#6fb488', '#f2ece0'], lamps: '#ffd08a' },
   { id: 'four', at: [-2150, 45, 480], r: 128, seed: 37, rough: 1.9, sky: '#a5827c', dry: ['#3a2a30', '#49343a', '#5c4245', '#6b4d4b', '#543c42', '#8b7470'], lamps: '#35d9b0' },
 ];
 

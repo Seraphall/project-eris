@@ -1,5 +1,5 @@
 // Plays one planet: walking, aiming, scanning, using things, meeting animals, messages and saving. What is on the planet
-// comes from the planet itself, such as meadow.js or night/forest.js,
+// comes from the planet itself, such as meadow.js, night/forest.js or coast/coast.js,
 // or ship/ship.js, which is the ship and has no base:
 //   { id, entries, treats, land, look, modelOf, dome, portraits, gauges, reach, size, words, build(env) }
 // build() sets up the scene and returns { sun, pod, works, targets, life, uses(game), step(dt, game), scenery(dt, game), goal(game),
@@ -23,7 +23,8 @@ import { learning, place } from './guide.js';
 import { makeArrival } from './arrive.js';
 import { sound } from './sound.js';
 import { UPGRADES, makeKit, makeStation } from './station/rules.js';
-import { buildStation, wearGrips } from './station/models.js';
+import { buildStation, wearEmitter, wearGrips } from './station/models.js';
+import { wearLight } from './hollow/view.js';
 import { makePanel } from './station/panel.js';
 
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s);
@@ -37,7 +38,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit);
   onScene(scene);
   let gone = false, played = file.played, ready = false, arrival = null;
-  const fit = () => { body.climber = kit.has('grips'); if (body.climber) wearGrips(eris); }; fit();
+  const fit = () => { body.climber = kit.has('grips'); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); }; fit();
   const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, onToggle: () => input.release(), onReset: () => { gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), [here]: {} }); onLeave(); }, onLeave: () => { store(); gone = true; onLeave(); }, portrait: picture });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => { if (arrival) return; if (on === false && !ui.state.open) ui.dismiss(); else ui.toggle(on === false ? '' : 'menu', on); }, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
   at.sun.shadow.map?.dispose(); at.sun.shadow.map = null; at.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
@@ -66,7 +67,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const underfoot = wet => wet ? 'water' : body.y > heightAt(body.x, body.z) + .06 ? 'stone' : at.ground(body.x, body.z);
   const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r;
 
-  const pals = hub ? { useOf: () => null, update() {} } : makePals({ life, eris, ui, scene, saved, kit, onFriend: at.onFriend });       // no animals aboard
+  const pals = hub ? { useOf: () => null, update() {} } : makePals({ life, eris, ui, scene, saved, kit, body, onFriend: at.onFriend });       // no animals aboard
   // --- The field station
   const station = hub ? null : makeStation(kit, () => played, saved.station), post = hub ? null : buildStation(scene, { modelOf: planet.modelOf, station, friends: pals.kinds }); if (me.deployed) post?.settle();
   const panel = hub ? null : makePanel($('#station'), { kit, station, friends: pals.kinds, seen: id => ui.log.has(id), portrait: picture, store: () => store(), onCraft(u) { fit(); post.craft(); ui.toggle('station', false); sound.play('complete'); feel('love', 4, 1.6); ui.tell(UPGRADES[u].name, UPGRADES[u].made, { kind: 'New upgrade', sec: 10 }); } });
@@ -79,7 +80,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     ...at.uses(game),
   ];
   const extras = uses.filter(u => u.only), [setUp] = uses; if (!hub) Object.assign(setUp.at, { id: 'pod', only: setUp }); for (const u of extras) Object.assign(u.at, { id: u.only, only: u });
-  const useOf = t => t ? uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && near(u.at, u.r) && Math.abs(u.at.y - body.y) < 2.6;
+  const useOf = t => t ? uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && near(u.at, u.r) && Math.abs(u.at.y - body.y) < (u.tall || 2.6);
   // Aboard, the ecodomes stand close together, so what ERIS faces comes first
   const closest = () => { const u = uses.filter(canUse), off = ({ at: p }) => { const dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz); return d - (dx * Math.sin(me.yaw) + dz * Math.cos(me.yaw)) / (d || 1); }; return hub ? u.sort((a, b) => off(a) - off(b))[0] : u[0]; };
   // What the interact button does here: the tapped thing first, then whatever is closest. With auto-target off, only the tapped thing.

@@ -44,12 +44,15 @@ const CHIRPS = {
   angry: [[[430, 310], .13], [[400, 260], .2]],
   speechless: [[[820, 760], .13], [[660, 600], .15], [[520, 430], .28]],
 };
+const NOTES = [196, 293.7, 392, 98];       // what the horns and stones of the coast play
 const metal = (s, f, o) => { for (const [k, g] of [[1, 1], [2.76, .5], [5.4, .22]]) s.tone(f * k, { ...o, len: (o.len || .4) / Math.sqrt(k), gain: (o.gain || .1) * g }); };       // struck metal rings at uneven multiples
 const bubble = (s, f, at, gain = .08) => s.tone([f, f * 1.9], { at, len: .075, gain, attack: .012 });
 
 export const EFFECTS = {
   // --- Menus
   tap(s) { s.tone([1500, 1150], { len: .05, gain: .07, type: 'triangle' }); },
+  reveal(s) { s.bells([1319, 1976, 2637], .11, { len: 1.1, gain: .035, echo: .6 }); s.hiss([1800, 5200], { len: .9, gain: .018, attack: .35, echo: .4 }); },        // faded writing comes to light
+  trickle(s) { s.hiss([900, 1500, 700], { len: .9, gain: .05, attack: .15, q: 1.2, echo: .2 }); for (let i = 0; i < 7; i++) bubble(s, s.rnd(420, 900), i * .11 + s.rnd(0, .05), .035); s.tone([240, 180], { at: 1.35, len: .16, gain: .09, type: 'triangle', echo: .3 }); },
   goal(s) { s.bells([784, 1175], .1, { len: .5, gain: .08, echo: .3 }); },
   confirm(s) { s.bells([659, 988], .08, { len: .35, gain: .09, echo: .25 }); },
   open(s) { s.hiss([600, 2600], { len: .17, gain: .07, attack: .05 }); s.tone([520, 800], { len: .12, gain: .05, type: 'triangle' }); },
@@ -63,12 +66,13 @@ export const EFFECTS = {
     let at = 0; const k = s.rnd(.95, 1.06), rough = mood === 'angry';
     for (const [[a, b], len] of CHIRPS[mood] || CHIRPS.neutral) { s.tone([a * k, b * k], { at, len: len + .05, hold: len * .5, attack: .012, gain: rough ? .07 : .085, type: rough ? 'square' : 'triangle', cut: rough ? 1500 : 5200, fm: [2, rough ? .5 : .22], vib: mood === 'love' ? [9, 45] : null, echo: .12 }); at += len + .035; }
   },
-  // ground: 'grass', 'dry', 'stone' or 'water'
+  // ground: 'grass', 'dry', 'sand', 'stone' or 'water'
   step(s, { ground = 'grass', hard = 1 }) {
     const g = hard;
     if (ground === 'water') { s.hiss([600, 1500], { len: .2, gain: .13 * g, attack: .02, q: .8 }); bubble(s, s.rnd(330, 520), .05, .05 * g); return; }
     s.tone([s.rnd(150, 180), 75], { len: .07, gain: .13 * g });
     if (ground === 'stone') { s.hiss(s.rnd(1700, 2300), { len: .035, gain: .16 * g, q: .9 }); s.tone(s.rnd(1150, 1350), { len: .04, gain: .02 * g, type: 'triangle' }); }
+    else if (ground === 'sand') { s.hiss([s.rnd(1100, 1400), 600], { len: .13, gain: .13 * g, attack: .02, q: .6 }); s.grains(3, .09, [2200, 3800], { gain: .035 * g, len: .02 }); }
     else if (ground === 'dry') { s.hiss(s.rnd(1500, 2000), { len: .08, gain: .08 * g, q: .7 }); s.grains(4, .07, [2600, 5200], { gain: .09 * g, len: .018 }); }
     else s.hiss([s.rnd(800, 1100), 500], { len: .11, gain: .14 * g, attack: .014, q: .7 });
   },
@@ -147,6 +151,24 @@ export const EFFECTS = {
   hushowl(s) { for (const [at, len, f] of [[0, .32, 392], [.5, .16, 370], [.72, .6, 370]]) s.tone([f, f * 1.04, f * .94], { at, len, hold: len * .5, attack: .06, gain: .12, cut: 900, vib: [6, 14], echo: .6 }); },
   emberfly(s) { for (let i = 0; i < 4; i++) s.tone(s.rnd(2600, 3600), { at: i * .13 + s.rnd(0, .04), len: .12, attack: .004, gain: .022, echo: .6 }); },
 
+  // --- The silent coast. note: 0 low, 1 middle, 2 high, 3 the deep one
+  horn(s, { note = 0 }) { const f = NOTES[note]; s.tone([f * .97, f, f], { len: .78, hold: .5, attack: .05, gain: .13, type: 'sawtooth', cut: [500, 1500, 900], echo: .4 }); s.tone(f * 1.004, { len: .78, hold: .5, attack: .07, gain: .1, type: 'sawtooth', cut: 900 }); s.tone(f / 2, { len: .7, hold: .45, attack: .06, gain: .1, type: 'triangle' }); s.hiss(f * 4, { len: .5, gain: .025, attack: .08, q: 2 }); },
+  stone(s, { note = 0 }) { const f = NOTES[note] * 2; s.tone(f, { len: 1.3, gain: .15, attack: .004, echo: .45 }); s.tone(f * 2.76, { len: .5, gain: .04, echo: .3 }); s.tone(f * 5.4, { len: .18, gain: .018 }); s.hiss(1800, { len: .025, gain: .1, q: 1.5 }); },
+  answered(s) { NOTES.slice(0, 3).forEach((f, i) => s.tone([f * 2, f * 2], { at: i * .16, len: 1.6, hold: .4, attack: .05, gain: .08, type: 'triangle', cut: 2200, echo: .55 })); s.tone([196, 98, 49], { at: .3, len: 1.5, hold: .3, gain: .11, type: 'sawtooth', cut: [900, 160], echo: .3 }); s.bells([784, 1175, 1568], .13, { at: .7, len: 1.3, gain: .08, echo: .55 }); },
+  boom(s) { s.tone([73, 78, 73], { len: 2.4, hold: 1.4, attack: .25, gain: .2, type: 'sawtooth', cut: [240, 620, 260], echo: .6 }); s.tone([110, 116, 110], { at: .1, len: 2.2, hold: 1.2, attack: .3, gain: .1, type: 'sawtooth', cut: 420, echo: .6 }); s.tone(36.7, { len: 2.2, hold: 1.2, attack: .3, gain: .16 }); },
+  reply(s) { [[760, 820], [700, 660], [980, 1040]].forEach((f, i) => s.tone(f.map(x => x / 4), { at: i * .42, len: .5, hold: .24, attack: .05, gain: .17, type: 'sawtooth', cut: 1100, echo: .7 })); s.tone([73, 60, 36], { at: 1.5, len: 2.2, hold: .5, attack: .2, gain: .16, type: 'sawtooth', cut: [400, 120], echo: .6 }); },
+  emit(s) { s.tone([1175, 1175], { len: 1.1, hold: .5, attack: .03, gain: .1, vib: [6, 10], echo: .6 }); s.tone(2350, { len: .8, hold: .3, attack: .04, gain: .035, echo: .6 }); s.tone(587, { len: .9, hold: .4, attack: .04, gain: .05, type: 'triangle', echo: .4 }); },
+  faraway(s) { s.tone([587, 587], { len: 1.6, hold: .6, attack: .4, gain: .05, cut: 900, echo: .9 }); s.tone([494, 440], { at: 1.7, len: 2, hold: .6, attack: .4, gain: .045, cut: 800, echo: .9 }); },
+  listen(s) { [294, 587, 1175].forEach((f, i) => s.tone(f, { at: i * .12, len: 1.4, hold: .5, attack: .06, gain: .06, type: 'triangle', cut: 2400, echo: .5 })); stoneGrind({ ...s, hiss: (f, o) => s.hiss(f, { ...o, at: (o.at || 0) + .5 }), tone: (f, o) => s.tone(f, { ...o, at: (o.at || 0) + .5 }), grains: (n, d, f, o) => s.grains(n, d, f, { ...o, at: (o.at || 0) + .5 }) }, 1.5, .26); s.tone([120, 50], { at: 2, len: .4, gain: .36 }); },
+  knock(s) { for (const at of [0, .2]) { s.tone([190, 90], { at, len: .1, gain: .22 }); s.hiss(1300, { at, len: .03, gain: .12 }); } s.tone(1175, { at: .32, len: 1.2, attack: .12, gain: .035, echo: .6 }); },
+  berries(s) { for (let i = 0; i < 3; i++) s.tone([420 + i * 90, 760 + i * 120], { at: i * .09, len: .07, gain: .1 }); s.bells([1047, 1397], .09, { at: .24, len: .3, gain: .07 }); },
+  surf(s) { s.hiss([300, 1100, 500], { len: 3.4, hold: .5, attack: 1.2, gain: .11, q: .5 }); s.hiss([1800, 4200, 2600], { at: 1, len: 2.4, attack: .7, gain: .035, q: .6 }); },
+  lullseal(s, { treat }) { const k = s.rnd(.97, 1.03); s.tone([92 * k, 98 * k, 98 * k, 88 * k], { len: 1.1, hold: .65, attack: .12, gain: .24, type: 'triangle', cut: 700, vib: [5, 16], echo: .35 }); s.tone([184 * k, 196 * k, 176 * k], { len: 1, hold: .55, attack: .15, gain: .09, type: 'sawtooth', cut: 620, echo: .3 }); if (treat) s.tone([294 * k, 392 * k, 330 * k], { at: .15, len: .7, hold: .3, attack: .12, gain: .04, type: 'triangle', cut: 1400, echo: .4 }); },
+  knockshell(s, { treat }) { for (const at of treat ? [0, .13, .36, .49] : [0, .13, .32]) { s.tone([720, 540], { at, len: .05, gain: .13, type: 'triangle' }); s.hiss(1900, { at, len: .02, gain: .16, q: 5 }); } },
+  thrumble(s, { treat }) { const f = s.rnd(165, 195); s.tone([f, f * 1.12, f * .97], { len: treat ? 1.4 : .8, hold: treat ? .9 : .4, attack: .1, gain: .08, type: 'sawtooth', cut: 900, vib: [22, 30] }); s.tone([f * 2, f * 2.24, f * 1.94], { len: .7, hold: .3, attack: .12, gain: .025, type: 'triangle', vib: [22, 30] }); },
+  tidestilt(s) { const k = s.rnd(.95, 1.06); for (const [at, f] of [[0, 988], [.16, 1319], [.34, 1175]]) s.tone([f * k * .94, f * k, f * k * .97], { at, len: .24, hold: .08, attack: .03, gain: .055, type: 'triangle', echo: .6 }); },
+  silverskip(s) { for (let i = 0; i < 3; i++) { s.hiss([900, 2600], { at: i * .24, len: .16, gain: .06, attack: .015, q: .8 }); bubble(s, s.rnd(500, 800), i * .24 + .05, .03); } },
+
   // --- The ship, the launch and the landing
   clamps(s) { for (const at of [0, .09]) { s.tone([170, 70], { at, len: .18, gain: .3 }); s.hiss(1400, { at, len: .05, gain: .16 }); metal(s, 260, { at, len: .5, gain: .05, echo: .35 }); } },
   lid(s) { s.hiss([2600, 900], { len: .35, gain: .12, attack: .02, q: .6 }); s.tone([180, 260], { len: .34, hold: .2, attack: .04, gain: .05, type: 'sawtooth', cut: 1100 }); s.tone([210, 85], { at: .36, len: .13, gain: .26 }); s.hiss(1700, { at: .36, len: .04, gain: .13 }); },
@@ -182,6 +204,8 @@ export const LOOPS = {
   turbine({ rush, hum, sway }) { const a = rush('bandpass', 240, 1, .3); sway(a.g, 2.16, .12); hum('sawtooth', 73, .09, 420); hum('triangle', 147.5, .06, 600); },
   lamp({ hum, rush, sway }) { const a = hum('sawtooth', 120, .05, 900); hum('sawtooth', 120.7, .04, 1500); hum('square', 240, .012, 2600); rush('bandpass', 4200, 3, .012); sway(a.g, 7.7, .012); },       // the buzz of an everlamp
   beam({ hum, sway }) { const a = hum('sine', 660, .03, 3000), b = hum('sine', 990.8, .02, 3000); hum('triangle', 330.4, .03, 900); sway(a.g, .7, .014); sway(b.g, 1.1, .012); },
+  waves({ rush, sway }) { const a = rush('lowpass', 650, .4, .2), b = rush('bandpass', 1900, .6, .03); sway(a.g, .13, .09); sway(a.f, .09, 220); sway(b.g, .17, .022); },
+  drone({ hum, sway }) { const a = hum('sawtooth', 98, .05, 420), b = hum('sawtooth', 146.6, .035, 520); hum('sine', 49, .08, 200); sway(a.g, 5.3, .02); sway(b.g, 6.1, .016); },       // a call horn between its notes
   hum({ hum, sway }) { const a = hum('sawtooth', 98, .05, 700); hum('sawtooth', 98.8, .05, 700); hum('sine', 294, .03, 900); sway(a.g, .8, .02); },
   scan({ hum, rush, sway, ease, tune }) { const a = hum('triangle', 440, .06, 3000), b = hum('sine', 663, .045, 4000), c = rush('bandpass', 2600, 5, .05); sway(a.g, 11, .04); sway(b.g, 16, .025); tune(x => { ease(a.f, 440 + x * 440); ease(b.f, 663 + x * 663); ease(c.f, 2200 + x * 2400); }); },
 };

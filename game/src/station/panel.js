@@ -15,7 +15,7 @@ export function makePanel(box, { kit, station, friends, seen, portrait, store, o
   const button = (text, act, off = false, label) => { const b = el('button', { textContent: text, disabled: off }); if (label) b.setAttribute('aria-label', label); b.onclick = () => { act(); store(); draw(true); }; return b; };
   const bar = share => { const b = el('div', { className: 'bar' }, el('i')); bars.push([b.firstChild, share]); return b; };
   const row = (picture, name, text, ...rest) => el('li', {}, ...(picture ? [picture] : []), el('div', {}, el('b', { textContent: name }), ...(text ? [el('p', { textContent: text })] : []), ...rest));
-  const took = r => { sound.play({ seeds: 'seeds', juice: 'juice', spores: 'spores', nectar: 'nectar' }[r.gives] || 'pop'); };
+  const took = r => { sound.play({ seeds: 'seeds', juice: 'juice', spores: 'spores', nectar: 'nectar', berries: 'berries', syrup: 'juice' }[r.gives] || 'pop'); };
   function carried(keys) { const have = keys.filter(k => kit.bag[k]); return [el('h2', { textContent: 'Satchel' }), have.length ? el('p', { className: 'items' }, ...have.map(k => el('span', {}, dot(k), `${ITEMS[k].name} `, el('b', { textContent: kit.bag[k] })))) : el('p', { className: 'note', textContent: 'Nothing here yet.' })]; }
   const VIEWS = {
     greenhouse() {
@@ -23,21 +23,21 @@ export function makePanel(box, { kit, station, friends, seen, portrait, store, o
         if (!b) return el('li', {}, el('div', {}, el('b', { textContent: `Bed ${i + 1}` }), el('div', { className: 'picks' }, ...Object.entries(CROPS).filter(([k]) => seen(k) || kit.bag[CROPS[k].uses]).map(([k, c]) => { const p = button('', () => { station.plant(i, k); sound.play('seeds'); }, !station.canPlant(k), `Plant ${c.name}, takes ${cost(c)}`); p.append(el('span', { textContent: c.name }), el('small', {}, dot(c.uses), cost(c))); return p; }))));
         const c = CROPS[b.crop], ripe = station.grown(i) >= 1; return row(null, c.name, ripe ? `Ready: ${c.yields} ${ITEMS[c.gives].name.toLowerCase()}` : 'Growing. It keeps growing while ERIS is away.', ripe ? button('Harvest', () => took(station.pick(i))) : bar(() => station.grown(i)));
       });
-      const none = !Object.keys(CROPS).some(k => seen(k) || kit.bag[CROPS[k].uses]); return [el('p', { className: 'note', textContent: none ? 'Collect seeds, juice, spores or nectar from plants, and grow them here.' : 'Threadgrass grows into fibre and thirstbulbs into resin. Hushcaps and nightbells give back more than they take.' }), el('ul', { className: 'rows' }, ...beds), ...carried([...TREATS, 'fibre', 'resin'])];
+      const none = !Object.keys(CROPS).some(k => seen(k) || kit.bag[CROPS[k].uses]); return [el('p', { className: 'note', textContent: none ? 'Collect seeds, juice, berries and the like from plants, and grow them here.' : 'Threadgrass, thirstbulbs, whisper reeds and saltpillows grow into materials. Hushcaps and nightbells give back more than they take.' }), el('ul', { className: 'rows' }, ...beds), ...carried([...TREATS, 'fibre', 'resin', 'cane', 'salt'])];
     },
     bay() {
       const all = friends().filter(k => HELPERS[k]); if (!all.length) return [el('p', { className: 'note', textContent: 'No visitors yet. Animals that become friends with ERIS on this planet stop by to rest, and can go looking for things ERIS can\'t reach.' }), ...carried(TREATS)];
       return [el('p', { className: 'note', textContent: 'Friends can go looking for things ERIS can\'t reach.' }), el('ul', { className: 'rows' }, ...all.map(k => {
         const h = HELPERS[k], a = station.away(k), what = `${h.yields} ${ITEMS[h.gives].name.toLowerCase()}`;
         return row(byId[k] ? portrait(k, true) : null, h.name, a === null ? h.text : a < 1 ? 'Out looking.' : `Back with ${what}.`, a === null ? button(h.uses ? `Send with ${cost(h)}` : 'Send out', () => { station.send(k); sound.play(k, { treat: true }); }, !station.canSend(k)) : a < 1 ? bar(() => station.away(k)) : button('Take it', () => { took(station.welcome(k)); sound.play('heart'); }));
-      })), ...carried([...TREATS, 'claw', 'spring'])];
+      })), ...carried([...TREATS, 'claw', 'spring', 'shell', 'tongue'])];
     },
     workshop() {
       return [el('ul', { className: 'rows' }, ...Object.entries(UPGRADES).map(([u, up]) => {
         if (kit.has(u)) return row(null, up.name, `Fitted. ${up.made}`);
         const needs = el('ul', { className: 'needs' }, ...Object.entries(up.needs).map(([k, n]) => { const ok = kit.bag[k] >= n, li = el('li', { className: ok ? 'ok' : '' }, el('span', {}, dot(k), ITEMS[k].name, el('b', { textContent: `${Math.min(kit.bag[k], n)} of ${n}` }))); if (!ok) li.append(el('small', { textContent: ITEMS[k].where })); return li; }));
         const make = button('Make and fit', () => { if (kit.craft(u)) onCraft(u); }, !kit.ready(u)); make.className = 'main'; return row(null, up.name, up.text, needs, make);
-      })), ...carried(MATERIALS), ...(kit.bag.lens ? [el('p', { className: 'note', textContent: ITEMS.lens.note })] : [])];
+      })), ...carried(MATERIALS)];
     },
   };
   // Drawn again only when something other than a progress bar changes, so buttons keep their focus

@@ -3,8 +3,9 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
 import { bake, col, merge } from '../living.js';
+import { buildNiche } from '../listening.js';
 import { podModel } from '../waterworks.js';
-import { BASE, COURT, EYES, GROVES, HIGH, HOLE, LAMPS, MIRRORS, SKYGLASS, TOP, WELL, dome, heightAt, plate } from './level.js';
+import { BASE, COURT, EYES, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, SKYGLASS, TOP, WELL, dome, heightAt, plate } from './level.js';
 import { MOON } from './world.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
@@ -44,7 +45,14 @@ function skyModel(g) {
   const tube = group(g, [0, 1.3, 0], 'tube'); tube.rotation.x = -.62; add(tube, cyl(.31, .25, 1.5, 10, true), mat('#8a7fa8', { rough: .4, metal: .45, rim: .4, double: true }), [0, 0, .35], [PI / 2, 0, 0]); add(tube, cyl(.2, .2, .5, 10), stone(), [0, 0, -.55], [PI / 2, 0, 0]); add(tube, cyl(.1, .13, .2, 8), bronze(), [0, 0, -.88], [PI / 2, 0, 0]); for (const z of [-.3, .4, 1.08]) add(tube, new T.TorusGeometry(z > 1 ? .32 : .29, .04, 5, 14), bronze(), [0, 0, z]);
   for (let i = 0; i < 4; i++) add(g, box(.12, .1, .03, .005), glyph(), [Math.sin(i * PI / 2) * .7, .16, Math.cos(i * PI / 2) * .7], [0, i * PI / 2, 0]); const lens = add(tube, new T.SphereGeometry(.27, 12, 8), glass(), [0, 0, 1.02]); lens.scale.z = .3; return lens;
 }
+// A stand for something round and bright that isn't there any more
+function standModel(g) {
+  add(g, cyl(.42, .52, .16, 8), stone(), [0, .08, 0]); add(g, cyl(.09, .14, .62, 6), bronze(), [0, .44, 0]); add(g, cyl(.4, .14, .2, 10), bronze(), [0, .82, 0]); add(g, cyl(.3, .3, .03, 10), mat('#17141c', { rough: 1, rim: 0 }), [0, .925, 0]); add(g, new T.TorusGeometry(.37, .035, 4, 16), cap(), [0, .93, 0], [PI / 2, 0, 0]);
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; add(g, loft([[0, .07, .05, .01], [.42, .03, .03, .01]]), bronze(), [Math.sin(a) * .38, .92, Math.cos(a) * .38], [-PI / 2 + Math.cos(a) * .35, 0, -Math.sin(a) * .35]); }
+  for (let i = 0; i < 8; i++) { const a = i * PI / 4; add(g, box(.03, .02, .12, .004), glyph(), [Math.sin(a) * .47, .17, Math.cos(a) * .47], [0, a, 0]); }
+}
 export const MACHINES = {
+  cradled: standModel,
   skyglass(g) { skyModel(g); },
   lamp(g) { lampModel(g, 6.4, mat(WARM, { glow: 1.3 })); }, eye(g) { eyeModel(g, mat('#cfe4ff', { glow: 1 })); }, mirror(g) { mirrorModel(g); }, plate: plateModel,
   well(g) { const { dish, petals } = wellModel(g); dish.rotation.x = -.5; petals.forEach(p => { p.rotation.x = 1.9; }); },
@@ -95,12 +103,14 @@ export function buildWorks(scene, light) {
   const hole = group(scene, [HOLE.x, heightAt(HOLE.x, HOLE.z), HOLE.z], 'burrow'), soil = mat('#4d4658', { rough: 1, rim: .15 }); add(hole, new T.TorusGeometry(.95, .42, 5, 11), soil, [0, .05, 0], [PI / 2, 0, 0]); add(hole, cyl(.75, .75, .05, 10), mat('#0b0d14', { rough: 1, rim: 0 }), [0, .06, 0]); for (let i = 0; i < 9; i++) { const a = i * .72 + .4, r = 1.15 + (i % 3) * .28; add(hole, i % 2 ? new T.OctahedronGeometry(.08, 0) : box(.13, .05, .1, .01), i % 3 ? bronze() : glyph(), [Math.cos(a) * r, .22 - (i % 3) * .06, Math.sin(a) * r], [i, a, .3]); } bake(hole);
   const loot = prismModel(group(scene, [HOLE.x + 1.05, heightAt(HOLE.x, HOLE.z) + .72, HOLE.z + .55]), .8);
 
+  const niche = buildNiche(scene, NICHE, [stone(), cap(), '#b9a2ff'], standModel), stand = { id: 'cradled', x: NICHE.x + Math.sin(NICHE.yaw) * .9, y: NICHE.y + .95, z: NICHE.z + Math.cos(NICHE.yaw) * .9, on: false }; found.push(stand);
+
   // --- Base
   const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let opened = 0;
   return {
-    found, mirrors, lid: 0, pod, lens: true,
+    found, mirrors, lid: 0, pod, lens: true, door: false,       // door: has the listening door opened?
     update(dt, clock, deployed, view) {
-      lens.visible = this.lens; px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
+      lens.visible = this.lens; niche.update(dt, clock, this.door); stand.on = this.door; px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
       for (const g of GROVES) { const k = light.lit[g.id], flick = k > .02 && k < .98 ? .75 + .25 * Math.sin(clock * 43) * Math.sin(clock * 17) : 1; heads[g.id].emissiveIntensity = k * 1.5 * flick; heads[g.id].color.lerpColors(cold, hot, k); }
       for (const k in irises) { const s = light.sees[k] ? 1 : 0; irises[k].emissiveIntensity += ((s ? 2.4 : .15) - irises[k].emissiveIntensity) * Math.min(1, dt * 5); }
       for (const k in mirrors) { const m = mirrors[k], want = m.yaws[light.turn[k]], d = Math.atan2(Math.sin(want - m.a), Math.cos(want - m.a)); m.a += d * (1 - Math.exp(-dt * 6)); m.h.rotation.y = m.a; }
@@ -113,6 +123,6 @@ export function buildWorks(scene, light) {
       for (let i = light.beams.length; i < pool.length; i++) pool[i].g.visible = pool[i].tip.visible = false;
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened, 0, 1), clock, this.lid); dome.off = opened < .5;
     },
-    built: () => opened >= 1, settle() { opened = 1; },
+    built: () => opened >= 1, settle() { opened = 1; niche.settle(this.door); },
   };
 }

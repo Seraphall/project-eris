@@ -5,11 +5,13 @@ import { byId } from './entries.js';
 import { sound } from './sound.js';
 import { ITEMS, TREATS } from './station/rules.js';
 
-const { mat, add, group } = ERIS, MEET = 13;                        // seconds before an animal that can't get here gives up
+const { mat, add, group } = ERIS, HEAR = 48, COME = 26, STAY = 7, MEET = 13;                        // how far the sound emitter carries, seconds an animal has to get here when it is called and how long it waits, and seconds before one that was offered something gives up
 const PICK = {
   threadgrass: { item: 'seeds', n: 2, text: 'Collect seeds', title: 'Threadgrass seeds', note: 'Dewbacks love these. Stand near one and offer some.' },
   thirstbulb: { item: 'juice', n: 2, text: 'Collect juice', title: 'Thirstbulb juice', note: 'Mud skitters can smell it. Offer a drop to coax one over.' },
   hushcap: { item: 'spores', n: 2, text: 'Collect spores', title: 'Hushcap spores', note: 'They glow in ERIS\'s hand and smell of soup. Something in this forest must like them.' },
+  saltpillow: { item: 'berries', n: 2, text: 'Collect berries', title: 'Saltpillow berries', note: 'Sour enough to make a robot blink. Something big on this beach might like them.' },
+  whisperreed: { item: 'syrup', n: 2, text: 'Collect syrup', title: 'Reed syrup', note: 'Sweet and very sticky. Knockshells will come out of their shells for a drop.' },
   nightbell: { item: 'nectar', n: 2, text: 'Collect nectar', title: 'Nightbell nectar', note: 'Moonharts drink this straight from the flower. Hold some out and stand still.' },
 };
 // eats: what wins it over. fly: lands on the hand. small: ERIS bends down to it. treat: what it does once they are friends. far: how close ERIS has to be. gap: where it stops, in metres from ERIS. hold: seconds it stays.
@@ -20,11 +22,14 @@ const PET = {
   moonhart: { eats: 'nectar', offer: 'Offer nectar', again: 'Pet the moonhart', likes: 'Likes nightbell nectar', far: 6.5, gap: 1.62, hold: 3, won: 'It drank from ERIS\'s hand, and its antlers lit up. This moonhart won\'t run from ERIS any more.' },
   glintmole: { small: true, eats: 'spores', offer: 'Offer spores', again: 'Say hello', likes: 'Likes hushcap spores', far: 4.5, gap: .7, hold: 2.6, won: 'It ate every last spore and wiggled its nose. This glintmole is a friend now.' },
   duskwing: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5, gap: 0, hold: 4.5, won: 'It landed on ERIS\'s hand to rest its wings. It has been flying for a very long time.' },
+  lullseal: { eats: 'berries', offer: 'Offer berries', again: 'Pet the lullseal', likes: 'Likes saltpillow berries', far: 6.5, gap: 1.72, hold: 3, won: 'It took its flippers off its ears to eat from ERIS\'s hand. This lullseal is a friend now.' },
+  knockshell: { small: true, treat: 'wave', eats: 'syrup', offer: 'Offer syrup', again: 'Knock hello', likes: 'Likes reed syrup', far: 4.5, gap: .66, hold: 2.6, won: 'It drank up and knocked twice on its shell. Knock hello and it will knock back.' },
+  thrumble: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5, gap: 0, hold: 4.5, won: 'It landed on ERIS\'s hand, and the hum runs all the way up ERIS\'s arm.' },
 };
 export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));
 
 // kit holds the satchel. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
-export function makePals({ life, eris, ui, scene, saved, kit, onFriend }) {
+export function makePals({ life, eris, ui, scene, saved, kit, body, onFriend }) {
   const { bag } = kit, told = new Set(), bare = [];
   const friends = new Set(Array.isArray(saved.friends) ? saved.friends : []); for (const a of life.all) a.friend = friends.has(a.key);
   const tally = id => [life.all.filter(a => a.id === id && a.friend).length, life.all.filter(a => a.id === id).length]; ui.setFriends(id => PET[id] ? tally(id) : null);
@@ -32,8 +37,9 @@ export function makePals({ life, eris, ui, scene, saved, kit, onFriend }) {
   // What ERIS holds out, sitting in the palm
   const hand = eris.root.getObjectByName('hand'), held = Object.fromEntries(Object.keys(BAG).map(k => [k, group(hand, [0, k === 'seeds' ? -.035 : -.045, .05], k)])), at = new T.Vector3();
   for (const [x, z, r] of [[0, 0, 0], [.022, .02, 1], [-.02, .018, 2], [.004, -.024, 3]]) add(held.seeds, new T.OctahedronGeometry(.016, 0), mat(BAG.seeds[1], { glow: .25 }), [x, 0, z], [1.2, r, 0]).scale.set(1, 1.8, 1);
-  for (const k of ['juice', 'nectar']) add(held[k], new T.IcosahedronGeometry(.032, 1), mat(BAG[k][1], { rough: .15, glow: .3 }));
+  for (const k of ['juice', 'nectar', 'syrup']) add(held[k], new T.IcosahedronGeometry(.032, 1), mat(BAG[k][1], { rough: .15, glow: .3 }));
   for (const [x, z, r] of [[0, 0, .02], [.028, .016, .014], [-.024, .02, .016], [.004, -.028, .012]]) add(held.spores, new T.IcosahedronGeometry(r, 0), mat(BAG.spores[1], { glow: .9 }), [x, 0, z]);
+  for (const [x, z, r] of [[0, 0, .022], [.032, .014, .02], [-.026, .02, .021]]) add(held.berries, new T.IcosahedronGeometry(r, 0), mat(BAG.berries[1], { rough: .3, glow: .2 }), [x, 0, z]);
   for (const g of Object.values(held)) g.visible = false;
 
   // Little hearts that float up from a happy animal
@@ -44,8 +50,13 @@ export function makePals({ life, eris, ui, scene, saved, kit, onFriend }) {
 
   // What the animal says when it gets here
   function greet({ a, food }) {
-    const size = a.size || 1; sound.play(a.id, { at: a, pitch: size < .8 ? 1.4 : 1, treat: true, wait: food ? 1.1 : .1 }); if (food) sound.play(food === 'juice' || food === 'nectar' ? 'slurp' : 'munch', { at: a, wait: .2 });
+    const size = a.size || 1; sound.play(a.id, { at: a, pitch: size < .8 ? 1.4 : 1, treat: true, wait: food ? 1.1 : .1 }); if (food) sound.play(['juice', 'nectar', 'syrup'].includes(food) ? 'slurp' : 'munch', { at: a, wait: .2 });
   }
+
+  // The sound emitter calls an animal over from far away. It waits by ERIS for a moment, long enough to be offered something.
+  let called = null; const word = id => byId[id].name.toLowerCase(), release = () => { if (!called) return; if (called.a.call === called.spot) { called.a.call = null; called.a.wait = 2; } called = null; };
+  function callOver(a, body) { release(); called = { a, t: 0, stay: 0, spot: { haste: 2.2 } }; aside(body); a.call = called.spot; sound.play('emit'); }
+  function aside(body) { const { a, spot } = called, c = PET[a.id], yaw = Math.atan2(a.x - body.x, a.z - body.z), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; called.yaw = yaw; Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
 
   return {
     friends, save: () => ({ friends: [...friends] }), kinds: () => [...new Set(life.all.filter(a => a.friend).map(a => a.id))],
@@ -55,11 +66,13 @@ export function makePals({ life, eris, ui, scene, saved, kit, onFriend }) {
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
         t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); kit.gain(p.item, p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
+      if (c && kit.has('emitter') && t.on && !t.a.busy && called?.a !== t.a && Math.hypot(t.x - body.x, t.z - body.z) > c.far) return { text: `Call the ${word(t.id)}`, at: t, r: HEAR, tall: 30, on: () => t.on, run() { callOver(t.a, body); } };
       if (c) return { text: t.a.friend ? c.again : c.offer, at: t, r: c.far, on: () => t.on && !t.a.busy && (t.a.friend || !c.eats || bag[c.eats] > 0), likes: !t.a.friend && c.eats && !bag[c.eats] ? c.likes : '', meet: true };
       return null;
     },
     // Meeting an animal: ERIS holds out a hand, it comes over, and the two spend a moment together
     meet(thing, body) {
+      if (called?.a === thing.at.a) called = null; else release();
       const a = thing.at.a, c = PET[a.id], food = !a.friend && c.eats, small = c.small || !c.fly && a.size < .8;
       return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: Math.atan2(a.x - body.x, a.z - body.z), gap: a.id === 'dewback' ? (small ? 1.22 : food ? c.gap : c.gap - .12) : c.gap, pose: small ? 'reach' : food || c.fly ? 'offer' : 'pet' };
     },
@@ -78,6 +91,7 @@ export function makePals({ life, eris, ui, scene, saved, kit, onFriend }) {
       return m.stay > c.hold ? end() : true;
     },
     update(dt, camera, body) {
+      if (called) { const { a } = called; called.t += dt; if (!a.on || a.call !== called.spot) called = null; else { aside(body); if (a.near && !called.stay) sound.play(a.id, { at: a, treat: true }); if (a.near || called.stay) called.stay += dt; if (called.stay > STAY || !called.stay && called.t > COME) release(); } }
       // Picked plants grow back once ERIS has moved on
       for (let i = bare.length; i--;) { const t = bare[i]; if ((t.bare -= dt) < 1) { t.bare = 1; if (Math.hypot(t.x - body.x, t.z - body.z) > 9) { t.bare = 0; t.pick(true); bare.splice(i, 1); } } }
       hearts.visible = false; puffs.forEach((p, i) => { let s = 0; if (p.life > 0) { hearts.visible = true; p.life -= dt * .75; p.y += dt * .45; s = p.life < 1 ? p.k * Math.sin(Math.max(0, p.life) ** .7 * Math.PI) ** .5 : 0; } M.compose(at.set(p.x || 0, p.y || 0, p.z || 0), camera.quaternion, S.setScalar(s || .0001)); hearts.setMatrixAt(i, M); }); hearts.instanceMatrix.needsUpdate = true;
