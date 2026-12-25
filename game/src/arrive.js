@@ -5,6 +5,7 @@ import { clamp, lerp, smooth } from './level.js';
 import { heightAt, land } from './land.js';
 import { makeFlight } from './flight.js';
 import { makeCues } from './sound.js';
+import { looking } from './moves.js';
 import { RAMP } from './waterworks.js';
 
 const { span } = ERIS, DOWN = 3.1, TOUCH = 6.1, LID = 6.7, PEEK = 7.3, WALK = 8.2, OUT = 11.1, END = 12.9;
@@ -31,7 +32,8 @@ export function makeArrival({ pod, works, dust, body, me, cam, tall, pace }) {
       // ERIS stands up inside, walks down the ramp, and from its foot on to where the player takes over
       const gone = LONG * clamp((t - WALK) / (OUT - WALK)), on = Math.max(0, gone - RAMP.foot) / (LONG - RAMP.foot), up = span(t, PEEK, PEEK + .4), floor = RAMP.floor * clamp((RAMP.foot - gone) / (RAMP.foot - RAMP.top)); a.hidden = t < LID + .05;
       a.x = lerp(x0, body.x, on); a.z = on > 0 ? lerp(z0 + RAMP.foot, body.z, on) : z0 + gone; a.y = Math.max(y0 + floor - .2 * (1 - up), heightAt(a.x, a.z)); a.dist = gone * pace; a.go = smooth(WALK, WALK + .25, t) * (1 - smooth(OUT - .2, OUT + .05, t));
-      a.yaw = away * smooth(RAMP.foot - .4, RAMP.foot + .5, gone) + (face - away) * smooth(OUT, OUT + .5, t) + Math.sin((t - PEEK) * 5) * .5 * up * (1 - smooth(WALK - .3, WALK, t));
+      a.yaw = away * smooth(RAMP.foot - .4, RAMP.foot + .5, gone) + (face - away) * smooth(OUT, OUT + .5, t);
+      a.pose = t > PEEK + .15 && t < WALK - .1 ? looking(t - PEEK) : undefined;
       a.act = a.go > .1 ? 'go' : t < PEEK ? 'sit' : t > OUT + .55 && t < END - .4 ? 'proud' : 'rest'; a.face = t < WALK ? 'surprised' : t < END - .5 ? 'happy' : '';
       if (t >= end) { a.over = true; flight.set(0, 0); pod.position.set(x0, y0, z0); pod.rotation.set(0, 0, 0); pod.scale.y = 1; works.lid = 0; pod.userData.ramp = 0; }
       return !a.over;

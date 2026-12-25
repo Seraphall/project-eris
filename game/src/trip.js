@@ -6,12 +6,13 @@ import { clamp, lerp, smooth } from './level.js';
 import { heightAt, land } from './land.js';
 import { makeFlight } from './flight.js';
 import { makeCues, sound } from './sound.js';
+import { goodbye } from './moves.js';
 import { unfold } from './pack.js';
 import { RAMP } from './waterworks.js';
 
 const { span } = ERIS, PI = Math.PI, FOLDS = 3.4;       // FOLDS: seconds for the whole base to fold or unfold
 const BACK = { DOWN: 1.3, TOUCH: 3.1, LID: 3.3, PEEK: 3.5, WALK: 4, OUT: 6.4, OPEN: 4.5, LIFT: 5.1, END: 8.2 };       // OPEN: the base starts to unfold. LIFT: the lid is shut, before the mast comes up through it
-const LEAVE = { CALL: .2, FOLD: .7, WALK: 2.3, FOOT: 3.8, TURN: 5.4, UP: 5.8, IN: 7.1, SHUT: 7.5, FIRE: 8, LIFT: 8.5, END: 11.2 };
+const LEAVE = { CALL: .2, FOLD: .7, WALK: 2.3, FOOT: 3.8, TURN: 6.1, UP: 6.5, IN: 7.8, SHUT: 8.2, FIRE: 8.7, LIFT: 9.2, END: 11.9 };
 const steps = (from, to, ground) => [...Array(Math.round((to - from) / .31))].map((_, i) => [from + .2 + i * .31, 'step', { ground: ground(i), hard: .7 }]);
 
 // packed: does the base travel along? well: has the planet recovered? foot: where ERIS starts or ends its walk
@@ -75,7 +76,8 @@ export function makeTrip({ how, packed, well, pod, works, post, garden, dust, bo
     const foot = S.FOOT, up = clamp((t - S.UP) / (S.IN - S.UP)), d = t < foot ? RAMP.foot + LONG * (1 - clamp((t - S.WALK) / (foot - S.WALK))) : RAMP.foot * (1 - up); walk(d); a.dist = -d * pace;
     const g = (from, to) => smooth(from, from + .2, t) * (1 - smooth(to - .2, to + .05, t)); a.go = Math.max(g(S.WALK, foot), g(S.UP, S.IN));
     // To the ramp, round to face the world once more, back to the pod, and round again inside
-    const start = face + PI, toRamp = away + PI, out = -.3, mix = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k; a.yaw = mix(start, toRamp, smooth(S.WALK - .3, S.WALK + .1, t)); a.yaw = mix(a.yaw, out, smooth(foot, foot + .55, t)); a.yaw = mix(a.yaw, PI, smooth(S.TURN, S.UP + .1, t)); a.yaw = mix(a.yaw, 0, smooth(S.IN, S.IN + .4, t)) + (t > foot + .6 && t < S.TURN ? Math.sin((t - foot - .6) * 3.4) * .22 : 0);
+    const start = face + PI, toRamp = away + PI, out = -.3, mix = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k; a.yaw = mix(start, toRamp, smooth(S.WALK - .3, S.WALK + .1, t)); a.yaw = mix(a.yaw, out, smooth(foot, foot + .55, t)); a.yaw = mix(a.yaw, PI, smooth(S.TURN, S.UP + .1, t)); a.yaw = mix(a.yaw, 0, smooth(S.IN, S.IN + .4, t));
+    a.pose = t > foot + .75 && t < S.TURN - .1 ? goodbye(t) : undefined;
     a.y -= smooth(S.SHUT - .15, S.SHUT + .2, t) * .2; a.hidden = t > S.SHUT + .55; a.act = a.go > .1 ? 'go' : packed && t < S.FOLD + .4 && t > S.CALL ? 'point' : t > S.SHUT - .25 ? 'sit' : 'rest'; a.face = t > foot + .3 && t < S.UP + .4 ? well ? 'love' : 'speechless' : t < S.WALK ? 'happy' : 'neutral';
     works.lid = span(t, packed ? S.FOOT - .35 : S.WALK - .5, packed ? S.FOOT : S.WALK) - span(t, S.SHUT, S.SHUT + .5); pod.userData.ramp = span(t, packed ? S.FOLD - .4 : S.WALK - .6, packed ? S.FOLD + .4 : S.WALK + .3) - span(t, S.SHUT - .1, S.SHUT + .5);
     const rise = Math.max(0, t - S.LIFT), f = smooth(S.FIRE, S.LIFT, t); pod.position.set(x0 + rise ** 3 * .5, y0 + rise ** 2 * 2.6 + rise ** 3 * .7, z0 - rise ** 3 * 1.1); pod.rotation.set(-smooth(.8, 2.6, rise) * .35, 0, -smooth(.8, 2.6, rise) * .2); flight.set(f * .95, smooth(1.6, 2.7, rise) * .3, true);

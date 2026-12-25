@@ -43,6 +43,7 @@ export const ice = {
       settle() { setWarm(heat.warm, BOWL, spread); lake(); }, health, save: () => ({ time: sky.time, heat: heat.save(), coils: [...coils], door: works.door, told: !!saved.told }),
       waterAt: (x, z) => sheet.off && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1.8 && heightAt(x, z) < ICE - .05 ? ICE - .05 : -99,
       ground: (x, z) => !sheet.off && heightAt(x, z) < ICE && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1 ? 'ice' : warmAt(x, z) < .5 ? 'snow' : 'grass',
+      holding: () => heat.ember > 0 || heat.sun === 'held', blast: () => heat.healed ? 0 : blast,
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
       onFriend(a) { return a.id === 'mufflox' && !heat.open ? 'It leans in whenever ERIS holds something warm, and the wind does not get past it.' : ''; },
       uses: ({ me, body, feel, kit, ui, store }) => {

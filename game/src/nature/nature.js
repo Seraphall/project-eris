@@ -28,6 +28,7 @@ export function buildNature(planet, at, { scene, saved, kit, played, few }) {
   beds.update(plots.k);
   return {
     get hush() { return weather.kind === 'squall' ? weather.k * .35 : 0; },       // the music steps back from a squall
+    get wind() { return (cfg.weather[weather.kind]?.loops?.bluster || 0) * 1.5 * weather.k; },
     weather, plots, wild, beds, air, targets: [...wild.found, ...beds.found], animals: wild.all, save: () => ({ weather: weather.save(), plots: plots.save(), met: [...met] }),
     // The line under the goal once a planet is well: about the patches only while that is something ERIS could be doing
     goal(ui, body) { if (at.health() < .999 || plots.whole) return ''; close = cfg.plots.some(([x, z], i) => plots.k[i] < 1 && Math.hypot(x - body.x, z - body.z) < (close ? 16 : 9)); return close || ui.log.size >= planet.entries.length - 2 || cfg.plots.some((_, i) => plots.ready(i, kit)) ? [`Replant the cut ground: ${plots.grown} of ${cfg.plots.length} grown over.`, () => { const bare = cfg.plots.map(([x, z], i) => ({ x, z, i })).filter(p => plots.k[p.i] < 0), now = bare.filter(p => plots.ready(p.i, kit)); return now.length ? now : bare; }] : ''; },

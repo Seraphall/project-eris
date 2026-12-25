@@ -35,6 +35,6 @@ export function warmUp(at, y, { isAwake, onWake }, { kit, ui, feel, store }) {
   const spot = { x: at.x, y: y + .4, z: at.z };
   return [
     { text: 'Warm the seeds', only: 'seed-ring', at: spot, r: at.r + 1.6, on: () => kit.has('heat') && !isAwake(), run() { sound.play('ember'); sound.play('sprout', { wait: .7 }); feel('love', 5, 1.2); onWake(); store(); } },
-    { text: 'Warm the seeds', only: 'seed-ring-cold', at: { ...spot }, r: at.r + 1.6, on: () => !kit.has('heat') && !isAwake(), run() { sound.play('fizzle', { gain: .4 }); feel('confused', 2.6, .5); ui.tell('Seeds in a ring', 'ERIS cups a seed in both hands. It stirs, and goes still again. It wants a whole day of warmth, and a robot\'s palms are only a little above room temperature.', { sec: 9 }); } },
+    { text: 'Warm the seeds', move: 'look', only: 'seed-ring-cold', at: { ...spot }, r: at.r + 1.6, on: () => !kit.has('heat') && !isAwake(), run() { sound.play('fizzle', { gain: .4 }); feel('confused', 2.6, .5); ui.tell('Seeds in a ring', 'ERIS cups a seed in both hands. It stirs, and goes still again. It wants a whole day of warmth, and a robot\'s palms are only a little above room temperature.', { sec: 9 }); } },
   ];
 }
