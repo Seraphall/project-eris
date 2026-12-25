@@ -6,7 +6,7 @@ import { bake, condense, merge } from '../living.js';
 import { podModel } from '../waterworks.js';
 import { buildNiche } from '../listening.js';
 import { drawGust } from '../gustview.js';
-import { BARGE, BASE, BEACON, BLOWHOLES, COVES, EAR, MIRROR, RING, RUIN, SLAB, SLATE, STONES, TALLY, dome, heightAt } from './level.js';
+import { BARGE, BASE, BEACON, BLOWHOLES, COVES, EAR, MIRROR, RING, RUIN, SLAB, SLATE, STONES, SUNK, TALLY, dome, heightAt } from './level.js';
 import { BEAT, DEEP } from './calls.js';
 import { NOTE, holdRing, sendRing, stepRings } from './flora.js';
 
@@ -49,6 +49,12 @@ function bargeModel(g) {
   for (const x of [-2, 0, 2]) { add(h, cyl(.85, .85, .8, 12, true), greenIn(), [x, .98, 0]); add(h, new T.TorusGeometry(.85, .07, 5, 18), green(), [x, 1.38, 0], [PI / 2, 0, 0]); add(h, cyl(.8, .8, .04, 12), dark(), [x, .74, 0]); add(h, new T.OctahedronGeometry(.13, 0), glyph(), [x, 1, .86], [0, 0, 0]).scale.set(1, 1.6, .4); }
   add(h, cyl(.07, .1, 2.1, 6), hull, [-3, 1.5, .3], [0, 0, .5]); for (let i = 0; i < 5; i++) add(h, box(.5, .1, .06, .01), dark(), [-2.2 + i * 1.1, -.05, 1.32]);
 }
+// A barge that never got there: down by the bow, with its load of glass bells spilled over the sand
+function sunkModel(g) {
+  const hull = mat('#5d6f6c', { rough: .95, rim: .2, pulse: true }), weed = mat('#6d9a5c', { rough: .9, rim: .3 }), bell = mat('#9fe0d8', { rough: .1, glow: .35, rim: .8 }), h = group(g, [0, .35, 0]); h.rotation.set(.16, 0, -.12); add(h, loft([[-2.7, 1.3, .8, .25, .2], [-1.8, 2.2, 1.1, .3], [1.6, 2.2, 1.1, .3], [2.7, .9, .8, .25, .3]]), hull, [0, 0, 0], [0, PI / 2, 0]); add(h, box(3.6, .06, 1.7, .02), dark(), [0, .56, 0]);
+  for (const [x, z, k] of [[-1.1, -.3, 1], [-.1, .35, .8], [.9, -.2, 1.1]]) { add(h, new T.SphereGeometry(.4 * k, 9, 6, 0, PI * 2, 0, PI * .55), bell, [x, .62, z]); add(h, new T.TorusGeometry(.4 * k, .04, 4, 14), green(), [x, .6, z], [PI / 2, 0, 0]); } for (const [x, z, a] of [[1.9, 1.7, .9], [-.6, 1.9, 2]]) add(g, new T.SphereGeometry(.38, 9, 6, 0, PI * 2, 0, PI * .55), bell, [x, .25, z], [1.2, a, 0]);
+  for (let i = 0; i < 9; i++) add(h, new T.IcosahedronGeometry(.13 + (i % 3) * .05, 0), weed, [-2 + i * .5, .45 - (i % 2) * .5, i % 2 ? 1.12 : -1.05]); const m = group(h, [0, .1, 1.14]); add(m, new T.TorusGeometry(.26, .035, 4, 22, PI * 1.6), glyph(), [0, 0, 0], [0, 0, .95]); for (const s of [-1, 1]) add(m, new T.SphereGeometry(.06, 7, 5), glyph(), [s * .1, .02, 0]);
+}
 function earModel(g) {       // a dish that only listens. Returns what turns toward the sky.
   add(g, cyl(.6, .8, .35, 8), stone(), [0, .15, 0]); add(g, cyl(.16, .24, 1, 6), cap(), [0, .75, 0]); const d = group(g, [0, 1.45, 0], 'dish'); d.rotation.x = -.75;
   for (const [r1, r2, z] of [[1.25, .95, .42], [.95, .5, .17], [.5, .08, .03]]) add(d, cyl(r1, r2, [.3, .22, .08][[1.25, .95, .5].indexOf(r1)], 14, true), greenIn(), [0, 0, z], [PI / 2, 0, 0]); add(d, new T.TorusGeometry(1.25, .07, 5, 22), green(), [0, 0, .57], [0, 0, 0]);
@@ -63,7 +69,7 @@ function ringModel(g) {       // a hoop of stone tilted at the sky, cracked wher
 const plain = (n, id = '') => lampOf(n, 'log' + id);
 export const MACHINES = {
   horn(g) { hornModel(g, plain); }, stone(g) { stoneModel(g, n => n === 1 ? plain(1) : dark(), mat('#bfffd0', { glow: 1 })); }, sand(g) { const { u, plate } = mirrorModel(g); u.k.value = 1; plate.castShadow = false; }, beacon(g) { beaconModel(g, plain(1), mat('#ffe0a0', { glow: 1.4 })); },
-  slate: slateModel, barge: bargeModel, ear(g) { earModel(g); }, catchring: ringModel, tally(g) { tallyModel(g); add(g, box(1.6, .3, .7, .04), stone(), [0, 0, 0]); },
+  slate: slateModel, barge: bargeModel, sunk: sunkModel, ear(g) { earModel(g); }, catchring: ringModel, tally(g) { tallyModel(g); add(g, box(1.6, .3, .7, .04), stone(), [0, 0, 0]); },
 };
 
 export function buildWorks(scene, calls) {
@@ -87,6 +93,7 @@ export function buildWorks(scene, calls) {
   const sweep = group(scene, [BEACON.x, BEACON.y + 12.3, BEACON.z], 'sweep'), rays = [0, 1].map(i => { const m = add(sweep, cyl(3.2, .5, 44, 14, true), shader('varying vec2 u;varying vec3 n,v;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}', 'varying vec2 u;varying vec3 n,v;uniform float k;void main(){float f=pow(abs(dot(normalize(n),v)),1.8);gl_FragColor=vec4(1.,.86,.6,f*k*(1.-u.y)*(1.-u.y));\n#include <colorspace_fragment>\n}', { k: { value: 0 } }, ADD), [i ? -22.4 : 22.4, 0, 0], [0, 0, i ? PI / 2 : -PI / 2]); m.frustumCulled = false; return m.material.uniforms.k; });
   { const g = group(still, [SLATE.x, SLATE.y, SLATE.z], 'slate'); slateModel(g); g.rotation.y = -.5; found.push({ id: 'slate', x: SLATE.x, y: SLATE.y + .8, z: SLATE.z }); }
   { const g = group(still, [BARGE.x, BARGE.y, BARGE.z], 'barge'); bargeModel(g); g.rotation.y = BARGE.yaw; found.push({ id: 'barge', x: BARGE.x, y: BARGE.y + 1.2, z: BARGE.z }); }
+  { const g = group(still, [SUNK.x, SUNK.y, SUNK.z], 'sunk'); sunkModel(g); g.rotation.y = SUNK.yaw; found.push({ id: 'sunk', x: SUNK.x, y: SUNK.y + .9, z: SUNK.z }); }
   const eg = group(still, [EAR.x, EAR.y, EAR.z], 'ear'); earModel(eg); eg.rotation.y = 2.4; found.push({ id: 'ear', x: EAR.x, y: EAR.y + 1.4, z: EAR.z });
   { const g = group(still, [RING.x, RING.y, RING.z], 'catchring'); ringModel(g); g.rotation.y = .9; found.push({ id: 'catchring', x: RING.x, y: RING.y + 1.5, z: RING.z }); }
   for (const b of BLOWHOLES) { drawGust(scene, b); for (let i = 0; i < 9; i++) { const a = i * .7, r = .16 + (i * 7 % 5) * .035; add(still, new T.DodecahedronGeometry(r, 0), i % 3 ? stone() : cap(), [b.x + Math.cos(a) * (b.r * .62), b.y + r * .25, b.z + Math.sin(a) * (b.r * .62)], [a, a * 2, 0]); } add(still, cyl(b.r * .5, b.r * .5, .04, 9), dark(), [b.x, b.y + .02, b.z]); }

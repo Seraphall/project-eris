@@ -11,15 +11,18 @@ import { bake } from '../living.js';
 import { crop } from '../station/models.js';
 import { makeArchive } from './archive.js';
 import { RECORDS, found, recovered } from './records.js';
-import { FLOOR, RACKS, ROOMS, SHIP_LAND, SPOTS, START, TUBS, domeAt, roomAt, stuck } from './rooms.js';
+import { title } from '../ask.js';
+import { BED, WALL, FLOOR, RACKS, ROOMS, SHIP_LAND, SPOTS, START, TUBS, domeAt, roomAt, seal, stuck } from './rooms.js';
 import { THINGS, dark, deep, glow, doorWriting, modelOf, shell, sign } from './parts.js';
 
 const { mat, add, group, box, cyl, span } = ERIS, PI = Math.PI, STANDBY = .22;
 const FACE = { cradle: 0, starmap: 0, archive: PI / 2, droppod: -PI / 2, sealed: -PI / 2, cockpit: 0 }, HIGH = { cradle: 1.3, starmap: 1.4, archive: 1, droppod: 1.5, sealed: 1.4, cockpit: 1.5 };
-const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'], coast: ['tidebloom', 'saltpillow', 'tidebloom'], sky: ['tetherbloom', 'cloudmoss', 'skyplum'], ice: ['wakebloom', 'emberbud', 'wakebloom'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115], coast: ['horn', .15], sky: ['lifter', .16], ice: ['hearth', .2] };       // what a recovered world adds to its planter and to the shelf in the pod bay
-const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.', 'There is another bed of plants growing in the navigation room.'];
+const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'], coast: ['tidebloom', 'saltpillow', 'tidebloom'], sky: ['tetherbloom', 'cloudmoss', 'skyplum'], city: ['sillbloom', 'cupcoral', 'sillbloom'], ice: ['wakebloom', 'emberbud', 'wakebloom'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115], coast: ['horn', .15], sky: ['lifter', .16], city: ['tidegauge', .19], ice: ['hearth', .2] };       // what a recovered world adds to its planter and to the shelf in the pod bay
+const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.', 'There is another bed of plants growing in the navigation room.', 'There is another bed of plants growing in the navigation room.', 'There is another bed of plants growing in the navigation room.', 'All six beds in the navigation room are growing. The writing on the sealed door has started to glow.'];
 
 // grounds: the planets that can be landed on, by id. how: 'wake' or 'pod'. onMap() opens the star map, onDome(i) leans in to an ecodome.
+// The words at the very end. They answer nothing, and are kept apart from the archive's records.
+export const ENDING = { title: 'ERIS', text: 'Who is operating this unit? The question is cut into the wall. The space under it is polished smooth, and there is nothing on it.' };
 export function makeShip({ space, grounds, how, onMap, onDome }) {
   return {
     id: 'ship', hub: true, scene: space.scene, entries: SHIP, land: SHIP_LAND, modelOf, treats: [], gauges: { names: {}, path: '', colour: '' }, portraits: { 'Ship part': '#c3d2de' },
@@ -48,19 +51,26 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       const lights = [0, 1, 2].map(() => { const l = new T.PointLight('#dcefff', 0, 13, 1.35); root.add(l); return l; });
 
       // --- Power. Rooms wake up as worlds recover.
-      const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), read = saved.read | 0, sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null;
+      const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), read = saved.read | 0, sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null, beyond = !!saved.beyond, slid = beyond ? 1 : 0; const last = !!file.city?.well?.answer;       // last: the last machine has had its answer, whichever it was
+      seal.off = beyond;
       const full = id => power >= ROOMS[id].wakes, level = Object.fromEntries(Object.keys(ROOMS).map(id => [id, full(id) ? 1 : STANDBY])), cool = new T.Color('#dcefff'), warm = new T.Color('#ffab66'), tone = new T.Color(); let rise = how === 'wake' ? 0 : 1;
-      stuck.off = freed; const map = made.starmap, sick = map.worlds.map(m => m.material.color.clone()), fit = ['#8db75f', '#2fb3a4', '#f09ab4', '#7fd6c0', '#b8d977'].map(c => new T.Color(c));
+      stuck.off = freed; const map = made.starmap, sick = map.worlds.map(m => m.material.color.clone()), fit = ['#8db75f', '#2fb3a4', '#f09ab4', '#7fd6c0', '#b8d977', '#4fd0c0'].map(c => new T.Color(c));
       map.worlds.forEach((m, i) => { if (fit[i]) { m.material.color.copy(sick[i]).lerp(fit[i], health(file, PLANETS[i].id)); m.material.emissive.copy(m.material.color); } });
       const rows = {}, shots = (p, id) => (rows[p] ||= makePortraits(here.gl, grounds[p].modelOf, grounds[p].portraits))(id, true), archive = makeArchive(document.querySelector('#station'), shots), state = ui => ({ ...file, ship: { log: [...ui.log] } });
       racks.forEach((r, i) => { const on = i < done; r.material.emissiveIntensity = on ? 1.1 : 0; r.material.color.set(on ? '#80c0ff' : '#46545a'); });
 
       if (file.kit?.upgrades?.includes?.('light')) { doorWriting().color.set('#c9b2ff'); doorWriting().emissive.set('#a583ff'); doorWriting().emissiveIntensity = 1; }        // the light scanner brings it out
+      // --- Past the sealed door: one bed with something from every world, a window, and a wall with a question on it
+      const stoneDoor = root.getObjectByName('sealed'), wallAt = { x: WALL.x, y: FLOOR + 1.5, z: WALL.z }; {
+        const g = group(root), stone = mat('#5d6b69', { rough: .9 }), pale = mat('#8c9a94', { rough: .9 }), cut = mat('#35d9b0', { glow: .9, id: 'lastwall' }); add(g, box(2.9, 2.5, .16, .05), stone, [WALL.x, FLOOR + 1.5, WALL.z + .06]); add(g, box(2.5, .5, .06, .02), pale, [WALL.x, FLOOR + .95, WALL.z + .15]); add(g, new T.TorusGeometry(.42, .035, 5, 30, PI * 1.6), cut, [WALL.x, FLOOR + 2.05, WALL.z + .17], [0, 0, .95]); for (const s of [-1, 1]) add(g, new T.SphereGeometry(.07, 8, 6), cut, [WALL.x + s * .15, FLOOR + 2.08, WALL.z + .17]); for (let i = 0; i < 11; i++) add(g, box(.09 + (i * 7 % 4) * .03, .05, .02, .004), cut, [WALL.x - 1 + i * .2, FLOOR + 1.42, WALL.z + .15]);
+        add(g, box(BED.w, .45, BED.d, .05), shell(), [BED.x, FLOOR + .22, BED.z]); add(g, box(BED.w - .14, .06, BED.d - .14, .01), mat('#4d3a2c', { rough: 1 }), [BED.x, FLOOR + .46, BED.z]); bake(g);
+        if (last || beyond) { const bed = group(root, [BED.x, FLOOR + .48, BED.z]); Object.keys(GROWS).forEach((p, i) => { const m = crop(GROWS[p][0]); m.position.set(-1.3 + i * .52, 0, (i % 2 - .5) * .22); m.rotation.y = i * 2; m.scale.setScalar(.8); bed.add(m); }); bake(bed); }
+      }
       const BY_LIGHT = { sealed: 'The light brings out the writing around the edge: "Not before all of them are well." The door stays shut.' };
-      const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => true, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, here.kit.has('light') && BY_LIGHT[id] || text, { sec: 7 }); } });
+      const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => id !== 'sealed' || !beyond && !last, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, here.kit.has('light') && BY_LIGHT[id] || text, { sec: 7 }); } });
       return {
         sun: space.sun, targets, start: START[how], zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
-        settle() {}, save: () => ({ power, freed, read }), health: () => 1, waterAt: () => -99, ground: () => 'stone',
+        settle() {}, save: () => ({ power, freed, read, beyond }), health: () => 1, waterAt: () => -99, ground: () => 'stone',
         uses(game) {
           here = game; const { ui } = game;
           return [
@@ -68,13 +78,15 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { const s = state(ui); archive.show(s); read = found(s).length; ui.toggle('station', true); } },
             { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
             ...domes.map((d, i) => ({ text: 'Lean in for a closer look', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
+            { text: 'Open the sealed door', at: at.sealed, r: 2, on: () => last && !beyond, run() { beyond = true; sound.play('welldoor', { at: at.sealed, pitch: 1.2 }); game.feel('surprised', 3, 1); ui.tell('All of them are well', 'The writing goes out, one stroke at a time. Then the stone starts to sink into the deck.', { sec: 9 }); game.store(); } },
+            { text: 'Read the wall', at: wallAt, only: 'wall', r: 2.3, on: () => beyond, run() { sound.play('reveal'); game.feel('neutral', 6, 1.2); game.me.lock = null; title(ENDING.title, ENDING.text); } },
             door('sealed', 'A sealed door', 'It doesn\'t move. There is writing around the edge, too faint for ERIS\'s scanner. Another kind of light might bring it out.'),
             door('cockpit', 'Locked'),
           ];
         },
         goal({ ui }) {
           if (!freed) return ui.log.has('cradle') ? 'The door is stuck halfway. Jump over it.' : 'Scan the charging cradle.';
-          if (!landed(file)) return 'Choose a planet at the star map.';
+          if (!landed(file)) return 'Choose a planet at the star map.'; if (last && !beyond) return 'The sealed door in the hall is ready to open.';
           const fresh = found(state(ui)).length - read; if (fresh > 0) return `New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`;
           return now >= PLANETS.filter(p => p.open).length ? 'Every world in reach has recovered. Their ecodomes are in the observatory.' : 'Choose where to go next at the star map.';
         },
@@ -86,6 +98,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           if (power < now && (wait -= dt) < 0) { power = now; sound.play('windup'); feel('surprised', 2.6, .8); ui.tell('More of the ship is awake', `${WOKEN[Math.min(power, WOKEN.length - 1)]} It happened when ${PLANETS.filter((_, i) => healed[i]).at(-1).name} recovered.`, { sec: 10 }); store(); }
         },
         scenery(dt, { body, view, film }) {
+          slid = clamp(slid + (beyond ? dt / 3.6 : 0)); seal.off = slid > .8; stoneDoor.position.y = FLOOR - smooth(0, 1, slid) * 3.05; stoneDoor.visible = slid < 1; at.sealed.on = !beyond || !here?.ui.log.has('sealed'); if (last && !beyond) doorWriting().emissiveIntensity = 1.2 + Math.sin(clock * 2) * .6;
           clock += dt; sound.listen(body.x, body.z, view.yaw); if (!film) rise = Math.min(1, rise + dt * .8);
           for (const id in level) { const want = full(id) ? 1 : STANDBY; level[id] += (want - level[id]) * (1 - Math.exp(-dt * 1.4)); const l = lamps[id], k = level[id]; l.emissive.copy(tone.copy(warm).lerp(cool, smooth(STANDBY, .9, k))); l.color.copy(l.emissive); l.emissiveIntensity = (.25 + .95 * k) * rise; }
           const rooms = Object.entries(ROOMS).filter(([, r]) => !r.low).map(([id, r]) => { const x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2; return { id, x, z, far: Math.hypot(Math.max(0, Math.abs(body.x - x) - (r.x1 - r.x0) / 2), Math.max(0, Math.abs(body.z - z) - (r.z1 - r.z0) / 2)) }; }).sort((a, b) => a.far - b.far).slice(0, 3);

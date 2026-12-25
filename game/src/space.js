@@ -28,7 +28,7 @@ export const WORLDS = [
   // The next two are not on the star tablets, so they lie off the line that joins the others
   { id: 'ice', at: [-2120, 210, 520], r: 134, seed: 53, rough: 1.3, sky: '#a9cfe6', dry: ['#5d7f9c', '#8fb0c6', '#c3d6e2', '#b3cadb', '#d6e4ec', '#f2f8fb'], lushSky: '#a8e4ee', lush: ['#2a8fb4', '#d8d3b4', '#8fc79a', '#6fb07e', '#5c9472', '#f2f8fb'], lamps: '#8fe6ff' },
   { id: 'sky', at: [-2760, -250, 520], r: 118, seed: 71, rough: 2.3, sky: '#b9a3c9', dry: ['#4d4668', '#7a6a86', '#a08aa0', '#8f7a94', '#b59aa6', '#d9c6cc'], lamps: '#c9a2ff', lushSky: '#a8dcff', lush: ['#5fa6d8', '#d8c79c', '#8fcf86', '#9ed78f', '#5aa593', '#f4f1f6'] },
-  { id: 'four', at: [-3350, 45, 480], r: 128, seed: 37, rough: 1.9, sky: '#a5827c', dry: ['#3a2a30', '#49343a', '#5c4245', '#6b4d4b', '#543c42', '#8b7470'], lamps: '#35d9b0' },
+  { id: 'city', at: [-3350, 45, 480], r: 128, seed: 37, rough: 1.4, sky: '#7f9aa0', dry: ['#0f2b38', '#143a46', '#1c4c55', '#285c60', '#5d6d66', '#8d8f7e'], lushSky: '#8fe6e0', lush: ['#127c92', '#2fb0a8', '#8fd0a4', '#7fc48a', '#b8674c', '#efe6d0'], lamps: '#35d9b0' },
 ];
 
 function buildWorld(scene, w) {

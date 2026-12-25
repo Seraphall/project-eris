@@ -25,6 +25,7 @@ export const TALLY = { x: 17.5, z: 6.5, y: 1.7, yaw: -1.03 };              // a 
 export const STACK = { x: 40, z: -8, y: .7, r: 4.4, yaw: .35, tiers: [[0, 0, 6, 5.4], [.2, -1, 3.6, 9.8]] };       // notched, so it takes grips. The listening ear is on top.
 export const SKERRY = { x: -17, z: -44, y: 1.4, r: 3.4 }, RING = { x: SKERRY.x - .9, z: SKERRY.z + .4, y: SKERRY.y };       // a rock out at sea. Only a glider gets there
 export const BLOWHOLES = [{ x: 6.1, z: -34.5, r: 1.2, up: 10 }, { x: SKERRY.x + 2, z: SKERRY.z - .9, r: 1.1, up: 10 }];       // air that the swell pushes up through the rock
+export const SUNK = { x: -6, z: -37, yaw: .9 };                         // on the sea floor, too deep to wade to
 
 // Where the land ends. Negative is out at sea.
 export const shore = (x, z) => z + 17 + 3.4 * Math.sin(x * .085 + .4) - 5.5 * Math.exp(-(((x - 36) / 9) ** 2)) + (noise(x * .16 + 3, 7) - .5) * 3;
@@ -59,13 +60,14 @@ for (const s of STONES) { s.y = heightAt(s.x, s.z); cyl('stone', s, .42, s.y - .
 cyl('slab', SLAB, SLAB.r, SLAB.y - 1, SLAB.y);
 cyl('beacon', BEACON, 2, BEACON.y - 1, BEACON.y + 16); cyl('tablet', SLATE, .45, BEACON.y - .5, BEACON.y + 1.4); SLATE.y = BEACON.y;
 solids.push({ type: 'box', kind: 'barge', x: BARGE.x, z: BARGE.z, yaw: BARGE.yaw, hx: 3.5, hz: 1.35, y0: -1, y1: 1.7 }); BARGE.y = heightAt(BARGE.x, BARGE.z);
+SUNK.y = heightAt(SUNK.x, SUNK.z); solids.push({ type: 'box', kind: 'sunk', x: SUNK.x, z: SUNK.z, yaw: SUNK.yaw, hx: 2.6, hz: 1.2, y0: SUNK.y - 1, y1: SUNK.y + 1 });
 solids.push(nicheSolid(TALLY)); for (const b of BLOWHOLES) b.y = heightAt(b.x, b.z); cyl('catchring', RING, .95, RING.y - .5, RING.y + 2.6);
 export const dome = { type: 'cyl', kind: 'dome', x: BASE.x + 4.9, z: BASE.z - 1.4, r: 2.45, y0: BASE.y - 1, y1: BASE.y + 2.6, off: true };
 solids.push({ type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.y - 1, y1: BASE.y + 2.5 }, dome, ...stationSolids(BASE));
 
 const gap = (p, x, z) => Math.hypot(x - p.x, z - p.z), film = (x, z) => z > BASE.z - 2 && Math.abs(x - BASE.x + 3) < 6;       // film: where the landing is filmed from
 // Room for a plant: away from the base, the ruins, the machines and other round solids
-export const open = (x, z, pad = .1) => gap(BASE, x, z) > 2.4 && gap(dome, x, z) > 2.9 && offStation(BASE, x, z) && gap(RUIN, x, z) > RUIN.r - .8 && gap(STACK, x, z) > STACK.r + .2 && gap(BARGE, x, z) > 3.6 && gap(TALLY, x, z) > 2.6 && solids.every(s => s.type === 'box' || gap(s, x, z) > s.r + pad);
+export const open = (x, z, pad = .1) => gap(BASE, x, z) > 2.4 && gap(dome, x, z) > 2.9 && offStation(BASE, x, z) && gap(RUIN, x, z) > RUIN.r - .8 && gap(STACK, x, z) > STACK.r + .2 && gap(BARGE, x, z) > 3.6 && gap(SUNK, x, z) > 3.4 && gap(TALLY, x, z) > 2.6 && solids.every(s => s.type === 'box' || gap(s, x, z) > s.r + pad);
 const rnd = random(61), clear = (x, z, pad) => gap(BASE, x, z) > 9 && !film(x, z) && gap(RUIN, x, z) > RUIN.r + 1.5 && gap(TALLY, x, z) > 5 && Object.values(COVES).every(c => gap(c.horn, x, z) > 5) && STONES.every(s => gap(s, x, z) > 2.4) && gap(BEACON, x, z) > 6 && open(x, z, pad);
 function scatter(n, pad, max, ok, make) { let tries = 0; for (let got = 0; got < n && tries++ < n * 60;) { const a = rnd() * Math.PI * 2, r = 5 + (max - 5) * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (ok(x, z) && clear(x, z, pad)) { solids.push(make(x, z, heightAt(x, z))); got++; } } }
 const level = (x, z) => Math.abs(heightAt(x + .8, z) - heightAt(x - .8, z)) + Math.abs(heightAt(x, z + .8) - heightAt(x, z - .8)) < 1.3;
@@ -74,9 +76,9 @@ scatter(34, 1.8, 47, (x, z) => shore(x, z) > -6 && nearSpit(x, z)[0] > 2.4, (x, 
 export { solids };
 // The sea holds ERIS back once it is too deep to stand in: the current pushes toward shallower water
 export function keep(b) {
-  if (heightAt(b.x, b.z) > SEA - WADE || b.y > SEA && (b.grounded || b.y > SEA + .4)) return; const e = 1.5, r = Math.hypot(b.x, b.z), home = smooth(38, 48, r) * 2;       // home: far out, back toward the middle of the map
+  if (b.diver || heightAt(b.x, b.z) > SEA - WADE || b.y > SEA && (b.grounded || b.y > SEA + .4)) return; const e = 1.5, r = Math.hypot(b.x, b.z), home = smooth(38, 48, r) * 2;       // home: far out, back toward the middle of the map
   let nx = heightAt(b.x + e, b.z) - heightAt(b.x - e, b.z), nz = heightAt(b.x, b.z + e) - heightAt(b.x, b.z - e); const g = Math.hypot(nx, nz) || 1; nx = nx / g - b.x / r * home; nz = nz / g - b.z / r * home; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
   const afloat = b.y < SEA - 1.05, least = afloat ? 2 : .6, out = b.vx * nx + b.vz * nz; if (out < least) { b.vx += nx * (least - out); b.vz += nz * (least - out); }
   if (afloat) { b.y = SEA - 1.05; b.vy = Math.max(0, b.vy); }       // it floats, once it is in over its ears
 }
-export const COAST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, keep, rise: rising(BLOWHOLES) };
+export const COAST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, keep, sea: () => SEA, rise: rising(BLOWHOLES) };
