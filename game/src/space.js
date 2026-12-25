@@ -37,16 +37,25 @@ function buildWorld(scene, w) {
   const rise = d => { const s = w.seed * 7.3, a = noise3(d.x * 1.7 + s, d.y * 1.7, d.z * 1.7), b = noise3(d.x * 4.1, d.y * 4.1 + s, d.z * 4.1), c = noise3(d.x * 9.7, d.y * 9.7, d.z * 9.7 + s); return a * .58 + b * .29 + c * .13; };
   for (let i = 0; i < n; i++) { q.fromBufferAttribute(p, i).normalize(); const h = tall[i] = rise(q), up = Math.max(h, .43) - .43; q.multiplyScalar(w.r * (1 + up * .2 * w.rough)); p.setXYZ(i, q.x, q.y, q.z); }
   geo.computeVertexNormals(); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3));
-  const ground = mat('#ffffff', { rough: .95, rim: .12, id: `world-${w.id}` }); ground.vertexColors = true;
+  const ground = mat('#ffffff', { rough: .95, rim: .12, id: `world-${w.id}` }); ground.vertexColors = true; const wet = new Float32Array(n), haze = { value: new T.Color(w.sky) }, base = ground.onBeforeCompile;
+  geo.setAttribute('wet', new T.BufferAttribute(wet, 1));
+  // From orbit: air in front of the ground too, thicker toward the edge, and the star's light on open water
+  ground.onBeforeCompile = (s, gl) => {
+    base(s, gl); s.uniforms.uAir = haze; s.uniforms.uStar = { value: SUN }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float wet;varying float vWet;varying vec3 vOut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = wet; vOut = mat3(modelMatrix) * position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uAir,uStar;varying float vWet;varying vec3 vOut;').replace('#include <opaque_fragment>', `
+      vec3 o = normalize(vOut), e = normalize(cameraPosition - vW); float day = smoothstep(-.2, .45, dot(o, uStar)), edge = 1. - max(dot(o, e), 0.), shine = max(dot(o, normalize(uStar + e)), 0.);
+      outgoingLight = mix(outgoingLight, uAir * 1.05, day * (pow(edge, 3.) * .75 + .04)) + vWet * day * vec3(1., .92, .75) * (pow(shine, 60.) * .5 + pow(shine, 9.) * .1);
+      #include <opaque_fragment>`);
+  }; const key = ground.customProgramCacheKey(); ground.customProgramCacheKey = () => key + '|orbit';
   const m = add(spin, geo, ground); m.castShadow = m.receiveShadow = false;
   function paint(health) {          // plains turn green in patches as a world recovers, and lakes fill last
     const c = geo.attributes.color, dry = w.dry.map(x => new T.Color(x)), lush = (w.lush || w.dry).map(x => new T.Color(x)), k = new T.Color();
     for (let i = 0; i < n; i += 3) {
       const h = (tall[i] + tall[i + 1] + tall[i + 2]) / 3; q.fromBufferAttribute(p, i).normalize(); const r = hash3(q.x * 9, q.y * 9, q.z * 9);
       const kind = h < .43 ? 0 : h < .458 ? 1 : h > .66 || Math.abs(q.y) > .9 ? 5 : r < .5 ? 2 : r < .8 ? 3 : 4, patch = noise3(q.x * 3 + 9, q.y * 3, q.z * 3) * .75 + r * .1;
-      k.copy(dry[kind]).lerp(lush[kind], health >= 1 ? 1 : smooth(patch - .06, patch + .05, health * .95)).multiplyScalar(kind < 2 ? .9 + r * .2 : 1); for (let j = 0; j < 3; j++) c.setXYZ(i + j, k.r, k.g, k.b);
+      k.copy(dry[kind]).lerp(lush[kind], health >= 1 ? 1 : smooth(patch - .06, patch + .05, health * .95)).multiplyScalar(kind < 2 ? .9 + r * .2 : 1); for (let j = 0; j < 3; j++) { c.setXYZ(i + j, k.r, k.g, k.b); wet[i + j] = kind ? 0 : .3 + .7 * health; }
     }
-    c.needsUpdate = true; air.uniforms.c.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); clouds.count = Math.round(clouds.instanceMatrix.count * (w.night ? .5 : w.lush ? .35 + .65 * health : .8)); if (w.night) lamps.count = Math.round(L * (1 - health));
+    c.needsUpdate = geo.attributes.wet.needsUpdate = true; haze.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); air.uniforms.c.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); clouds.count = Math.round(clouds.instanceMatrix.count * (w.night ? .5 : w.lush ? .35 + .65 * health : .8)); if (w.night) lamps.count = Math.round(L * (1 - health));
   }
   // Air: a thin glow that fades out away from the star
   const air = shader('varying vec3 n,v,w;void main(){vec4 m=modelMatrix*vec4(position,1.);w=normalize(mat3(modelMatrix)*normal);v=normalize(cameraPosition-m.xyz);n=w;gl_Position=projectionMatrix*viewMatrix*m;}',
@@ -75,18 +84,29 @@ export function buildSpace(eris, grounds) {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .1, 7000), rnd = random(77);
   const sky = add(scene, new T.SphereGeometry(5200, 24, 16), shader('varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     `varying vec3 d;float h(vec3 q){return fract(sin(dot(q,vec3(12.98,78.2,37.7)))*43758.5);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-     void main(){vec3 n=normalize(d);float b=dot(n,normalize(vec3(.35,.9,.25))),band=exp(-b*b*7.);float c=ns(n*3.+4.)*.6+ns(n*7.)*.3+ns(n*15.)*.1;float k=band*smoothstep(.3,.75,c);k=(floor(k*6.)+smoothstep(.0,.25,fract(k*6.)))/6.;
-       vec3 col=mix(vec3(.0025,.007,.009),vec3(.005,.03,.031),band*.6+.1);col+=vec3(.012,.055,.05)*k*.8;gl_FragColor=vec4(col,1.);
+     uniform vec3 s;void main(){vec3 n=normalize(d);float b=dot(n,normalize(vec3(.35,.9,.25))),band=exp(-b*b*7.);
+       // A river of gas, teal at its edges and rose at its heart, with lanes of dust across it
+       vec3 q=n*3.+4.;float c=ns(q)*.6+ns(n*7.)*.3+ns(n*15.)*.1,w=ns(n*2.2+11.+c*1.4),dust=smoothstep(.42,.75,ns(n*5.+c*2.+20.)*.7+ns(n*17.)*.3)*exp(-b*b*30.);float k=band*smoothstep(.28,.85,c);
+       vec3 col=mix(vec3(.0025,.007,.011),vec3(.005,.028,.033),band*.6+.1);col+=mix(vec3(.010,.050,.052),vec3(.052,.024,.050),smoothstep(.42,.72,w)*band)*k;col*=1.-dust*.6;
+       // The star that lights it all
+       float m=max(dot(n,s),0.);col+=vec3(1.,.86,.62)*(smoothstep(.99965,.9999,m)*2.+pow(m,900.)*.5+pow(m,60.)*.07+pow(m,8.)*.012);
+       col+=(h(vec3(gl_FragCoord.xy,1.))-.5)*.0016;gl_FragColor=vec4(col,1.);
        #include <colorspace_fragment>
-     }`, {}, { side: T.BackSide, transparent: false })); sky.renderOrder = -2; sky.frustumCulled = false;
-  const sp = [], ss = []; for (let i = 0; i < 1700; i++) { const y = rnd() * 2 - 1, a = rnd() * 6.283, r = Math.sqrt(1 - y * y); sp.push(Math.cos(a) * r * 5000, y * 5000, Math.sin(a) * r * 5000); ss.push(1.1 + rnd() ** 6 * 4); }
-  const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); sg.setAttribute('size', new T.Float32BufferAttribute(ss, 1));
-  const px = { value: 1 }, stars = new T.Points(sg, shader('attribute float size;uniform float uTime,px;varying float k;void main(){k=.55+.45*sin(uTime*(.6+size*.3)+position.x);vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=size*px;gl_Position=projectionMatrix*m;}', 'varying float k;void main(){vec2 p=abs(gl_PointCoord-.5);if(p.x+p.y>.5)discard;gl_FragColor=vec4(.86,.97,.94,k);}', { px })); stars.frustumCulled = false; stars.renderOrder = -1; scene.add(stars);
+     }`, { s: { value: SUN } }, { side: T.BackSide, transparent: false })); sky.renderOrder = -2; sky.frustumCulled = false;
+  const sp = [], ss = [], sc = [], tints = ['#dbf7f0', '#dbf7f0', '#cfe0ff', '#fff0d2', '#ffd9bd'].map(c => new T.Color(c)); for (let i = 0; i < 1700; i++) { const y = rnd() * 2 - 1, a = rnd() * 6.283, r = Math.sqrt(1 - y * y); sp.push(Math.cos(a) * r * 5000, y * 5000, Math.sin(a) * r * 5000); ss.push(1.1 + rnd() ** 6 * 4 + (i % 85 ? 0 : 7)); sc.push(...tints[i % 5].toArray()); }
+  const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); sg.setAttribute('size', new T.Float32BufferAttribute(ss, 1)); sg.setAttribute('tint', new T.Float32BufferAttribute(sc, 3));
+  const px = { value: 1 }, stars = new T.Points(sg, shader('attribute float size;attribute vec3 tint;uniform float uTime,px;varying float k,big;varying vec3 c;void main(){c=tint;big=step(7.,size);k=.6+.4*sin(uTime*(.6+min(size,5.)*.3)+position.x);vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=size*px;gl_Position=projectionMatrix*m;}',
+    // The brightest have four thin rays
+    'varying float k,big;varying vec3 c;void main(){vec2 p=abs(gl_PointCoord-.5);float a=k;if(big>.5){float r=length(p);a=(smoothstep(.16,.06,r)+smoothstep(.5,.0,r)*smoothstep(.06,.0,min(p.x,p.y))*.7)*(.6+.4*k);if(a<.02)discard;}else if(p.x+p.y>.5)discard;gl_FragColor=vec4(c,min(a,1.));}', { px })); stars.frustumCulled = false; stars.renderOrder = -1; scene.add(stars);
   const sun = new T.DirectionalLight('#fff3dc', 3); sun.position.copy(SUN).multiplyScalar(30); sun.castShadow = true; sun.shadow.mapSize.setScalar(1024); sun.shadow.normalBias = .03; sun.shadow.bias = -.0006; Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 70 });
   scene.add(sun, sun.target, new T.HemisphereLight('#bfe6e0', '#3b5a55', .62));
 
   const worlds = WORLDS.map(w => buildWorld(scene, w)), rooms = buildObservatory(group(scene, [0, 0, 0], 'ship'), worlds, grounds);
   const inside = group(scene, [0, 0, 0], 'inside'), hull = group(scene, [0, 0, 0], 'outside'), lamps = buildRooms(inside, hull), hatch = buildHatch(hull); inside.visible = false; hatch(0);       // inside: what only shows from within the rooms
+  {     // dust that drifts through the lamplight in the rooms
+    const v = []; for (let i = 0; i < 220; i++) v.push(rnd() * 30 - 15, FLOOR + .2 + rnd() * 3, -37 + rnd() * 20); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+    const motes = new T.Points(g, shader('uniform float uTime,px;varying float k;void main(){vec3 p=position+vec3(sin(uTime*.13+position.z*3.),sin(uTime*.17+position.x*5.)*.5,cos(uTime*.11+position.y*7.))*.4;vec4 m=modelViewMatrix*vec4(p,1.);k=(.35+.35*sin(uTime*.5+position.x*9.))*smoothstep(.6,1.6,-m.z)*smoothstep(9.,4.,-m.z);gl_PointSize=clamp(9./-m.z,1.,4.)*px;gl_Position=projectionMatrix*m;}', 'varying float k;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(1.,.96,.86,k*(1.-r*2.));}', { px })); motes.frustumCulled = false; inside.add(motes);
+  }
   {     // thin lines between the worlds, like the map on the star tablet
     const v = [], chain = worlds.filter(w => w.id !== 'ice' && w.id !== 'sky'); for (let i = 0; i < chain.length - 1; i++) { const a = chain[i].pos, b = chain[i + 1].pos, d = b.clone().sub(a), len = d.length(); d.normalize(); for (let s = chain[i].r * 1.35; s < len - chain[i + 1].r * 1.35; s += 15) v.push(...a.clone().addScaledVector(d, s).toArray(), ...a.clone().addScaledVector(d, s + 6).toArray()); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: '#7fe3c8', transparent: true, opacity: .55 })));

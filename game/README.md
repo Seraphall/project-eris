@@ -145,6 +145,13 @@ A body that tries to move for four seconds without footing, and gets nowhere, is
 
 Plants go through `scatter()` and buildings through `bake()`, both in `src/living.js`. They cut anything large into pieces of a few dozen metres, so what is behind the camera or out of reach of the sun's shadows is not drawn. Use them for a new planet too. If the frame rate stays low, `pace()` in `src/main.js` draws fewer pixels.
 
+- Land and plants use a simpler kind of light than machines and animals (`mat()` in `concepts/eris/kit.js`), because they cover most of the screen.
+- `condense()` and `bake()` join pieces of different plain materials into one mesh, with each point keeping its own look. Give a material an `id` if its colour or glow has to change later.
+- Shadows are drawn every second frame.
+- Thick grass only exists around ERIS (`src/carpet.js`). It moves along with the camera and shrinks away at its edge.
+
+To compare the looks and the cost of a change, build and then run `node tools/look.mjs out-folder` (add `--cost` for drawing times). It needs Playwright.
+
 ## The field station
 
 Three buildings unfold beside the pod on every planet once the base is up. A gold marker floats over one that has something ready.
@@ -381,6 +388,10 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/water.js`: the water puzzle, with no rendering
 - `src/clock.js`: the time of day, with no rendering
 - `src/daylight.js`: sky, sun, moon, stars, fog and ERIS's lamp
+- `src/heavens.js`: clouds and far flocks of birds
+- `src/waterlook.js`: how all open water looks: ripples, reflected sky, glitter
+- `src/carpet.js`: the thick grass and small flowers around ERIS
+- `src/lively.js`: small movements every animal shares: slopes, turns, breathing, watching ERIS, starting and shaking
 - `src/world.js`: ground, ruins, plants and fireflies
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
