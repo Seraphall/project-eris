@@ -13,17 +13,17 @@ const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const stone = () => mat('#5d6b69', { rough: .9, rim: .15, pulse: true }), cap = () => mat('#93a39c', { rough: .9, rim: .15, pulse: true }), rock = () => mat('#9aa58c', { rough: .95, rim: .15 }), bronze = () => mat('#b98a4e', { rough: .45, metal: .35, rim: .3 });
 
 // --- Writing. Lines are strokes between points, flat against z = 0.
-const RANGE = 5.2, lit = { value: 0 };                  // how far the scanner's light reaches, and whether ERIS has one
+export const RANGE = 5.2, lit = { value: 0 };                  // how far the scanner's light reaches, and whether ERIS has one
 // keep: stays visible without ERIS nearby once it has been read, 0 to 1
-const ink = keep => shader('varying vec3 w;varying float fd;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}',
+export const ink = keep => shader('varying vec3 w;varying float fd;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}',
   `varying vec3 w;varying float fd;uniform vec3 uFeet;uniform float uTime,lit,keep;
   void main(){float d=distance(w,uFeet+vec3(0.,1.,0.))+.35*sin(w.x*5.+w.y*7.+uTime*1.3),near=smoothstep(${RANGE.toFixed(1)},${(RANGE - 2.2).toFixed(1)},d),edge=near*(1.-near)*4.;
     float k=lit*max(near*(.88+.12*sin(uTime*2.+w.y*6.)),keep*.6*smoothstep(34.,18.,fd));if(k<.01)discard;
     gl_FragColor=vec4(mix(vec3(.5,.32,1.),vec3(.84,.72,1.),near*.85)+edge*.2,k);
     #include <colorspace_fragment>
   }`, { uFeet: feet, lit, keep }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-const line = (pts, w) => pts.slice(1).map((q, i) => { const p = pts[i], dx = q[0] - p[0], dy = q[1] - p[1]; return [new T.PlaneGeometry(Math.hypot(dx, dy) + w * .7, w), [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0], [0, 0, Math.atan2(dy, dx)]]; });
-const curve = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
+export const line = (pts, w) => pts.slice(1).map((q, i) => { const p = pts[i], dx = q[0] - p[0], dy = q[1] - p[1]; return [new T.PlaneGeometry(Math.hypot(dx, dy) + w * .7, w), [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0], [0, 0, Math.atan2(dy, dx)]]; });
+export const curve = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
 const DRAW = {        // about one unit across
   sun: w => [...line(curve(10, k => [Math.cos(k * 2 * PI) * .24, Math.sin(k * 2 * PI) * .24]), w), ...[...Array(8)].flatMap((_, i) => { const a = i * PI / 4, c = Math.cos(a), s = Math.sin(a); return line([[c * .36, s * .36], [c * .5, s * .5]], w); })],
   drop: w => line([[0, .5], ...curve(9, k => { const a = .45 - k * (PI + .9); return [Math.cos(a) * .3, Math.sin(a) * .3 - .18]; }), [0, .5]], w),
@@ -32,7 +32,7 @@ const DRAW = {        // about one unit across
 };
 const at = (list, x, y, k) => list.map(([g, p, r]) => [g, [p[0] * k + x, p[1] * k + y, 0], r, k]);
 // Rows of letters nobody has a key to, the same ones every time
-function words(seed, rows, wide, w = .018) {
+export function words(seed, rows, wide, w = .018) {
   const rnd = random(seed), parts = []; for (let r = 0; r < rows; r++) for (let x = -wide / 2 + .04, end = wide / 2 - (r === rows - 1 ? wide * .3 : 0); x < end; x += .1) {
     if (rnd() < .13) continue; const y = -r * .15, a = rnd(), h = .05; if (a < .8) parts.push(...line([[x, y - h], [x, y + h]], w)); if (a > .25) parts.push(...line([[x - .028, y + (rnd() - .5) * .08], [x + .032, y + (rnd() - .5) * .08]], w)); if (rnd() > .7) parts.push(...line([[x - .02, y + h + .022], [x + .02, y + h + .022]], w));
   } return parts;
@@ -42,7 +42,7 @@ const WRITING = {
   // The mark on ERIS's charging cradle: a ring that isn't closed, and two dots
   kept: () => merge([...words(90, 5, .84), ...line(curve(14, k => { const a = .9 + k * PI * 1.55; return [.3 + Math.cos(a) * .15 - .3, .5 + Math.sin(a) * .15]; }), .03), [new T.CircleGeometry(.035, 6), [0, .5, 0]], [new T.CircleGeometry(.035, 6), [.093, .407, 0]]]),
 };
-function stele(g, id) { const tall = id === 'kept' ? 1.9 : 1.75; add(g, loft([[-.6, 1.2, .5, .1], [.12, 1.12, .44, .08], [tall - .2, 1.02, .34, .1], [tall, .74, .24, .08]]), cap(), [0, 0, 0], [-PI / 2, 0, 0]); return tall; }
+export function stele(g, id) { const tall = id === 'kept' ? 1.9 : 1.75; add(g, loft([[-.6, 1.2, .5, .1], [.12, 1.12, .44, .08], [tall - .2, 1.02, .34, .1], [tall, .74, .24, .08]]), cap(), [0, 0, 0], [-PI / 2, 0, 0]); return tall; }
 const FRONT = [.96, -.03];        // where the writing lies on a stone: height, and how far it leans back
 const write = (g, id, keep) => { const m = add(g, WRITING[id](), ink(keep), [0, FRONT[0], .235], [FRONT[1] * 1.2, 0, 0]); m.castShadow = false; m.renderOrder = 2; return m; };
 

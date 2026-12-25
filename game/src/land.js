@@ -2,6 +2,8 @@
 // and the ecodome use. A page only ever visits one planet, because leaving a planet reloads it. The ship can come before that.
 //   { heightAt(x, z), solids, edge, base: { x, z, y }, dome, roofAt(x, z), keep(body) }  roofAt is only for indoors, and keeps the camera under the ceiling. keep can steer a body
 //   away from where it must not go, such as deep water
+//   What the sky islands add: fall, the height below which ERIS is caught and carried back; inside(x, y, z), rock that hangs in the air; rim(body), an edge to hold;
+//   pull(x, z), how strong gravity is, 1 by default. rise(body) is how fast air rises there, in metres a second, for an open glider on any planet.
 export const land = {};
 export function enter(place) { for (const k in land) delete land[k]; return Object.assign(land, place); }
 export const heightAt = (x, z) => land.heightAt(x, z);

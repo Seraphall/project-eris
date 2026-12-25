@@ -5,7 +5,7 @@ import { heightAt, land } from './land.js';
 import { covers, topAt } from './physics.js';
 
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const blocked = (x, y, z) => y < heightAt(x, z) + .22 || land.roofAt && y > land.roofAt(x, z) - .22 || land.solids.some(s => s.kind === 'tree'
+const blocked = (x, y, z) => (land.inside ? land.inside(x, y, z) : y < heightAt(x, z) + .22) || land.roofAt && y > land.roofAt(x, z) - .22 || land.solids.some(s => s.kind === 'tree'
   ? y > s.ground + 3.1 * s.size && y < s.ground + 6.2 * s.size && Math.hypot(x - s.x, z - s.z) < 2.1 * s.size      // the canopy; a trunk is too thin to matter
   : y > s.y0 && covers(s, x, z, .22) && y < topAt(s, x, z) + .22);
 
