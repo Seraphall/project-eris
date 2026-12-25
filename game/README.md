@@ -79,11 +79,13 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 | Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu |
 | Close a message | Its X, or Escape | Its X |
 | Collection log | L, or the book button | Book button |
-| ERIS's colour, sound, saving and settings | C, or the face button | Face button |
+| ERIS's menu | C, or the face button | Face button |
 | Sound on or off | M, or the speaker on the title | Speaker on the title |
 | Fullscreen | G, the button on the title, or ERIS's menu | Button on the title, or ERIS's menu |
 
 The camera keeps the distance and angle you choose. Things between it and ERIS turn see-through, and on the ship the walls in front of a room drop away. `src/veil.js` picks what fades, and the materials in `concepts/eris/kit.js` do the fading. Only the ground stops the camera.
+
+ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colours, and the tools and upgrades fitted so far, while the camera looks ERIS in the face. **Trip** has how far the planet has healed, "Return to ship" and "Save game"; aboard the ship it is **Star map**. **Settings** has sound, zoom, auto-target, fullscreen, the keys and "Start over".
 
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
@@ -94,7 +96,7 @@ The face button shows the same expression as ERIS, blinks included, so you can s
 - Star map: swipe, tap a planet, or use the arrow buttons or keys. The planets go round, so the last leads on to the first and back. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell turns from white to green as its hearths are lit, Driftholm loses its violet haze as its islands get their weight back, and Fathomstead's sea clears as it goes down. All six can be visited from the start, and each keeps its own progress in a save.
 - The title screen shows ERIS sitting on the roof of the ship, with only stars behind.
 - The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
-- "Return to the ship" in ERIS's menu goes back to the pod bay, without the wake-up.
+- "Return to ship" in ERIS's menu, under Trip, goes back to the pod bay, without the wake-up.
 
 ## The ship
 
@@ -105,7 +107,7 @@ The first place in the game, and the way to all the others.
 ![The title screen, the walk up the ramp and the launch](docs/launch.jpg)
 
 - **Charging bay:** where ERIS wakes up. The way out teaches scanning and jumping.
-- **Navigation:** the star map. It is also in ERIS's menu everywhere on the ship, so a planet is never more than a few taps away.
+- **Navigation:** the star map. It is also in ERIS's menu everywhere on the ship, where every planet is listed with how far it has healed.
 - **Observatory:** the ecodomes, to walk between and lean in to.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
 - **Pod bay:** climb in to choose a planet and launch. The pod that stands here is the one that flies, and it leaves through the hatch above it (`HATCH` in `src/ship/rooms.js`). A shelf holds a keepsake from each recovered world.
@@ -301,7 +303,7 @@ Plants recover outward from each pond as it fills. The dewback herd moves to wat
 
 The ecodome at the base starts empty. A small living copy of everything ERIS scans appears in it, one by one, when ERIS comes back to the base.
 
-Progress is saved in the browser. Backup, on the title, puts the autosave and the manual saves in a file or a piece of text, and restores them on any device. Restoring replaces every save there. "Start over" in ERIS's menu clears this planet in the autosave. Manual saves stay as they are.
+Progress is saved in the browser. Backup, on the title, puts the autosave and the manual saves in a file or a piece of text, and restores them on any device. Restoring replaces every save there. "Start over" in ERIS's menu, at the end of Settings, clears this planet in the autosave. Manual saves stay as they are.
 
 ## How the night forest works
 
