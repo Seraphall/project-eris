@@ -36,6 +36,8 @@ export function makeSaves(disk, now = Date.now) {
 }
 // Has ERIS landed on a planet? Without an id: on any planet at all
 export const landed = (save, id) => id ? Number.isFinite(save?.[id]?.x) && Number.isFinite(save?.[id]?.z) : PLANETS.some(p => landed(save, p));
+// An ecodome begins with the base. Its log is what has been scanned there, or null while there is no dome yet.
+export const domeLog = (save, id) => save?.[id]?.deployed ? Array.isArray(save[id].log) ? save[id].log : [] : null;
 // How far a planet has recovered, 0 to 1, for the way it looks from orbit
 export function health(save, id = 'meadow') {
   if (id === 'forest') { const l = save?.forest?.light; if (!l) return 0; if (l.healed) return 1; const g = Object.values(plain(l.lit) ? l.lit : {}); return g.length ? g.filter(k => +k <= .02).length / g.length * .75 : 0; }

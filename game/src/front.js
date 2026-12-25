@@ -1,7 +1,7 @@
-// The screens before the landing: title, saves and planet select. The 3D behind them is space.js.
+// The screens before the landing: title, saves, planet select and the observatory. The 3D behind them is space.js.
 import ERIS from './eris.js';
 import { PLANETS } from './entries.js';
-import { AUTO, landed, nameOf } from './save.js';
+import { AUTO, domeLog, landed, nameOf } from './save.js';
 import { sound } from './sound.js';
 
 const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
@@ -29,18 +29,20 @@ export function saveInto(list, saves, run, off) {
   }));
 }
 
-// onScreen(name) and onPick(index) move the camera, onSlot(n) shows a save's colour and planet, onGo(planet) starts the trip down
-export function makeFront({ saves, onScreen, onPick, onSlot, onGo }) {
-  const home = $('#home'), slots = $('#slots'), planets = $('#planets'), all = { home, slots, planets }; let now = '', pick = 0, after = null;      // after: what to do once the last game is kept or let go
+// onScreen(name) and onPick(index) move the camera, onSlot(n) shows a save's colour and planet, onGo(planet) starts the trip down,
+// onDomes(logs) fills the ecodomes and onLook(id) turns to something in one
+export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLook }) {
+  const home = $('#home'), slots = $('#slots'), planets = $('#planets'), dome = $('#dome'), all = { home, slots, planets, dome }; let seen = '';      // seen: what is being looked at in the ecodome
+  let now = '', pick = 0, after = null;      // after: what to do once the last game is kept or let go
 
   function show(name, keep) {
     now = name; for (const n in all) all[n].hidden = n !== name;
     if (name === 'home') {
-      const n = saves.latest(), s = n && saves.read(n); $('#resume').hidden = !s; $('#load').hidden = !s; $('#fresh').classList.toggle('main', !s);
+      const n = saves.latest(), s = n && saves.read(n); $('#resume').hidden = !s; $('#load').hidden = !s; $('#fresh').classList.toggle('main', !s); $('#visit').hidden = !PLANETS.some(p => domeLog(s, p.id));
       if (s) { $('#resume small').textContent = landed(s) ? `${nameOf(n)}, ${where(s)}` : `${nameOf(n)}, waiting in orbit`; } onSlot(n || 0);
     }
-    if (name === 'slots') list(); if (name === 'planets') planet();
-    if (name) { onScreen(name); if (!keep) (name === 'home' ? $(s0()) : name === 'planets' ? $('#launch') : slots.querySelector('li button:enabled') || slots.querySelector('.back')).focus({ preventScroll: true }); }
+    if (name === 'slots') list(); if (name === 'planets') planet(); if (name === 'dome') { const s = saves.read(AUTO); onDomes(PLANETS.map(p => domeLog(s, p.id))); seen = ''; plaque(); }
+    if (name) { onScreen(name); if (!keep) (name === 'home' ? $(s0()) : name === 'planets' ? $('#launch') : name === 'dome' ? dome.querySelector('.back') : slots.querySelector('li button:enabled') || slots.querySelector('.back')).focus({ preventScroll: true }); }
   }
   const s0 = () => $('#resume').hidden ? '#fresh' : '#resume';
   function list() {
@@ -56,8 +58,8 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo }) {
   // The autosave is about to be replaced. If it holds the only copy of a game, offer to keep it first.
   function keep(run, from) { if (!saves.unsaved()) return run(); after = run; after.from = from; show('slots'); }
   function open() { pick = lastAt(saves.read(AUTO)); after = null; onSlot(AUTO); show('planets'); }
-  function load(n, straight) {
-    const run = () => { if (n !== AUTO) saves.copy(n, AUTO); const s = saves.read(AUTO), p = PLANETS[lastAt(s)]; if (straight && landed(s, p.id)) { pick = lastAt(s); onPick(pick); onGo(p); } else open(); };
+  function load(n, straight, visit) {
+    const run = () => { if (n !== AUTO) saves.copy(n, AUTO); const s = saves.read(AUTO), p = PLANETS[lastAt(s)]; if (straight && landed(s, p.id)) { pick = lastAt(s); onPick(pick); onGo(p); } else { open(); if (visit) show('dome'); } };
     if (n === AUTO) run(); else keep(run, n);
   }
 
@@ -67,25 +69,41 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo }) {
     const facts = []; if (p.open) facts.push(['Scanned', scanned(s, p)]); if (down) { const [what, n, all] = p.repaired(s[p.id]); facts.push([what, `${n} of ${all}`]); }
     planets.querySelector('dl').replaceChildren(...facts.flatMap(([a, c]) => [el('dt', { textContent: a }), el('dd', { textContent: c })]));
     b.textContent = !p.open ? 'Out of reach' : down ? 'Return to ERIS' : 'Launch ERIS'; b.disabled = !p.open;
-    $('#prev').disabled = pick === 0; $('#next').disabled = pick === PLANETS.length - 1; [...$('#dots').children].forEach((d, i) => d.setAttribute('aria-current', i === pick));
+    paged(planets);
   }
-  function move(i) { i = Math.max(0, Math.min(PLANETS.length - 1, i)); if (now !== 'planets' || i === pick) return; sound.play('swoosh', { pitch: i > pick ? 1.08 : .92 }); pick = i; planet(); }
-  $('#dots').append(...PLANETS.map((p, i) => { const b = el('button', { onclick: () => move(i) }, el('i')); b.setAttribute('aria-label', `Planet ${i + 1}, ${p.name}`); return b; }));
+  const paged = box => { box.querySelector('.prev').disabled = pick === 0; box.querySelector('.next').disabled = pick === PLANETS.length - 1; [...box.querySelector('.dots').children].forEach((d, i) => d.setAttribute('aria-current', i === pick)); };
+
+  // The words next to an ecodome: about the whole of it, or about one thing that was tapped
+  function plaque() {
+    const p = PLANETS[pick], log = domeLog(saves.read(AUTO), p.id), known = log ? p.entries.filter(e => log.includes(e.id)) : [], e = known.find(k => k.id === seen), whole = !!log && known.length === p.entries.length; onPick(pick); paged(dome);
+    dome.querySelector('h2').textContent = e ? e.name : p.open ? p.name : 'Empty ecodome'; dome.classList.toggle('whole', whole && !e); $('#unlook').hidden = !e;
+    dome.querySelector('.kind').textContent = e ? e.kind : ''; dome.querySelector('.about').textContent = e ? e.text : !p.open ? 'Waiting for a world that ERIS can reach.' : !log ? 'Set up a base on this planet to start its ecodome.' : whole ? 'Complete. Everything that ERIS can scan here has a place in the dome.' : known.length ? `${known.length} of ${p.entries.length} scanned so far.` : 'Only soil so far. Everything ERIS scans here will move in.';
+    dome.querySelector('dl').replaceChildren(...(log && !e ? [...new Set(p.entries.map(k => k.kind))].flatMap(k => { const of = l => l.filter(x => x.kind === k).length; return [el('dt', { textContent: k + 's' }), el('dd', { textContent: `${of(known)} of ${of(p.entries)}` })]; }) : []));
+    dome.querySelector('small').textContent = !e && known.length ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} anything in the dome to read about it.` : '';
+  }
+  function look(id = '') { if (now !== 'dome' || id === seen) return; if (!id) sound.play('close'); seen = id; onLook(id); plaque(); }
+  function move(i) { i = Math.max(0, Math.min(PLANETS.length - 1, i)); if (now !== 'planets' && now !== 'dome' || i === pick) return; sound.play('swoosh', { pitch: i > pick ? 1.08 : .92 }); pick = i; if (now === 'planets') return planet(); if (seen) onLook(seen = ''); plaque(); }
+  for (const [box, what] of [[planets, 'Planet'], [dome, 'Ecodome']]) {
+    box.querySelector('.dots').append(...PLANETS.map((p, i) => { const b = el('button', { onclick: () => move(i) }, el('i')); b.setAttribute('aria-label', `${what} ${i + 1}, ${p.name}`); return b; }));
+    box.querySelector('.prev').onclick = () => move(pick - 1); box.querySelector('.next').onclick = () => move(pick + 1);
+  }
 
   $('#resume').onclick = () => load(saves.latest(), true);
   $('#fresh').onclick = () => keep(() => { saves.create(AUTO); open(); });
   $('#load').onclick = () => { after = null; show('slots'); };
   $('#drop').onclick = () => after();
   for (const b of document.querySelectorAll('.back')) b.onclick = () => show('home');
-  $('#prev').onclick = () => move(pick - 1); $('#next').onclick = () => move(pick + 1); $('#launch').onclick = () => onGo(PLANETS[pick]);
+  $('#domes').onclick = () => show('dome'); dome.querySelector('.back').onclick = () => show('planets'); $('#unlook').onclick = () => look(); $('#visit').onclick = () => load(saves.latest(), false, true);
+  $('#launch').onclick = () => onGo(PLANETS[pick]);
 
   function key(e) {
     if (!now || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'Escape' && now !== 'home') return show('home');
+    if (e.code === 'Escape' && now === 'dome') return seen ? look() : show('planets'); if (e.code === 'Escape' && now !== 'home') return show('home');
     const side = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code], down = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }[e.code];
     if (now === 'planets') { if (side) { e.preventDefault(); move(pick + side); } return; }
+    if (now === 'dome') { if (side) { e.preventDefault(); move(pick + side); } if (down) { e.preventDefault(); const p = PLANETS[pick], log = domeLog(saves.read(AUTO), p.id) || [], list = (p.entries || []).filter(k => log.includes(k.id)).map(k => k.id), i = list.indexOf(seen); if (list.length) look(list[i < 0 ? down > 0 ? 0 : list.length - 1 : (i + down + list.length) % list.length]); } return; }
     if (down) { e.preventDefault(); const b = [...all[now].querySelectorAll('button:enabled')].filter(x => x.offsetParent), i = b.indexOf(document.activeElement); b[i < 0 ? 0 : (i + down + b.length) % b.length]?.focus(); }
   }
   addEventListener('keydown', key);
-  return { show, open, load, move, get screen() { return now; }, get pick() { return pick; }, stop: () => removeEventListener('keydown', key) };
+  return { show, open, load, move, look, get screen() { return now; }, get pick() { return pick; }, stop: () => removeEventListener('keydown', key) };
 }

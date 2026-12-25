@@ -6,9 +6,9 @@ import { buildSpace } from './space.js';
 import { play } from './play.js';
 import { meadow } from './meadow.js';
 import { forest } from './night/forest.js';
-import { PLANETS } from './entries.js';
+import { PLANETS, byId } from './entries.js';
 import { makeFront } from './front.js';
-import { AUTO, health, landed, makeSaves } from './save.js';
+import { AUTO, domeLog, health, landed, makeSaves } from './save.js';
 import { sound } from './sound.js';
 
 const GROUND = { meadow, forest };       // the planets that can be landed on
@@ -18,20 +18,22 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;       // no
 function start() {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves);
-  const eris = ERIS.designs.eris(); let space = buildSpace(eris), game = null, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = calm;
+  const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 
   const front = makeFront({
-    saves, onGo: go, onScreen: name => { if (space.state.mode !== (name === 'planets' ? 'planets' : 'title')) space.go(name === 'planets' ? 'planets' : 'title'); }, onPick: i => { space.state.pick = i; },
+    saves, onGo: go, onScreen: name => { const mode = name === 'planets' || name === 'dome' ? name : 'title'; if (space.state.mode !== mode) space.go(mode); }, onPick: i => { space.state.pick = i; },
+    // The observatory: logs has what was scanned on each world. onLook(id) is about one thing in the dome.
+    onDomes: logs => space.rooms.fill(logs), onLook: id => { space.rooms.pick(id); if (id) { space.react(byId[id].kind === 'Animal' ? 'love' : 'happy', 2.2); sound.play(byId[id].kind === 'Animal' ? id : 'lock'); } },
     onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', ok = PLANETS.filter(p => p.open); eris.setSkin(v); document.documentElement.style.setProperty('--eye', ERIS.skins[v].Eyes); for (const p of ok) { const k = health(s, p.id); if (k !== painted[p.id]) space.setHealth(PLANETS.indexOf(p), painted[p.id] = k); } },
   });
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
-  document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #planets nav *, #mute, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
+  document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
   const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(v => { mute.classList.toggle('off', !v); mute.setAttribute('aria-label', v ? 'Turn sound off' : 'Turn sound on'); });
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); game?.tell(`Sound ${sound.volume ? 'on' : 'off'}`, 'Press M to switch it. The volume is in ERIS\'s menu.', { sec: 3 }); } });
 
   // --- The trip down
   function go(p) {
-    if (busy) return; busy = true; planet = GROUND[p.id]; const s = saves.read(AUTO); front.show(''); front.stop(); document.body.className = 'film'; space.go(landed(s, planet.id) ? 'dive' : 'launch');
+    if (busy) return; busy = true; planet = GROUND[p.id]; const s = saves.read(AUTO); front.show(''); front.stop(); document.body.className = 'film'; const known = landed(s, planet.id); if (!known) space.rooms.fill(PLANETS.map(w => domeLog(s, w.id))); space.go(known ? 'dive' : 'launch');       // the launch flies past the observatory
     if (calm) return land(false); skip.hidden = false; skip.focus({ preventScroll: true });
   }
   const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
@@ -48,8 +50,16 @@ function start() {
   addEventListener('keydown', e => { if (e.code === 'Escape' && !skip.hidden) skip.click(); });
 
   // --- Swipe between planets, or tap one. ERIS reacts to a tap on the title screen.
-  let from = null;
-  canvas.addEventListener('pointerdown', e => { if (!game) from = [e.clientX, e.clientY]; });
+  // In the observatory, dragging turns the dome, two fingers or the wheel zoom, and a tap picks something in it.
+  let from = null; const fingers = new Map();
+  canvas.addEventListener('pointerdown', e => { if (game) return; from = [e.clientX, e.clientY]; if (front.screen !== 'dome') return; if (!fingers.size) fingers.far = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) fingers.far = 99; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    const was = fingers.get(e.pointerId); if (!was || front.screen !== 'dome') return; const now = [e.clientX, e.clientY], other = [...fingers].find(([id]) => id !== e.pointerId)?.[1]; fingers.set(e.pointerId, now);
+    if (other) { const a = Math.hypot(was[0] - other[0], was[1] - other[1]), b = Math.hypot(now[0] - other[0], now[1] - other[1]); if (a > 20 && b > 20) space.rooms.zoomBy(b / a); return; }
+    const dx = now[0] - was[0], dy = now[1] - was[1]; if ((fingers.far += Math.hypot(dx, dy)) > 9) space.rooms.drag(dx, dy);
+  });
+  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { const mine = fingers.delete(e.pointerId); if (!mine || n !== 'pointerup' || front.screen !== 'dome' || fingers.far > 9) return; front.look(space.rooms.itemAt(e.clientX, e.clientY, space.cam, innerWidth, innerHeight)); });
+  canvas.addEventListener('wheel', e => { if (front.screen !== 'dome' || game) return; e.preventDefault(); space.rooms.zoomBy(Math.exp(-Math.sign(e.deltaY) * Math.min(100, Math.abs(e.deltaY)) * .0016)); }, { passive: false });
   canvas.addEventListener('pointerup', e => {
     if (game || !from || !front.screen) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null;
     if (front.screen === 'planets') { if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) front.move(front.pick - Math.sign(dx)); else if (Math.hypot(dx, dy) < 10) { const i = space.worldAt(e.clientX, e.clientY); if (i >= 0) front.move(i); } }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTO, health, landed, makeSaves } from '../src/save.js';
+import { AUTO, domeLog, health, landed, makeSaves } from '../src/save.js';
 
 const disk = (o = {}) => ({ o, getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); }, removeItem: k => { delete o[k]; } });
 
@@ -36,4 +36,10 @@ test('each planet keeps its own progress, and an old save still opens on the mea
   assert.equal(old.at, 'meadow'); assert.equal(landed(old, 'meadow'), true); assert.equal(landed(old, 'forest'), false); assert.deepEqual(old.forest, {});
   s.write(1, { ...old, at: 'forest', forest: { x: 5, z: 6, light: { lit: { near: 0, west: 1, east: 1 } } } }); s.copy(1, 2); const both = s.read(2);
   assert.equal(both.at, 'forest'); assert.deepEqual(both.meadow.log, ['gate']); assert.equal(landed(both, 'forest'), true); assert.ok(Math.abs(health(both, 'forest') - .25) < 1e-9); assert.equal(health(both), 0);
+});
+
+test('an ecodome starts with the base and holds what was scanned on that planet', () => {
+  const save = { meadow: { x: 1, z: 2, deployed: 0, log: [] }, forest: { x: 1, z: 2, deployed: 1, log: ['lamp'] } };
+  assert.equal(domeLog(save, 'meadow'), null); assert.deepEqual(domeLog(save, 'forest'), ['lamp']);
+  assert.deepEqual(domeLog({ meadow: { deployed: 1, log: 'broken' } }, 'meadow'), []); assert.equal(domeLog(null, 'meadow'), null); assert.equal(domeLog(save, undefined), null);
 });
