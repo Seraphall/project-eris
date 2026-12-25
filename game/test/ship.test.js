@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
-import { DOME, DOORS, FLOOR, ROOMS, SHIP_LAND, SPOTS, START, domeAt, roomAt, stuck } from '../src/ship/rooms.js';
+import { DOME, DOORS, FLOOR, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, roofAt, roomAt, stuck } from '../src/ship/rooms.js';
 import { RECORDS, found, recovered } from '../src/ship/records.js';
 import { PLANETS, SHIP } from '../src/entries.js';
 import { AUTO, makeSaves } from '../src/save.js';
@@ -31,6 +31,11 @@ test('nobody gets into the cockpit, through the sealed door or out of the ship',
   stuck.off = true; let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, inside = b => roomAt(b.x, b.z) || DOORS.some(d => Math.hypot(d.x - b.x, d.z - b.z) < 1.2) || Math.hypot(b.x - DOME.x, b.z - DOME.z) < DOME.r;
   for (const s of [...Object.values(ROOMS).map(r => ({ x: r.x0 + 1.1, z: (r.z0 + r.z1) / 2 + .1 })), { x: 0, z: -10.4 }, { x: -6, z: -17.5 }, { x: -2.1, z: -28 }]) for (let k = 0; k < 24; k++) { const b = aboard(s), a = k / 24 * 6.283; for (let t = 0; t < 5; t += DT) { const w = a + (rnd() - .5) * .6; stepBody(b, { x: Math.sin(w) * 4.6, z: Math.cos(w) * 4.6, jump: rnd() < .06, hold: true }, DT); assert.ok(inside(b), `out at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`); } }
   const c = SHIP_LAND.solids.filter(s => covers(s, SPOTS.cockpit.x, SPOTS.cockpit.z + .2)); assert.equal(c.length, 1); assert.equal(c[0].kind, 'wall');
+});
+test('rooms never overlap, and the tunnel ends exactly at the observatory glass', () => {
+  const r = Object.entries(ROOMS).filter(([id]) => id !== 'neck').map(e => e[1]); for (const a of r) for (const b of r) if (a !== b) assert.ok(a.x1 + .5 <= b.x0 || b.x1 + .5 <= a.x0 || a.z1 + .5 <= b.z0 || b.z1 + .5 <= a.z0);
+  for (const y of [0, 1, TUNNEL.y1, TUNNEL.y2]) { const z = domeEdge(.5, y), up = Math.max(0, y - .06) / .78; assert.ok(Math.abs(Math.hypot(.5, up, z - DOME.z) - 5.3) < 1e-6); assert.ok(z > ROOMS.neck.z0); }
+  assert.ok(roofAt(0, -15) - FLOOR >= 3); assert.ok(WALLS.every(w => w.from < w.to));
 });
 test('no words aboard say who is on the ship, or whether anyone is', () => {
   const words = [...RECORDS.flatMap(r => [r.title, r.text]), ...SHIP.flatMap(e => [e.name, e.where, e.text])].join(' ');

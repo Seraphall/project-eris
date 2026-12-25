@@ -3,7 +3,8 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { bake } from '../living.js';
 import { podModel } from '../waterworks.js';
-import { DOOR, DOORS, FLOOR, ROOMS, TALL, WALLS, doorWide } from './rooms.js';
+import { CRATES, DOOR, DOORS, FLOOR, ROOMS, SPOTS, TALL, WALLS, doorWide } from './rooms.js';
+import { buildHull, depth } from './hull.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const shell = () => mat('#e2e7f0', { rough: .5, metal: .05, rim: .12 }), panel = () => mat('#b9c3cf', { rough: .7, rim: .1 }), deep = () => mat('#7f8a98', { rough: .6, metal: .15, rim: .15 }), dark = () => mat('#2b3138', { rough: .85, rim: .2 }), deck = () => mat('#59646f', { rough: .9, rim: .08 });
@@ -36,10 +37,12 @@ export const THINGS = {
     add(g, box(2.5, 2.9, .16, .05), stone(), [0, 1.45, .04]); add(g, cyl(1.12, 1.18, .16, 16), mat('#6f7f7b', { rough: .9 }), [0, 1.42, .14], [PI / 2, 0, 0]); add(g, new T.TorusGeometry(1.14, .06, 5, 32), bronze(), [0, 1.42, .2]); add(g, new T.TorusGeometry(.62, .035, 5, 24), bronze(), [0, 1.42, .23]); add(g, cyl(.2, .26, .14, 8), bronze(), [0, 1.42, .25], [PI / 2, 0, 0]); add(g, new T.IcosahedronGeometry(.13, 1), mat('#a9d8ff', { rough: .1, rim: .9 }), [0, 1.42, .3]);
     for (let i = 0; i < 16; i++) { const a = i * PI / 8; add(g, box(.03, i % 3 ? .12 : .22, .02, .004), mat('#6b8f86', { glow: .12 }), [Math.sin(a) * .88, 1.42 + Math.cos(a) * .88, .235], [0, 0, -a]); }       // writing, almost worn away
   },
+  // Set into the wall, in the same frame as the open doorways. Its lights are amber where theirs are blue.
   cockpit(g) {
-    add(g, box(2.6, 3, .2, .06), deep(), [0, 1.5, .02]); add(g, box(2.1, 2.75, .12, .04), dark(), [0, 1.4, .12]);
-    for (const s of [-1, 1]) { add(g, loft([[0, .96, 2.6, .08], [.1, .88, 2.5, .08]]), panel(), [s * .5, 1.36, .16]); for (const y of [.55, 1.36, 2.17]) add(g, box(.62, .1, .06, .02), deep(), [s * .52, y, .28]); }
-    add(g, box(.05, 2.6, .05, .01), dark(), [0, 1.36, .25]);
+    const amber = mat('#ffb454', { glow: .9 }); for (const s of [-1, 1]) { add(g, box(.16, DOOR, .5, .03), shell(), [s * (doorWide + .03), DOOR / 2, -.13]); add(g, box(.03, DOOR - .5, .02, .005), amber, [s * (doorWide + .06), DOOR / 2, .125]); }
+    add(g, box(doorWide * 2 + .3, .18, .5, .04), shell(), [0, DOOR, -.13]); add(g, box(doorWide * 2, .03, .4, .005), dark(), [0, .016, -.14]); add(g, box(doorWide * 2 + .1, DOOR, .08, .01), dark(), [0, DOOR / 2, -.32]);
+    for (const s of [-1, 1]) { add(g, loft([[0, .88, 2.8, .07], [.08, .82, 2.74, .07]]), panel(), [s * .45, 1.43, -.28]); add(g, box(.6, .62, .05, .06), deep(), [s * .45, 2.2, -.19]); add(g, box(.6, 1.2, .05, .06), deep(), [s * .45, .86, -.19]); add(g, box(.44, .05, .03, .01), dark(), [s * .45, 2.2, -.16]); for (const y of [.5, .86, 1.22]) add(g, box(.44, .05, .03, .01), dark(), [s * .45, y, -.16]); }
+    add(g, box(1.72, .2, .07, .03), dark(), [0, 1.7, -.17]); add(g, box(.34, .3, .1, .05), deep(), [0, 1.7, -.13]); add(g, box(.16, .05, .03, .01), amber, [0, 1.7, -.075]);
   },
 };
 export function modelOf(id) { const g = new T.Group(); THINGS[id](g); return { g }; }
@@ -50,34 +53,51 @@ function sign(text, k) {
 }
 // Windows: which wall they are in, and from where to where along it
 const WINDOWS = [['nav', 'x', 1, -4.55, -1.45], ['charge', 'z', -1, -35.9, -32.1], ['archive', 'z', -1, -22.9, -19.6], ['bay', 'x', 1, 4.3, 10.7], ['bay', 'z', 1, -24.2, -18.3]], LOW = .95, HIGH = 2.8;
+const NICHES = [['nav', 'x', 1, SPOTS.cockpit.x - doorWide - .04, SPOTS.cockpit.x + doorWide + .04]];       // where a closed door is set into the wall
+const cutout = (list, w) => list.filter(v => v[0] === w.room && v[1] === w.along && v[2] === w.out);
 
-// The rooms themselves. Returns the lights of each room, so they can be turned up and down.
-export function buildRooms(root) {
-  const fixed = group(root), lamps = {}, W = (p, q, lo, hi, y0, y1, along, m, c = .01) => add(fixed, box(along === 'x' ? q - p : hi - lo, y1 - y0, along === 'x' ? hi - lo : q - p, c), m, along === 'x' ? [(p + q) / 2, FLOOR + (y0 + y1) / 2, (lo + hi) / 2] : [(lo + hi) / 2, FLOOR + (y0 + y1) / 2, (p + q) / 2]);
+// The rooms themselves. The walls, decks and ceilings go into `body`, which can also be seen from outside. Returns the lights of each room, so they can be turned up and down.
+export function buildRooms(root, body) {
+  const fixed = group(root), lamps = {}, put = (g, geo, p, q, lo, hi, y0, y1, along, m) => add(g, geo(along === 'x' ? q - p : hi - lo, y1 - y0, along === 'x' ? hi - lo : q - p), m, along === 'x' ? [(p + q) / 2, FLOOR + (y0 + y1) / 2, (lo + hi) / 2] : [(lo + hi) / 2, FLOOR + (y0 + y1) / 2, (p + q) / 2]);
+  const S = (...a) => put(body, (w, h, d) => new T.BoxGeometry(w, h, d), ...a), W = (...a) => put(fixed, (w, h, d) => box(w, h, d, .01), ...a), slab = (w, h, d, m, p) => add(body, new T.BoxGeometry(w, h, d), m, p);
   for (const id in ROOMS) {
-    const r = ROOMS[id], w = r.x1 - r.x0, d = r.z1 - r.z0, x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, top = r.low ? DOOR : TALL, lamp = lamps[id] = mat('#dcefff', { glow: 1.1, id: 'lamp-' + id });
-    add(fixed, box(w + 1, .3, d + 1, .01), deck(), [x, FLOOR - .15, z]); add(fixed, box(w + 1, .2, d + 1, .01), panel(), [x, FLOOR + top + .1, z]);
-    // Seams in the deck, and long lights in the ceiling
-    for (let i = 1; i < Math.round(w / 1.4); i++) add(fixed, box(.035, .012, d, .002), dark(), [r.x0 + i * w / Math.round(w / 1.4), FLOOR + .002, z]); for (let i = 1; i < Math.round(d / 1.4); i++) add(fixed, box(w, .012, .035, .002), dark(), [x, FLOOR + .002, r.z0 + i * d / Math.round(d / 1.4)]);
-    if (!r.low) for (const s of w > 5 ? [-1, 1] : [0]) { add(fixed, box(.5, .1, d * .74, .03), deep(), [x + s * w * .27, FLOOR + top - .03, z]); add(fixed, box(.26, .05, d * .7, .01), lamp, [x + s * w * .27, FLOOR + top - .09, z]).castShadow = false; }
+    const r = ROOMS[id], w = r.x1 - r.x0, d = r.z1 - r.z0, x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, lamp = lamps[id] = mat('#dcefff', { glow: 1.1, id: 'lamp-' + id }); if (r.low) continue;
+    slab(w + .5, .3, d + .5, deck(), [x, FLOOR - .15, z]); slab(w + .5, .2, d + .5, panel(), [x, FLOOR + TALL + .1, z]);       // each reaches halfway to the next room
+    // Seams in the deck, a darker border along the walls, beams and long lights on the ceiling
+    const nx = Math.round(w / 1.4), nz = Math.round(d / 1.4); for (let i = 1; i < nx; i++) add(fixed, box(.035, .012, d, .002), dark(), [r.x0 + i * w / nx, FLOOR + .002, z]); for (let i = 1; i < nz; i++) add(fixed, box(w, .01, .035, .002), dark(), [x, FLOOR + .002, r.z0 + i * d / nz]);
+    const beams = Math.max(1, Math.round(d / 2.2)); for (let i = 0; i < beams; i++) add(fixed, box(w, .16, .2, .04), shell(), [x, FLOOR + TALL - .05, r.z0 + (i + .5) * d / beams]);
+    for (const s of w > 5 ? [-1, 1] : [0]) { add(fixed, box(.5, .1, d * .74, .03), deep(), [x + s * w * .27, FLOOR + TALL - .13, z]); add(fixed, box(.26, .05, d * .7, .01), lamp, [x + s * w * .27, FLOOR + TALL - .19, z]).castShadow = false; }
+    if (w > 5) { add(fixed, box(w * .3, .06, d * .62, .02), deep(), [x, FLOOR + TALL - .01, z]); for (const s of [-1, 1]) add(fixed, new T.CylinderGeometry(.05, .05, d - .1, 6), panel(), [x + s * w * .13, FLOOR + TALL - .19, z], [PI / 2, 0, 0]); }
   }
   for (const w of WALLS) {
-    const { along, at, out, room } = w, top = ROOMS[room].low ? DOOR : TALL, lo = Math.min(at, at + out * .5), hi = Math.max(at, at + out * .5), face = (a, b) => [Math.min(at - out * a, at - out * b), Math.max(at - out * a, at - out * b)], win = WINDOWS.find(v => v[0] === room && v[1] === along && v[2] === out);
-    for (const [p, q] of w.parts) {
-      const hole = win && win[3] > p && win[4] < q ? win : null, a = Math.max(p, w.from), b = Math.min(q, w.to), solid = hole ? [[p, hole[3], 0, top], [hole[4], q, 0, top], [hole[3], hole[4], 0, LOW], [hole[3], hole[4], HIGH, top]] : [[p, q, 0, top]];
-      for (const [m, n, y0, y1] of solid) W(m, n, lo, hi, y0, y1, along, panel());
-      W(a, b, ...face(0, .05), 0, .16, along, dark()); W(a, b, ...face(0, .035), .16, .82, along, deep()); W(a, b, ...face(0, .06), .82, .88, along, shell()); W(a, b, ...face(0, .09), top - .2, top, along, shell()); W(a + .06, b - .06, ...face(.02, .07), top - .26, top - .22, along, lamps[room]).castShadow = false;
-      const n = Math.max(1, Math.round((b - a) / 1.75)); for (let i = 0; i <= n; i++) { const c = a + (b - a) * i / n; if (!hole || c < hole[3] - .1 || c > hole[4] + .1) W(Math.max(a, c - .06), Math.min(b, c + .06), ...face(0, .08), 0, top, along, shell()); }
-      if (hole) { const [, , , m, n] = hole; for (const [p, q, y0, y1] of [[m - .08, n + .08, LOW - .07, LOW + .05], [m - .08, n + .08, HIGH - .05, HIGH + .07], [m - .08, m + .05, LOW, HIGH], [n - .05, n + .08, LOW, HIGH]]) W(p, q, Math.min(...face(.09, 0), lo), Math.max(...face(.09, 0), hi), y0, y1, along, shell()); const k = Math.round((n - m) / 1.6); for (let i = 1; i < k; i++) { const c = m + (n - m) * i / k; W(c - .035, c + .035, (lo + hi) / 2 - .05, (lo + hi) / 2 + .05, LOW, HIGH, along, deep()); } }
+    const { along, at, out, room } = w; if (room === 'neck') continue; const thick = depth(w), lo = Math.min(at, at + out * thick), hi = Math.max(at, at + out * thick), face = (a, b) => [Math.min(at - out * a, at - out * b), Math.max(at - out * a, at - out * b)], [win] = cutout(WINDOWS, w), [niche] = cutout(NICHES, w), lamp = lamps[room];
+    for (const [p0, q0] of w.parts) {
+      const p = Math.max(p0, w.from - .25), q = Math.min(q0, w.to + .25), a = Math.max(p, w.from), b = Math.min(q, w.to), inside = v => v && v[3] > p && v[4] < q, hole = inside(win) ? win : null, shut = inside(niche) ? niche : null, holes = [shut && [shut[3], shut[4], 0, DOOR], hole && [hole[3], hole[4], LOW, HIGH]].filter(Boolean).sort((m, n) => m[0] - n[0]);
+      let from = p; for (const [m, n, y0, y1] of holes) { S(from, m, lo, hi, 0, TALL, along, panel()); if (y0) S(m, n, lo, hi, 0, y0, along, panel()); S(m, n, lo, hi, y1, TALL, along, panel()); from = n; } S(from, q, lo, hi, 0, TALL, along, panel());
+      for (const [m, n] of shut ? [[a, shut[3]], [shut[4], b]] : [[a, b]]) { W(m, n, ...face(0, .05), 0, .16, along, dark()); W(m, n, ...face(0, .035), .16, .82, along, deep()); W(m, n, ...face(0, .06), .82, .88, along, shell()); }
+      const n = Math.max(1, Math.round((b - a) / 1.75)), free = c => !holes.some(h => c > h[0] - .14 && c < h[1] + .14); for (let i = 0; i <= n; i++) { const c = a + (b - a) * i / n; if (free(c)) W(Math.max(a, c - .06), Math.min(b, c + .06), ...face(0, .08), 0, TALL - .19, along, shell()); }
+      if (hole) { const [, , , m, n] = hole; for (const [p, q, y0, y1] of [[m - .08, n + .08, LOW - .07, LOW + .05], [m - .08, n + .08, HIGH - .05, HIGH + .07], [m - .08, m + .05, LOW + .05, HIGH - .05], [n - .05, n + .08, LOW + .05, HIGH - .05]]) W(p, q, Math.min(...face(.09, 0), lo - (out < 0 ? .02 : 0)), Math.max(...face(.09, 0), hi + (out > 0 ? .02 : 0)), y0, y1, along, shell()); const k = Math.round((n - m) / 1.6); for (let i = 1; i < k; i++) { const c = m + (n - m) * i / k; W(c - .035, c + .035, (lo + hi) / 2 - .05, (lo + hi) / 2 + .05, LOW, HIGH, along, deep()); } }
     }
-    for (const g of w.gaps) W(g - doorWide, g + doorWide, lo, hi, DOOR, Math.max(top, DOOR + .02), along, panel());
+    W(w.from, w.to, ...face(0, .09), TALL - .2, TALL, along, shell()); W(w.from + .06, w.to - .06, ...face(.02, .07), TALL - .26, TALL - .2, along, lamp).castShadow = false;       // runs on above the doorways
+    for (const g of w.gaps) S(g - doorWide, g + doorWide, lo, hi, DOOR, TALL, along, panel());
   }
   // Frames round the doorways, with the name of the room on the side of the navigation room
   for (const d of DOORS) {
     const g = group(root, [d.x, FLOOR, d.z]); if (d.along === 'z') g.rotation.y = PI / 2; const f = group(g);
-    for (const s of [-1, 1]) { add(f, box(.16, DOOR, .74, .03), shell(), [s * (doorWide + .03), DOOR / 2, 0]); for (const q of [-1, 1]) add(f, box(.03, DOOR - .5, .02, .005), glow(), [s * (doorWide + .06), DOOR / 2, q * .375]); } add(f, box(doorWide * 2 + .3, .18, .74, .04), shell(), [0, DOOR, 0]); add(f, box(doorWide * 2, .02, .5, .005), dark(), [0, .012, 0]); bake(f);
-    if (d.sign) { const s = sign(d.sign, 1), back = d.to === 'neck' ? PI : d.to === 'archive' ? 0 : PI; s.position.set(0, DOOR + .3, back ? -.4 : .4); s.rotation.y = back; g.add(s); if (d.to === 'archive') { s.position.z = .4; } }
+    for (const s of [-1, 1]) { add(f, box(.16, DOOR, .74, .03), shell(), [s * (doorWide + .03), DOOR / 2, 0]); for (const q of [-1, 1]) add(f, box(.03, DOOR - .5, .02, .005), glow(), [s * (doorWide + .06), DOOR / 2, q * .375]); add(f, box(.03, DOOR - .3, .3, .01), deep(), [s * (doorWide - .055), DOOR / 2 - .02, 0]); } add(f, box(doorWide * 2 + .3, .18, .74, .04), shell(), [0, DOOR, 0]); add(f, box(doorWide * 2, .03, .56, .008), dark(), [0, .012, 0]); for (const q of [-1, 1]) add(f, box(doorWide * 2, .012, .05, .003), deep(), [0, .024, q * .2]); bake(f);
+    if (d.sign) { const s = sign(d.sign, 1), back = d.to !== 'archive'; s.position.set(0, DOOR + .29, back ? -.27 : .27); s.rotation.y = back ? PI : 0; g.add(s); }
   }
-  bake(fixed); return lamps;
+  fittings(fixed); bake(fixed); buildHull(body, lamps.neck); bake(body); return lamps;
+}
+// Pipes, vents and lockers against the walls, and the crates, which are solid in rooms.js
+function fittings(g) {
+  const at = (x, z, turn) => { const o = group(g, [x, FLOOR, z]); o.rotation.y = turn; return o; };       // +z points into the room
+  const vent = (x, z, turn, y = 1.9) => { const o = at(x, z, turn); add(o, box(.9, .5, .08, .03), deep(), [0, y, .03]); for (let i = 0; i < 5; i++) add(o, box(.76, .035, .05, .01), dark(), [0, y - .16 + i * .08, .065]); };
+  const pipes = (x, z, turn, y1 = TALL - .2, n = 3) => { const o = at(x, z, turn); for (let i = 0; i < n; i++) add(o, new T.CylinderGeometry(.035, .035, y1 - .16, 6), i === 1 ? bronze() : panel(), [(i - (n - 1) / 2) * .11, (y1 + .16) / 2, .07]); for (const y of [.5, 1.7, 2.9]) add(o, box(n * .11 + .1, .07, .13, .02), dark(), [0, y, .05]); };
+  const locker = (x, z, turn, n = 2) => { const o = at(x, z, turn); for (let i = 0; i < n; i++) { const c = (i - (n - 1) / 2) * .66; add(o, box(.62, 1.5, .14, .03), shell(), [c, 1.72, .06]); add(o, box(.5, 1.36, .03, .02), panel(), [c, 1.72, .135]); add(o, box(.05, .24, .04, .01), dark(), [c + .17, 1.7, .16]); add(o, box(.2, .03, .02, .005), glow(), [c, 2.26, .155]); } };
+  const { charge, hall, nav, archive, bay } = ROOMS, E = -PI / 2, B = PI / 2;
+  pipes(-4.75, charge.z0, 0); pipes(-1.25, charge.z0, 0); locker(charge.x1, -34, E, 3); vent(-5.2, charge.z1, PI); vent(-.7, charge.z1, PI); pipes(hall.x0, -28.9, B, TALL - .2, 4); vent(hall.x0, -27.2, B);
+  vent(1.75, nav.z1, PI); locker(-6.1, nav.z0, 0); vent(.5, nav.z0, 0); pipes(nav.x0, -23.2, B); pipes(nav.x1, -19.2, E); vent(archive.x1, -23.5, E); vent(archive.x1, -19, E); pipes(bay.x0, -23.6, B, TALL - .2, 4); locker(bay.x0, -18.7, B); vent(6.3, bay.z0, 0, 2.3); vent(10, bay.z0, 0, 2.3);
+  for (const c of CRATES) { const o = at(c.x, c.z, c.turn); for (let i = 0; i < c.n; i++) { const k = i ? .74 : .9, o2 = group(o, [i * .06, i * .78, 0]); o2.rotation.y = i * .35; add(o2, box(k, .74, k, .05), i ? shell() : deep(), [0, .39, 0]); for (const y of [.08, .7]) add(o2, box(k + .05, .09, k + .05, .03), dark(), [0, y, 0]); add(o2, box(.22, .12, k + .04, .01), bronze(), [0, .42, 0]); } }
 }
 export { sign, dark, deep, glow, shell };

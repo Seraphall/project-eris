@@ -26,9 +26,9 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
     reach: Object.fromEntries(SHIP.map(e => [e.id, 3.6])), size: { cradle: [.8, .9, 1], starmap: [1, .5, .9], archive: [.6, .4, .8], droppod: [1, 1.1, 1], sealed: [1, 1, 1.2], cockpit: [1, 1.2, 1.3], ...Object.fromEntries(PLANETS.map((_, i) => ['dome' + i, [.95, .7, .7]])) }, words: { complete: 'ERIS has scanned everything aboard that can be scanned.' },
 
     async build({ scene, saved, file, breathe }) {
-      await document.fonts?.load('600 50px Oxanium').catch(() => {}); const root = group(scene, [0, 0, 0], 'inside'), lamps = buildRooms(root), at = {}, made = {}; await breathe();
+      await document.fonts?.load('600 50px Oxanium').catch(() => {}); const root = group(scene, [0, 0, 0], 'inside'), hull = group(scene, [0, 0, 0], 'outside'), lamps = buildRooms(root, hull), at = {}, made = {}; await breathe();
       for (const id in SPOTS) { const s = SPOTS[id], g = group(root, [s.x, FLOOR, s.z], id); g.rotation.y = FACE[id]; made[id] = THINGS[id](g); if (!made[id]) bake(g); at[id] = { id, x: s.x, y: FLOOR + HIGH[id], z: s.z, room: s.room }; }
-      const name = sign('Cockpit', .7); name.position.set(SPOTS.cockpit.x, FLOOR + 3.25, SPOTS.cockpit.z - .1); name.rotation.y = PI; root.add(name);
+      const name = sign('Cockpit', .7); name.position.set(SPOTS.cockpit.x, FLOOR + 3.24, SPOTS.cockpit.z - .02); name.rotation.y = PI; root.add(name);
       const domes = PLANETS.map((p, i) => ({ ...domeAt(i), y: FLOOR + 1, room: 'dome' })), targets = Object.values(at);
       // --- Smaller things: racks in the archive, the pod's ring and shelf, planters
       const still = group(root);       // everything that never moves ends up in a few large meshes

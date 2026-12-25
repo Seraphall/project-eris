@@ -6,7 +6,7 @@ import { byId } from './entries.js';
 import { clamp, lerp, smooth } from './level.js';
 import { FLOOR, makeGarden } from './dome.js';
 import { domeShell, podModel } from './waterworks.js';
-import { domeAt } from './ship/rooms.js';
+import { TUNNEL, domeAt } from './ship/rooms.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI, V = () => new T.Vector3(), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const AT = [0, 3.7, -10.4], ROOM = 5.3;       // where the floor is on the ship, and how wide the room is
@@ -20,9 +20,12 @@ export function buildObservatory(ship, worlds, grounds) {
   // --- The room, and the neck that joins it to the cabin
   add(root, loft([[-1.9, 2.4, 2.6, .6], [-.3, 3.4, 3.2, .8]]), shell, [0, 0, .2], [-PI / 2, 0, 0]);
   add(root, cyl(ROOM + .15, ROOM - 1.2, .55, 40), shell, [0, -.3, 0]); add(root, cyl(ROOM, ROOM, .06, 40), deep, [0, -.03, 0]);
-  add(root, new T.TorusGeometry(ROOM + .02, .1, 6, 48), shell, [0, .12, 0], [PI / 2, 0, 0]); add(root, new T.TorusGeometry(ROOM - .16, .035, 4, 48), warm, [0, .05, 0], [PI / 2, 0, 0]);
-  const roof = add(root, new T.SphereGeometry(ROOM, 28, 9, PI * 1.5 + .2, PI * 2 - .4, 0, PI / 2), ERIS.glass('#8fc9c9'), [0, .12, 0]); roof.scale.y = .78; roof.renderOrder = 3;
-  for (let i = 0; i < 4; i++) { const h = group(root, [0, .12, 0]); h.scale.y = .78; add(h, new T.TorusGeometry(ROOM + .01, .055, 4, 36, PI), shell, [0, 0, 0], [0, .3 + i * PI / 4, 0]).castShadow = false; }
+  const hoop = (r, thick, sides) => { const gap = Math.asin((TUNNEL.w + .06) / r); return new T.TorusGeometry(r, thick, sides, 48, 2 * PI - 2 * gap).rotateZ(gap - PI / 2); };       // a ring with an opening for the tunnel
+  add(root, hoop(ROOM + .02, .1, 6), shell, [0, .12, 0], [PI / 2, 0, 0]); add(root, hoop(ROOM - .16, .035, 4), warm, [0, .05, 0], [PI / 2, 0, 0]);
+  const roof = add(root, new T.SphereGeometry(ROOM, 32, 10, 0, PI * 2, 0, PI / 2), ERIS.glass('#8fc9c9'), [0, .12, 0]);
+  const { w, y1, x2, y2 } = TUNNEL, f = v => v.toFixed(3); roof.material.vertexShader = roof.material.vertexShader.replace('void main(){', 'varying vec3 vCut;void main(){vCut=position;');       // no glass where the tunnel comes through
+  roof.material.fragmentShader = roof.material.fragmentShader.replace('void main(){', `varying vec3 vCut;void main(){float cx=abs(vCut.x)-${f(w + .08)},cy=vCut.y*.78+.06;if(vCut.z<0.&&cx<0.&&cy<${f(y2 + .08)}&&cx*${f(y2 - y1)}+(cy-${f(y1 + .1)})*${f(w - x2)}<0.)discard;`); roof.scale.y = .78; roof.renderOrder = 3;
+  for (let i = 0; i < 4; i++) { const h = group(root, [0, .12, 0]); h.scale.y = .78; add(h, new T.TorusGeometry(ROOM + .01, .055, 4, 36, PI), shell, [0, 0, 0], [0, PI / 8 + i * PI / 4, 0]).castShadow = false; }
   const table = group(root); add(table, cyl(ROOM - .75, ROOM - .75, .06, 40), dark, [0, .03, 0]); for (let i = 0; i < 12; i++) { const a = i * PI / 6; add(table, box(.04, .02, .5, .005), deep, [Math.sin(a) * (ROOM - 1.05), .065, Math.cos(a) * (ROOM - 1.05)], [0, a, 0]); } add(table, cyl(.9, .9, .05, 24), deep, [0, .06, 0]); add(table, new T.TorusGeometry(.9, .03, 4, 28), glow, [0, .08, 0], [PI / 2, 0, 0]);
 
   // --- One stand and glass dome for each world

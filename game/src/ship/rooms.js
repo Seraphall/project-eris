@@ -12,8 +12,12 @@ export const ROOMS = {
   nav: { name: 'Navigation', x0: -8.5, x1: 2.5, z0: -25.5, z1: -17, wakes: 0 },
   archive: { name: 'Archive', x0: -16, x1: -9, z0: -24.5, z1: -18, wakes: 1 },
   bay: { name: 'Pod bay', x0: 3, x1: 12, z0: -25.5, z1: -17, wakes: 2 },
-  neck: { name: 'Observatory', x0: -1.2, x1: 1.2, z0: -16.5, z1: -14.2, wakes: 0, low: true },
+  neck: { name: 'Observatory', x0: -1.2, x1: 1.2, z0: -16.5, z1: -15.3, wakes: 0, low: true },
 };
+// The way into the observatory is a tunnel that ends at the glass: straight up to y1, then sloping in to x2 at its top, y2
+export const TUNNEL = { w: 1.2, y1: 2.3, x2: .9, y2: 3.02 };
+const RISE = .78, FOOT = .06, SIZE = 5.3;                             // the glass roof is a flattened half ball, a little above the deck
+export const domeEdge = (x, y) => DOME.z - Math.sqrt(Math.max(0, SIZE ** 2 * (1 - (Math.max(0, y - FOOT) / (SIZE * RISE)) ** 2) - x * x));       // where the glass is on the side of the tunnel, y above the deck
 const MID = -21.25, HALF = .95;
 // Doorways: two rooms, the middle of the opening, and which way the wall it is in runs
 export const DOORS = [
@@ -36,7 +40,7 @@ export const WALLS = [];
 for (const id in ROOMS) {
   const r = ROOMS[id]; for (const [along, at, out, a, b] of [['x', r.z0, -1, r.x0, r.x1], ['x', r.z1, 1, r.x0, r.x1], ['z', r.x0, -1, r.z0, r.z1], ['z', r.x1, 1, r.z0, r.z1]]) {
     if (id === 'neck' && along === 'x' && out > 0) continue;       // open to the observatory
-    const gaps = DOORS.filter(d => d.along === along && (d.from === id || d.to === id) && Math.abs((along === 'x' ? d.z : d.x) - at) < .3).map(d => along === 'x' ? d.x : d.z), cuts = [a - T, ...gaps.flatMap(g => [g - HALF, g + HALF]), b + T], lo = Math.min(at, at + out * T), hi = Math.max(at, at + out * T);
+    const gaps = DOORS.filter(d => d.along === along && (d.from === id || d.to === id) && Math.abs((along === 'x' ? d.z : d.x) - at) < .3).map(d => along === 'x' ? d.x : d.z), cuts = [a - T, ...gaps.flatMap(g => [g - HALF, g + HALF]), id === 'neck' && along === 'z' ? b : b + T], lo = Math.min(at, at + out * T), hi = Math.max(at, at + out * T);
     const parts = []; for (let i = 0; i < cuts.length; i += 2) parts.push([cuts[i], cuts[i + 1]]);
     for (const [p, q] of parts) along === 'x' ? box('wall', p, q, lo, hi) : box('wall', lo, hi, p, q);
     for (const g of gaps) along === 'x' ? box('lintel', g - HALF, g + HALF, lo, hi, DOOR) : box('lintel', lo, hi, g - HALF, g + HALF, DOOR);
@@ -46,12 +50,14 @@ for (const id in ROOMS) {
 // The observatory's low rim, in short straight pieces, open toward the neck
 const N = 28; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * Math.PI; if (Math.abs(a - Math.PI) < .24) continue; solids.push({ type: 'box', kind: 'rim', x: DOME.x + Math.sin(a) * 5.12, z: DOME.z + Math.cos(a) * 5.12, yaw: a, hx: .62, hz: .22, y0: FLOOR - .5, y1: FLOOR + 3 }); }
 for (let i = 0; i < 4; i++) { const p = domeAt(i); cyl('dome', p.x, p.z, 1.13, 1.7); }
-box('sill', -1.2, 1.2, -16.05, -15.35, -.5, .2);       // over the observatory's rim
 box('cradle', -4, -2, -37.4, -36.85, -.5, 2.2); cyl('dais', SPOTS.cradle.x, SPOTS.cradle.z, .85, .16);
-cyl('starmap', SPOTS.starmap.x, SPOTS.starmap.z, 1.12, .86);
+cyl('starmap', SPOTS.starmap.x, SPOTS.starmap.z, 1.12, 1.85);       // as high as the hologram, so that the camera stays out of it
 box('archive', -13.35, -12.45, MID - .62, MID + .62, -.5, 1.05); for (const z of [-24.15, -18.35]) box('racks', -15.6, -9.6, z - .35, z + .35, -.5, 2.6);
 cyl('pod', SPOTS.droppod.x, SPOTS.droppod.z, 1.32, 2.3); box('shelf', 5, 11.4, -25.5, -24.9, -.5, 1.1);
 for (const [x, z] of TUBS) box('tub', x - .5, x + .5, z - .5, z + .5, -.5, .55);
+// Crates: turn, and how many on top of each other
+export const CRATES = [{ x: -5.75, z: -31.3, turn: .15, n: 2 }, { x: -.3, z: -36.7, turn: -.2, n: 1 }, { x: 3.75, z: -24.75, turn: .1, n: 2 }, { x: 11.2, z: -17.85, turn: -.15, n: 1 }];
+for (const c of CRATES) cyl('crate', c.x, c.z, .58, c.n * .78);
 // The door between the charging bay and the hall is stuck low down until ERIS has jumped over it once
 export const stuck = box('stuck', -3 - HALF, -3 + HALF, -30.34, -30.16, -.5, .72);
 
@@ -59,6 +65,6 @@ const inRoom = (r, x, z, pad = 0) => x > r.x0 - pad && x < r.x1 + pad && z > r.z
 // Which room a place is in. A doorway belongs to the closest one.
 export function roomAt(x, z) { for (const id in ROOMS) if (inRoom(ROOMS[id], x, z)) return id; if (Math.hypot(x - DOME.x, z - DOME.z) < DOME.r) return 'dome'; for (const id in ROOMS) if (inRoom(ROOMS[id], x, z, .3)) return id; return ''; }
 // How high the camera can go
-export function roofAt(x, z) { const d = Math.hypot(x - DOME.x, z - DOME.z); if (d < DOME.r && z > ROOMS.neck.z1 - .4) return 3.7 + .12 + .78 * Math.sqrt(Math.max(0, (DOME.r - .1) ** 2 - d * d)); const r = ROOMS[roomAt(x, z)]; return FLOOR + (!r || r.low ? DOOR : TALL); }
+export function roofAt(x, z) { if (Math.abs(x) < 1 && z > -16.75 && z < domeEdge(x, TUNNEL.y2)) return FLOOR + TUNNEL.y2; const d = Math.hypot(x - DOME.x, z - DOME.z); if (d < DOME.r && z > ROOMS.neck.z1 - .4) return 3.7 + .12 + .78 * Math.sqrt(Math.max(0, (DOME.r - .1) ** 2 - d * d)); const r = ROOMS[roomAt(x, z)]; return FLOOR + (!r || r.low ? DOOR : TALL); }
 
 export const SHIP_LAND = { heightAt: () => FLOOR, roofAt, solids, edge: 80, base: { ...START.pod, y: FLOOR }, dome: null };
