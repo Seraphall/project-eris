@@ -11,6 +11,7 @@ import { PLANTS as SKY } from '../sky/flora.js';
 import { PLANTS as ICE } from '../ice/flora.js';
 import { PLANTS as CITY } from '../city/flora.js';
 import { sound } from '../sound.js';
+import { partSize } from '../pack.js';
 import { PLACES } from './places.js';
 import { BEDS, HELPERS } from './rules.js';
 
@@ -58,14 +59,14 @@ export function buildStation(scene, { modelOf, station, friends }) {
   return {
     at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
     craft() { busy = 2.4; },       // the workshop's arm gets to work
-    // folds: { id: how far it is unfolded } while the base is being packed or unpacked
-    update(dt, t, up, folds) {
-      const was = open; if (folds) up = true; open = folds ? .999 : clamp(open + (up ? dt / 1.9 : -9)); if (up && !folds && was === 0 && open < 1) sound.play('unfold', { at: base, gain: .5 });
-      parts.forEach((p, i) => { const k = folds ? folds[p.id] : smooth(i * .2, i * .2 + .6, open); p.g.visible = k > 0; p.g.scale.set(.4 + .6 * k, Math.max(.01, k), .4 + .6 * k); p.solid.off = k < .5; const ready = open === 1 && station.waiting(p.id); p.mark.visible = ready; if (ready) { p.mark.rotation.y = t * 1.6; p.mark.position.y = p.top + Math.sin(t * 2.4) * .07; } });
+    // folds: how far they have unfolded, 0 to 1, while the base is being packed or unpacked
+    update(dt, t, up, folds = null) {
+      const was = open; if (folds !== null) up = true; open = folds !== null ? Math.min(.999, folds) : clamp(open + (up ? dt / 1.9 : -9)); if (up && folds === null && was === 0 && open < 1) sound.play('unfold', { at: base, gain: .5 });
+      parts.forEach((p, i) => { const k = partSize(i, open); p.g.visible = k > 0; p.g.scale.set(.4 + .6 * k, Math.max(.01, k), .4 + .6 * k); p.solid.off = k < .5; const ready = open === 1 && station.waiting(p.id); p.mark.visible = ready; if (ready) { p.mark.rotation.y = t * 1.6; p.mark.position.y = p.top + Math.sin(t * 2.4) * .07; } });
       if (!open) return;
       green.beds.forEach((b, i) => { const now = station.beds[i]?.crop || ''; if (now !== b.crop) { b.g.clear(); b.crop = now; if (now) for (const [x, z] of [[-.17, -.3], [.16, 0], [-.12, .31]]) { const c = crop(now); c.position.set(x, 0, z); c.rotation.y = x * 20 + z * 9; b.g.add(c); } } if (now) { const k = station.grown(i); for (const c of b.g.children) c.scale.setScalar(TALL[now] * (.14 + .56 * k)); } });
       // One friend at a time rests in the bay. Someone back with a find goes first.
-      const home = folds ? [] : friends().filter(k => HELPERS[k] && (station.away(k) ?? 1) === 1), back = home.find(k => station.away(k) === 1), want = back || (home.length ? home[Math.floor(t / 40) % home.length] : ''); if (want !== (guest?.id || '')) visit(want);
+      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && (station.away(k) ?? 1) === 1), back = home.find(k => station.away(k) === 1), want = back || (home.length ? home[Math.floor(t / 40) % home.length] : ''); if (want !== (guest?.id || '')) visit(want);
       if (guest) { guest.g.position.y = guest.fly ? .7 + Math.sin(t * 1.4) * .12 : 0; guest.g.rotation.y = Math.sin(t * .23) * .5 + .2; guest.pose?.(t, 0, { walked: 0, treat: back ? 'pet' : '' }); }
       busy = Math.max(0, busy - dt); const w = busy ? 7 : .5, k = busy ? .5 : .12; shop.arm.rotation.y = .5 + Math.sin(t * w) * k; shop.elbow.rotation.x = .25 + Math.sin(t * w * 1.3) * k * .5; shop.wrist.rotation.x = .35 + Math.cos(t * w * 1.7) * k * .5;
     },
