@@ -10,7 +10,7 @@ import { sound } from '../sound.js';
 import { beastOf } from './beasts.js';
 
 const { group } = ERIS, PI = Math.PI, SEEN = 52, any = (a, b) => a + Math.random() * (b - a), turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
-const TALK = { heron: [14, 30, 26], cupsnail: [6, 14, 9], tuftling: [4, 10, 12], mistback: [6, 13, 12], capling: [5, 12, 12], veilswift: [3, 8, 34], sailback: [5, 12, 14], dunepip: [4, 9, 12], foamgull: [4, 11, 44], flurrykin: [4, 9, 14], mosshare: [6, 14, 10], thawgoose: [4, 10, 46], drizzlebell: [4, 10, 14], rootpup: [5, 12, 14], kitefinch: [2, 6, 32] };       // seconds between calls (least, most), and how far they carry
+const TALK = { heron: [14, 30, 26], cupsnail: [6, 14, 9], tuftling: [4, 10, 12], mistback: [6, 13, 12], capling: [5, 12, 12], veilswift: [3, 8, 34], sailback: [5, 12, 14], dunepip: [4, 9, 12], foamgull: [4, 11, 44], flurrykin: [4, 9, 14], mosshare: [6, 14, 10], thawgoose: [4, 10, 46], drizzlebell: [4, 10, 14], rootpup: [5, 12, 14], kitefinch: [2, 6, 32], gutterfrog: [3, 8, 16], sillmarten: [5, 12, 13], rooftern: [5, 12, 40] };       // seconds between calls (least, most), and how far they carry
 
 // beasts: from worlds.js. height, surface: the ground and the water on it, in metres. solids: what stands in the way. edge: how far out they go.
 // plots: [x, z] of every patch, and grown(i): has it grown over?
@@ -53,10 +53,10 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
     },
     creep(a, dt, c) { if (!guest(a, dt, c, 7, 13, .8)) return; const still = c.d < 2 && c.noise > 1.6; a.hide = clamp(a.hide + (still ? 4 : -.7) * dt); if (a.wait < 0) { a.wait = any(3, 8); aim(a, near(a, 1, 4)); } walk(a, a.hide > .1 ? 0 : a.id === 'cupsnail' ? .16 : .42, dt, 2); },
     dash(a, dt, c) { if (!guest(a, dt, c, 8, 15, 1.2)) return; if (a.wait < 0) { a.wait = any(1.6, 4.5); aim(a, near({ x: a.x + 2, z: a.z + 3 }, 0, 4.5) || near(a, 1, 4)); } if (c.d < 1.8 && c.noise > 1.6 && a.wait < 3) { a.wait = 4; aim(a, near({ x: a.x + c.dx * 4, z: a.z + c.dz * 4 }, 0, 2)); } a.sail = lerp(a.sail ?? 1, a.v > .5 ? 1 : .8, Math.min(1, dt * 5)); walk(a, 3.4, dt, 8); },
-    leap(a, dt, c) { if (!guest(a, dt, c, 7, 13, 1.1)) return; if (a.wait < 0) { a.wait = any(2.4, 5); aim(a, near(a, 2, 5)); } if (c.d < 1.7 && c.noise > 1.6 && a.wait < 4) { a.wait = 5; aim(a, near({ x: a.x + c.dx * 4, z: a.z + c.dz * 4 }, 0, 2)); } const was = a.hop; hop(a, dt, 1.25, .16, .6); if (was > 0 && !a.hop) sound.play('step', { ground: 'snow', at: a, reach: 12 }); },
+    leap(a, dt, c) { if (!guest(a, dt, c, 7, 13, 1.1)) return; if (a.wait < 0) { a.wait = any(2.4, 5); aim(a, near(a, 2, 5)); } if (c.d < 1.7 && c.noise > 1.6 && a.wait < 4) { a.wait = 5; aim(a, near({ x: a.x + c.dx * 4, z: a.z + c.dz * 4 }, 0, 2)); } const was = a.hop; hop(a, dt, 1.25, .16, .6); if (was > 0 && !a.hop) sound.play('step', { ground: a.kind === 'snow' ? 'snow' : 'water', at: a, reach: 12 }); },
     drift(a, dt, c) { if (!guest(a, dt, c, 5, 11, .5)) return; if (a.wait < 0) { a.wait = any(5, 9); aim(a, near(a, 1, 4)); } const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz); if (d > .2) { a.x += dx / d * .4 * dt; a.z += dz / d * .4 * dt; turn(a, Math.atan2(dx, dz), dt); } a.lift = 1.5 + Math.sin(c.t * .5 + a.seed) * .45; },
     nest(a, dt, c) {
-      const homes = plots.filter((_, i) => grown(i)), want = homes.length > a.i * 2, home = homes[a.i ? homes.length - 1 : 0]; a.show = clamp(a.show + (want ? 1 : -1) * dt * .8); if (!want) return; const p = { x: home[0], z: home[1] };
+      const homes = plots.filter(([x, z], i) => grown(i) && surface(x, z) < height(x, z)), want = homes.length > a.i * 2, home = homes[a.i ? homes.length - 1 : 0]; a.show = clamp(a.show + (want ? 1 : -1) * dt * .8); if (!want) return; const p = { x: home[0], z: home[1] };
       if (a.home !== home && !a.call) { if (a.home && c.far < 26) { /* it walks over once ERIS is somewhere else */ } else { const q = near(p, .3, 2.6); if (q) { a.home = home; put(a, q); } else { a.show = 0; return; } } }
       const jumps = a.gait === 'hop'; if (a.call) {       // called over by ERIS: go to the spot, then turn to face it
         a.hide = clamp(a.hide - dt * 4); a.tx = a.call.x; a.tz = a.call.z; const left = Math.hypot(a.tx - a.x, a.tz - a.z); if (a.near) { a.near = left < .45; a.v *= Math.exp(-dt * 8); turn(a, a.call.yaw, 1 - Math.exp(-dt * 5)); a.hop = 0; } else { if (jumps && left > .5) hop(a, dt, .8 * (a.call.haste || 1), .05, .34); else { a.hop = 0; walk(a, Math.min(1.3 * (a.call.haste || 1), .35 + left * 1.6), dt, 6); } a.near = left < .18 && !a.hop; } return;
@@ -75,9 +75,10 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
       if (a.up) {
         const dx = X - a.x, dy = Y - a.y, dz = Z - a.z, d = Math.hypot(dx, dz), v = p ? clamp(d * .9, .9, 6.5) : clamp(d * 1.6, 2.5, 8.5), k = 1 - Math.exp(-dt * (p ? 3 : 1.7)); a.vx += (dx / (d || 1) * v - a.vx) * k; a.vz += (dz / (d || 1) * v - a.vz) * k; const was = a.yaw;
         a.x += a.vx * dt; a.z += a.vz * dt; a.y += p ? (Y + Math.min(7, d * .5) - a.y) * (1 - Math.exp(-dt * 2.4)) : clamp(dy, -3, 3.2) * dt; if (a.x !== undefined && Math.hypot(a.vx, a.vz) > .3) turn(a, Math.atan2(a.vx, a.vz), 1 - Math.exp(-dt * 5)); a.bank = lerp(a.bank || 0, clamp(-Math.atan2(Math.sin(a.yaw - was), Math.cos(a.yaw - was)) / Math.max(dt, .001) * .5, -.6, .6), Math.min(1, dt * 3));
+        a.y = Math.max(a.y, Math.max(height(a.x, a.z), surface(a.x, a.z)) + Math.min(.8, d * .4));       // over the ground on the way down, too
         a.fly = p ? smooth(.15, 1.6, d) : Math.min(1, a.fly + dt * 3); if (p && d < .16) { a.up = false; a.fly = 0; a.y = Y; a.x = a.tx = p.x; a.z = a.tz = p.z; a.v = 0; a.bank = 0; a.wait = any(1, 4); } a.aloft = true;
       } else {
-        a.aloft = false; if (c.d < (c.noise > 2.6 ? 4.5 : 2) && c.noise > .4) f.startle = true; if (a.wait < 0) { a.wait = any(2, 6); aim(a, near(a, .4, 1.4)); } walk(a, .45, dt); a.down = a.v < .06 && Math.sin(T * .5) > -.1; a.y = height(a.x, a.z);
+        a.aloft = false; if (c.d < (c.noise > 2.6 ? 4.5 : 2) && c.noise > .4 || surface(a.x, a.z) > a.y + .05) f.startle = true; if (a.wait < 0) { a.wait = any(2, 6); aim(a, near(a, .4, 1.4)); } walk(a, .45, dt); a.down = a.v < .06 && Math.sin(T * .5) > -.1; a.y = height(a.x, a.z);
       }
     },
   };
@@ -91,7 +92,7 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
   const flocks = {}; for (const id in beasts) if (beasts[id].way === 'flock') flocks[id] = { n: beasts[id].n, from: beasts[id].from, on: false, mode: 'air', t: any(6, 14), x: 0, z: 0, y: 12, r: 5.5, spin: .85, spot: null, startle: false };
   function lead(f, dt, c) {
     if (!f.on && c.health >= f.from) Object.assign(f, { on: true, x: c.body.x + 26, z: c.body.z - 20, y: c.body.y + 13, w: 0 }); if (!f.on) return; f.w = (f.w || 0) + dt * .06; f.t -= dt;
-    const X = f.spot ? f.spot.x : c.body.x + Math.cos(f.w * 2.1) * 15, Z = f.spot ? f.spot.z : c.body.z + Math.sin(f.w * 1.7) * 15 - 5, dx = X - f.x, dz = Z - f.z, d = Math.hypot(dx, dz) || 1, v = Math.min(3.4, d) * dt; f.x += dx / d * v; f.z += dz / d * v; f.y += (Math.max(height(f.x, f.z), c.body.y) + 9 - f.y) * Math.min(1, dt * .4);
+    const X = f.spot ? f.spot.x : c.body.x + Math.cos(f.w * 2.1) * 15, Z = f.spot ? f.spot.z : c.body.z + Math.sin(f.w * 1.7) * 15 - 5, dx = X - f.x, dz = Z - f.z, d = Math.hypot(dx, dz) || 1, v = Math.min(3.4, d) * dt; f.x += dx / d * v; f.z += dz / d * v; f.y += (Math.max(height(f.x, f.z), surface(f.x, f.z), c.body.y) + 9 - f.y) * Math.min(1, dt * .4);
     if (f.mode === 'land' && (f.t < 0 || f.startle || Math.hypot(f.spot.x - c.body.x, f.spot.z - c.body.z) > 60)) { f.mode = 'air'; f.spot = null; f.t = f.startle ? any(16, 26) : any(20, 36); f.startle = false; } else if (f.mode === 'air' && f.t < 0) { const s = near(c.body, 11, 22, (x, z) => free(x, z, .8) && free(x + 1.4, z, .3) && free(x - 1.4, z, .3), 20); if (s) { f.mode = 'land'; f.spot = s; f.t = any(28, 44); f.startle = false; } else f.t = 4; }
   }
 

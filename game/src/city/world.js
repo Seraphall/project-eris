@@ -9,6 +9,8 @@ import { drawGust } from '../gustview.js';
 import { GUSTS, HOUSES, WELL, drop, heightAt, inWell, open, sea, seaAt, solids, terrain, vents } from './level.js';
 import { LEVELS } from './tide.js';
 import { PLANTS, soaked, water } from './flora.js';
+import { thicken } from '../nature/air.js';
+import { uncut } from '../nature/worlds.js';
 
 const { mat, shader, add, group, box, cyl } = ERIS;
 // [while the sea still comes in, once it has stopped]
@@ -68,7 +70,7 @@ export function buildWorld(scene) {
   // --- Plants and rocks, drawn as instances
   const E = new T.Euler(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3();
   function plant(parts, spots, { shadow = true } = {}) { const ms = spots.map(([x, y, z, k, turn, tilt = 0]) => new T.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * .7)), S.setScalar(k))), made = parts.map(([geo, color, o, d]) => { const m = new T.InstancedMesh(geo, soaked(color, o, d), ms.length); ms.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); return { made, ms }; }
-  function spots(n, max, k0, k1, tilt, ok) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 40) { const a = rnd() * 6.283, r = max * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r, y = heightAt(x, z); if (ok(y, x, z) && open(x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out; }
+  function spots(n, max, k0, k1, tilt, ok) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 40) { const a = rnd() * 6.283, r = max * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r, y = heightAt(x, z); if (ok(y, x, z) && open(x, z) && uncut('city', x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out; }
   const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.setScalar(.01))); m.instanceMatrix.needsUpdate = true; } } }) })); };
   const rooted = solids.filter(s => s.kind === 'kelp').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); some('lanternkelp', [...rooted, ...spots(26, 50, .5, .75, 0, (y, x, z) => y < -2 && y > -5 && !(Math.abs(x) < 3 && z < -6))], .9, {}, 2);
   plant([[strapForest(), '#5f8f4a', { rough: .6, rim: .3, double: true }, { limp: true }]], spots(70, 60, .8, 1.5, 0, (y, x, z) => y < -7 && Math.abs(x) > 3.4), { shadow: false });
@@ -83,7 +85,7 @@ export function buildWorld(scene) {
     sun: daylight.sun, daylight, found, deep,
     // health: how far the city has recovered. calm: 0 to 1, how much the water has cleared since the sea stopped coming in.
     update(dt, { time, body, camera, health, yaw, pixels, wake, calm }) {
-      feet.value.set(body.x, body.y, body.z); for (const l of streaks) l.visible = vents.on; water.uSea.value = sea.y; daylight.update({ time, body, camera, health, yaw, pixels }); scene.fog.near = 20 + 14 * health; scene.fog.far = 92 + 40 * health; lampM.emissiveIntensity = .5 + daylight.state.night * .9;
+      feet.value.set(body.x, body.y, body.z); for (const l of streaks) l.visible = vents.on; water.uSea.value = sea.y; daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 20 + 14 * health, 92 + 40 * health); lampM.emissiveIntensity = .5 + daylight.state.night * .9;
       su.wake.value = wake; su.clear.value += (clamp(calm * .8 + health * .2) - su.clear.value) * Math.min(1, dt); deep.update(dt, camera); su.below.value = deep.under ? 1 : 0; su.fogNear.value = scene.fog.near; su.fogFar.value = scene.fog.far;
     },
   };

@@ -16,6 +16,7 @@ const LOOKS = {
   snow: { n: 1700, box: [17, 9, 17], go: [.35, -1.25, .2], size: 0.034, colour: '#ffffff', alpha: .9, form: 1, stir: .35 },
   glitter: { n: 1100, box: [14, 6, 14], go: [.05, -.14, .05], size: .045, colour: '#ffffff', alpha: 1, form: 3, stir: .3, lit: true },
   spores: { n: 520, box: [17, 7, 17], go: [.12, -.4, .08], size: .05, colour: '#8ff7e6', alpha: .8, form: 1, stir: .5, lit: true },
+  glimmer: { n: 300, box: [18, 7, 18], go: [.1, .42, .06], size: .042, colour: '#ffdf9a', alpha: .85, form: 1, stir: .5, lit: true },       // lights that rise out of the water
   petals: { n: 360, box: [18, 6, 18], go: [1.3, -.35, 3], size: .07, colour: '#ffb9cb', alpha: .95, form: 2, stir: .6 },
   fluff: { n: 330, box: [18, 7, 18], go: [2.6, .12, 1], size: .06, colour: '#fff8e2', alpha: .8, form: 1, stir: .6 },
 };
