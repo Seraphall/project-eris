@@ -57,7 +57,8 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       racks.forEach((r, i) => { const on = i < done; r.material.emissiveIntensity = on ? 1.1 : 0; r.material.color.set(on ? '#80c0ff' : '#46545a'); });
 
       if (file.kit?.upgrades?.includes?.('light')) { doorWriting().color.set('#c9b2ff'); doorWriting().emissive.set('#a583ff'); doorWriting().emissiveIntensity = 1; }        // the light scanner brings it out
-      const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => true, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, text, { sec: 7 }); } });
+      const BY_LIGHT = { sealed: 'The light brings out the writing around the edge: "Not before all of them are well." The door stays shut.' };
+      const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => true, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, here.kit.has('light') && BY_LIGHT[id] || text, { sec: 7 }); } });
       return {
         sun: space.sun, targets, start: START[how], zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
         settle() {}, save: () => ({ power, freed, read }), health: () => 1, waterAt: () => -99, ground: () => 'stone',
@@ -68,7 +69,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { const s = state(ui); archive.show(s); read = found(s).length; ui.toggle('station', true); } },
             { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
             ...domes.map((d, i) => ({ text: 'Look into the ecodome', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
-            game.kit.has('light') ? door('sealed', 'A sealed door', 'The light brings out the writing around the edge: "Not before all of them are well." The door stays shut.') : door('sealed', 'A sealed door', 'It doesn\'t move. There is writing around the edge, too faint for ERIS\'s scanner. Another kind of light might bring it out.'),
+            door('sealed', 'A sealed door', 'It doesn\'t move. There is writing around the edge, too faint for ERIS\'s scanner. Another kind of light might bring it out.'),
             door('cockpit', 'Locked'),
           ];
         },
