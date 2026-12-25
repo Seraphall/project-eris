@@ -9,8 +9,39 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
     uPulseAt: { value: new T.Vector3() },
     uPulseCol: { value: new T.Color('#7af0e0') },
     uRim: { value: new T.Color('#ffd9a0') },
+    // What fades because it is between the camera and ERIS, set by game/src/veil.js. All off by default.
+    uVeilA: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },   // x, z, then half width and depth, or the radius and -1 for something round
+    uVeilB: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },   // turn, bottom, top, how much it has faded
+    uVeilAt: { value: new T.Vector4() },                          // ERIS's feet, and 1 when any of this is on
+    uSoft: { value: 0 },
+    uRoomLo: { value: new T.Vector4() }, uRoomHi: { value: new T.Vector3() },   // indoors: the room ERIS is in, and 1 in w
   };
 
+  // Fades by covering only some of the samples in each pixel, which looks smooth and needs no sorting, so merged meshes can do it. Where there are no
+  // samples (uSoft is 0), it leaves out whole pixels in a fixed pattern. KEEP in a material's defines turns it off.
+  const VEIL = `
+    float solid = 1.;
+    #ifndef KEEP
+    if (uVeilAt.w > 0.) {
+      float veil = 0.;
+      for (int i = 0; i < 4; i++) { vec4 a = uVeilA[i], b = uVeilB[i]; if (b.w <= veil || vW.y < b.y || vW.y > b.z) continue;
+        vec2 q = vW.xz - a.xy; if (a.w < 0.) { if (length(q) > a.z) continue; } else { float c = cos(b.x), s = sin(b.x); q = abs(vec2(q.x * c - q.y * s, q.x * s + q.y * c)); if (q.x > a.z || q.y > a.w) continue; }
+        veil = b.w; }
+      // Straight in front of ERIS, whatever it is, apart from grass at its feet
+      vec3 f = vW - cameraPosition, to = uVeilAt.xyz + vec3(0., .8, 0.) - cameraPosition; float D = length(to), t = dot(f, to) / (D * D);
+      if (t > 0. && t < 1. - .9 / D && vW.y > uVeilAt.y + .5) { vec3 off = f / t - to, side = normalize(vec3(-to.z, 0., to.x) + 1e-5), up = cross(side, to / D); veil = max(veil, .75 * smoothstep(1., .7, length(vec2(dot(off, side) / .6, dot(off, up) / 1.05)))); }
+      // Everything before the point where the line of sight enters the room, and what hangs on the wall there
+      if (uRoomLo.w > 0. && vW.y > uRoomLo.y + .04) { vec3 p = (uRoomLo.xyz - cameraPosition) / f, q = (uRoomHi - cameraPosition) / f, lo = min(p, q), hi = max(p, q); float into = max(lo.x, max(lo.y, lo.z)); if (into > 0. && into < min(hi.x, min(hi.y, hi.z)) && (into - 1.) * length(f) > -.36) veil = 1.; }
+      if (veil > .99) discard;
+      #ifdef ALPHA_TO_COVERAGE
+      if (uSoft > .5) { solid = 1. - veil; veil = 0.; }
+      #elif !defined(OPAQUE)
+      solid = 1. - veil; veil = 0.;       // see-through already
+      #endif
+      ivec2 c = ivec2(gl_FragCoord.xy) & 3; int x = c.x ^ c.y, m = ((x & 1) << 3) | ((c.y & 1) << 2) | (x & 2) | ((c.y & 2) >> 1);
+      if (veil > (float(m) + .5) / 16.) discard;
+    }
+    #endif`;
   // Adds a rim light, optional wind sway, and the world-space scan pulse to a standard material.
   function inject(m, { rim = 0.5, sway = 0, pulse = false }) {
     m.onBeforeCompile = s => {
@@ -34,7 +65,8 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
           #endif
           vW = (modelMatrix * ww).xyz;`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;uniform vec4 uVeilA[4],uVeilB[4],uVeilAt,uRoomLo;uniform vec3 uRoomHi;uniform float uSoft;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${VEIL}`)
         .replace('#include <opaque_fragment>', `
           float rimK = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
           outgoingLight += uRim * rimK * ${rim.toFixed(3)};
@@ -48,7 +80,8 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
             outgoingLight += uPulseCol * (edge * .45 + inside * line * .4);
           }
           #endif
-          #include <opaque_fragment>`);
+          #include <opaque_fragment>
+          gl_FragColor.a *= solid;`);
     };
     m.customProgramCacheKey = () => `eris${rim}|${sway}|${pulse}`;
     return m;
@@ -56,11 +89,15 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
   const cache = {};
   function mat(color, o = {}) {
     const key = color + JSON.stringify(o);
-    return cache[key] ||= inject(new T.MeshStandardMaterial({
+    if (cache[key]) return cache[key];
+    const m = cache[key] = inject(new T.MeshStandardMaterial({
       color, flatShading: true, roughness: o.rough ?? 0.65, metalness: o.metal ?? 0.05,
       emissive: o.glow ? color : '#000', emissiveIntensity: o.glow ?? 0,
       side: o.double ? T.DoubleSide : T.FrontSide,
     }), o);
+    m.userData.shared = !o.id && !o.part;       // anything may be made of it, and nothing changes it later
+    if (/ground/.test(o.id)) m.defines.KEEP = ''; else m.alphaToCoverage = true;       // the land itself never fades
+    return m;
   }
 
   const shader = (vertexShader, fragmentShader, uniforms, extra) =>

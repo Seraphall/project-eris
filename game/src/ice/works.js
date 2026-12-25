@@ -90,7 +90,7 @@ export function buildWorks(scene, heat) {
   }));
   // --- The winter engine, with the last sun in its cage and a sheet of ice over the door
   const eg = group(scene, [ENGINE.x, ENGINE.y, ENGINE.z], 'engine'), dial = mat('#ffffff', { glow: .7, id: 'dial' }), { needle, cage } = engineModel(eg, dial); condense(eg); const face = seen('engine', ENGINE, 2.1); face.z = ENGINE.z + 2.6; const sunny = mat(SUN, { glow: 1.7, id: 'last-sun' }), caged = group(cage), put = group(scene, [BOWL.x, BOWL.y + .98, BOWL.z], 'sun'); sunModel(caged, .3, sunny); sunModel(put, .42, sunny);
-  const pane = mat('#a9d4f0', { rough: .08, metal: .05, rim: .8, glow: .1, id: 'seal' }); pane.transparent = true; pane.opacity = .82; const sheet = group(scene, [seal.x, ENGINE.y - .3, seal.z], 'seal'); add(sheet, loft([[0, 3.5, .8, .2], [1.6, 3.3, .6, .16, .05], [3.1, 3.4, .5, .14], [4.3, 3.5, .7, .2, .05]]), pane, [0, 0, 0], [-PI / 2, 0, 0]);
+  const pane = mat('#a9d4f0', { rough: .08, metal: .05, rim: .8, glow: .1, id: 'seal' }); pane.transparent = true; pane.alphaToCoverage = false; pane.opacity = .82; const sheet = group(scene, [seal.x, ENGINE.y - .3, seal.z], 'seal'); add(sheet, loft([[0, 3.5, .8, .2], [1.6, 3.3, .6, .16, .05], [3.1, 3.4, .5, .14], [4.3, 3.5, .7, .2, .05]]), pane, [0, 0, 0], [-PI / 2, 0, 0]);
   const take = { x: CAGE.x, y: CAGE.y, z: CAGE.z + .5 };
   // --- The sun bowl, and light that streams from it
   const sg = group(still, [BOWL.x, BOWL.y, BOWL.z], 'sunbowl'); bowlModel(sg); sg.rotation.y = RUIN.yaw; seen('sunbowl', BOWL, .7);
