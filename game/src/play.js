@@ -22,6 +22,7 @@ import { PLANETS, byId } from './entries.js';
 import { makePals } from './pals.js';
 import { makeUI } from './ui.js';
 import { landed } from './save.js';
+import { makeNews } from './news.js';
 import { learning, place } from './guide.js';
 import { makeArrival } from './arrive.js';
 import { sound } from './sound.js';
@@ -41,12 +42,12 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const file = saves.read(slot) || { played: 0, skin: 'silver' }, saved = file[here] || {}, first = !hub && !landed(file, here);
   const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), veil = makeVeil(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; await breathe();
   const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit);
-  let played = file.played;
+  let played = file.played; const news = makeNews(file);
   const nature = at.nature ? buildNature(planet, at, { scene, saved: saved.nature, kit, played: () => played, few: matchMedia('(pointer: coarse)').matches }) : null; if (nature) targets.push(...nature.targets); await breathe();
   onScene(scene);
   let dived = false, gone = false, ready = false, arrival = null;
   let wings = null; const fit = () => { body.climber = kit.has('grips'); body.glider = kit.has('glider') && !hub; if (kit.has('glider')) wings = wearGlider(eris); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); if (kit.has('heat')) wearHeat(eris); body.diver = kit.has('dive') && !hub; if (kit.has('dive')) wearDive(eris); keep(eris.root); }; fit();
-  const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { view.zoom = k; }, onToggle: () => input.release(), onReset: () => { gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), [here]: {} }); onLeave(); }, onLeave: () => { store(); gone = true; onLeave(); }, portrait: picture });
+  const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { view.zoom = k; }, onToggle: () => input.release(), onReset: () => { gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), news: (news.forget(here), news.save()), [here]: {} }); onLeave(); }, onLeave: () => { store(); gone = true; onLeave(); }, portrait: picture, isNew: id => news.has(here, id), onOpen: id => { if (news.open(here, id)) store(); } });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => { if (arrival) return; if (on === false && !ui.state.open) ui.dismiss(); else ui.toggle(on === false ? '' : 'menu', on); }, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
   at.sun.shadow.map?.dispose(); at.sun.shadow.map = null; at.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
   for (const id of Array.isArray(saved.log) ? saved.log : []) if (ENTRIES.some(e => e.id === id)) ui.learn(id, true);
@@ -69,7 +70,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     return [-1, 1].map(q => { const x = g.x + g.nx * .03 - g.nz * q * .23 - body.x, z = g.z + g.nz * .03 + g.nx * q * .23 - body.z; if (g.wall) return [x * c - z * s, 1.2 + Math.sin(g.went * 4.4) * q * .17, x * s + z * c]; return [x * c - z * s, topAt(g.s, body.x + x, body.z + z) + .045 - body.y, x * s + z * c]; });
   }
   const steady = () => body.carry ? body.carry.to : planet.land.fall && !body.grounded ? body.safe : body;       // never save a spot in mid-air
-  const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, at: hub ? file.at : here, aboard: !!hub, kit: kit.save(), [here]: hub ? { ...at.save(), log: [...ui.log] } : { ...at.save(), nature: nature?.save(), station: station.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: steady().x, z: steady().z } }); };
+  const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, at: hub ? file.at : here, aboard: !!hub, kit: kit.save(), news: news.save(), [here]: hub ? { ...at.save(), log: [...ui.log] } : { ...at.save(), nature: nature?.save(), station: station.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: steady().x, z: steady().z } }); };
   const feel = (mood, sec, wait = .3) => { me.mood = mood; me.moodFor = sec; sound.chirp(mood, wait); };       // wait: seconds before ERIS says something about it
   // What is underfoot
   const underfoot = wet => wet ? 'water' : body.y > heightAt(body.x, body.z) + .06 ? 'stone' : at.ground(body.x, body.z);
@@ -80,7 +81,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const station = hub ? null : makeStation(kit, () => played, saved.station), post = hub ? null : buildStation(scene, { modelOf: planet.modelOf, station, friends: pals.kinds }); if (me.deployed) post?.settle();
   const panel = hub ? null : makePanel($('#station'), { kit, station, friends: pals.kinds, seen: id => ui.log.has(id), portrait: picture, store: () => store(), onCraft(u) { fit(); post.craft(); ui.toggle('station', false); sound.play('complete'); feel('love', 4, 1.6); ui.tell(UPGRADES[u].name, UPGRADES[u].made, { kind: 'New upgrade', sec: 10 }); } });
   const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { panel.show(id); ui.toggle('station', true); } });
-  const game = { gl, ui, me, body, kit, near, feel, store, view, targets, get clock() { return clock; }, wake: 0, film: false };        // what the planet gets to work with
+  const game = { gl, ui, me, body, kit, news, near, feel, store, view, targets, get clock() { return clock; }, wake: 0, film: false };        // what the planet gets to work with
   // Things ERIS can interact with. Some can be scanned too, and share the scan target. `only` names the ones that can't.
   const uses = hub ? at.uses(game) : [
     { text: 'Set up base', at: { ...BASE, y: BASE.y + 1.2 }, r: 3.9, on: () => !me.deployed, run() { me.deployed = 1; sound.play('unfold'); ui.tell('Base is ready', planet.words.base); feel('happy', 3, 3.5); } },
@@ -170,7 +171,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
         if (i.power > .15 || i.jump || menu.open || p.on === false || !near(p, (REACH[p.id] || 4.8) + 2)) { if (!act0.done) sound.play('cancel'); me.act = null; busy = 0; }
         else { wish = { x: 0, z: 0 }; if (act0.t >= SCAN && !act0.done) {
           act0.done = true; me.pulse = .1; if (menu.auto) me.lock = null; ERIS.uniforms.uPulseAt.value.set(p.x, p.y, p.z); ERIS.uniforms.uPulseCol.value.set(ERIS.skins[menu.skin].Eyes);
-          const e = byId[p.id], fresh = ui.learn(p.id); sound.play(fresh ? 'found' : 'known'); ui.tell(e.name, e.text, { kind: e.kind + (fresh ? ', new' : ''), id: p.id, sec: 9 }); feel(e.kind === 'Animal' ? 'love' : e.kind === 'Plant' ? 'happy' : fresh ? 'surprised' : 'neutral', 2.4, fresh ? .75 : .4);
+          const e = byId[p.id], fresh = ui.learn(p.id); if (fresh) news.add(here, p.id); sound.play(fresh ? 'found' : 'known'); ui.tell(e.name, e.text, { kind: e.kind + (fresh ? ', new' : ''), id: p.id, sec: 9 }); feel(e.kind === 'Animal' ? 'love' : e.kind === 'Plant' ? 'happy' : fresh ? 'surprised' : 'neutral', 2.4, fresh ? .75 : .4);
           if (fresh && ui.log.size === ENTRIES.length) setTimeout(() => { sound.play('complete'); ui.tell('Log complete', hub ? planet.words.complete : `${planet.words.complete} The ecodome is complete too, and can be visited in the ship's observatory.`, { sec: 10 }); }, 9200); store();
         } if (act0.t > SCAN + .5) me.act = null; }
       }

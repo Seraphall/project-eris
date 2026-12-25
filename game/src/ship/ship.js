@@ -51,7 +51,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       const lights = [0, 1, 2].map(() => { const l = new T.PointLight('#dcefff', 0, 13, 1.35); root.add(l); return l; });
 
       // --- Power. Rooms wake up as worlds recover.
-      const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), read = saved.read | 0, sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null, beyond = !!saved.beyond, slid = beyond ? 1 : 0; const last = !!file.city?.well?.answer;       // last: the last machine has had its answer, whichever it was
+      const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null, beyond = !!saved.beyond, slid = beyond ? 1 : 0; const last = !!file.city?.well?.answer;       // last: the last machine has had its answer, whichever it was
       seal.off = beyond;
       const full = id => power >= ROOMS[id].wakes, level = Object.fromEntries(Object.keys(ROOMS).map(id => [id, full(id) ? 1 : STANDBY])), cool = new T.Color('#dcefff'), warm = new T.Color('#ffab66'), tone = new T.Color(); let rise = how === 'wake' ? 0 : 1;
       stuck.off = freed; const map = made.starmap, sick = map.worlds.map(m => m.material.color.clone()), fit = ['#8db75f', '#2fb3a4', '#f09ab4', '#7fd6c0', '#b8d977', '#4fd0c0'].map(c => new T.Color(c));
@@ -70,12 +70,12 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => id !== 'sealed' || !beyond && !last, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, here.kit.has('light') && BY_LIGHT[id] || text, { sec: 7 }); } });
       return {
         sun: space.sun, targets, start: START[how], zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
-        settle() {}, save: () => ({ power, freed, read, beyond }), health: () => 1, waterAt: () => -99, ground: () => 'stone',
+        settle() {}, save: () => ({ power, freed, beyond }), health: () => 1, waterAt: () => -99, ground: () => 'stone',
         uses(game) {
           here = game; const { ui } = game;
           return [
             { text: 'Use the star map', at: at.starmap, r: 2.1, on: () => true, run() { sound.play('confirm'); onMap(); } },
-            { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { const s = state(ui); archive.show(s); read = found(s).length; ui.toggle('station', true); } },
+            { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { archive.show(state(ui), game.news, game.store); ui.toggle('station', true); } },
             { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
             ...domes.map((d, i) => ({ text: 'Lean in for a closer look', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
             { text: 'Open the sealed door', at: at.sealed, r: 2, on: () => last && !beyond, run() { beyond = true; sound.play('welldoor', { at: at.sealed, pitch: 1.2 }); game.feel('surprised', 3, 1); ui.tell('All of them are well', 'The writing goes out, one stroke at a time. Then the stone starts to sink into the deck.', { sec: 9 }); game.store(); } },
@@ -84,10 +84,10 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             door('cockpit', 'Locked'),
           ];
         },
-        goal({ ui }) {
+        goal({ ui, news }) {
           if (!freed) return ui.log.has('cradle') ? 'The door is stuck halfway. Jump over it.' : 'Scan the charging cradle.';
           if (!landed(file)) return 'Choose a planet at the star map.'; if (last && !beyond) return 'The sealed door in the hall is ready to open.';
-          const fresh = found(state(ui)).length - read; if (fresh > 0) return `New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`;
+          const fresh = news.records(state(ui)).length; if (fresh > 0) return `New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`;
           return now >= PLANETS.filter(p => p.open).length ? 'Every world in reach has recovered. Their ecodomes are in the observatory.' : 'Choose where to go next at the star map.';
         },
         // What a new player should do next, see guide.js

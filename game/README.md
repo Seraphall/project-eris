@@ -350,6 +350,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/flight.js`: thruster flames and re-entry heat
 - `src/arrive.js`: the landing
 - `src/save.js`: the autosave and three manual saves, with no rendering
+- `src/news.js`: which log entries and records carry a "New" tag, with no rendering
 - `src/play.js`: the game loop on any planet and on the ship: controls, scanning, interacting, saving, and how movement drives ERIS's animation
 - `src/land.js`: the ground and solid objects of the planet ERIS is on
 - `src/meadow.js`: the first planet, what is in it and what happens there
