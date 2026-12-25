@@ -36,8 +36,8 @@ for (const id of ids.length ? ids : Object.keys(VIEWS)) for (const well of [fals
     const r = await page.evaluate(async ([x, z, yaw, pitch, time, cost]) => {
       const g = ERIS.game, n = g.nature; Object.assign(g.body, { x, z, vx: 0, vz: 0 }); g.body.y = 99; const fit = () => { if (time !== undefined && g.planet.sky) g.planet.sky.time = time; g.view.yaw = yaw; g.view.pitch = pitch; g.view.idle = 0; g.me.yaw = yaw + 2.6; };
       const { floorAt } = g; g.body.y = ERIS.ground ? ERIS.ground(x, z) : 6; for (let i = 0; i < 90; i++) { fit(); ERIS.app.step(1 / 30, 1 / 30); } fit(); ERIS.app.draw();
-      const i = g.gl.info; i.autoReset = false; i.reset(); ERIS.app.draw(); const res = { calls: i.render.calls, tris: i.render.triangles };
-      if (cost) { const c = g.gl.getContext(), px = new Uint8Array(4), t = []; for (let k = 0; k < 9; k++) { const a = performance.now(); ERIS.app.draw(); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); t.push(performance.now() - a); } res.ms = Math.round(t.sort((a, b) => a - b)[3]); } else { ERIS.app.draw(); res.img = g.gl.domElement.toDataURL('image/jpeg', .9); }
+      const i = g.gl.info; i.autoReset = false; i.reset(); ERIS.app.draw(true); ERIS.app.draw(false); const res = { calls: i.render.calls / 2, tris: i.render.triangles / 2 };       // shadows are drawn every second frame
+      if (cost) { const c = g.gl.getContext(), px = new Uint8Array(4), t = []; for (let k = 0; k < 9; k++) { const a = performance.now(); ERIS.app.draw(true); ERIS.app.draw(false); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); t.push(performance.now() - a); } res.ms = Math.round(t.sort((a, b) => a - b)[3] / 2); } else { ERIS.app.draw(); res.img = g.gl.domElement.toDataURL('image/jpeg', .9); }
       return res;
     }, [x, z, yaw, pitch, time, cost]);
     if (r.img) writeFileSync(`${out}/${id}-${name}-${well ? 'healed' : 'hurt'}.jpg`, Buffer.from(r.img.split(',')[1], 'base64')); delete r.img; rows.push({ world: id, state: well ? 'healed' : 'hurt', view: name, ...r }); console.log(Object.values(rows.at(-1)).join('\t'));
