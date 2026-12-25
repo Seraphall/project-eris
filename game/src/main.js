@@ -32,7 +32,7 @@ function start() {
   const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, hub = null, walking = false, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 
   const front = makeFront({
-    saves, onGo: go, onBoard: board, onScreen: name => { const mode = name === 'planets' || name === 'dome' ? name : 'title'; if (space.state.mode !== mode) space.go(mode, walking ? { from: hub.cam } : {}); walking = false; look('front'); }, onPick: i => { space.state.pick = i; },
+    saves, onGo: go, onBoard: board, onScreen: name => { const mode = name === 'planets' || name === 'dome' ? name : 'title'; if (space.state.mode !== mode) space.go(mode, walking ? { from: hub.cam } : {}); walking = false; look('front'); }, onPick: (i, lap) => { space.state.pick = i; if (lap) space.lap(lap); },
     // The ecodomes: logs has what was scanned on each world. onLook(id) is about one thing in the dome that ERIS leans in to.
     onDomes: logs => space.rooms.fill(logs), onLook: id => { space.rooms.pick(id); if (id) { space.react(byId[id].kind === 'Animal' ? 'love' : 'happy', 2.2); sound.play(byId[id].kind === 'Animal' ? id : 'lock'); } },
     onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', ok = PLANETS.filter(p => p.open); eris.setSkin(v); document.documentElement.style.setProperty('--eye', ERIS.skins[v].Eyes); for (const p of ok) { const k = health(s, p.id); if (k !== painted[p.id]) space.setHealth(PLANETS.indexOf(p), painted[p.id] = k); } },
@@ -86,7 +86,7 @@ function start() {
   canvas.addEventListener('wheel', e => { if (front.screen !== 'dome' || game || walking) return; e.preventDefault(); space.rooms.zoomBy(Math.exp(-Math.sign(e.deltaY) * Math.min(100, Math.abs(e.deltaY)) * .0016)); }, { passive: false });
   canvas.addEventListener('pointerup', e => {
     if (game || walking || !from || !front.screen) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null;
-    if (front.screen === 'planets') { if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) front.move(front.pick - Math.sign(dx)); else if (Math.hypot(dx, dy) < 10) { const i = space.worldAt(e.clientX, e.clientY); if (i >= 0) front.move(i); } }
+    if (front.screen === 'planets') { if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) front.move(front.pick - Math.sign(dx)); else if (Math.hypot(dx, dy) < 10) { const i = space.worldAt(e.clientX, e.clientY); if (i !== null) front.move(i); } }
     else if (front.screen === 'home') { const mood = ['surprised', 'love', 'happy'][Math.floor(clock * 7) % 3]; space.react(mood); sound.chirp(mood); }
   });
 

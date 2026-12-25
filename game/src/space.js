@@ -30,6 +30,7 @@ export const WORLDS = [
   { id: 'sky', at: [-2760, -250, 520], r: 118, seed: 71, rough: 2.3, sky: '#b9a3c9', dry: ['#4d4668', '#7a6a86', '#a08aa0', '#8f7a94', '#b59aa6', '#d9c6cc'], lamps: '#c9a2ff', lushSky: '#a8dcff', lush: ['#5fa6d8', '#d8c79c', '#8fcf86', '#9ed78f', '#5aa593', '#f4f1f6'] },
   { id: 'city', at: [-3350, 45, 480], r: 128, seed: 37, rough: 1.4, sky: '#7f9aa0', dry: ['#0f2b38', '#143a46', '#1c4c55', '#285c60', '#5d6d66', '#8d8f7e'], lushSky: '#8fe6e0', lush: ['#127c92', '#2fb0a8', '#8fd0a4', '#7fc48a', '#b8674c', '#efe6d0'], lamps: '#35d9b0' },
 ];
+const LAP = 3950;        // the planet select goes round, and this is how far apart a world and its next copy are: the row of worlds, and a gap wide enough that the last stays out of sight beside the first
 
 function buildWorld(scene, w) {
   const root = group(scene, w.at, w.id), spin = group(root), rnd = random(w.seed), tilt = .3; root.rotation.z = tilt;
@@ -101,15 +102,16 @@ export function buildSpace(eris, grounds) {
   const sun = new T.DirectionalLight('#fff3dc', 3); sun.position.copy(SUN).multiplyScalar(30); sun.castShadow = true; sun.shadow.mapSize.setScalar(1024); sun.shadow.normalBias = .03; sun.shadow.bias = -.0006; Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 70 });
   scene.add(sun, sun.target, new T.HemisphereLight('#bfe6e0', '#3b5a55', .62));
 
-  const worlds = WORLDS.map(w => buildWorld(scene, w)), rooms = buildObservatory(group(scene, [0, 0, 0], 'ship'), worlds, grounds);
+  const worlds = WORLDS.map(w => buildWorld(scene, w)), deck = group(scene, [0, 0, 0], 'ship'), rooms = buildObservatory(deck, worlds, grounds);
   const inside = group(scene, [0, 0, 0], 'inside'), hull = group(scene, [0, 0, 0], 'outside'), lamps = buildRooms(inside, hull), hatch = buildHatch(hull); inside.visible = false; hatch(0);       // inside: what only shows from within the rooms
   {     // dust that drifts through the lamplight in the rooms
     const v = []; for (let i = 0; i < 220; i++) v.push(rnd() * 30 - 15, FLOOR + .2 + rnd() * 3, -37 + rnd() * 20); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
     const motes = new T.Points(g, shader('uniform float uTime,px;varying float k;void main(){vec3 p=position+vec3(sin(uTime*.13+position.z*3.),sin(uTime*.17+position.x*5.)*.5,cos(uTime*.11+position.y*7.))*.4;vec4 m=modelViewMatrix*vec4(p,1.);k=(.35+.35*sin(uTime*.5+position.x*9.))*smoothstep(.6,1.6,-m.z)*smoothstep(9.,4.,-m.z);gl_PointSize=clamp(9./-m.z,1.,4.)*px;gl_Position=projectionMatrix*m;}', 'varying float k;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(1.,.96,.86,k*(1.-r*2.));}', { px })); motes.frustumCulled = false; inside.add(motes);
   }
+  const trail = group(scene, [0, 0, 0], 'trail');
   {     // thin lines between the worlds, like the map on the star tablet
     const v = [], chain = worlds.filter(w => w.id !== 'ice' && w.id !== 'sky'); for (let i = 0; i < chain.length - 1; i++) { const a = chain[i].pos, b = chain[i + 1].pos, d = b.clone().sub(a), len = d.length(); d.normalize(); for (let s = chain[i].r * 1.35; s < len - chain[i + 1].r * 1.35; s += 15) v.push(...a.clone().addScaledVector(d, s).toArray(), ...a.clone().addScaledVector(d, s + 6).toArray()); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: '#7fe3c8', transparent: true, opacity: .55 })));
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const m = new T.LineBasicMaterial({ color: '#7fe3c8', transparent: true, opacity: .55 }); for (const k of [0, -1, 1]) { const l = new T.LineSegments(g, m); l.position.x = k * LAP; l.visible = !k; trail.add(l); }
   }
   // The drop pod stands in the pod bay with its ramp toward the door. It is the one that flies.
   const pod = group(scene, [SPOTS.droppod.x, FLOOR + .05, SPOTS.droppod.z], 'pod'), pose = podModel(pod), flight = (condense(pod), makeFlight(pod)), home = pod.position.clone(), AFT = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), -Math.PI / 2), park = () => { pod.position.copy(home); pod.quaternion.copy(AFT); pose(0, 0, 0); flight.set(0, 0); hatch(0); bulb.intensity = 0; }, bulb = new T.PointLight('#dcefff', 0, 16, 1.3); scene.add(bulb); park();
@@ -156,6 +158,8 @@ export function buildSpace(eris, grounds) {
     walk.x = x + Math.sin(a + walk.at) * walk.r; walk.z = z + Math.cos(a + walk.at) * walk.r; const want = a + walk.at + (far && Math.abs(d) > .15 ? Math.sign(d) * Math.PI / 2 : Math.PI), q = want - walk.yaw; walk.yaw += Math.atan2(Math.sin(q), Math.cos(q)) * (s.calm ? 1 : 1 - Math.exp(-dt * 7)); walk.bend += ((far ? 0 : .16) - walk.bend) * (1 - Math.exp(-dt * 4));
     place(walk.x, FLOOR, walk.z, walk.yaw); eris.root.rotation.set(walk.bend, walk.yaw, 0, 'YXZ'); act.act = walk.go > .1 ? 'go' : 'rest'; act.crouch = walk.bend * .4; act.face = s.faceFor > 0 ? s.face : clock17(6) ? 'happy' : 'neutral';
   }
+  // Once the planet select has gone past an end, every world, and the ship beside the first, is drawn at whichever of its places along the endless row is nearest to the view. Until then, and in every other mode, they are where they belong.
+  let looped = false; const lapOf = x => looped ? Math.round((look.x - x) / LAP) : 0, line = () => { worlds.forEach(w => { w.root.position.x = w.pos.x + LAP * lapOf(w.pos.x); }); hull.position.x = deck.position.x = LAP * lapOf(0); const mid = (worlds[0].pos.x + worlds.at(-1).pos.x) / 2; trail.position.x = LAP * lapOf(mid); trail.children.forEach((l, i) => { l.visible = !i || looped; }); };
   let beat = 0; const clock17 = len => beat % 17 > 17 - len;       // now and then ERIS smiles
 
   return {
@@ -163,8 +167,11 @@ export function buildSpace(eris, grounds) {
     size(w, h, pixels) { s.w = w; s.h = h; px.value = pixels; cam.aspect = w / h; },
     setHealth: (i, k) => worlds[i].paint(k),
     aboard: { root: inside, lamps },
+    // Past the last world (1) or the first (-1): the camera moves a whole lap along the row, which looks the same, so that it flies on in the same direction
+    lap(way) { looped = true; eye.x += way * LAP; look.x += way * LAP; line(); },
     // from: the camera that is in use now, when that is not this one. quick: leaves out the first half of the launch.
     go(mode, { from, quick } = {}) {
+      looped = false; line();
       const room = mode === 'dome'; inside.visible = mode === 'walk' || mode === 'launch' || room; park(); if (mode === 'launch') { lamps.bay.color.copy(lamps.bay.emissive.set('#dcefff')); lamps.bay.emissiveIntensity = 1.1; } if (from) { eye.copy(from.position); from.getWorldDirection(look).multiplyScalar(room ? 3 : 6).add(eye); cam.position.copy(eye); cam.fov = from.fov; s.shift = [0, 0]; s.fresh = false; }
       if (room) { const r = eris.root, d = domeAt(s.pick), at = Math.atan2(r.position.x - d.x, r.position.z - d.z) - d.a - Math.PI; Object.assign(walk, { at: Math.atan2(Math.sin(at), Math.cos(at)), r: Math.hypot(r.position.x - d.x, r.position.z - d.z), yaw: r.rotation.y, go: 0, bend: 0 }); } else eris.root.rotation.x = 0;
       if (mode !== 'walk' && !room) shine(mode === 'title' || mode === 'planets' ? SEAT : ZERO); s.mode = mode; s.t = quick ? FALL : 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(quick);
@@ -175,7 +182,8 @@ export function buildSpace(eris, grounds) {
     ends: () => END,
     // How white the screen is, from 0 to 1
     flash: () => s.mode === 'launch' ? smooth(END - .75, END - .05, s.t) : 0,
-    worldAt(x, y) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x / s.w * 2 - 1, 1 - y / s.h * 2), cam); let best = -1, low = 1e9; worlds.forEach((w, i) => { const at = r.ray.intersectSphere(new T.Sphere(w.pos, w.r * 1.08), V()); if (at && at.distanceTo(cam.position) < low) { low = at.distanceTo(cam.position); best = i; } }); return best; },
+    // Which world is at this place on the screen, or null. One that is seen past an end of the row counts on from there, as front.move takes it.
+    worldAt(x, y) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x / s.w * 2 - 1, 1 - y / s.h * 2), cam); let best = null, low = 1e9; worlds.forEach((w, i) => { const at = r.ray.intersectSphere(new T.Sphere(w.root.position, w.r * 1.08), V()); if (at && at.distanceTo(cam.position) < low) { low = at.distanceTo(cam.position); best = i - lapOf(w.pos.x) * worlds.length; } }); return best; },
     update(dt, clock, watcher) {       // watcher: the camera in use while ERIS walks around
       if (s.mode === 'walk') { s.t += dt; rooms.around(dt, clock); worlds.forEach(w => w.update(clock)); sky.position.copy(watcher.position); stars.position.copy(watcher.position); sun.position.copy(SUN).multiplyScalar(30).add(sun.target.position); return; }
       s.t += dt; s.faceFor -= dt; beat = clock; let sx = 0, sy = 0; const still = s.calm;
@@ -186,7 +194,7 @@ export function buildSpace(eris, grounds) {
           if (tall()) { wantEye.copy(round(a, 1.23, 3.58)); wantLook.copy(round(.06, .6, 0)); sy = -.075; } else { wantEye.copy(round(a, 1.13 + a * .3, 3.36)); wantLook.copy(round(0, .64, 0)); sx = -lerp(.1, .235, w); }
         } else { const w = worlds[s.pick]; cam.fov = tall() ? 54 : 40; const far = w.r * (tall() ? 4.3 : 3.7); wantEye.copy(w.pos).add(V(far * .16, far * .1, -far)); wantLook.copy(w.pos); if (tall()) sy = .17; else sx = -.17; }
         if (s.mode === 'title' && !s.fresh) { const far = Math.hypot(eye.x - wantEye.x, eye.z - wantEye.z); wantEye.y += Math.min(60, far * .7); wantEye.x += Math.min(60, far * .5); }       // come back over the ship, not through it
-        const f = s.fresh ? 1 : 1 - Math.exp(-dt * (s.mode === 'title' ? 3 : 2.6)); eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f; s.fresh = false;
+        const f = s.fresh ? 1 : 1 - Math.exp(-dt * (s.mode === 'title' ? 3 : 2.6)); eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f; s.fresh = false; if (looped) line();
       } else if (s.mode === 'dome') {
         const upright = s.h >= s.w, fov = upright ? 54 : 40, f = still ? 1 : 1 - Math.exp(-dt * 4); lean(dt); rooms.update(dt, clock, { pick: s.pick, tall: upright, aspect: s.w / s.h, fov, eye: wantEye, look: wantLook });
         if (upright) sy = s.h < 700 ? .235 : lerp(.2, .16, clamp((s.h - 740) / 110)); else sx = -.13 * wide() - .02; cam.fov += (fov - cam.fov) * f; eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f;
