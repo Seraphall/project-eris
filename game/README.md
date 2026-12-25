@@ -47,6 +47,8 @@ npm test          # movement, puzzle, ship, save and time of day tests
 | Sound on or off | M, or the speaker on the title | Speaker on the title |
 | Fullscreen | G, the button on the title, or ERIS's menu | Button on the title, or ERIS's menu |
 
+The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind.
+
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.

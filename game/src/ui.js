@@ -6,7 +6,7 @@ import { saveInto } from './front.js';
 import { nameOf } from './save.js';
 import { sound } from './sound.js';
 
-const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
+const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // On touch screens the interact button is round, with an icon and one word, chosen by the first word of what it does.
@@ -24,17 +24,18 @@ const DEEDS = {
 };
 
 // treats: what the satchel shows on this planet. entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
-// portrait(id, known) returns a canvas picture of a log entry
-export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, portrait }) {
+// portrait(id, known) returns a canvas picture of a log entry. mask is ERIS's face, which the menu button copies.
+export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, portrait, mask }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
-  const icon = $('#open').firstElementChild.getContext('2d'), tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tc = tmp.getContext('2d');
+  const icon = $('#open').firstElementChild.getContext('2d'); icon.imageSmoothingQuality = 'high'; let shown = null;
+  // The menu button wears the same face as ERIS, blinks included. It is only copied when the face was redrawn.
+  function wear() { if (mask.drawn === shown) return; shown = mask.drawn; icon.drawImage(mask.canvas, 0, 0, icon.canvas.width, icon.canvas.height); }
   const mark = (sel, key, v) => document.querySelectorAll(sel).forEach(e => e.setAttribute('aria-pressed', e.dataset[key] === v));
 
   // --- ERIS's menu
   function setSkin(n) {
     if (!Object.hasOwn(ERIS.skins, n)) n = 'silver'; const v = ERIS.skins[n]; state.skin = n; onSkin(n);
     $('#skin').textContent = v.label; mark('[data-skin]', 'skin', n); document.documentElement.style.setProperty('--eye', v.Eyes);
-    draw(tc, 'neutral', { eyes: v.Eyes }); icon.drawImage(tmp, 0, 0, 128, 170);
   }
   $('#skins').replaceChildren(...Object.entries(ERIS.skins).map(([n, v]) => { const e = el('button', { className: 'dot' }); e.dataset.skin = n; e.title = v.label; e.setAttribute('aria-label', v.label); e.style.background = `radial-gradient(circle, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.onclick = () => setSkin(n); return e; }));
   setSkin(skin);
@@ -128,7 +129,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame
     room, refresh({ clock, lead, goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
-      guide(lead, goalText, clock); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
+      wear(); guide(lead, goalText, clock); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.keys(items).some(k => bag[k]); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[useText] || DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 
