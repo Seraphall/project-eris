@@ -57,11 +57,15 @@ body.menu #goal { visibility: hidden; }
 
 #acts { position: fixed; left: 50%; bottom: calc(26px + var(--b)); translate: -50% 0; display: flex; gap: 10px; }
 #acts button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 12px; border-radius: 24px; background: var(--glass); font-weight: 600; white-space: nowrap; }
-kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 8px; background: var(--eye); color: #0c0e11; } #acts #scan svg { display: none; }
+kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 8px; background: var(--eye); color: #0c0e11; } #acts :is(svg, small) { display: none; }
 #hint { bottom: calc(88px + var(--b)); }
 .touch kbd { display: none; }
 .touch #acts { position: static; translate: none; }
-.touch #acts #use { position: fixed; left: 50%; translate: -50% 0; bottom: calc(254px + var(--b)); padding: 0 24px; background: var(--eye); color: #0c0e11; min-height: 52px; border-radius: 26px; }
+.touch #acts #use { position: fixed; z-index: 1; right: calc(132px + var(--r)); bottom: calc(68px + var(--b)); width: 72px; height: 72px; padding: 0; border-radius: 50%; flex-direction: column; justify-content: center; gap: 1px; background: var(--eye); color: #0c0e11; }
+.touch #use svg { display: block !important; width: 30px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .touch #use small { display: block !important; font-size: 13px; line-height: 1; } .touch #use span { display: none; }
+/* Narrow phones: the interact button moves up into the gap between the joystick, jump and scan */
+@media (max-width: 379px) { .touch #acts #use { right: calc(124px + var(--r)); bottom: calc(112px + var(--b)); width: 68px; height: 68px; } }
+@media (max-width: 340px) { .touch #acts #use { right: calc(118px + var(--r)); bottom: calc(142px + var(--b)); width: 60px; height: 60px; min-height: 0; } .touch #use svg { width: 25px; } }
 .touch #acts #scan { position: fixed; right: calc(42px + var(--r)); bottom: calc(166px + var(--b)); width: 72px; height: 72px; padding: 0; border-radius: 50%; justify-content: center; background: var(--eye); color: #0c0e11; }
 .touch #scan svg { display: block !important; width: 34px; } .touch #scan span { display: none; }
 
@@ -82,7 +86,7 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
 
 @media (max-width: 640px) and (orientation: portrait) {
   .panel { top: auto; left: 0; width: auto; height: auto; max-height: 80%; padding: 14px 16px calc(18px + var(--b)); border-radius: 22px 22px 0 0; translate: 0 100%; }
-  .touch #hint { bottom: calc(318px + var(--b)); }
+  .touch #hint { bottom: calc(254px + var(--b)); }
   /* The goal and messages share one column, so a message always starts below the goal, however tall that is */
   #top { position: fixed; left: calc(14px + var(--l)); right: calc(14px + var(--r)); top: calc(14px + var(--t)); display: grid; grid-template-rows: minmax(72px, auto) auto; gap: 10px; align-items: start; justify-items: start; pointer-events: none; }
   #goal, #card { position: static; } #goal { max-width: calc(100% - 134px); transition: opacity .3s; }
@@ -92,7 +96,7 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
   .grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; } .grid button { min-height: 82px; font-size: 13px; letter-spacing: -.03em; }
   #skins { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } .dot { width: 100%; height: auto; aspect-ratio: 1; }
 }
-@media (max-height: 480px) { .touch #hint { bottom: calc(104px + var(--b)); } .touch #acts #use { bottom: calc(40px + var(--b)); } #goal { max-width: 300px; } #card { top: calc(14px + var(--t)); right: calc(146px + var(--r)); width: min(330px, calc(100% - 476px)); } }
+@media (max-height: 480px) { .touch #hint { bottom: calc(104px + var(--b)); } #goal { max-width: 300px; } #card { top: calc(14px + var(--t)); right: calc(146px + var(--r)); width: min(330px, calc(100% - 476px)); } }
 @media (max-width: 370px) { #goal { font-size: 14px; padding: 9px 12px; } #drops, #bag { column-gap: 8px !important; } #drops span, #bag span { font-size: 13px; gap: 3px; } #drops svg { width: 12px; } #bag i { width: 9px; height: 12px; } #home nav button { padding: 8px 14px !important; font-size: 16px !important; white-space: nowrap; } #hint { font-size: 15px; } }
 /* Short phones have no room for both, so the goal steps aside while a message is up */
 @media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) { #top { grid-template-rows: 72px auto; } body:has(#card.on) #goal { opacity: 0; } #card { gap: 12px; } #card canvas { width: 60px; height: 60px; } #card p { font-size: 14px; line-height: 1.3; } #card div { align-self: start; } }
