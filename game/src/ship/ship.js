@@ -112,7 +112,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       };
       // Back from a planet: the pod comes in through the hatch, and ERIS walks down its ramp to where the player takes over
       function dock({ body, me, tall, pace }) {
-        const { TOUCH, OPEN, DONE } = space.DOCK, WALK = 4.4, OUT = 6.6, END = 7.8, { x, z } = SPOTS.droppod, foot = x - RAMP.foot, rest = Math.hypot(body.x - foot, body.z - z), along = RAMP.foot + rest, turn = Math.atan2(body.x - foot, body.z - z), M = new T.Matrix4(), q = new T.Quaternion(), at = new T.Vector3(), to = new T.Quaternion(); let t = 0;
+        const { TOUCH, OPEN, DONE } = space.DOCK, WALK = 4.4, OUT = 6.6, END = 7.8, { x, z } = SPOTS.droppod, foot = x - RAMP.foot, rest = Math.hypot(body.x - foot, body.z - z), along = RAMP.foot + rest, turn = Math.atan2(body.x - foot, body.z - z), M = new T.Matrix4(), q = new T.Quaternion(), at = new T.Vector3(), look = new T.Vector3(), Y = new T.Vector3(0, 1, 0), to = new T.Quaternion(); let t = 0;
         const angle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, cue = makeCues([[.1, 'ignite', { gain: .6 }], [.4, 'clamps', { gain: .6 }], [TOUCH, 'touchdown'], [TOUCH + .1, 'clamps'], [OPEN, 'lid'], [OPEN + .4, 'chirp', 'happy'], ...[...Array(7)].map((_, i) => [WALK + .2 + i * .31, 'step', { ground: 'stone', hard: .7 }]), [DONE - .7, 'lid']]);
         const a = {
           over: false, act: 'sit', face: 'happy', crouch: 0, go: 0, dist: 0, hidden: true, x, y: FLOOR, z, yaw: -PI / 2, skip() { t = END; }, time: () => t,
@@ -122,7 +122,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             a.go = smooth(WALK, WALK + .2, t) * (1 - smooth(OUT - .2, OUT + .05, t)); a.act = a.go > .1 ? 'go' : t < OPEN + .15 ? 'sit' : 'rest'; a.face = t < END - .5 ? 'happy' : ''; a.yaw = angle(angle(-PI / 2, turn, smooth(RAMP.foot - .4, RAMP.foot + .4, d)), me.yaw, smooth(OUT, OUT + .5, t));
             if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
           },
-          film(clock) { if (a.over) return; const { cam } = here.view, k = smooth(OUT, END, t); at.copy(cam.position); to.copy(cam.quaternion); space.dock(t, clock, cam); cam.position.lerp(at, k); cam.quaternion.slerp(to, k); cam.updateMatrixWorld(); },
+          film(clock) { if (a.over) return; const { cam } = here.view, k = smooth(OUT, END, t); at.copy(cam.position); to.copy(cam.quaternion); space.dock(t, clock, cam, a); cam.position.lerp(at, k); cam.quaternion.slerp(to, k).slerp(q.setFromRotationMatrix(M.lookAt(cam.position, look.set(a.x, FLOOR + 1, a.z), Y)), Math.min(1, 4 * k * (1 - k))); cam.updateMatrixWorld(); },       // looks at ERIS on the way to the player's camera
         };
         return a;
       }

@@ -1,10 +1,11 @@
 // Everything on top of the 3D view: the goal, prompts, the scan marker, the collection log and ERIS's menu.
 import ERIS from './eris.js';
-import { byId } from './entries.js';
+import { PLANETS, byId } from './entries.js';
 import { BAG } from './pals.js';
 import { saveInto } from './front.js';
-import { nameOf } from './save.js';
+import { health, landed, nameOf } from './save.js';
 import { sound } from './sound.js';
+import { UPGRADES } from './station/rules.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -30,8 +31,9 @@ const DEEDS = {
 
 // treats: what the satchel shows on this planet. entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
 // portrait(id, known) returns a canvas picture of a log entry. isNew(id) says whether an entry has never been opened, and onOpen(id) hears when it is.
-// mask is ERIS's face, which the menu button copies.
-export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, portrait, isNew, onOpen, mask, zoom, onZoom }) {
+// mask is ERIS's face, which the menu button copies. here is this planet's id, kit holds the upgrades, and progress() returns the game so far, shaped like a save.
+// onMap(i) opens the star map, on planet i if given. It only exists aboard the ship. onLeave() goes back to the ship, or from the ship to the title.
+export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, here, kit, progress, portrait, isNew, onOpen, mask, zoom, onZoom }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'); icon.imageSmoothingQuality = 'high'; let shown = null;
   // The menu button wears the same face as ERIS, blinks included. It is only copied when the face was redrawn.
@@ -45,12 +47,40 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   }
   $('#skins').replaceChildren(...Object.entries(ERIS.skins).map(([n, v]) => { const e = el('button', { className: 'dot' }); e.dataset.skin = n; e.title = v.label; e.setAttribute('aria-label', v.label); e.style.background = `radial-gradient(circle, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.onclick = () => setSkin(n); return e; }));
   setSkin(skin);
-  const reset = $('#reset'); let sure = 0;
-  reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Tap again to erase this planet'; setTimeout(() => { reset.textContent = 'Start over'; }, 4000); };
+  // Three tabs: ERIS, the trip (the star map, when aboard the ship) and settings. The menu opens on the one used last.
+  const world = PLANETS.find(p => p.id === here), TABS = { eris: 'ERIS', trip: onMap ? 'Star map' : 'Trip', settings: 'Settings' }, ids = Object.keys(TABS), tabOf = id => $(`#tab-${id}`), pageOf = id => $(`#page-${id}`); let tab = 'eris';
+  function turnTo(id) {
+    tab = id; if (id === 'eris') tools(); if (id === 'trip') trip(); panels.menu.querySelector('h1').textContent = id === 'trip' && world ? world.name : TABS[id];
+    for (const t of ids) { const on = t === id; tabOf(t).setAttribute('aria-selected', on); tabOf(t).tabIndex = on ? 0 : -1; pageOf(t).hidden = !on; } pageOf(id).scrollTop = 0;
+  }
+  for (const id of ids) { tabOf(id).textContent = TABS[id]; tabOf(id).onclick = () => turnTo(id); }
+  panels.menu.querySelector('.tabs').onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (!step) return; e.preventDefault(); e.stopPropagation(); turnTo(ids[(ids.indexOf(tab) + step + ids.length) % ids.length]); tabOf(tab).focus(); };
 
-  // Aboard the ship there is nothing to start over, and the star map is always a tap away
-  $('#map').hidden = !onMap; $('#map').onclick = () => { toggle('', false); onMap(); }; reset.hidden = !!onMap; $('#leave').textContent = onMap ? 'Back to the title' : 'Return to the ship';
+  function tools() {
+    const row = (name, text) => el('li', {}, el('div', {}, el('b', { textContent: name }), el('p', { textContent: text }))), all = Object.keys(UPGRADES), left = all.filter(u => !kit.has(u)).length;
+    $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
+    if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made in the workshop at a base.` }));
+  }
+  // How far a planet has come: a bar, and with it what is repaired and scanned
+  function healing(p, s) {
+    const k = p.healed(s[p.id]) ? 1 : Math.min(.99, health(s, p.id)), fill = el('i'); fill.style.width = `${k * 100}%`; return [el('span', { className: 'share', textContent: k === 1 ? 'Healed' : `${Math.round(k * 100)}% healed` }), el('div', { className: 'bar' }, fill)];
+  }
+  function trip() {
+    const s = progress() || {}, box = $('#world');
+    if (world) {
+      const [what, n, all] = world.repaired(s[here]), facts = [[what, `${n} of ${all}`], ['Scanned', `${log.size} of ${ENTRIES.length}`]];
+      return box.replaceChildren(el('p', { textContent: world.healed(s[here]) ? world.done : world.text }), ...healing(world, s), el('dl', {}, ...facts.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })])));
+    }
+    box.replaceChildren(...PLANETS.map((p, i) => { const b = el('button', { className: 'to' }, el('b', { textContent: p.name }), ...(landed(s, p.id) ? healing(p, s) : [el('span', { className: 'share', textContent: p.open ? 'Not visited yet' : 'Out of reach' })])); b.onclick = () => chart(i); return b; }));
+  }
+  const chart = i => { toggle('', false); onMap(i); };
+  $('#map').hidden = !onMap; $('#map').onclick = () => chart(); $('#leave').textContent = onMap ? 'Back to the title' : 'Return to ship'; $('#leave').className = onMap ? '' : 'main'; $('#keep')[onMap ? 'after' : 'before']($('#leave'));
   $('#leave').onclick = onLeave; $('#keep').onclick = () => toggle('saves', true);
+
+  // Aboard the ship there is nothing to start over
+  const reset = $('#reset'), ask = `Erase progress on ${world?.name}`; let sure = 0; $('#again').hidden = !world; reset.textContent = ask; reset.classList.remove('sure');
+  $('#again p').textContent = `Everything done and scanned on ${world?.name} is erased from the autosave. Other planets, ERIS's upgrades and your own saves stay.`;
+  reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Press again to erase it'; reset.classList.add('sure'); setTimeout(() => { reset.textContent = ask; reset.classList.remove('sure'); }, 4000); };
   function save(n) { const ok = onSave(n); toggle('', false); if (ok) sound.play('saved'); if (ok) tell('Game saved', `Kept in ${nameOf(n).toLowerCase()}.`, { sec: 3 }); else tell('Not saved', 'This browser is not letting the game store anything.'); }
 
   const auto = $('#auto'), setAuto = on => { state.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); };
@@ -70,7 +100,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     const want = on ? name : ''; if (want === state.open) return; sound.play(want ? 'open' : 'close'); state.open = want; measure();
     for (const n in panels) { panels[n].inert = n !== want; panels[n].classList.toggle('on', n === want); }
     document.body.classList.toggle('menu', !!want); $('#open').setAttribute('aria-expanded', want === 'menu'); $('#book').setAttribute('aria-expanded', want === 'log');
-    if (want === 'log') { $('#book').classList.remove('new'); fill(); } if (want === 'saves') saveInto(panels.saves.querySelector('ul'), saves, save); onToggle(want);
+    if (want === 'menu') turnTo(tab); if (want === 'log') { $('#book').classList.remove('new'); fill(); } if (want === 'saves') saveInto(panels.saves.querySelector('ul'), saves, save); onToggle(want);
     (want ? panels[want].querySelector('.done') : $('#view')).focus({ preventScroll: true });
   }
   $('#open').onclick = () => toggle('menu', true); $('#book').onclick = () => toggle('log', true); addEventListener('resize', measure);

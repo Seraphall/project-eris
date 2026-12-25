@@ -31,7 +31,7 @@ function start() {
   const gl = new T.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, stencil: false, antialias: true, powerPreference: 'high-performance' }) || undefined }); { const c = gl.getContext(); ERIS.uniforms.uSoft.value = c.getParameter(c.SAMPLES) >= 4 ? 1 : 0; }       // the canvas itself is never see-through, whatever fades in it
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;       // draw says when
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves);
-  const ride = makeRide({ store: saves, calm }); ride.resume(); let trip = null, rushed = false, still = false;       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen
+  const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); let trip = null, rushed = false, still = false;       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen
   const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, hub = null, walking = false, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 
   const front = makeFront({
@@ -43,7 +43,7 @@ function start() {
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
   const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(() => { mute.classList.toggle('off', !sound.on); mute.setAttribute('aria-label', sound.on ? 'Turn sound off' : 'Turn sound on'); });
-  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, 'Press M to switch it. The volumes are in ERIS\'s menu.', { sec: 3 }); } });
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, 'Press M to switch it. The volumes are in ERIS\'s menu, under Settings.', { sec: 3 }); } });
 
   // --- On the ship. It is built the first time ERIS walks aboard, and waits while the star map is open or ERIS leans in to an ecodome.
   function look(name) { document.body.classList.remove('front', 'film'); if (name) document.body.classList.add(name); }       // which of the screens the page is showing
@@ -51,7 +51,7 @@ function start() {
     if (busy) return; front.show(''); if (hub) { hub.resume(space.cam, space.beside()); space.go('walk'); walking = true; W = 0; ready(); return; }
     const came = trip; trip = null; busy = true; look('film'); flash.className = 'dark wait'; flash.style.opacity = 1; if (came && !ride.on) { ride.prepare('up', came.id, brief(saves.read(AUTO), came.id, 'up'), { gl, eris }); await ride.show('up'); } await frame();
     try {
-      saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = () => { hub.pause(); front.open(); };
+      saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = i => { hub.pause(); front.open(i); };
       const made = await play(makeShip({ space, grounds: GROUND, how: came?.film && !calm ? 'dock' : how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, saves, slot: AUTO, film: !calm && (how === 'wake' || !!came?.film), breathe: frame, onReady: ready, onLeave: () => location.reload(), onScene() {}, onMap: map });
       space.go('walk'); hub = made; walking = true; W = 0; size(); step(1 / 60); await gl.compileAsync(space.scene, hub.cam); draw(); await frame(); await landing(!came?.film); last = performance.now(); busy = false;
       flash.className = 'dark clear'; flash.style.opacity = 0; if (document.body.classList.contains('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
@@ -64,7 +64,7 @@ function start() {
   async function home(away) {
     saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); rushed = false; look('film'); ride.prepare('up', planet.id, brief(saves.read(AUTO), planet.id, 'up'), { gl, eris }); const from = { id: planet.id, film: true };
     if (away && !calm) { skip.hidden = false; skip.focus({ preventScroll: true }); await new Promise(away); }
-    still = true; skip.hidden = true; sound.music(''); sound.hush(); await ride.show('up'); sound.loop('thrust', rushed ? 0 : .3); from.film = !rushed; saves.next({ to: 'ship', trip: from }); ride.pack(); location.reload();
+    still = true; skip.hidden = true; sound.music(''); sound.hush(); await ride.show('up'); sound.loop('thrust', rushed ? 0 : .3); from.film = !rushed; saves.next({ to: 'ship', trip: from }); ride.pack(from); location.reload();
   }
 
   // --- The trip down
@@ -128,7 +128,7 @@ function start() {
     if (hold) return; requestAnimationFrame(loop); const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (still || document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
     pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(odd = !odd);
   }
-  const next = saves.next(); if (next && saves.read(AUTO)) { trip = PLANETS.some(p => p.id === next.trip?.id) ? next.trip : null; if (!trip && ride.on) ride.hide(); front.show('home', true); front.board(); } else { if (ride.on) ride.hide(); front.show('home', true); }
+  const next = saves.next() || packed && { trip: packed }; if (next && saves.read(AUTO)) { trip = PLANETS.some(p => p.id === next.trip?.id) ? next.trip : null; if (!trip && ride.on) ride.hide(); front.show('home', true); front.board(); } else { if (ride.on) ride.hide(); front.show('home', true); }
   size(); step(1 / 60); draw(); requestAnimationFrame(loop);
   // For automated tests: stop the clock and step by hand
   ERIS.app = { front, saves, sound, space: () => space, hub: () => hub, ride, walking: () => walking, playing: () => !!game, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw };

@@ -80,9 +80,9 @@ export function makeRide({ store, calm }) {
     // Puts it on the screen, and is done once it covers everything
     async show(to) { way = to; since = now(); ready = null; box.style.setProperty('--gone', '0ms'); box.style.setProperty('--long', `${time(to)}ms`); box.hidden = false; document.body.classList.add('riding'); await Promise.all([...box.querySelectorAll('img')].map(i => i.decode?.().catch(() => {}))); box.classList.add('on'); await new Promise(r => setTimeout(r, calm ? 60 : 320)); },
     // For the page that comes after a reload
-    pack() { try { sessionStorage.setItem(KEY, JSON.stringify({ html: box.outerHTML, since, way })); } catch { try { box.querySelectorAll('.f1, .f2').forEach(i => i.remove()); sessionStorage.setItem(KEY, JSON.stringify({ html: box.outerHTML, since, way })); } catch { /* the new page draws it again */ } } },
-    // Taken over from the page before. Returns false if there was nothing.
-    resume() { const r = globalThis.erisRide; if (!r) return false; delete globalThis.erisRide; box = document.querySelector('#ride'); way = r.way; since = r.since; document.body.classList.add('riding'); return true; },
+    pack(trip) { const save = () => sessionStorage.setItem(KEY, JSON.stringify({ html: box.outerHTML, since, way, trip })); try { save(); } catch { try { box.querySelectorAll('.f1, .f2').forEach(i => i.remove()); save(); } catch { /* no room: the new page draws it again */ } } },
+    // Taken over from the page before. Returns the trip it was packed for, if any.
+    resume() { const r = globalThis.erisRide; if (!r) return null; delete globalThis.erisRide; box = document.querySelector('#ride'); way = r.way; since = r.since; document.body.classList.add('riding'); return r.trip; },
     // Everything is loaded. Waits until there was time to read, or for skip(). quick: no waiting.
     async finish(quick) {
       const took = now() - since; store.set(`eris.ride.${way}`, String(Math.round(took))); const wait = quick ? 0 : LEAST - took; if (wait > 0) await new Promise(r => { ready = r; timer = setTimeout(r, wait); }); clearTimeout(timer); ready = null;
