@@ -12,6 +12,8 @@ export function makeNews(save) {
     has: (place, id) => !!entries[place]?.has(id),
     open: (place, id) => !!entries[place]?.delete(id),        // true when it was new
     forget(place) { delete entries[place]; },
+    // Everything there is counts as read
+    clear(now) { for (const p in entries) delete entries[p]; for (const r of found(now)) read.add(r.id); },
     records: now => found(now).filter(r => !read.has(r.id)),        // the ones not read yet
     read(id) { const fresh = !read.has(id); read.add(id); return fresh; },
     save: () => ({ entries: Object.fromEntries(Object.entries(entries).filter(([, s]) => s.size).map(([p, s]) => [p, [...s]])), read: [...read] }),

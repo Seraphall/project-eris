@@ -77,7 +77,7 @@ export const crown = {
         const done = state.touch(i); sound.play(state.lit[i] ? 'prism' : 'shutter', { at: l.at }); if (done) { sound.play('healed', { wait: .9 }); feel('love', 6, 1.4); ui.tell('Dark enough to see', 'The last lantern goes out, and for a moment there is nothing at all. Then the whole crown lights up by itself. Warm spores are rising beside the tree.', { sec: 11 }); store(); }
         else if (!tell) { tell = true; ui.tell('They are tied together', 'The lanterns at the other ends of its vines changed too.', { sec: 7 }); }
       } })),
-      goal: ({ ui }) => state.done ? ui.log.has('crownnote') ? '' : 'Something can be read on top of the tall crowntree now.' : `Put out every lantern on the crowntrees: ${state.lit.filter(v => !v).length} of 5 dark. The broken ones are too smooth to climb.`,
+      goal: ({ ui, every }) => state.done ? ui.log.has('crownnote') ? '' : ['Something can be read on top of the tall crowntree now.', () => every('crownnote')] : [`Put out every lantern on the crowntrees: ${state.lit.filter(v => !v).length} of 5 dark. The broken ones are too smooth to climb.`, () => lamps.filter((_, i) => state.lit[i]).map(l => l.at)],
       update(dt, { clock: t, body }) {
         k = clamp(k + (state.done ? dt / 5 : -1)); writing.on = k > .3; const e = smooth(0, 1, k); leaf.emissiveIntensity = .03 + .5 * e + .06 * e * Math.sin(t * .9); bead.emissiveIntensity = .1 + 1.4 * e; ink.emissiveIntensity = 1.1 * e; ink.opacity = 1; ink.visible = e > .02;
         lamps.forEach((l, i) => { l.k += ((state.lit[i] ? 1 : 0) - l.k) * (1 - Math.exp(-dt * 6)); l.glass.emissiveIntensity = l.k * (1.15 + .06 * Math.sin(t * 5 + i * 2)); l.glass.color.lerpColors(cold, warm, l.k); });

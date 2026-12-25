@@ -61,16 +61,16 @@ export const ice = {
           { text: 'Take its hand', at: of('liftarm'), r: 2.4, on: () => up() && ui.log.has('liftarm') && body.y > ARM.y - .5, run() { works.grasp(); sound.play('servo', { pitch: .4 }); feel('love', 4, 1.2); if (!shook) { shook = true; setTimeout(() => ui.tell('A careful grip', 'The big fingers close around ERIS\'s, wait, and let go. Nothing else on this tower still moves.', { sec: 9 }), 1500); } } },
         ];
       },
-      goal({ ui }) {
-        const has = id => ui.log.has(id), n = heat.count;
-        if (heat.healed) return ui.log.size === ICEWORLD.length ? 'Hoarfell has thawed, and the log is complete.' : `Hoarfell has thawed. Finish the log: ${ui.log.size} of ${ICEWORLD.length}.`;
-        if (heat.sun === 'held') return 'Find a place that was made to hold a sun. Try the stepped ruins.';
-        if (heat.open) return 'Every hearth is burning. The ice on the winter engine has let go, far in the north.';
-        if (heat.ember) return `Carry the ember to a cold hearth, out of the wind: ${n} of 3 burning.`;
-        if (n) return `Light every hearth: ${n} of 3 burning.`;
-        if (has('hearth')) return 'Bring something hot to a hearth.';
-        if (has('emberwell') || has('chillstack')) return 'Find out what used to keep the valleys warm.';
-        return 'Find out what keeps this world so cold. Scan the ancient machines.';
+      goal({ ui, every, missing }) {
+        const has = id => ui.log.has(id), n = heat.count, cold = () => IDS.filter(id => !heat.lit[id]).map(works.hearth);
+        if (heat.healed) return ui.log.size === ICEWORLD.length ? 'Hoarfell has thawed, and the log is complete.' : [`Hoarfell has thawed. Finish the log: ${ui.log.size} of ${ICEWORLD.length}.`, missing];
+        if (heat.sun === 'held') return ['Find a place that was made to hold a sun. Try the stepped ruins.', () => every('sunbowl')];
+        if (heat.open) return ['Every hearth is burning. The ice on the winter engine has let go, far in the north.', () => [works.take]];
+        if (heat.ember) return [`Carry the ember to a cold hearth, out of the wind: ${n} of 3 burning.`, cold];
+        if (n) return [`Light every hearth: ${n} of 3 burning.`, cold];
+        if (has('hearth')) return ['Bring something hot to a hearth.', () => every('emberwell')];
+        if (has('emberwell') || has('chillstack')) return ['Find out what used to keep the valleys warm.', () => every('hearth')];
+        return ['Find out what keeps this world so cold. Scan the ancient machines.', () => every('emberwell', 'hearth', 'chillstack')];
       },
       // The first find, for a new player. What to do about it is theirs to work out.
       lead({ ui, body }) { if (['emberwell', 'hearth', 'chillstack', 'engine'].some(id => ui.log.has(id)) || heat.count || heat.ember) return null; return { at: first = closest(targets, 'emberwell', body, first), by: 'scan' }; },

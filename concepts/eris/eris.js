@@ -183,6 +183,7 @@ ERIS.designs.eris = function () {
     glide: { hip: [0, .62, -.04], tilt: [.32, 0, 0], bend: [.12, 0, 0], look: [-.5, 0, 0], ear: [0, .5], hand: [[-.42, .98, .06], [.42, .98, .06]], elbow: [[-.3, -1, -.4], [.3, -1, -.4]], dir: [[-.95, .1, .3], [.95, .1, .3]], back: [[0, 1, .1], [0, 1, .1]], curl: [[.4, .5, .25], [.4, .5, .25]], foot: [[-.1, .16, -.3], [.1, .1, -.34]], knee: [[-.25, 0, 1], [.25, 0, 1]] },
     fall: { bend: [.09, 0, 0], look: [.14, 0, 0], ear: [0, -.25], hand: [[-.275, .72, .1], [.275, .72, .1]], elbow: [[-.55, -.1, -1], [.55, -.1, -1]], dir: [[-.12, -.75, .6], [.12, -.75, .6]], back: [[-1, .1, .1], [1, .1, .1]], curl: [[.35, .45, .2], [.35, .45, .2]], foot: [[-.12, .09, -.08], [.125, .05, .1]] },
   };
+  POSES.show = { ...POSES.point, hip: [.01, .615, -.01], rock: [0], foot: base.foot, knee: base.knee };       // pointing with both feet down, where no rock can come out of the ground
   const full = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, { ...base, ...p }]));
   const copy = p => Array.isArray(p) ? p.map(copy) : p, now = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, copy(v)]));
   const ease = (a, b, f) => { for (let i = 0; i < b.length; i++) Array.isArray(b[i]) ? ease(a[i], b[i], f) : a[i] += (b[i] - a[i]) * f; };
@@ -192,7 +193,7 @@ ERIS.designs.eris = function () {
   const place = (o, a, b, pole) => { o.position.copy(a); face(o, Y.subVectors(b, a).clone(), pole); };
   const v3 = a => V(a[0], a[1], a[2]), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Euler();
   const rel = new THREE.Matrix4(), out = (o, p) => { rel.identity(); for (let n = o; n !== root; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); } return p.applyMatrix4(rel); };
-  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral', glide: 'happy', swim: 'happy', hang: 'surprised', wall: 'neutral', climb: 'neutral' };
+  const AUTO = { rest: 'neutral', go: 'happy', scan: 'neutral', reach: 'love', point: 'alert', show: 'alert', offer: 'happy', pet: 'love', proud: 'happy', sit: 'speechless', run: 'happy', jump: 'happy', fall: 'neutral', glide: 'happy', swim: 'happy', hang: 'surprised', wall: 'neutral', climb: 'neutral' };
   // Recolouring: every part fades to its new colour. Works with any object shaped like the entries in skins.js.
   let skin = ERIS.skins.silver, fade = 1;
   const tint = {}; for (const [n, ms] of Object.entries({ Shell: [suit], Accent: [deep], Hands: [white, cuffM], Joints: [under], Eyes: [glow] })) tint[n] = ms.map(m => m.color).concat(n === 'Eyes' ? [glow.emissive, bm.uniforms.c.value, holo.uniforms.c.value] : []);

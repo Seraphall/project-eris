@@ -18,9 +18,10 @@ export function buildNiche(scene, at, [stone, cap, glyph], inside) {
     update(dt, t, on) { open = Math.min(1, Math.max(0, open + (on ? dt / 2.2 : -dt))); slab.position.y = -smooth(.15, 1, open) * 2.72; slab.visible = open < .995; niche.visible = open > .1; lit.emissiveIntensity = on ? 2 : .55 + .25 * Math.sin(t * 1.7); },
   };
 }
-// What ERIS can do at the door: play the note, or find out that it can't yet
-export function listen(id, at, { isOpen, onOpen }, { kit, ui, feel, store }) {
-  const spot = { x: at.x + Math.sin(at.yaw) * 1.1, y: at.y + 1.3, z: at.z + Math.cos(at.yaw) * 1.1 };
+// What ERIS can do at the door: play the note, or find out that it can't yet. The spot to tap is the point its rings are cut around:
+// out is how far that is from the middle of the door, and up how high.
+export function listen(id, at, { isOpen, onOpen, out = .75, up = 1.45 }, { kit, ui, feel, store }) {
+  const spot = { x: at.x + Math.sin(at.yaw) * out, y: at.y + up, z: at.z + Math.cos(at.yaw) * out };
   return [
     { text: 'Sound the note', only: id, at: spot, r: 3, on: () => kit.has('emitter') && !isOpen(), run() { sound.play('emit'); sound.play('listen', { at, wait: .7 }); feel('happy', 3, 1.6); onOpen(); store(); } },
     { text: 'Try the door', only: `${id}-shut`, at: { ...spot }, r: 3, on: () => !kit.has('emitter') && !isOpen(), run() { sound.play('knock', { at }); feel('confused', 2.6, .5); ui.tell('A door that listens', 'There is no handle, only rings cut around a small point. They hum when ERIS taps them. It seems to be waiting for one exact note.', { sec: 9 }); } },

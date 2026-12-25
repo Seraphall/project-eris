@@ -30,10 +30,11 @@ const DEEDS = {
 };
 
 // treats: what the satchel shows on this planet. entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
-// portrait(id, known) returns a canvas picture of a log entry. isNew(id) says whether an entry has never been opened, and onOpen(id) hears when it is.
+// portrait(id, known) returns a canvas picture of a log entry. isNew(id) says whether an entry has never been opened, and onOpen(id) hears when it is. onClear() hears that all of them count as opened.
+// onPoint() hears a tap on the goal.
 // mask is ERIS's face, which the menu button copies. here is this planet's id, kit holds the upgrades, and progress() returns the game so far, shaped like a save.
 // onMap(i) opens the star map, on planet i if given. It only exists aboard the ship. onLeave() goes back to the ship, or from the ship to the title.
-export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, here, kit, progress, portrait, isNew, onOpen, mask, zoom, onZoom }) {
+export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, here, kit, progress, portrait, isNew, onOpen, onClear, onPoint, mask, zoom, onZoom }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'); icon.imageSmoothingQuality = 'high'; let shown = null;
   // The menu button wears the same face as ERIS, blinks included. It is only copied when the face was redrawn.
@@ -115,9 +116,10 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   }
   function fill() {
     $('#entry').hidden = true; const kinds = [...new Set(ENTRIES.map(e => e.kind))], plural = k => k + 's';
-    $('#entries').replaceChildren(...kinds.flatMap(k => { const list = ENTRIES.filter(e => e.kind === k); return [
+    const wipe = el('button', { className: 'wipe', textContent: 'Clear all "New" tags', hidden: !ENTRIES.some(e => log.has(e.id) && isNew(e.id)) }); wipe.onclick = () => { onClear(); sound.play('tap'); wipe.hidden = true; $('#entries').querySelectorAll('.tag').forEach(t => t.remove()); panels.log.querySelector('.done').focus({ preventScroll: true }); };
+    $('#entries').replaceChildren(wipe, ...kinds.flatMap(k => { const list = ENTRIES.filter(e => e.kind === k); return [
       el('h2', {}, plural(k), el('span', { textContent: `${list.filter(e => log.has(e.id)).length} of ${list.length}` })),
-      el('div', { className: 'grid' }, ...list.map(e => { const known = log.has(e.id), b = el('button', { className: known ? '' : 'unknown' }, portrait(e.id, known), known ? e.name : 'Unknown'); if (known && isNew(e.id)) b.append(el('span', { className: 'tag', textContent: 'New' })); b.onclick = () => { b.querySelector('.tag')?.remove(); if (known) onOpen(e.id); show(e.id); }; return b; }))]; }));
+      el('div', { className: 'grid' }, ...list.map(e => { const known = log.has(e.id), b = el('button', { className: known ? '' : 'unknown' }, portrait(e.id, known), known ? e.name : 'Unknown'); if (known && isNew(e.id)) b.append(el('span', { className: 'tag', textContent: 'New' })); b.onclick = () => { b.querySelector('.tag')?.remove(); wipe.hidden = !$('#entries .tag'); if (known) onOpen(e.id); show(e.id); }; return b; }))]; }));
   }
   $('#book').classList.remove('new'); const count = () => { $('#book b').textContent = `${log.size}/${ENTRIES.length}`; };
   function learn(id, quiet) { const fresh = !log.has(id); log.add(id); count(); if (fresh && !quiet) $('#book').classList.add('new'); return fresh; }
@@ -149,6 +151,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     beacon.hidden = !lead || waiting || lead.busy || lead.press === 'scan' || lead.press === 'use'; if (beacon.hidden) return; const { x, y, edge, turn } = lead.spot;
     beacon.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; beacon.classList.toggle('edge', edge); arrow.style.rotate = `${turn.toFixed(2)}rad`; text(label, lead.press === 'jump' && !state.touch ? 'Space' : lead.far > 8 ? `${Math.round(lead.far)} m` : '');
   }
+  $('#point').onclick = () => { onPoint(); $('#view').focus({ preventScroll: true }); };
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
   const goal = $('#goal p'), drops = $('#drops'), { names: NAMES, path: DROP, colour } = gauges;
   drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="${colour}" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');

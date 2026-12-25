@@ -9,6 +9,9 @@ export function closest(targets, id, from, last) {
   const far = t => Math.hypot(t.x - from.x, t.z - from.z) - (t === last ? 6 : 0); return targets.filter(t => t.id === id && t.on !== false).sort((a, b) => far(a) - far(b))[0] || null;
 }
 
+// The closest of several places, or null
+export const nearest = (places, from) => places.reduce((best, p) => { const d = Math.hypot(p.x - from.x, p.z - from.z); return best && best.d <= d ? best : { p, d }; }, null)?.p || null;
+
 // Where the marker goes. v: the objective as the camera sees it, looking along -z. half: pixels per unit at distance 1.
 // room: the part of the screen that is free of buttons, { x0, x1, y0, y1 }. The marker floats `up` pixels over the objective,
 // or waits at the edge of that part and points the way: turn is the angle of its arrow, clockwise from straight down.
