@@ -91,6 +91,23 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     card.replaceChildren(...(id ? [portrait(id, true)] : []), words, shut); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
   }
   let tagWide = 0, doing = '';
+  // --- The guide for new players: a marker over the next objective, a glow on the button it takes, and a tick in the goal box when it is done
+  const box = $('#goal'), beacon = $('#beacon'), label = beacon.querySelector('span'), arrow = beacon.querySelector('div'), press = { use: $('#use'), scan: $('#scan'), jump: $('#jump') }, free = { x0: 0, x1: 0, y0: 0, y1: 0 }; let since = 0, led = false, asked = null, tick = 0;
+  box.classList.remove('lead', 'done', 'fresh'); beacon.hidden = true; for (const k in press) press[k].classList.remove('glow'); box.onanimationend = () => box.classList.remove('fresh');
+  // The part of the screen that no button, card or tip covers
+  function room() {
+    if (since-- > 0) return free; since = 10; const w = innerWidth, h = innerHeight, side = state.touch && h < 480, up = [box, card.classList.contains('on') ? card : null, $('#book')].map(e => e ? e.getBoundingClientRect().bottom : 0), tip = hint.classList.contains('gone') || card.classList.contains('on') ? h : hint.getBoundingClientRect().top;
+    free.x0 = side ? 200 : 34; free.x1 = w - (side ? 240 : 34); free.y0 = Math.max(...up) + 30; free.y1 = Math.max(free.y0 + 20, Math.min(tip, h - (side ? 0 : state.touch ? 246 : 90)) - 44); return free;
+  }
+  function guide(lead, goalText, clock) {
+    // A finished goal is ticked off for a moment before the next one takes its place
+    if (asked === null || !led && !lead) { text(goal, goalText); asked = goalText; } else if (goalText !== asked) { asked = goalText; tick = clock + 1.3; box.classList.add('done'); sound.play('goal'); }
+    const waiting = clock < tick; if (!waiting && goal.textContent !== asked) text(goal, asked); if (!waiting && box.classList.contains('done')) { box.classList.remove('done', 'fresh'); void box.offsetWidth; box.classList.add('fresh'); }
+    if (!led && lead) box.classList.add('fresh'); led = !!lead || waiting; box.classList.toggle('lead', led);
+    for (const k in press) press[k].classList.toggle('glow', lead?.press === k);
+    beacon.hidden = !lead || waiting || lead.busy || lead.press === 'scan' || lead.press === 'use'; if (beacon.hidden) return; const { x, y, edge, turn } = lead.spot;
+    beacon.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; beacon.classList.toggle('edge', edge); arrow.style.rotate = `${turn.toFixed(2)}rad`; text(label, lead.press === 'jump' && !state.touch ? 'Space' : lead.far > 8 ? `${Math.round(lead.far)} m` : '');
+  }
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
   const goal = $('#goal p'), drops = $('#drops'), { names: NAMES, path: DROP, colour } = gauges;
   drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="${colour}" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
@@ -110,8 +127,8 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     // How to move and look: shown once, on the first landing on this device
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame
-    refresh({ goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
-      text(goal, goalText); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
+    room, refresh({ clock, lead, goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
+      guide(lead, goalText, clock); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.keys(items).some(k => bag[k]); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[useText] || DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 

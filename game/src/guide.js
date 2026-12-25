@@ -1,0 +1,21 @@
+// Points a new player at the next objective: which one it is, and where its marker goes on the screen. No rendering, so the tests can use it.
+import { clamp } from './level.js';
+
+// The guide stays until ERIS has a base on some planet and has made its first find there. here: the planet, or 'ship'.
+export const learning = (save, here, planets) => planets.every(id => id === here || !save?.[id]?.deployed);
+
+// The closest of the things with this id. It sticks with the last one until another is clearly closer.
+export function closest(targets, id, from, last) {
+  const far = t => Math.hypot(t.x - from.x, t.z - from.z) - (t === last ? 6 : 0); return targets.filter(t => t.id === id && t.on !== false).sort((a, b) => far(a) - far(b))[0] || null;
+}
+
+// Where the marker goes. v: the objective as the camera sees it, looking along -z. half: pixels per unit at distance 1.
+// room: the part of the screen that is free of buttons, { x0, x1, y0, y1 }. The marker floats `up` pixels over the objective,
+// or waits at the edge of that part and points the way: turn is the angle of its arrow, clockwise from straight down.
+export function place(v, half, W, H, room, up = 62) {
+  const ahead = v.z < -.1, x = ahead ? W / 2 + v.x / -v.z * half : 0, y = ahead ? H / 2 - v.y / -v.z * half - up : 0;
+  if (ahead && x >= room.x0 && x <= room.x1 && y >= room.y0 && y <= room.y1) return { x, y, edge: false, turn: 0 };
+  const cx = (room.x0 + room.x1) / 2, cy = (room.y0 + room.y1) / 2; let dx = ahead ? x - cx : v.x, dy = ahead ? y - cy : Math.max(Math.abs(v.x) * .35, .3);       // behind the camera is down and to the side
+  const k = Math.min((room.x1 - room.x0) / 2 / Math.abs(dx || 1e-6), (room.y1 - room.y0) / 2 / Math.abs(dy || 1e-6)); dx *= k; dy *= k;
+  return { x: clamp(cx + dx, room.x0, room.x1), y: clamp(cy + dy, room.y0, room.y1), edge: true, turn: Math.atan2(-dx, dy) };
+}

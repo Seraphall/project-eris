@@ -50,6 +50,7 @@ const bubble = (s, f, at, gain = .08) => s.tone([f, f * 1.9], { at, len: .075, g
 export const EFFECTS = {
   // --- Menus
   tap(s) { s.tone([1500, 1150], { len: .05, gain: .07, type: 'triangle' }); },
+  goal(s) { s.bells([784, 1175], .1, { len: .5, gain: .08, echo: .3 }); },
   confirm(s) { s.bells([659, 988], .08, { len: .35, gain: .09, echo: .25 }); },
   open(s) { s.hiss([600, 2600], { len: .17, gain: .07, attack: .05 }); s.tone([520, 800], { len: .12, gain: .05, type: 'triangle' }); },
   close(s) { s.hiss([2200, 550], { len: .15, gain: .06, attack: .03 }); s.tone([760, 500], { len: .11, gain: .045, type: 'triangle' }); },

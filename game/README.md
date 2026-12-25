@@ -70,6 +70,8 @@ The first place in the game, and the way to all the others.
 
 Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
 
+While a player is new, a marker floats over the next objective, or waits at the edge of the screen and points the way. The button it takes glows, and the goal box ticks off what is done. This lasts from the wake-up until the first find on the first planet, so it never gives away a puzzle. `src/guide.js` has the rules, and each place names its next step in `lead()`.
+
 The words on the ship never say who is aboard or whether anyone is. `test/ship.test.js` checks this for the records and the ship's log.
 
 To add a record, write it in `src/ship/records.js`. Rooms, doorways and how many recovered worlds a room needs are in `src/ship/rooms.js`.

@@ -8,6 +8,7 @@ import { spread, wetness } from './living.js';
 import { makeClock } from './clock.js';
 import { makeWater } from './water.js';
 import { MEADOW } from './entries.js';
+import { closest } from './guide.js';
 import { sound } from './sound.js';
 import { makeSoundscape } from './soundscape.js';
 
@@ -27,7 +28,7 @@ export const meadow = {
   async build({ scene, saved, breathe }) {
     const water = makeWater(CHANNELS), sky = makeClock({ time: saved.time }); water.load(saved.water); const taken = new Set((Array.isArray(saved.springs) ? saved.springs : []).filter(id => PONDS.some(p => p.id === id)));      // pumps that have given up a spring
     const world = buildWorld(scene); await breathe(); const works = buildWaterworks(scene, water); await breathe(); const life = buildLife(scene, water), voices = makeSoundscape({ water, works, life }); await breathe();
-    life.setFerns(world.found.filter(f => f.id === 'bellfern')); const targets = [...world.found, ...works.found, ...life.found];
+    let first = null; life.setFerns(world.found.filter(f => f.id === 'bellfern')); const targets = [...world.found, ...works.found, ...life.found];
     return {
       water, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { for (let i = 0; i < 60; i++) spread(water.ponds, water.healed, 1); },
@@ -48,6 +49,8 @@ export const meadow = {
         if (has('pump')) return 'Find what powers the pumps.';
         return 'Find out why the meadow is drying. Scan the ancient machines.';
       },
+      // The first find, for a new player. What to do about it is theirs to work out.
+      lead({ ui, body }) { if (ui.log.has('pump') || ui.log.has('turbine') || water.power < 1 || water.healed) return null; return { at: first = closest(targets, 'pump', body, first), by: 'scan' }; },
       meters: ({ ui }) => ui.log.has('pump') || water.power < 1 ? water.ponds : null,
       step(dt, { ui, feel, store }) {
         for (const e of water.step(dt)) {

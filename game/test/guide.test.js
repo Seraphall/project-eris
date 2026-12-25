@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { closest, learning, place } from '../src/guide.js';
+
+const ROOM = { x0: 34, x1: 359, y0: 120, y1: 600 }, at = (x, y, z) => place({ x, y, z }, 700, 393, 852, ROOM);
+const inside = p => p.x >= ROOM.x0 && p.x <= ROOM.x1 && p.y >= ROOM.y0 && p.y <= ROOM.y1;
+
+test('the marker floats over an objective in view', () => { const p = at(0, 0, -5); assert.equal(p.edge, false); assert.equal(p.x, 393 / 2); assert.equal(p.y, 852 / 2 - 62); });
+
+test('the marker never leaves the free part of the screen', () => {
+  for (let a = 0; a < 360; a += 7) for (const far of [.2, 2, 40]) for (const y of [-3, 0, 6]) { const p = at(Math.sin(a) * far, y, Math.cos(a) * far); assert.ok(inside(p), `${a} ${far} ${y}`); assert.ok(Number.isFinite(p.turn)); }
+});
+
+test('the marker points toward an objective out of view', () => {
+  const left = at(-9, 0, -5), right = at(9, 0, -5), behind = at(0, 0, 5); assert.ok(left.edge && left.x === ROOM.x0 && left.turn > 0); assert.ok(right.edge && right.x === ROOM.x1 && right.turn < 0);
+  assert.ok(behind.edge && behind.y === ROOM.y1 && Math.abs(behind.turn) < .01); assert.equal(at(4, 0, 5).x, ROOM.x1);
+});
+
+test('the marker keeps to one of several machines', () => {
+  const a = { id: 'pump', x: 0, z: 0 }, b = { id: 'pump', x: 20, z: 0 }, all = [a, b, { id: 'gate', x: 9, z: 0 }];
+  assert.equal(closest(all, 'pump', { x: 9, z: 0 }), a); assert.equal(closest(all, 'pump', { x: 11, z: 0 }, a), a); assert.equal(closest(all, 'pump', { x: 15, z: 0 }, a), b); assert.equal(closest(all, 'lamp', a), null);
+});
+
+test('the guide is for the first planet only', () => {
+  const ids = ['meadow', 'forest']; assert.ok(learning({}, 'ship', ids)); assert.ok(learning({ meadow: { deployed: 1 } }, 'meadow', ids)); assert.ok(!learning({ meadow: { deployed: 1 } }, 'forest', ids)); assert.ok(!learning({ meadow: { deployed: 1 } }, 'ship', ids));
+});

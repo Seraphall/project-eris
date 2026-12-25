@@ -1,6 +1,7 @@
 // The second planet: a forest that lived in the dark until ancient lamps came on and never went out.
 // ../play.js runs it; this file says what is in it and what happens there.
 import { FOREST } from '../entries.js';
+import { closest } from '../guide.js';
 import { sound } from '../sound.js';
 import { BEHIND, EYES, FOREST_LAND, GROVES, MIRRORS, SKYGLASS, WELL } from './level.js';
 import { makeLight } from './light.js';
@@ -31,7 +32,7 @@ export const forest = {
     const light = makeLight({ mirrors: MIRRORS, eyes: EYES, behind: BEHIND, well: WELL }); light.load(saved.light); let lens = !!saved.lens;       // has ERIS taken the lens out of the sky glass?
     const world = buildWorld(scene); await breathe(); const works = buildWorks(scene, light); await breathe(); const life = buildLife(scene, light, world.found), voices = makeVoices({ light, life }), targets = [...world.found, ...works.found, ...life.found]; await breathe();
     const wild = () => light.healed ? 1 : GROVES.reduce((k, g) => k + 1 - light.lit[g.id], 0) / 3, dark = () => GROVES.filter(g => light.dark(g.id)).length;
-    const mirror = k => works.mirrors[k].target, once = new Set();
+    const mirror = k => works.mirrors[k].target, once = new Set(); let first = null;
     return {
       light, world, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { setLight(light.lit, wild()); }, save: () => ({ light: light.save(), lens }), health: wild, waterAt: () => -99, ground: (x, z) => lampAt(x, z) > .5 ? 'dry' : 'grass',
@@ -55,6 +56,8 @@ export const forest = {
         if (has('lamp')) return 'Find what tells the lamps when to sleep.';
         return 'Find out why it is so bright. Scan the ancient machines.';
       },
+      // The first find, for a new player. What to do about it is theirs to work out.
+      lead({ ui, body }) { if (ui.log.has('lamp') || ui.log.has('eye') || light.open || light.healed) return null; return { at: first = closest(targets, 'lamp', body, first), by: 'scan' }; },
       meters: ({ ui }) => ui.log.has('lamp') || light.open ? { near: 1 - light.lit.near, west: 1 - light.lit.west, east: 1 - light.lit.east } : null,
       step(dt, { ui, feel, store }) {
         for (const e of light.step(dt)) {

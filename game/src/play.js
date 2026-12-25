@@ -3,7 +3,7 @@
 // or ship/ship.js, which is the ship and has no base:
 //   { id, entries, treats, land, look, modelOf, dome, portraits, gauges, reach, size, words, build(env) }
 // build() sets up the scene and returns { sun, pod, works, targets, life, uses(game), step(dt, game), scenery(dt, game), goal(game),
-// meters(game), health(), waterAt(x, z), ground(x, z), settle(), save(), onFriend(animal), onSkin(skin) }. The last two are optional.
+// lead(game), meters(game), health(), waterAt(x, z), ground(x, z), settle(), save(), onFriend(animal), onSkin(skin) }. The last two are optional.
 // The ship also sets `hub` and `scene`, and its build() returns start, zoom, far, sees(target) and arrive().
 import * as T from 'three';
 import ERIS from './eris.js';
@@ -15,10 +15,11 @@ import { buildDome } from './dome.js';
 import { makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
 import { makeInput } from './input.js';
-import { byId } from './entries.js';
+import { PLANETS, byId } from './entries.js';
 import { makePals } from './pals.js';
 import { makeUI } from './ui.js';
 import { landed } from './save.js';
+import { learning, place } from './guide.js';
 import { makeArrival } from './arrive.js';
 import { sound } from './sound.js';
 import { UPGRADES, makeKit, makeStation } from './station/rules.js';
@@ -123,6 +124,14 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     if (a.over) { arrival = null; r.visible = true; store(); onReady(); if (first || hub) ui.firstHint(); }
   }
 
+  // Where a new player is headed: what the marker shows, and which button to press once ERIS is there
+  const novice = learning(file, here, PLANETS.filter(p => p.open).map(p => p.id)), eye = new T.Vector3();
+  function lead(thing) {
+    const l = !novice ? null : me.deployed ? at.lead(game) : { at: setUp.at, by: 'use' }; if (!l?.at) return null; const { cam } = view, p = l.at, far = Math.hypot(p.x - body.x, p.z - body.z);
+    const press = me.act ? '' : l.by === 'scan' ? me.target?.id === p.id && inReach(me.target) ? 'scan' : '' : l.by === 'use' ? thing?.at === p ? 'use' : '' : far < 3 ? 'jump' : '';
+    eye.set(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse); return { press, far, busy: !!me.act, spot: place(eye, H / 2 / Math.tan(cam.fov * Math.PI / 360), W, H, ui.room()) };
+  }
+
   function step(dt, snap) {
     clock += dt; ERIS.uniforms.uTime.value = clock; if (arrival) return arrive(dt); played += dt;
     const i = input.read(), menu = ui.state;
@@ -192,8 +201,8 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
-    let spotted = null; const t = me.target; if (t) { view.cam.updateMatrixWorld(); to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) spotted = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
-    ui.refresh({ goalText: me.deployed ? at.goal(game) : 'Set up a base at the landing pod.', meters: me.deployed ? at.meters(game) : null, bag: kit.bag, useText: me.act ? '' : thing?.text, target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', tip(t)].filter(Boolean).join(': ') : '', at: spotted });
+    let spotted = null; const t = me.target; view.cam.updateMatrixWorld(); if (t) { to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) spotted = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
+    ui.refresh({ clock, lead: lead(thing), goalText: me.deployed ? at.goal(game) : 'Set up a base at the landing pod.', meters: me.deployed ? at.meters(game) : null, bag: kit.bag, useText: me.act ? '' : thing?.text, target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', tip(t)].filter(Boolean).join(': ') : '', at: spotted });
     if ((sinceSave += dt) > 4) { sinceSave = 0; store(); }
   }
 

@@ -77,6 +77,8 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           const fresh = found(state(ui)).length - read; if (fresh > 0) return `New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`;
           return now >= PLANETS.filter(p => p.open).length ? 'Every world in reach has recovered. Their ecodomes are in the observatory.' : 'Choose where to go next at the star map.';
         },
+        // What a new player should do next, see guide.js
+        lead({ ui }) { return !freed ? ui.log.has('cradle') ? { at: { x: stuck.x, y: FLOOR + 1.9, z: stuck.z }, by: 'jump' } : { at: at.cradle, by: 'scan' } : landed(file) ? null : { at: at.starmap, by: 'use' }; },
         meters: () => null,
         step(dt, { ui, body, feel, store }) {
           if (!freed && body.z > stuck.z + .5) { freed = true; stuck.off = true; sound.play('lid', { at: stuck }); feel('happy', 2.4, .3); store(); }
