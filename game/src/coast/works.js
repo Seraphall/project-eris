@@ -5,7 +5,8 @@ import { clamp, lerp, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
 import { podModel } from '../waterworks.js';
 import { buildNiche } from '../listening.js';
-import { BARGE, BASE, BEACON, COVES, EAR, MIRROR, RUIN, SLAB, SLATE, STONES, TALLY, dome, heightAt } from './level.js';
+import { drawGust } from '../gustview.js';
+import { BARGE, BASE, BEACON, BLOWHOLES, COVES, EAR, MIRROR, RING, RUIN, SLAB, SLATE, STONES, TALLY, dome, heightAt } from './level.js';
 import { BEAT, DEEP } from './calls.js';
 import { NOTE, holdRing, sendRing, stepRings } from './flora.js';
 
@@ -56,10 +57,13 @@ function earModel(g) {       // a dish that only listens. Returns what turns tow
 function tallyModel(g) {       // rows of notches that get shorter
   add(g, box(1.3, 2, .14, .03), cap(), [0, 1.05, -.18]); const cuts = [], last = []; [9, 9, 8, 6, 5, 3, 2, 1].forEach((n, r) => { for (let i = 0; i < n; i++) (r === 7 ? last : cuts).push([new T.BoxGeometry(.045, .15, .04), [-.5 + i * .125, 1.85 - r * .22, -.1]]); }); add(g, merge(cuts), dark()); add(g, merge(last), glyph()); add(g, new T.TorusGeometry(.09, .016, 4, 12), glyph(), [.42, .31, -.1]);
 }
+function ringModel(g) {       // a hoop of stone tilted at the sky, cracked where something came through too fast
+  add(g, cyl(.8, .98, .5, 8), stone(), [0, .1, 0]); add(g, cyl(.22, .4, .7, 6), cap(), [0, .6, 0]); const h = group(g, [0, 1.75, 0], 'hoop'); h.rotation.set(-.75, 0, 0); for (let i = 0; i < 12; i++) { if (i === 2) continue; const a = i * PI / 6 + (i === 3 ? .1 : i === 1 ? -.09 : 0); add(h, box(.58, .26, .34, .05), i % 2 ? cap() : stone(), [Math.cos(a) * 1.05, Math.sin(a) * 1.05, i === 1 || i === 3 ? -.07 : 0], [0, 0, a + PI / 2]); if (i !== 1 && i !== 3) add(h, box(.26, .04, .36, .008), glyph(), [Math.cos(a) * .92, Math.sin(a) * .92, 0], [0, 0, a + PI / 2]); }
+}
 const plain = (n, id = '') => lampOf(n, 'log' + id);
 export const MACHINES = {
   horn(g) { hornModel(g, plain); }, stone(g) { stoneModel(g, n => n === 1 ? plain(1) : dark(), mat('#bfffd0', { glow: 1 })); }, sand(g) { const { u, plate } = mirrorModel(g); u.k.value = 1; plate.castShadow = false; }, beacon(g) { beaconModel(g, plain(1), mat('#ffe0a0', { glow: 1.4 })); },
-  slate: slateModel, barge: bargeModel, ear(g) { earModel(g); }, tally(g) { tallyModel(g); add(g, box(1.6, .3, .7, .04), stone(), [0, 0, 0]); },
+  slate: slateModel, barge: bargeModel, ear(g) { earModel(g); }, catchring: ringModel, tally(g) { tallyModel(g); add(g, box(1.6, .3, .7, .04), stone(), [0, 0, 0]); },
 };
 
 export function buildWorks(scene, calls) {
@@ -84,6 +88,8 @@ export function buildWorks(scene, calls) {
   { const g = group(still, [SLATE.x, SLATE.y, SLATE.z], 'slate'); slateModel(g); g.rotation.y = -.5; found.push({ id: 'slate', x: SLATE.x, y: SLATE.y + .8, z: SLATE.z }); }
   { const g = group(still, [BARGE.x, BARGE.y, BARGE.z], 'barge'); bargeModel(g); g.rotation.y = BARGE.yaw; found.push({ id: 'barge', x: BARGE.x, y: BARGE.y + 1.2, z: BARGE.z }); }
   const eg = group(still, [EAR.x, EAR.y, EAR.z], 'ear'); earModel(eg); eg.rotation.y = 2.4; found.push({ id: 'ear', x: EAR.x, y: EAR.y + 1.4, z: EAR.z });
+  { const g = group(still, [RING.x, RING.y, RING.z], 'catchring'); ringModel(g); g.rotation.y = .9; found.push({ id: 'catchring', x: RING.x, y: RING.y + 1.5, z: RING.z }); }
+  for (const b of BLOWHOLES) { drawGust(scene, b); for (let i = 0; i < 9; i++) { const a = i * .7, r = .16 + (i * 7 % 5) * .035; add(still, new T.DodecahedronGeometry(r, 0), i % 3 ? stone() : cap(), [b.x + Math.cos(a) * (b.r * .62), b.y + r * .25, b.z + Math.sin(a) * (b.r * .62)], [a, a * 2, 0]); } add(still, cyl(b.r * .5, b.r * .5, .04, 9), dark(), [b.x, b.y + .02, b.z]); }
   bake(still);
   const niche = buildNiche(scene, TALLY, [stone(), cap(), '#ffd08a'], tallyModel), tally = { id: 'tally', x: TALLY.x + Math.sin(TALLY.yaw) * .9, y: TALLY.y + 1.2, z: TALLY.z + Math.cos(TALLY.yaw) * .9, on: false }; found.push(tally);
 

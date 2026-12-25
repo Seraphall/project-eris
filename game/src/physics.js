@@ -3,6 +3,8 @@ import { clamp, lerp, smooth } from './level.js';
 import { heightAt, land } from './land.js';
 
 export const RADIUS = .24, TALL = 1.6, STEP_UP = .34, GRAVITY = 15, JUMP = 5.9, STEEP = 1.05;
+// The glider: how fast it sinks and flies in metres a second, and how much air it needs under it to open
+export const SINK = 1.15, FLY = 6.2, ROOM = .5;
 
 const local = (s, x, z) => { const dx = x - s.x, dz = z - s.z, c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [dx * c - dz * n, dx * n + dz * c]; };
 export function topAt(s, x, z) {
@@ -56,7 +58,10 @@ export function findLedge(b, wish, vx = b.vx, vz = b.vz) {
     if (blocked(b.solids, s, hx, hz, b.y + .12, top + TALL) || blocked(b.solids, s, tx, tz, top + STEP_UP, top + TALL)) continue;
     return { s, nx, nz, x, z, top, half: (alongZ ? s.hz : s.hx) - .25 };
   }
-  return null;
+  // The rim of an island can be held too
+  const r = land.rim?.(b); if (!r) return null; const push = -(wish.x * r.nx + wish.z * r.nz), speed = -(vx * r.nx + vz * r.nz), lip = r.top - b.y;
+  if (push < -.1 || !(push > .4) && !(speed > .8) || lip < LOW || lip > REACH || blocked(b.solids, null, r.x, r.z, r.top + STEP_UP, r.top + TALL)) return null;
+  return { ...r, s: { type: 'box', x: r.x, z: r.z, yaw: 0, hx: 1, hz: 1, y0: r.top - 1, y1: r.top } };
 }
 // --- Notched walls. Boxes marked `climb` have faces a body with grips can hold anywhere: `b.climber` says it has them.
 // Pushing on goes up, pulling back goes down, sideways follows the wall, and a jump leaps off. Near the top it becomes a ledge.
@@ -107,24 +112,37 @@ function stepGrip(b, wish, dt) {
   return b;
 }
 
-export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, lean: 0, solids: land.solids });
+export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, glider: false, gliding: false, safe: { x, z }, carry: null, lean: 0, solids: land.solids });
+
+// Where the ground ends in nothing (land.fall), a body that has dropped far enough is carried back up to the last place it stood safely
+const CARRY = 1.9;
+function stepCarry(b, dt) {
+  const c = b.carry, k = Math.min(1, (c.t += dt) / CARRY), over = smooth(.3, .92, k), top = Math.max(c.to.y, c.from[1]) + 2.4; b.vx = b.vy = b.vz = 0; b.grounded = false;
+  b.x = lerp(c.from[0], c.to.x, over); b.z = lerp(c.from[2], c.to.z, over); b.y = k < .62 ? lerp(c.from[1], top, smooth(0, .62, k)) : lerp(top, c.to.y + .15, smooth(.62, 1, k)); if (k === 1) b.carry = null; return b;
+}
+const sturdy = (x, z, y) => [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].every(([dx, dz]) => Math.abs(floorAt(x + dx, z + dz, y + .4) - y) < .6);
 
 // wish: { x, z } target velocity in m/s, jump: pressed this frame, hold: jump still held
 export function stepBody(b, wish, dt) {
-  b.regrab -= dt; if (b.grip) { b.landed = 0; return stepGrip(b, wish, dt); }
-  const grip = b.grounded ? 14 * (land.slick?.(b) ?? 1) : 4, k = 1 - Math.exp(-grip * dt);
-  b.vx += (wish.x - b.vx) * k; b.vz += (wish.z - b.vz) * k;
+  b.regrab -= dt; if (b.carry) { b.landed = 0; return stepCarry(b, dt); } if (b.grip) { b.gliding = false; b.landed = 0; return stepGrip(b, wish, dt); }
+  // With the glider, a jump pressed in the air opens or folds it
+  if (b.grounded || !b.glider) b.gliding = false; else if (wish.jump && b.coyote <= 0 && (b.gliding || b.y - floorAt(b.x, b.z, b.y) > ROOM)) { b.gliding = !b.gliding; wish = { ...wish, jump: false }; }
+  const aim = Math.hypot(wish.x, wish.z), fast = b.gliding ? aim > .3 ? FLY / Math.max(aim, 3) : 0 : 1, grip = b.grounded ? 14 * (land.slick?.(b) ?? 1) : b.gliding ? 1.9 : 4, k = 1 - Math.exp(-grip * dt);
+  b.vx += (wish.x * fast - b.vx) * k; b.vz += (wish.z * fast - b.vz) * k;
   b.landed = 0;
   // Hills too steep to climb: lose the uphill part of the movement and slip back
-  const e = .3, gx = (heightAt(b.x + e, b.z) - heightAt(b.x - e, b.z)) / (2 * e), gz = (heightAt(b.x, b.z + e) - heightAt(b.x, b.z - e)) / (2 * e), g = Math.hypot(gx, gz);
-  const steep = g > STEEP && b.y < heightAt(b.x, b.z) + .1;
+  const here = heightAt(b.x, b.z), high = (x, z) => { const h = heightAt(x, z); return land.fall && h < here - 6 ? here : h; };       // an island's rim is an end, not a slope
+  const e = .3, gx = (high(b.x + e, b.z) - high(b.x - e, b.z)) / (2 * e), gz = (high(b.x, b.z + e) - high(b.x, b.z - e)) / (2 * e), g = Math.hypot(gx, gz);
+  const steep = g > STEEP && b.y < here + .1;
   if (steep) { const ux = gx / g, uz = gz / g, up = Math.max(0, b.vx * ux + b.vz * uz) + 1.2; b.vx -= ux * up; b.vz -= uz * up; }
 
   b.coyote = b.grounded && !steep ? .11 : b.coyote - dt; b.buffer = wish.jump ? .13 : b.buffer - dt;
   if (b.buffer > 0 && b.coyote > 0) { b.vy = JUMP; b.grounded = false; b.coyote = b.buffer = 0; b.jumped = true; }
-  b.vy -= GRAVITY * dt * (b.jumped && b.vy > 0 && !wish.hold ? 2.4 : 1);      // letting go early makes a shorter hop
+  const G = GRAVITY * (land.pull ? land.pull(b.x, b.z) : 1);
+  if (b.gliding && (b.vy < 1 || land.rise?.(b))) { const lift = land.rise?.(b) || 0; b.vy += ((lift || -SINK) - b.vy) * (1 - Math.exp(-(lift ? 2.6 : 5) * dt)); }
+  else b.vy -= G * dt * (b.jumped && b.vy > 0 && !wish.hold ? 2.4 : 1);      // letting go early makes a shorter hop
 
-  b.x += b.vx * dt; b.z += b.vz * dt; const vx = b.vx, vz = b.vz;
+  const x0 = b.x, z0 = b.z; b.x += b.vx * dt; b.z += b.vz * dt; const vx = b.vx, vz = b.vz;
   for (let pass = 0; pass < 2; pass++) for (const s of b.solids) {
     if (b.y + TALL < s.y0 || !covers(s, b.x, b.z, RADIUS)) continue;
     if (topAt(s, b.x, b.z) <= b.y + (b.grounded ? STEP_UP : .12)) continue;
@@ -134,6 +152,7 @@ export function stepBody(b, wish, dt) {
   }
   const r = Math.hypot(b.x, b.z); if (r > land.edge) { b.x *= land.edge / r; b.z *= land.edge / r; }
   land.keep?.(b);
+  if (land.fall && heightAt(b.x, b.z) > b.y + STEP_UP + .1) { b.x = x0; b.z = z0; b.vx *= .5; b.vz *= .5; }       // the side of an island
 
   // Near the top of a jump, or falling: catch an edge in front
   const wall = b.regrab <= 0 ? findWall(b, wish) : null; b.lean = wall ? b.lean + dt : 0;       // without grips, `lean` says how long ERIS has been pushing at a wall it can't hold
@@ -144,7 +163,9 @@ export function stepBody(b, wish, dt) {
   const floor = floorAt(b.x, b.z, b.grounded ? b.y : b.y - STEP_UP + .12 + Math.max(0, -b.vy * dt));
   if (b.vy <= 0 && b.y <= floor + (b.grounded ? .3 : 0) || b.y < floor) {
     if (!b.grounded) b.landed = Math.max(.01, -b.vy);
-    b.y = floor; b.vy = 0; b.grounded = true; b.jumped = false;
+    b.y = floor; b.vy = 0; b.grounded = true; b.jumped = b.gliding = false;
+    if (land.fall && Math.hypot(b.x - b.safe.x, b.z - b.safe.z) > .4 && sturdy(b.x, b.z, b.y)) b.safe = { x: b.x, y: b.y, z: b.z };
   } else b.grounded = false;
+  if (land.fall && b.y < land.fall) { const { x, z } = b.safe; b.gliding = false; b.carry = { from: [b.x, b.y, b.z], to: { x, z, y: floorAt(x, z, 99) }, t: 0 }; }
   return b;
 }

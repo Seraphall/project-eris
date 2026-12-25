@@ -7,6 +7,7 @@ import { land } from '../land.js';
 import { PLANTS as MEADOW, bake, merge } from '../living.js';
 import { PLANTS as FOREST } from '../night/flora.js';
 import { PLANTS as COAST } from '../coast/flora.js';
+import { PLANTS as SKY } from '../sky/flora.js';
 import { PLANTS as ICE } from '../ice/flora.js';
 import { sound } from '../sound.js';
 import { PLACES } from './places.js';
@@ -43,8 +44,8 @@ const BUILD = {
   },
 };
 // A crop, without the shaders that react to a planet's own water or lamps
-export function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id] || COAST[id] || ICE[id]) if (!o?.snow)  add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
-const TALL = { threadgrass: .75, thirstbulb: .95, hushcap: 1, nightbell: .85, whisperreed: .62, saltpillow: 1, emberbud: .95, frostlace: .9 };
+export function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id] || COAST[id] || SKY[id] || ICE[id]) if (!o?.snow)  add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
+const TALL = { threadgrass: .75, thirstbulb: .95, hushcap: 1, nightbell: .85, whisperreed: .62, saltpillow: 1, tetherbloom: .8, skyplum: .8, emberbud: .95, frostlace: .9 };
 
 // modelOf: models of this planet's animals. friends(): ids of the kinds ERIS has befriended here.
 export function buildStation(scene, { modelOf, station, friends }) {
@@ -52,7 +53,7 @@ export function buildStation(scene, { modelOf, station, friends }) {
     const g = group(scene, [base.x + p.x, base.y, base.z + p.z], id); g.rotation.y = p.face; const it = BUILD[id](g), mark = add(g, marks, amber(), [0, it.top, 0]); mark.castShadow = false; mark.scale.y = 1.5;
     return { id, g, mark, ...it, solid: land.solids.find(s => s.kind === 'station' && s.id === id), at: { x: base.x + p.x, y: base.y + 1.1, z: base.z + p.z } };
   }), [green, bay, shop] = parts; let open = 0, guest = null, busy = 0;
-  function visit(id) { if (guest) guest.g.removeFromParent(); guest = null; if (!id) return; const { g, pose } = modelOf(id), size = { moonhart: .72, dewback: .82, duskwing: 1.5, petalwing: 1.5, thrumble: 1.6, lullseal: .8, knockshell: 1.5, mufflox: .62, pipfox: 1.35, cinderwing: 1.6 }[id] || 1.25; g.scale.setScalar(size); bay.nest.add(g); guest = { id, g, pose, fly: ['duskwing', 'petalwing', 'thrumble', 'cinderwing'].includes(id) }; }
+  function visit(id) { if (guest) guest.g.removeFromParent(); guest = null; if (!id) return; const { g, pose } = modelOf(id), size = { moonhart: .72, dewback: .82, duskwing: 1.5, petalwing: 1.5, thrumble: 1.6, lullseal: .8, knockshell: 1.5, anchorback: .72, puffkit: 1.5, ribbonray: 1.7, mufflox: .62, pipfox: 1.35, cinderwing: 1.6 }[id] || 1.25; g.scale.setScalar(size); bay.nest.add(g); guest = { id, g, pose, fly: ['duskwing', 'petalwing', 'thrumble', 'ribbonray', 'cinderwing'].includes(id) }; }
   return {
     at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
     craft() { busy = 2.4; },       // the workshop's arm gets to work
@@ -81,6 +82,24 @@ export function wearGrips(eris) {
 export function wearEmitter(eris) {
   const chest = eris.root.getObjectByName('chest'), neck = chest.getObjectByName('neck'); if (chest.getObjectByName('emitter')) return; const g = group(chest, [0, neck.position.y - .015, neck.position.z], 'emitter'), green = mat('#5f9f93', { rough: .45, metal: .4, rim: .35 });
   add(g, new T.TorusGeometry(.098, .013, 5, 18), green, [0, 0, 0], [PI / 2, 0, 0]); for (const a of [-.62, 0, .62]) { const h = group(g, [Math.sin(a) * .1, -.006, Math.cos(a) * .1]); h.rotation.y = a; add(h, cyl(.03, .01, .055, 8, true), mat('#5f9f93', { rough: .45, metal: .4, rim: .35, double: true }), [0, 0, .024], [PI / 2, 0, 0]); add(h, cyl(.018, .018, .006, 8), mat('#ffd08a', { glow: 1.1 }), [0, 0, .02], [PI / 2, 0, 0]); }
+}
+// The glider: a pack on ERIS's back with two wings of tether silk that fold along it. Returns open(k), from 0 to 1.
+export function wearGlider(eris) {
+  const chest = eris.root.getObjectByName('chest'), neck = chest.getObjectByName('neck'), old = chest.getObjectByName('glider'); if (old) return old.userData.open;
+  const g = group(chest, [0, neck.position.y - .13, neck.position.z - .125], 'glider'), wood = mat('#a8785a', { rough: .7, rim: .3 }), silk = mat('#f4efd6', { rough: .8, rim: .4, glow: .28, double: true, id: 'silk' }), edge = mat('#c79a5b', { rough: .45, metal: .35, rim: .3 }); for (const s of [-1, 1]) { add(g, box(.03, .19, .05, .01), wood, [s * .078, 0, 0]); add(g, box(.17, .03, .05, .01), wood, [0, s * .085, 0]); } add(g, new T.OctahedronGeometry(.02, 0), mat('#b58aff', { glow: 1 }), [0, .087, -.032]);       // an open frame, with room for the heat core
+  // Each wing is three ribs with silk between them, spread like a fan from the shoulder
+  const RIBS = [[1.18, .06], [1.02, -.42], [.62, -.86]], wings = [-1, 1].map(s => {
+    const w = group(g, [s * .085, .07, -.01], 'wing'), ribs = RIBS.map(() => { const r = group(w); return r; }); ribs.forEach((r, i) => { const [l] = RIBS[i]; add(r, box(l, .016, .016, .004), i ? wood : edge, [s * l / 2, 0, 0]); });
+    const cloth = new T.BufferGeometry(), v = new Float32Array(5 * 3 * 3); cloth.setAttribute('position', new T.BufferAttribute(v, 3)); const m = add(w, cloth, silk); m.frustumCulled = false; return { s, ribs, cloth, v };
+  }), tip = (s, l, a) => [Math.cos(a) * l * s, 0, -Math.sin(a) * l];
+  let was = -1; const open = k => {
+    if (Math.abs(k - was) < .002) return; was = k; const e = k * k * (3 - 2 * k), spread = smooth(.15, 1, k);
+    for (const { s, ribs, cloth, v } of wings) {
+      const w = ribs[0].parent; w.rotation.set(0, 0, 0); w.rotation.order = 'ZXY'; w.rotation.z = s * (-1.42 * (1 - e) + .1 * e); w.rotation.x = -.12 * e;
+      const len = .34 + .66 * e, pts = RIBS.map(([l, a], i) => { const q = (i ? .03 * i : 0) * (1 - spread) - a * spread; ribs[i].rotation.y = s * q * 1; ribs[i].scale.x = len; return tip(s, l * len, q * 1); }), P = [pts[0], pts[1], pts[2], [0, 0, -.3 * spread]], O = [0, 0, 0];
+      const tri = [O, P[0], P[1], O, P[1], P[2], O, P[2], P[3], P[0], P[0], P[1], P[1], P[2], P[2]]; tri.forEach((q, i) => { v[i * 3] = q[0]; v[i * 3 + 1] = q[1] + (i % 3 && i < 9 ? .012 : 0); v[i * 3 + 2] = q[2]; }); cloth.attributes.position.needsUpdate = true; cloth.computeVertexNormals();
+    }
+  }; open(0); g.userData.open = open; return open;
 }
 // The heat core: a small caged cinder on ERIS's back, between the shoulders
 export function wearHeat(eris) {
