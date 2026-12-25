@@ -135,6 +135,14 @@ Every planet has weather, animals that come with it, and ground to replant. The 
 - **Replanting:** each has four six-sided patches where the living ground was cut out. In Fathomstead two of them are kelp beds in shallow water. A grown greenhouse bed can be harvested, or lifted as three seedlings, which is enough for one patch. A patch can be planted once the land around it has recovered. It takes 100 seconds of play to grow over, half that in rain, and keeps growing while ERIS is away. New friends can bring seedlings too.
 - `src/nature/worlds.js` lists all of it for each planet. `buildWeather`'s `LOOKS` in `weatherview.js` says what falls.
 
+## Nothing holds ERIS for good
+
+A body that tries to move for four seconds without footing, and gets nowhere, is carried to the last firm ground it stood on (`trapped()` in `src/physics.js`). That covers pits with only steep sides and currents that turn back on themselves. Pushing against a wall on level ground does not count.
+
+## Keeping it light
+
+Plants go through `scatter()` and buildings through `bake()`, both in `src/living.js`. They cut anything large into pieces of a few dozen metres, so what is behind the camera or out of reach of the sun's shadows is not drawn. Use them for a new planet too. If the frame rate stays low, `pace()` in `src/main.js` draws fewer pixels.
+
 ## The field station
 
 Three buildings unfold beside the pod on every planet once the base is up. A gold marker floats over one that has something ready.

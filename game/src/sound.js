@@ -22,6 +22,7 @@ export function makeDesk(ctx) {
   return {
     main, music, loops, under(k) { if (Math.abs(k - sunk) > .03 || k !== sunk && (k < .01 || k > .99)) damp.frequency.setTargetAtTime(20000 * .045 ** (sunk = k), ctx.currentTime, .06); }, listen(x, z, yaw) { ears.x = x; ears.z = z; ears.yaw = yaw; },
     play(name, { at, reach = 22, gain = 1, pitch = 1, wait = 0, ...more } = {}) {
+      if (!EFFECTS[name]) { console.warn(`There is no sound called ${name}`); return false; }       // a missing sound must never stop the game
       const [near, side] = hear(at, reach), level = near * gain * (MIX[name] ?? 1), t = ctx.currentTime + wait; if (level < .015 || Math.abs(t - (last[name] ?? -9)) < .03) return false; last[name] = t;
       const out = ctx.createGain(), pan = ctx.createStereoPanner(), wet = ctx.createGain(); out.gain.value = wet.gain.value = level; pan.pan.value = side; out.connect(pan).connect(main); wet.connect(send);
       EFFECTS[name](kit(t + .005, pitch, out, wet), more); return true;

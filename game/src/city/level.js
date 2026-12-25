@@ -28,6 +28,7 @@ export const LEDGE = { x: -10.4, z: WELL.z, w: 2.9, d: 5, top: FLOOR + 8.6 }, PI
 export const CRADLES = [...Array(9)].map((_, i) => { const a = .8 + i * .42; return { x: WELL.x + Math.sin(a) * 11, z: WELL.z + Math.cos(a) * 11, a }; });
 export const GUSTS = [{ x: -5.6, z: WELL.z, y: FLOOR, r: 1.7, up: 9.5 }, { x: 4.6, z: WELL.z + 2.5, y: FLOOR, r: 1.5, up: 9 }];
 
+const WAY = 1;                                                          // where the slope in front of the base comes down
 const near = (p, x, z) => Math.hypot(x - p.x, z - p.z);
 export const inWell = (x, z) => near(WELL, x, z) < WELL.r + WELL.thick * .5;
 // 0 in the city, 1 where the ground has dropped away
@@ -37,6 +38,7 @@ function shape(x, z) {
   let h = STREETS[0] + 1.7 * smooth(7.6, 10.6, d) + 1.8 * smooth(18, 21, d) + 1.8 * smooth(28.6, 31.6, d) + rough * smooth(6, 9, d);
   h += 1.8 * smooth(35, 40, z) * smooth(22, 14, Math.abs(x)); const flat = (p, r, soft) => { h = lerp(h, p.y, smooth(r + soft, r, near(p, x, z))); };
   for (const id in WHEELS) if (id !== 'belfry') flat(WHEELS[id], 2, 1.5); flat(TOWER, 3.4, 1.4); flat(GAUGE, 1.2, 1.2); flat(LINES, 2, 1.5); flat(GATE, 2, 1.5); flat(BASE, 7.7, 2.6);
+  h = lerp(h, lerp(STREETS[2], BASE.y, clamp((z - 21.6) / 9.8)), smooth(3.6, 2.2, Math.abs(x - WAY)) * smooth(20.6, 21.8, z) * smooth(33, 31.6, z));       // the way down from the base to the middle street
   h += smooth(46, 57, d) * (9 + 9 * noise(x * .07 + 13, z * .07 + 6)) * (1 - drop(x, z)) + smooth(64, 110, d) * 22 * noise(x * .05 + 1, z * .05) * (1 - drop(x, z));
   const deep = FLOOR + rough * 2.4 * smooth(WELL.r + 2.6, WELL.r + 6, near(WELL, x, z)) * smooth(2.5, 5, Math.min(near(STELE, x, z), near(EAR, x, z), near(ICE, x, z))) + smooth(54, 74, d) * 4 * noise(x * .1, z * .1);
   return lerp(h, deep, drop(x, z));
@@ -84,8 +86,13 @@ export const sea = { y: LEVELS[3] };
 export const seaAt = (x, z) => inWell(x, z) ? -99 : sea.y;
 // Deep water stops anyone without a dive seal. Whoever ends up in it anyway is lifted out, and set down on dry ground.
 export function keep(b, x0, z0) {
-  if (b.diver || b.carry) return; const floor = heightAt(b.x, b.z), top = seaAt(b.x, b.z);
-  if (b.grounded && floor < top - WADE && b.y < heightAt(x0, z0) + .3 && top - heightAt(x0, z0) <= WADE + .001) { b.x = x0; b.z = z0; b.vx *= .4; b.vz *= .4; return; }
+  if (b.diver || b.carry) return; const top = seaAt(b.x, b.z);
+  const was = heightAt(x0, z0), now = heightAt(b.x, b.z);
+  // At the edge of the deep, ERIS slides along it and can always step back up. A bank too steep to climb gives no footing, so there it slips in and is lifted out.
+  if (b.grounded && now < top - WADE && now < was && b.y < was + .3 && top - was <= WADE + .02) {
+    const e = .3, gx = heightAt(x0 + e, z0) - heightAt(x0 - e, z0), gz = heightAt(x0, z0 + e) - heightAt(x0, z0 - e), g = Math.hypot(gx, gz) || 1, ux = gx / g, uz = gz / g;
+    if (g < 2 * e * .95) { const back = Math.min(0, (b.x - x0) * ux + (b.z - z0) * uz) - .002, slow = Math.min(0, b.vx * ux + b.vz * uz); b.x -= ux * back; b.z -= uz * back; b.vx -= ux * slow; b.vz -= uz * slow; if (heightAt(b.x, b.z) < top - WADE - .02) { b.x = x0; b.z = z0; } return; }
+  }
   if (b.y < top - WADE - .12) wash(b);
 }
 export function wash(b) {

@@ -18,19 +18,19 @@ export const enliven = p => { const w = WORLDS[p.id]; if (!w) return p; return {
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, WET = { rain: 1, shower: 1, squall: 1 };
 
 // at: what the planet's build() returned. at.nature: { alive(x, z), share(layer, x, z) }: how far a spot has recovered, 0 to 1, and how much of a layer falls there.
-// grows(id): a plant's shapes and materials, for a planet whose plants need more than their model. at.hold(): true while a scene plays, which clears the weather.
+// shut(x, z): a place where no visiting animal belongs. grows(id): a plant's shapes and materials, for a planet whose plants need more than their model. at.hold(): true while a scene plays, which clears the weather.
 export function buildNature(planet, at, { scene, saved, kit, played, few }) {
   const cfg = WORLDS[planet.id], old = saved && typeof saved === 'object' ? saved : {}, { heightAt: height, solids } = land, surface = (x, z) => at.waterAt(x, z), met = new Set((Array.isArray(old.met) ? old.met : []).filter(k => Object.hasOwn(cfg.weather, k)));
   const weather = makeWeather(cfg.weather, old.weather), plots = makePlots(cfg.plots, played, old.plots), sky = buildWeather(scene, cfg.weather, few || cfg.light), beds = buildPlots(scene, cfg, { height, grows: at.nature.grows || (id => planet.modelOf(id).g.children.filter(m => m.isMesh).map(m => [m.geometry, m.material])), planet: planet.id });
-  const wild = makeWild(scene, { beasts: cfg.beasts, height, surface, solids, edge: planet.id === 'sky' ? 70 : planet.id === 'city' ? 47 : 43, plots: cfg.plots, grown: i => plots.k[i] >= 1, taken: (x, z) => Math.hypot(x - land.dome.x, z - land.dome.z) < land.dome.r + .4 || Math.hypot(x - land.base.x, z - land.base.z) < 2.4 });
-  for (const t of beds.found) t.on = false; let still = 1, bow = 0, bolt = 9, flash = 0, bells = 1, tell = null; const hears = Object.keys(cfg.beasts).filter(id => cfg.beasts[id].kind), loops = [...new Set(Object.values(cfg.weather).flatMap(w => Object.keys(w.loops || {})))];
+  const wild = makeWild(scene, { beasts: cfg.beasts, height, surface, solids, edge: planet.id === 'sky' ? 70 : planet.id === 'city' ? 47 : 43, plots: cfg.plots, grown: i => plots.k[i] >= 1, taken: (x, z) => at.shut?.(x, z) || Math.hypot(x - land.dome.x, z - land.dome.z) < land.dome.r + .4 || Math.hypot(x - land.base.x, z - land.base.z) < 2.4 });
+  for (const t of beds.found) t.on = false; let close = false, still = 1, bow = 0, bolt = 9, flash = 0, bells = 1, tell = null; const hears = Object.keys(cfg.beasts).filter(id => cfg.beasts[id].kind), loops = [...new Set(Object.values(cfg.weather).flatMap(w => Object.keys(w.loops || {})))];
   const dry = i => surface(cfg.plots[i][0], cfg.plots[i][1]) < height(cfg.plots[i][0], cfg.plots[i][1]), alive = i => at.nature.alive(cfg.plots[i][0], cfg.plots[i][1]) > .5, name = id => CROPS[id].name.toLowerCase(), now = () => { const s = at.world.daylight?.state; return { health: at.health(), night: s ? s.night : 1, gold: s ? s.gold : 0 }; };
   beds.update(plots.k);
   return {
     get hush() { return weather.kind === 'squall' ? weather.k * .35 : 0; },       // the music steps back from a squall
     weather, plots, wild, beds, air, targets: [...wild.found, ...beds.found], animals: wild.all, save: () => ({ weather: weather.save(), plots: plots.save(), met: [...met] }),
     // The line under the goal once a planet is well: about the patches only while that is something ERIS could be doing
-    goal(ui, body) { if (at.health() < .999 || plots.whole) return ''; const close = cfg.plots.some(([x, z], i) => plots.k[i] < 1 && Math.hypot(x - body.x, z - body.z) < 9); return close || ui.log.size >= planet.entries.length - 2 || cfg.plots.some((_, i) => plots.ready(i, kit)) ? `Replant the cut ground: ${plots.grown} of ${cfg.plots.length} grown over.` : ''; },
+    goal(ui, body) { if (at.health() < .999 || plots.whole) return ''; close = cfg.plots.some(([x, z], i) => plots.k[i] < 1 && Math.hypot(x - body.x, z - body.z) < (close ? 16 : 9)); return close || ui.log.size >= planet.entries.length - 2 || cfg.plots.some((_, i) => plots.ready(i, kit)) ? `Replant the cut ground: ${plots.grown} of ${cfg.plots.length} grown over.` : ''; },
     uses: ({ me, ui, feel, store }) => cfg.plots.map(([x, z, crop], i) => ({
       get text() { return plots.ready(i, kit) && alive(i) ? `Plant ${name(crop)} seedlings` : 'Look at the ground'; }, only: 'plot' + i, at: { x, y: height(x, z) + .25, z }, r: cfg.wide + .6, on: () => !!me.deployed && plots.k[i] < 0,
       run() {

@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from './eris.js';
 import { BASE, COURT, PONDS, TURBINE, dome, hash, heightAt, nearChannel, noise, random, smooth, solids, terrain } from './level.js';
-import { PLANTS, WET, bake, feet, living, reach } from './living.js';
+import { PLANTS, WET, bake, feet, living, reach, scatter } from './living.js';
 import { buildDaylight, dark } from './daylight.js';
 import { offStation } from './station/places.js';
 import { offHollow } from './hollow/rules.js';
@@ -68,11 +68,7 @@ export function buildWorld(scene) {
   const E = new T.Euler(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3();
   function plant(parts, spots, { shadow = true, alive = null } = {}) {       // spots: [x, y, z, size, turn, tilt]
     const ms = spots.map(([x, y, z, k, turn, tilt = 0]) => new T.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * .7)), S.setScalar(k)));
-    const made = [];
-    for (const [geo, color, o] of parts) {
-      const m = new T.InstancedMesh(geo, alive ? living(color, o, alive) : mat(color, o), ms.length); ms.forEach((q, i) => m.setMatrixAt(i, q));
-      m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); made.push(m);
-    }
+    const made = parts.map(([geo, color, o]) => scatter(scene, geo, alive ? living(color, o, alive) : mat(color, o), ms, shadow));
     return { made, ms };
   }
   const open = (x, z) => nearChannel(x, z)[0] > 1 && PONDS.every(p => Math.hypot(x - p.x, z - p.z) > p.r + .4) && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r - .5 && Math.hypot(x - TURBINE.x, z - TURBINE.z) > 4 && Math.hypot(x - BASE.x, z - BASE.z) > 2.2
@@ -90,7 +86,7 @@ export function buildWorld(scene) {
   const some = (id, list, y, o) => {
     const { made, ms } = plant(PLANTS[id], list, o);
     list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], pick: full => {       // picked threadgrass loses its seeds, a squeezed thirstbulb sags
-      for (const m of id === 'threadgrass' ? made.slice(1) : made) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(id === 'threadgrass' ? S.setScalar(.01) : S.set(.92, .55, .92))); m.instanceMatrix.needsUpdate = true; }
+      for (const m of id === 'threadgrass' ? made.slice(1) : made) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(id === 'threadgrass' ? S.setScalar(.01) : S.set(.92, .55, .92))); }
     } }));
   };
   some('bellfern', spots(190, 44, .55, 1.3, .15, 2.4), .4, { alive: { shrink: .5, bend: true } });
@@ -125,7 +121,7 @@ export function buildDust(scene) {
     puff(x, y, z, n, power) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = power * (.5 + Math.random() * .6); Object.assign(P[next++ % N], { x, y: y + .04, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: power * .5 * Math.random(), life: 1, size: .035 + Math.random() * .04 * (1 + power * .4) }); } },
     update(dt) {
       P.forEach((p, i) => { if (p.life > 0) { p.life -= dt * 2.2; const k = Math.exp(-dt * 5); p.vx *= k; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } const s = p.life > 0 ? p.size * Math.sin(Math.min(1, p.life * 1.05) * Math.PI) * 1.4 : 0; M.makeScale(s, s, s).setPosition(p.x || 0, p.y || 0, p.z || 0); m.setMatrixAt(i, M); });
-      m.instanceMatrix.needsUpdate = true;
+     
     },
   };
 }

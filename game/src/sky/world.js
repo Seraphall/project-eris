@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, hash, noise, random, smooth } from '../level.js';
-import { feet } from '../living.js';
+import { feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { BOARDS, GUSTS, ISLES, MOORING, POND, WHEEL, heightAt, meshes, open, rimGap, rings, seg, solids } from './level.js';
 import { drawGust } from '../gustview.js';
@@ -53,11 +53,11 @@ export function buildWorld(scene) {
   const E = new T.Euler(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3();
   function plant(parts, spots, { shadow = true } = {}) {       // spots: [x, y, z, size, turn, tilt]
     const ms = spots.map(([x, y, z, k, turn, tilt = 0]) => new T.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * .7)), S.setScalar(k)));
-    const made = parts.map(([geo, color, o, d]) => { const m = new T.InstancedMesh(geo, adrift(color, o, d), ms.length); ms.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); return { made, ms };
+    const made = parts.map(([geo, color, o, d]) => scatter(scene, geo, adrift(color, o, d), ms, shadow)); return { made, ms };
   }
   function spots(share, k0, k1, tilt, ok = () => true, rim = .7) { const out = []; for (const id in share) { const i = ISLES[id]; let n = 0, guard = 0; while (n < share[id] && guard++ < share[id] * 40) { const a = rnd() * 6.283, r = i.r * 1.1 * Math.sqrt(rnd()), x = i.x + Math.cos(a) * r, z = i.z + Math.sin(a) * r; if (!open(x, z, .1, rim) || !ok(x, z, id)) continue; n++; out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } } return out.filter(q => uncut('sky', q[0], q[2])); }
   // Floating plants are aimed at where they float
-  const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); const add_ = list.map((q, i) => ({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.setScalar(.01))); m.instanceMatrix.needsUpdate = true; } } }) })); found.push(...add_); return { made, list: add_ }; };
+  const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); const add_ = list.map((q, i) => ({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.setScalar(.01))); } } }) })); found.push(...add_); return { made, list: add_ }; };
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.driftpine, trees); for (const t of trees) found.push({ id: 'driftpine', x: t[0], y: t[1] + 1.5, z: t[2] });
   const boulder = new T.DodecahedronGeometry(1, 0); boulder.applyQuaternion(Q.setFromUnitVectors(V.set(0, 1, 1.618034).normalize().clone(), new T.Vector3(0, 1, 0))); boulder.computeBoundingBox(); const flat = boulder.boundingBox.max.y;
   plant([[boulder, '#9a90a6', { rough: .95, rim: .2 }, { pale: false }]], solids.filter(s => s.kind === 'rock').map(s => [s.x, s.y1 - flat * s.size, s.z, s.size, s.turn])); plant([[new T.DodecahedronGeometry(.15, 0), '#a89db2', { rough: .95 }, { lift: 1.7, pale: false }]], spots({ home: 14, orchard: 44, basin: 44, harbour: 50, west: 8, east: 8, far: 8 }, .4, 1.5, 2), { shadow: false });

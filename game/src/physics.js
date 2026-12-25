@@ -114,7 +114,7 @@ function stepGrip(b, wish, dt) {
   return b;
 }
 
-export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, glider: false, gliding: false, diver: false, swimming: false, safe: { x, z }, carry: null, lean: 0, solids: land.solids });
+export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, glider: false, gliding: false, diver: false, swimming: false, safe: { x, z }, trap: null, carry: null, lean: 0, solids: land.solids });
 
 // Where the ground ends in nothing (land.fall), a body that has dropped far enough is carried back up to the last place it stood safely
 const CARRY = 1.9;
@@ -123,6 +123,14 @@ function stepCarry(b, dt) {
   b.x = lerp(c.from[0], c.to.x, over); b.z = lerp(c.from[2], c.to.z, over); b.y = k < .62 ? lerp(c.from[1], top, smooth(0, .62, k)) : lerp(top, c.to.y + .15, smooth(.62, 1, k)); if (k === 1) b.carry = null; return b;
 }
 const sturdy = (x, z, y) => [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].every(([dx, dz]) => Math.abs(floorAt(x + dx, z + dz, y + .4) - y) < .6);
+
+// A pit with only steep sides, or a current that turns back on itself, can hold a body for good. Trying to get out of one for a while without footing gets it carried out.
+const TRAPPED = 4, ROAM = 2.5;                                 // seconds of trying, and how far it has to get to count as moving on
+function trapped(b, wish, loose, dt) {
+  if (!loose || b.swimming || b.gliding || b.grip) { b.trap = null; return false; }
+  const p = b.trap; if (!p || Math.hypot(b.x - p.x, b.z - p.z, b.y - p.y) > ROAM) { b.trap = { x: b.x, y: b.y, z: b.z, t: 0 }; return false; }
+  if (Math.hypot(wish.x, wish.z) > .5) p.t += dt; return p.t > TRAPPED;
+}
 
 // wish: { x, z } target velocity in m/s, jump: pressed this frame, hold: jump still held
 export function stepBody(b, wish, dt) {
@@ -170,9 +178,10 @@ export function stepBody(b, wish, dt) {
   if (b.vy <= 0 && b.y <= floor + (b.grounded ? .3 : 0) || b.y < floor) {
     if (!b.grounded) b.landed = Math.max(.01, -b.vy);
     b.y = floor; b.vy = 0; b.grounded = true; b.jumped = b.gliding = false;
-    if (land.fall && Math.hypot(b.x - b.safe.x, b.z - b.safe.z) > .4 && sturdy(b.x, b.z, b.y)) b.safe = { x: b.x, y: b.y, z: b.z };
+    if (Math.hypot(b.x - b.safe.x, b.z - b.safe.z) > .4 && !steep && sturdy(b.x, b.z, b.y)) b.safe = { x: b.x, y: b.y, z: b.z };
     if (land.sea && under < .8) b.dry = { x: b.x, y: b.y, z: b.z };
   } else b.grounded = false;
+  if (trapped(b, wish, steep || !b.grounded, dt)) { const { x, y, z } = b.safe; b.trap = null; b.gliding = false; b.carry = { from: [b.x, b.y, b.z], to: { x, z, y: floorAt(x, z, y ?? 99) }, t: 0 }; }
   if (land.fall && b.y < land.fall) { const { x, z } = b.safe; b.gliding = false; b.carry = { from: [b.x, b.y, b.z], to: { x, z, y: floorAt(x, z, 99) }, t: 0 }; }
   return b;
 }

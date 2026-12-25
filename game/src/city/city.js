@@ -62,7 +62,7 @@ export const city = {
     return {
       nature: { alive: () => tide.healed ? 1 : 0, grows: id => PLANTS[id].map(([geo, color, o, d]) => [geo, soaked(color, o, d)]) }, tide, well, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() {}, health, save: () => ({ time: sky.time, tide: tide.save(), well: well.save(), gaskets: [...gaskets], wet }),
-      waterAt: seaAt, ground: (x, z) => inWell(x, z) || streetAt(x, z) >= 0 && Math.hypot(x, z) < 38 ? 'stone' : 'sand',
+      shut: inWell, waterAt: seaAt, ground: (x, z) => inWell(x, z) || streetAt(x, z) >= 0 && Math.hypot(x, z) < 38 ? 'stone' : 'sand',
       onSkin(skin) { eyes = skin.Eyes; if (well.answer) works.eyes = eyes; world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
       onFriend(a) { if (a.key !== 'gardenback0' || tide.moved) return ''; tide.moved = true; return 'It gets up, slowly, and wanders off to look for more. The chain it was lying on is free.'; },
       hold: () => held || !!film,
