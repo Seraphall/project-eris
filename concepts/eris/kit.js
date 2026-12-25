@@ -114,12 +114,14 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
   function mat(color, o = {}) {
     const key = color + JSON.stringify(o);
     if (cache[key]) return cache[key];
-    const m = cache[key] = inject(new T.MeshStandardMaterial({
-      color, flatShading: true, roughness: o.rough ?? 0.65, metalness: o.metal ?? 0.05,
+    // Land and plants cover most of the screen and have no shine to speak of, so they get the simpler light, which costs far less
+    const dull = T.MeshLambertMaterial && !o.metal && (/ground/.test(o.id) || (o.rough ?? .65) >= .65 && (o.sway || o.living || o.dusky || o.hushed || o.frosted || o.adrift || o.soaked));
+    const m = cache[key] = inject(new T[dull ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({
+      color, flatShading: true, ...(!dull && { roughness: o.rough ?? 0.65, metalness: o.metal ?? 0.05 }),
       emissive: o.glow ? color : '#000', emissiveIntensity: o.glow ?? 0,
       side: o.double ? T.DoubleSide : T.FrontSide,
     }), o);
-    m.userData.shared = !o.id && !o.part;       // anything may be made of it, and nothing changes it later
+    m.defines ||= {}; m.userData.shared = !o.id && !o.part;       // anything may be made of it, and nothing changes it later
     if (/ground/.test(o.id)) m.defines.KEEP = m.defines.LAND = ''; else m.alphaToCoverage = true;       // the land itself never fades
     return m;
   }

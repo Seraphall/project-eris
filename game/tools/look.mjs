@@ -29,7 +29,7 @@ for (const id of ids.length ? ids : Object.keys(VIEWS)) for (const well of [fals
   await page.addInitScript(([id, part]) => { localStorage.setItem('eris.slot.auto', JSON.stringify({ made: 1, last: 2, played: 900, skin: 'silver', at: id, aboard: false, ship: {}, kit: {}, news: {}, meadow: {}, [id]: part })); Math.random = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42); }, [id, part]);
   await page.goto(url); await page.waitForFunction(() => globalThis.ERIS?.app); await page.evaluate(() => ERIS.app.front.open());
   for (let i = ['meadow', 'forest', 'coast', 'ice', 'sky', 'city'].length; i--;) if (await page.evaluate(id => !document.querySelector(`.dots button:nth-child(${1 + ['meadow', 'forest', 'coast', 'ice', 'sky', 'city'].indexOf(id)})`).click(), id)) break;
-  await page.evaluate(() => { document.querySelector('#launch').click(); document.querySelector('#skip').click(); }); await page.waitForFunction(() => ERIS.app.playing(), null, { timeout: 120000 }); await page.waitForTimeout(400);
+  await page.evaluate(() => { document.querySelector('#launch').click(); document.querySelector('#skip').click(); }); await page.waitForFunction(() => ERIS.app.playing(), null, { timeout: 40000 }); await page.waitForTimeout(400);
   await page.evaluate(() => { ERIS.app.hold(); document.querySelectorAll('body > *:not(#view)').forEach(e => { e.style.display = 'none'; }); });
   for (const [name, x, z, yaw, pitch, time] of VIEWS[id]) {
     if (only && only !== name) continue;
