@@ -67,7 +67,7 @@ The first place in the game, and the way to all the others.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
 - **Pod bay:** climb in to choose a planet and launch. A shelf holds a keepsake from each recovered world.
 - **Sealed door:** in the hall. It is meant to open later, with an upgrade that can read its faint writing.
-- **Cockpit:** locked, also for ERIS. The game never says what is inside.
+- **Cockpit:** in the bow, behind a door in the charging bay that is locked, also for ERIS. The game never says what is inside.
 
 Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
 

@@ -41,7 +41,7 @@ export const SHIP = [
   { id: 'archive', kind: 'Ship part', name: 'Archive', where: 'West of the navigation room.', text: 'Keeps every scan, and a short record of the mission. New records turn up by themselves as the work goes on.', view: [1.9, .65] },
   { id: 'droppod', kind: 'Ship part', name: 'Drop pod', where: 'In the pod bay.', text: 'Takes ERIS down to a planet, and unfolds into a base once it is there. There is room inside for one small robot and nothing else.', view: [3, 1.2] },
   { id: 'sealed', kind: 'Ship part', name: 'Sealed door', where: 'In the hall.', text: 'Stone and bronze, in a ship made of neither. Writing runs around the edge, too faint for this scanner to read.', view: [3.8, 1.45] },
-  { id: 'cockpit', kind: 'Ship part', name: 'Cockpit door', where: 'In the navigation room.', text: 'ERIS can open every ordinary door on the ship except this one. The scan stops at the surface.', view: [3.9, 1.5] },
+  { id: 'cockpit', kind: 'Ship part', name: 'Cockpit door', where: 'In the charging bay.', text: 'ERIS can open every ordinary door on the ship except this one. The scan stops at the surface.', view: [3.9, 1.5] },
 ];
 // The worlds on the planet select, in the same order as WORLDS in space.js. Only planets with `open` can be landed on.
 // id is where a save keeps the planet's progress. done is the text once it has healed. repaired counts what has been fixed so far.

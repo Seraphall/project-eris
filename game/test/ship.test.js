@@ -13,24 +13,24 @@ function walk(b, points, jump) {
   let far = 9; for (const [x, z] of points) for (let t = 0; t < 8; t += DT) { const dx = x - b.x, dz = z - b.z; far = Math.hypot(dx, dz); if (far < .12) break; const v = Math.min(3, far * 6); stepBody(b, { x: dx / far * v, z: dz / far * v, jump: jump && b.grounded && Math.random() < .2, hold: true }, DT); }
   return far;
 }
-const HUB = [-3, -23.2], ROUTES = { archive: [[-7, -21.25], [-11.4, -21.25]], bay: [[-6, -23.4], [0, -23.4], [1, -21.25], [6, -21.25]], dome: [[-1, -23], [0, -19], [0, -10.4]], cockpit: [[-6, -22], [-6, -17.8]] };
+const HUB = [0, -23.2], ROUTES = { archive: [[-3, -23.2], [-4, -21.25], [-9.6, -21.25]], bay: [[3, -23.2], [4, -21.25], [9, -21.25]], dome: [[2, -22.8], [2, -19.6], [0, -18.4], [0, -10.4]], charge: [[0, -29], [0, -33], [1.75, -36.8]] };
 
 test('the stuck door holds ERIS until it jumps, and stays open afterwards', () => {
-  stuck.off = false; const b = aboard(START.wake); assert.ok(walk(b, [[-3, -28]]) > 1.5, 'walked through'); assert.equal(roomAt(b.x, b.z), 'charge');
-  assert.ok(walk(b, [[-3, -28]], true) < .2, 'could not jump it'); stuck.off = true; assert.ok(walk(aboard(START.wake), [[-3, -28]]) < .2);
+  stuck.off = false; const b = aboard(START.wake); assert.ok(walk(b, [[0, -30.9], [0, -28]]) > 1.5, 'walked through'); assert.equal(roomAt(b.x, b.z), 'charge');
+  assert.ok(walk(b, [[0, -30.9], [0, -28]], true) < .2, 'could not jump it'); stuck.off = true; assert.ok(walk(aboard(START.wake), [[0, -30.9], [0, -28]]) < .2);
 });
 test('every open room can be walked to and back from the star map', () => {
-  stuck.off = true; for (const id in ROUTES) { const b = aboard({ x: HUB[0], z: HUB[1] }); assert.ok(walk(b, ROUTES[id]) < .2, `${id}: stopped at ${b.x}, ${b.z}`); if (id !== 'cockpit') assert.equal(roomAt(b.x, b.z), id); assert.ok(walk(b, [...ROUTES[id].slice(0, -1).reverse(), HUB]) < .2, `${id}: no way back`); }
-  assert.ok(walk(aboard(START.pod), [[5, -21.25], [1, -21.25]]) < .2);
+  stuck.off = true; for (const id in ROUTES) { const b = aboard({ x: HUB[0], z: HUB[1] }); assert.ok(walk(b, ROUTES[id]) < .2, `${id}: stopped at ${b.x}, ${b.z}`); assert.equal(roomAt(b.x, b.z), id); assert.ok(walk(b, [...ROUTES[id].slice(0, -1).reverse(), HUB]) < .2, `${id}: no way back`); }
+  assert.ok(walk(aboard(START.pod), [[8, -21.25], [4, -21.25]]) < .2);
 });
 test('ERIS can get close enough to use everything, and to all four ecodomes', () => {
-  for (const [x, z] of [[-3, -35.2], [-3, -22.7], [-11.6, -21.25], [6.6, -21.25], [-2.1, -28], [-6, -17.4]]) { const b = aboard({ x, z }); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(Math.hypot(b.x - x, b.z - z) < .05 && b.y - FLOOR < .2, `${x}, ${z}`); assert.ok(Object.values(SPOTS).some(s => Math.hypot(s.x - x, s.z - z) < 2.2)); }
+  for (const [x, z] of [[-1.7, -35.2], [0, -22.7], [-9.9, -21.25], [9.6, -21.25], [.9, -28], [1.75, -37.1]]) { const b = aboard({ x, z }); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(Math.hypot(b.x - x, b.z - z) < .05 && b.y - FLOOR < .2, `${x}, ${z}`); assert.ok(Object.values(SPOTS).some(s => Math.hypot(s.x - x, s.z - z) < 2.2)); }
   for (let i = 0; i < PLANETS.length; i++) { const p = domeAt(i), b = aboard(DOME); walk(b, [[p.x, p.z]]); assert.ok(Math.hypot(b.x - p.x, b.z - p.z) < 1.6, `dome ${i}`); }
 });
 test('nobody gets into the cockpit, through the sealed door or out of the ship', () => {
   stuck.off = true; let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, inside = b => roomAt(b.x, b.z) || DOORS.some(d => Math.hypot(d.x - b.x, d.z - b.z) < 1.2) || Math.hypot(b.x - DOME.x, b.z - DOME.z) < DOME.r;
-  for (const s of [...Object.values(ROOMS).map(r => ({ x: r.x0 + 1.1, z: (r.z0 + r.z1) / 2 + .1 })), { x: 0, z: -10.4 }, { x: -6, z: -17.5 }, { x: -2.1, z: -28 }]) for (let k = 0; k < 24; k++) { const b = aboard(s), a = k / 24 * 6.283; for (let t = 0; t < 5; t += DT) { const w = a + (rnd() - .5) * .6; stepBody(b, { x: Math.sin(w) * 4.6, z: Math.cos(w) * 4.6, jump: rnd() < .06, hold: true }, DT); assert.ok(inside(b), `out at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`); } }
-  const c = SHIP_LAND.solids.filter(s => covers(s, SPOTS.cockpit.x, SPOTS.cockpit.z + .2)); assert.equal(c.length, 1); assert.equal(c[0].kind, 'wall');
+  for (const s of [...Object.values(ROOMS).map(r => ({ x: r.x0 + 1.1, z: (r.z0 + r.z1) / 2 + .1 })), { x: 0, z: -10.4 }, { x: 1.75, z: -36.9 }, { x: .9, z: -28 }]) for (let k = 0; k < 24; k++) { const b = aboard(s), a = k / 24 * 6.283; for (let t = 0; t < 5; t += DT) { const w = a + (rnd() - .5) * .6; stepBody(b, { x: Math.sin(w) * 4.6, z: Math.cos(w) * 4.6, jump: rnd() < .06, hold: true }, DT); assert.ok(inside(b), `out at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`); } }
+  const c = SHIP_LAND.solids.filter(s => covers(s, SPOTS.cockpit.x, SPOTS.cockpit.z - .2)); assert.equal(c.length, 1); assert.equal(c[0].kind, 'wall');
 });
 test('rooms never overlap, and the tunnel ends exactly at the observatory glass', () => {
   const r = Object.entries(ROOMS).filter(([id]) => id !== 'neck').map(e => e[1]); for (const a of r) for (const b of r) if (a !== b) assert.ok(a.x1 + .5 <= b.x0 || b.x1 + .5 <= a.x0 || a.z1 + .5 <= b.z0 || b.z1 + .5 <= a.z0);

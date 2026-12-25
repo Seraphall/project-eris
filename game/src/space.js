@@ -63,7 +63,7 @@ function buildWorld(scene, w) {
   return { ...w, root, paint, pos: V(...w.at), update(t) { spin.rotation.y = w.seed + t * .012; sky.rotation.y = t * .021; if (moon) moon.rotation.y = 2.62 + t * .01; } };
 }
 
-// The ship. Its bow points along +z, and the open deck in front is at y = 0.
+// The launch deck, at the stern of the ship and at y = 0. The rest of the ship, toward the bow at -z, is in ship/hull.js.
 function buildShip(scene) {
   const g = group(scene, [0, 0, 0], 'ship'), shell = mat('#e2e7f0', { rough: .35, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .4, metal: .25 }), dark = mat('#23262b', { rough: .85, rim: .25 }), glow = mat('#80c0ff', { glow: 1.1 }), cell = mat('#1c4a50', { rough: .3, metal: .4, rim: .5 }), warm = mat('#ffcf86', { glow: 1 });
   add(g, loft([[-7, 5.2, .5, .2, -.26], [4.6, 5.2, .5, .2, -.26], [6.6, 3.4, .42, .2, -.22]]), deep); add(g, loft([[-11, 3.4, 2.2, .6, -1.7], [-8, 5, 2.6, .7, -1.8], [3.6, 4.6, 2.3, .7, -1.66], [6.2, 2, .8, .3, -.85]]), shell);
@@ -71,10 +71,9 @@ function buildShip(scene) {
   for (const s of [-1, 1]) { add(g, box(.09, .06, 10.6, .02), glow, [s * 2.52, -.02, -1.6]); for (let i = 0; i < 6; i++) add(g, box(.05, .28, .62, .02), warm, [s * 2.36, -1.55, 2.2 - i * 1.3]); }
   // Landing ring round the pod
   add(g, cyl(1.95, 2.1, .1, 20), dark, [0, .05, 0]); add(g, cyl(1.62, 1.62, .03, 20), deep, [0, .105, 0]); const clamps = [0, 1, 2, 3].map(i => { const c = group(g); c.rotation.y = i * Math.PI / 2 + .78; const a = group(c, [0, .1, 2.05]); add(a, box(.34, .5, .2, .05), shell, [0, .22, 0]); add(a, box(.22, .12, .5, .03), dark, [0, .42, -.2]); return a; });
-  // Cabin, engines, wings and dish
+  // Cabin, solar panels and dish
   add(g, loft([[-10.4, 2.6, 1.6, .4, .8], [-9, 3.7, 2.6, .6, 1.2], [-6, 3.6, 2.4, .6, 1.1], [-4.7, 2.7, 1, .3, .5]]), shell); add(g, loft([[-6.1, 2.7, .7, .2, 1.65], [-5.15, 2.35, .62, .2, 1.18]]), mat('#0d1a20', { rough: .15, rim: .8 })); for (const s of [-1, 1]) add(g, box(.05, .3, 1.9, .02), warm, [s * 1.86, 1.35, -7.6]);
-  for (const s of [-1, 1]) { const e = group(g, [s * 1.35, -.9, -11.4]); add(e, cyl(.75, 1, 1.8, 10), dark, [0, 0, 0], [Math.PI / 2, 0, 0]); add(e, cyl(.6, .6, .1, 10), glow, [0, 0, -.9], [Math.PI / 2, 0, 0]);
-    const w = group(g, [s * 2.4, -1.5, -7]); add(w, box(2, .2, .3, .05), dark, [s * .9, 0, 0]); for (let i = 0; i < 3; i++) { const q = group(w, [s * (2.9 + i * 2.35), 0, 0]); add(q, box(2.2, .07, 3.4, .03), deep); add(q, box(2, .03, 3.2, .01), cell, [0, .045, 0]); } }
+  for (const s of [-1, 1]) { const w = group(g, [s * 2.4, -1.5, -7]); add(w, box(2, .2, .3, .05), dark, [s * .9, 0, 0]); for (let i = 0; i < 3; i++) { const q = group(w, [s * (2.9 + i * 2.35), 0, 0]); add(q, box(2.2, .07, 3.4, .03), deep); add(q, box(2, .03, 3.2, .01), cell, [0, .045, 0]); } }
   const mast = group(g, [1.35, 1.2, -4.2]); mast.scale.setScalar(.8); add(mast, cyl(.05, .08, 1.3, 6), deep, [0, .5, 0]); const dish = group(mast, [0, 1.2, 0]); add(dish, cyl(.95, .2, .35, 12, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .1, .1], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.1, 0), glow, [0, .45, .45]);
   return { g, update(t, free) { dish.rotation.y = t * .25; for (const c of clamps) c.rotation.x = free * .9; } };
 }
@@ -126,7 +125,9 @@ export function buildSpace(eris, grounds) {
     flight.set(f, h);
     const jit = h * .05 + (t < FALL ? f * .012 : 0), j = k => Math.sin(clock * 61 * k + k) * jit;
     if (t < LIFT - .3) tall() ? cut([8.8, 2.7, 6.6], [0, 1.45, 2.15]) : cut([5.9, 2.1, 6.6], [-.2, 1.65, 1.3]);
-    else if (t < FALL) { cut([lerp(6.5, 7.6, rise / 3), .9, 8.5], pod.position.clone().add(V(0, 1.2, 0)).toArray()); }
+    else if (t < FALL) {       // close to the pod at first, then back, until the whole ship is in view
+      const k = smooth(.35, FALL - LIFT - .15, rise) ** 1.4; cut([lerp(6.5, 7.6, rise / 3), .9, 8.5], pod.position.clone().add(V(0, 1.2, 0)).toArray()); eye.lerp(tall() ? V(34, 58, 52) : V(52, 25, 9), k); look.lerp(V(0, 3, tall() ? -17 : -20), k * .95);
+    }
     else { const side = V(1, 0, 0).cross(DIR).normalize(), p = pod.position; eye.copy(p).addScaledVector(DIR, lerp(-9, -6.4, away)).addScaledVector(side, tall() ? 1.2 : 2.6).add(V(tall() ? 1.2 : 3.1, .6, 0)); look.copy(p).addScaledVector(DIR, 5); }
     eye.x += j(1); eye.y += j(1.3); cam.fov = (tall() ? 54 : 40) + (t >= FALL ? away * 16 : 0);
   }
@@ -148,7 +149,7 @@ export function buildSpace(eris, grounds) {
     setHealth: (i, k) => worlds[i].paint(k),
     board(rooms) { inside = rooms; },
     // from: the camera that is in use now, when that is not this one. quick: leaves out the first half of the launch.
-    go(mode, { from, quick } = {}) { const aboard = s.mode === 'walk'; if (inside) inside.visible = mode === 'walk'; pod.visible = mode !== 'walk'; if (from) { eye.copy(from.position); from.getWorldDirection(look).multiplyScalar(6).add(eye); cam.position.copy(eye); s.shift = [0, 0]; s.fresh = false; }
+    go(mode, { from, quick } = {}) { const aboard = s.mode === 'walk'; if (inside) inside.visible = mode === 'walk' || mode === 'launch'; pod.visible = mode !== 'walk'; if (from) { eye.copy(from.position); from.getWorldDirection(look).multiplyScalar(6).add(eye); cam.position.copy(eye); s.shift = [0, 0]; s.fresh = false; }
       if (mode !== 'walk') { sun.target.position.set(0, 0, 0); sun.position.copy(SUN).multiplyScalar(30); } if (mode !== 'dome') { walk.in = false; rooms.update(0, 0, { open: false }); } s.inside = aboard && mode === 'dome'; s.mode = mode; s.t = quick ? FALL : 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(quick); if (mode === 'dive') sound.play('dive'); s.from = cam.position.clone(); if (mode === 'title') { pod.position.copy(home); pod.quaternion.identity(); flight.set(0, 0); } },
     react(face, sec = 1.4) { s.face = face; s.faceFor = sec; },
     ends: () => s.mode === 'launch' ? END : 1.9,
