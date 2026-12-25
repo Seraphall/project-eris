@@ -1,5 +1,6 @@
 // The animals: what they look like, how they move, and how they react to ERIS and to the water.
 import * as T from 'three';
+import { pose } from './lively.js';
 import ERIS from './eris.js';
 import { COURT, PONDS, clamp, heightAt, lerp, random, smooth, solids, tablet } from './level.js';
 import { covers } from './physics.js';
@@ -18,7 +19,7 @@ const BUILD = {
     [[-.4, .24, .75], [-.16, .28, 1], [.1, .28, 1.05], [.34, .28, .8]].forEach(([z, y, k]) => { for (const s of [-1, 1]) add(body, merge([[blade(.34 * k, .15 * k), [s * .07, y - .04, z], [-.5, 0, s * -.5]]]), leaf); });
     const tail = group(body, [0, .06, -.6]); add(tail, loft([[-.42, .03, .03, .01, .04], [0, .13, .13, .04]]), hide); add(tail, blade(.24, .09), leaf, [0, .03, -.38], [-1.9, 0, 0]);
     const neck = group(body, [0, .14, .5]); add(neck, loft([[0, .27, .28, .08], [.52, .17, .17, .05]]), hide, [0, 0, 0], [-.85, 0, 0]);
-    const head = group(neck, [0, .42, .36]); add(head, loft([[-.14, .17, .18, .06, .02], [.04, .24, .24, .08, .02], [.3, .15, .13, .05, -.03]]), hide); add(head, loft([[.26, .16, .12, .04, -.03], [.34, .12, .08, .03, -.03]]), dark);
+    const head = group(neck, [0, .42, .36], 'head'); add(head, loft([[-.14, .17, .18, .06, .02], [.04, .24, .24, .08, .02], [.3, .15, .13, .05, -.03]]), hide); add(head, loft([[.26, .16, .12, .04, -.03], [.34, .12, .08, .03, -.03]]), dark);
     for (const s of [-1, 1]) { add(head, ball(.032, 0), dark, [s * .115, .06, .1]); add(head, blade(.3, .08), leaf, [s * .08, .09, -.06], [-.7, 0, s * -.95]); }
     const legs = [[-.17, .34], [.17, .34], [-.17, -.36], [.17, -.36]].map(([x, z]) => { const l = group(g, [x, .62, z]); add(l, loft([[0, .17, .17, .05], [.34, .11, .11, .04], [.55, .1, .1, .03]]), hide, [0, 0, 0], [PI / 2, 0, 0]); add(l, cyl(.065, .075, .09, 6), dark, [0, -.575, 0]); return l; });
     condense(g);
@@ -113,7 +114,7 @@ export function buildLife(scene, water) {
         }
         const y = heightAt(a.x, a.z), sea = waterAt(a.x, a.z), wings = a.id === 'petalwing';
         a.y = wings ? lerp(y + 1.15 + Math.sin(T0 * 1.7) * .3, a.flower ? a.flower.y - .4 + .9 * a.flower.size : y, smooth(0, 1, a.rest || 0)) : a.id === 'hopper' ? Math.max(y, sea - .06) : y + (solids.some(q => q.kind === 'channel' && covers(q, a.x, a.z, .2)) ? .22 : 0);
-        a.g.position.x = a.x; a.g.position.z = a.z; if (a.call && wings) a.g.position.y = a.fly; else a.g.position.y += (a.y - a.g.position.y) * (Math.abs(a.y - a.g.position.y) > 2 ? 1 : Math.min(1, dt * 12)); a.g.rotation.y = a.yaw; a.pose(T0, a.v, a);
+        a.g.position.y -= a.life?.hop || 0; a.g.position.x = a.x; a.g.position.z = a.z; if (a.call && wings) a.g.position.y = a.fly; else a.g.position.y += (a.y - a.g.position.y) * (Math.abs(a.y - a.g.position.y) > 2 ? 1 : Math.min(1, dt * 12)); a.g.rotation.y = a.yaw; pose(a, dt, T0, body);
       }
       for (const a of all) { a.g.visible = a.on; Object.assign(a.target, { x: a.x, z: a.z, on: a.on, y: a.g.position.y + { dewback: .8 * (a.size || 1), skitter: .18, hopper: .2, petalwing: 0 }[a.id] }); }
     },
