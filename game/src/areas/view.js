@@ -5,7 +5,7 @@ import { clamp, random, smooth } from '../level.js';
 import { bake, merge } from '../living.js';
 import { tint } from '../daylight.js';
 import { sound } from '../sound.js';
-import { inArea, plain } from './area.js';
+import { inArea, joinRise, plain } from './area.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 
@@ -16,7 +16,7 @@ export const expand = (planet, area, rise = planet.land.rise) => ({
   ...planet, reach: { ...planet.reach, ...area.reach }, size: { ...planet.size, ...area.size }, dome: { ...planet.dome, places: { ...planet.dome.places, ...area.places } }, modelOf: id => { if (!area.models[id]) return planet.modelOf(id); const g = new T.Group(); return { g, pose: area.models[id](g) || undefined }; },
   async build(env) {
     const at = await planet.build(env); await env.breathe(); const root = group(env.scene, [0, 0, 0], area.land.id), a = area.build({ ...env, scene: root, world: env.scene, at, saved: plain(env.saved.area) }), was = { uses: at.uses, save: at.save, goal: at.goal, step: at.step, scenery: at.scenery, waterAt: at.waterAt };
-    if (a.rise) planet.land.rise = b => rise?.(b) || a.rise(b);
+    if (a.rise) joinRise(planet.land, rise, a.rise);
     at.targets.push(...a.targets); if (at.life && a.animals) at.life.all.push(...a.animals); let seen = !!plain(env.saved.area).seen;
     return Object.assign(at, {
       area: a, uses: game => [...was.uses.call(at, game), ...a.uses(game)], save: () => ({ ...was.save.call(at), area: { ...a.save(), seen } }), goal: game => game.ui && inArea(area.land, game.body) && a.goal(game) || was.goal.call(at, game),

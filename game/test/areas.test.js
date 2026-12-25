@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { enter } from '../src/land.js';
+import { enter, land } from '../src/land.js';
 import { covers, makeBody, stepBody, topAt } from '../src/physics.js';
-import { inArea } from '../src/areas/area.js';
+import { inArea, joinRise } from '../src/areas/area.js';
 import { VALLEY } from '../src/level.js';
 import { FOREST_LAND } from '../src/night/level.js';
 import * as G from '../src/areas/gorge.js';
@@ -140,3 +140,8 @@ test('the middle can be reached from every way the currents can be left, and so 
   const seen = new Map([[key([0, D.START]), [0, D.START]]]), q = [[0, D.START]]; while (q.length) for (const t of next(q.shift())) if (!seen.has(key(t))) { seen.set(key(t), t); q.push(t); } assert.ok(seen.size > 15); for (const s of seen.values()) { assert.ok(far(s, 4) != null, `no way in from ${key(s)}`); if (s[0] !== 4) assert.ok(far(s, 0) != null, `no way out from ${key(s)}`); } assert.equal(far([0, D.START], 4), 11);
 });
 test('saves of the currents keep what was done, and damaged ones start over', () => { const s = D.makeCurrents({}); s.turn(0); s.open = true; assert.deepEqual(D.makeCurrents(JSON.parse(JSON.stringify(s.save()))).save(), s.save()); for (const bad of [null, 5, 'x', [], { back: 'no' }, { back: [2, 0, 0, 0, 0, 0] }]) assert.deepEqual(D.makeCurrents(bad).back, D.START); });
+
+// --- How an area joins its planet
+test('air that an area lets rise lifts a glider, although physics reads a copy of the planet\'s land', () => {
+  const of = { ...FOREST_LAND, rise: b => b.x > 5 ? 2 : 0 }; enter(of); joinRise(of, of.rise, b => b.x < -5 ? 3 : 0); assert.deepEqual([6, 0, -6].map(x => land.rise({ x })), [2, 0, 3]);
+});

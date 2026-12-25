@@ -148,6 +148,7 @@ Plants go through `scatter()` and buildings through `bake()`, both in `src/livin
 - Land and plants use a simpler kind of light than machines and animals (`mat()` in `concepts/eris/kit.js`), because they cover most of the screen.
 - `condense()` and `bake()` join pieces of different plain materials into one mesh, with each point keeping its own look. Give a material an `id` if its colour or glow has to change later.
 - Shadows are drawn every second frame.
+- The sky is drawn after everything solid, and the clouds just before it, so only the sky that shows costs anything. A new sky needs the same `renderOrder` and `.xyww` as in `src/daylight.js`.
 - Thick grass only exists around ERIS (`src/carpet.js`). It moves along with the camera and shrinks away at its edge.
 
 To compare the looks and the cost of a change, build and then run `node tools/look.mjs out-folder` (add `--cost` for drawing times). It needs Playwright.

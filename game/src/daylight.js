@@ -31,7 +31,7 @@ export function buildDaylight(scene, colours = MEADOW_SKY) {
   const now = Object.fromEntries(KEYS.map(k => [k, new T.Color()])), mixed = new T.Color(), sunCol = new T.Color(colours.sun), lowCol = new T.Color(colours.low), moonCol = new T.Color(colours.moon), sunAt = { value: new T.Vector3() }, part = { value: new T.Vector3() };
   scene.fog = new T.Fog('#ffffff', 24, 92);
 
-  const sky = add(scene, new T.SphereGeometry(200, 24, 16), shader('varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  const sky = add(scene, new T.SphereGeometry(200, 24, 16), shader('varying vec3 d;void main(){d=normalize(position);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',
     `varying vec3 d;uniform vec3 a,b,sunAt,part,low,moonAt,band;uniform float uTime,cover;
      float h(vec3 q){return fract(sin(dot(q,vec3(12.98,78.2,37.7)))*43758.5);}
      void main(){vec3 n=normalize(d),m=moonAt;vec3 c=mix(b,a,smoothstep(-.02,.62,n.y)),clear=c;
@@ -51,7 +51,7 @@ export function buildDaylight(scene, colours = MEADOW_SKY) {
        gl_FragColor=vec4(mix(c,clear,cover)+(h(n*91.)-.5)*.004,1.);
        #include <colorspace_fragment>
      }`, { cover, a: { value: now.top }, b: { value: now.haze }, sunAt, part, low: { value: lowCol }, moonAt: { value: MOON }, band: { value: new T.Vector3() } }, { side: T.BackSide, transparent: false }));
-  sky.renderOrder = -1; sky.frustumCulled = false;
+  sky.renderOrder = 9; sky.frustumCulled = false;       // drawn after everything solid, and as far away as can be, so that only the sky that shows costs anything
 
   // Stars, thicker along one band. They turn slowly and stay out of the way of the moon.
   const rnd = random(41), at = [], size = [], v = new T.Vector3(), band = new T.Vector3(.35, .55, .76).normalize();
