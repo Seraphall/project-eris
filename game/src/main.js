@@ -52,7 +52,7 @@ function start() {
 
   // --- The trip down
   function go(p) {
-    if (busy) return; busy = true; planet = GROUND[p.id]; hub?.close(); const s = saves.read(AUTO); front.show(''); front.stop(); look('film'); const known = landed(s, planet.id), pod = s.aboard || !known; if (pod) space.rooms.fill(PLANETS.map(w => domeLog(s, w.id))); space.go(pod ? 'launch' : 'dive', { quick: known });       // the launch flies past the observatory
+    if (busy) return; busy = true; planet = GROUND[p.id]; hub?.close(); const s = saves.read(AUTO); front.show(''); front.stop(); look('film'); const known = landed(s, planet.id); space.rooms.fill(PLANETS.map(w => domeLog(s, w.id))); space.go('launch', { quick: known });       // the launch flies past the observatory
     if (calm) return land(false); skip.hidden = false; skip.focus({ preventScroll: true });
   }
   const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
@@ -95,13 +95,13 @@ function start() {
   // The music for the title and the ship, which gains a player for every world that has recovered. play.js does the planets.
   let told = -1, share = 0;
   function score() {
-    const { mode } = space.state; if (mode === 'launch' || mode === 'dive') return sound.music('');
+    const { mode } = space.state; if (mode === 'launch') return sound.music('');
     if ((told -= 1) < 0) { told = 60; const s = saves.read(AUTO), open = PLANETS.filter(p => p.open); share = s ? recovered(s) / open.length : 0; }
     sound.music(!walking && (front.screen === 'home' || front.screen === 'slots') ? 'title' : 'ship', { health: share });
   }
   function step(dt) {
     if (game) return game.step(dt); if (space.state.mode === 'gone') return; clock += dt; ERIS.uniforms.uTime.value = clock; size(); if (walking) hub.step(dt); if (walking) space.update(dt, clock, hub.cam); else space.update(dt, clock); sound.loop('ship', space.state.mode === 'launch' ? .4 : .8); score();
-    if (space.state.mode === 'launch' || space.state.mode === 'dive') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
+    if (space.state.mode === 'launch') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
   }
   function loop(ms) {
     if (hold) return; requestAnimationFrame(loop); const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
