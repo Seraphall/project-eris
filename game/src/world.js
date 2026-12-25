@@ -16,7 +16,7 @@ export function buildWorld(scene) {
 
   // --- Ground, one flat colour per triangle
   {
-    const { lines, grid } = terrain, v = [], c = [], cols = C.ground.map(x => new T.Color(x)), leaf = new T.Color(C.leaf), sand = new T.Color(C.sand), stone = new T.Color('#a9b49a');
+    const { lines, depths, grid } = terrain, v = [], c = [], cols = C.ground.map(x => new T.Color(x)), leaf = new T.Color(C.leaf), sand = new T.Color(C.sand), stone = new T.Color('#a9b49a');
     const tri = (...p) => {
       const x = (p[0][0] + p[1][0] + p[2][0]) / 3, z = (p[0][2] + p[1][2] + p[2][2]) / 3, n = hash(x * 3.1, z * 2.3), k = cols[n < .5 ? 0 : n < .8 ? 1 : 2].clone();
       k.lerp(leaf, smooth(.6, .7, noise(x * .13 + 80, z * .13)) * .22);
@@ -24,8 +24,8 @@ export function buildWorld(scene) {
       k.lerp(stone, smooth(1.5, -.5, Math.hypot(x - COURT.x, z - COURT.z) - COURT.r + n * 1.6) * .7);
       for (const q of p) { v.push(...q); c.push(k.r, k.g, k.b); }
     };
-    const at = (i, j) => [lines[i], grid[i][j], lines[j]];
-    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) {
+    const at = (i, j) => [lines[i], grid[i][j], depths[j]];
+    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) {
       const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1);
       if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); }
     }

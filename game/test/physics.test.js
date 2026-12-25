@@ -15,7 +15,7 @@ function run(b, to, speed, sec, jump = () => false) {
 const drop = (x, z) => { const b = makeBody(x, z); for (let i = 0; i < 60; i++) stepBody(b, { x: 0, z: 0 }, DT); return b; };
 
 test('height lookup matches the drawn grid', () => {
-  for (const [i, j] of [[10, 20], [64, 64], [90, 41]]) assert.ok(Math.abs(heightAt(terrain.lines[i], terrain.lines[j]) - terrain.grid[i][j]) < 1e-9);
+  for (const [i, j] of [[10, 20], [64, 64], [90, 41]]) assert.ok(Math.abs(heightAt(terrain.lines[i], terrain.depths[j]) - terrain.grid[i][j]) < 1e-9);
 });
 test('stands still on flat ground', () => { const b = drop(5, 8); assert.ok(b.grounded); assert.ok(Math.hypot(b.x - 5, b.z - 8) < .05); });
 test('jump clears about a metre and lands again', () => {

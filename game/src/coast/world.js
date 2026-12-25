@@ -23,19 +23,19 @@ export const COAST_SKY = {
 export function buildWorld(scene) {
   const daylight = buildDaylight(scene, COAST_SKY), rnd = random(17), found = [];
   {   // Ground, one flat colour per triangle: sand by the water, grass behind the dunes, rock where it is steep
-    const { lines, grid } = terrain, v = [], c = [], C = x => new T.Color(x), sand = ['#efdcb2', '#e8d2a4', '#f4e4c0'].map(C), grass = ['#9cc48a', '#a9cd92', '#8cb880'].map(C), rock = C('#8b8f96'), dark = C('#74797f'), stone = C('#a8aca6'), blush = C('#f2a9bd');
+    const { lines, depths, grid } = terrain, v = [], c = [], C = x => new T.Color(x), sand = ['#efdcb2', '#e8d2a4', '#f4e4c0'].map(C), grass = ['#9cc48a', '#a9cd92', '#8cb880'].map(C), rock = C('#8b8f96'), dark = C('#74797f'), stone = C('#a8aca6'), blush = C('#f2a9bd');
     const tri = (...p) => {
       const x = (p[0][0] + p[1][0] + p[2][0]) / 3, z = (p[0][2] + p[1][2] + p[2][2]) / 3, n = hash(x * 3.1, z * 2.3), i = n < .5 ? 0 : n < .8 ? 1 : 2, high = Math.max(p[0][1], p[1][1], p[2][1]) - Math.min(p[0][1], p[1][1], p[2][1]), wide = Math.max(Math.abs(p[0][0] - p[1][0]), Math.abs(p[0][2] - p[1][2]), Math.abs(p[0][0] - p[2][0]), Math.abs(p[0][2] - p[2][2])), d = shore(x, z);
       const k = sand[i].clone().lerp(grass[i], smooth(7, 13, d + (noise(x * .2, z * .2 + 40) - .5) * 9)); k.lerp(blush, smooth(.62, .74, noise(x * .15 + 60, z * .15)) * .45 * smooth(6, 12, d)); k.lerp(i ? rock : dark, Math.max(smooth(.7, 1.25, high / wide), smooth(4.4, 2.6, nearSpit(x, z)[0] + n) * .85));
       k.lerp(stone, Math.max(smooth(1.2, -.5, Math.hypot(x - RUIN.x, z - RUIN.z) - RUIN.r + n * 1.4), smooth(.5, -1, Math.hypot(x - BEACON.x, z - BEACON.z) - BEACON.r + n)) * .75); for (const q of p) { v.push(...q); c.push(k.r, k.g, k.b); }
     };
-    const at = (i, j) => [lines[i], grid[i][j], lines[j]];
-    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
+    const at = (i, j) => [lines[i], grid[i][j], depths[j]];
+    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
     const m = hushed('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'coast-ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false;
   }
   {   // Sea. It knows how deep it is everywhere, for the colour and the foam along the shore.
-    const { lines, grid } = terrain, v = [], depth = []; for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, lines[b]); depth.push(-grid[a][b]); } }
+    const { lines, depths, grid } = terrain, v = [], depth = []; for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, depths[b]); depth.push(-grid[a][b]); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('depth', new T.Float32BufferAttribute(depth, 1));
     const sea = add(scene, g, shader('attribute float depth;uniform float uTime;varying float d,fd;varying vec3 w;void main(){w=position;d=depth;w.y+=(sin(w.x*.55+uTime*.9)+sin(w.z*.7-uTime*1.1))*.03*smoothstep(0.,1.5,depth);vec4 m=viewMatrix*vec4(w,1.);fd=-m.z;gl_Position=projectionMatrix*m;}',
       `varying float d,fd;varying vec3 w;uniform float uTime,fogNear,fogFar,wake;uniform vec3 uTint,f,uFeet;${RING}

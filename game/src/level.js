@@ -2,6 +2,7 @@
 import { enter, land } from './land.js';
 import { stationSolids } from './station/places.js';
 import { hollowSolids, offHollow, shapeHollow } from './hollow/rules.js';
+import { GORGE, LINES, gorgeSolids, offGorge, shapeGorge } from './areas/gorge.js';
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -54,24 +55,26 @@ function shape(x, z) {
   const [d, y] = nearChannel(x, z); h = lerp(h, y, smooth(5, 1.5, d));
   for (const p of PONDS) { const d = Math.hypot(x - p.x, z - p.z) + (noise(x * .4, z * .4) - .5) * 1.4; h -= DEEP * smooth(p.r, p.r - 3.4, d); }
   const r = Math.hypot(x, z);
-  return shapeHollow(h + smooth(46, 56, r) * (8.5 + 8 * noise(x * .07 + 7, z * .07)) + smooth(66, 110, r) * 26 * noise(x * .05 + 3, z * .05), x, z);
+  return shapeGorge(shapeHollow(h + smooth(46, 56, r) * (8.5 + 8 * noise(x * .07 + 7, z * .07)) + smooth(66, 110, r) * 26 * noise(x * .05 + 3, z * .05), x, z), x, z);
 }
 
-// Ground mesh lines sit close together near the middle and spread out toward the hills.
-export function makeGround(shape) {
-  const N = 128, LINES = [...Array(N + 1)].map((_, i) => { const u = i / N * 2 - 1; return u * 46 + Math.sign(u) * Math.abs(u) ** 5 * 74; });
-  const GRID = LINES.map(x => LINES.map(z => shape(x, z)));
-  function cell(v) { let a = 0, b = N; while (b - a > 1) { const m = a + b >> 1; if (LINES[m] <= v) a = m; else b = m; } return a; }
+// Ground mesh lines sit close together near the middle and spread out toward the hills. more: { x: [from, to, n], z: ... } puts n lines in a stretch
+// instead, for an area past the hills. Triangles there and everywhere else keep the direction they had.
+export function makeGround(shape, more = {}) {
+  const N = 128, EVEN = [...Array(N + 1)].map((_, i) => { const u = i / N * 2 - 1; return u * 46 + Math.sign(u) * Math.abs(u) ** 5 * 74; });
+  const extra = m => { if (!m) return EVEN; const [a, b, n] = m, kept = EVEN.filter(v => v < a || v > b), k = n + (EVEN.length - kept.length - n & 1); return [...kept, ...[...Array(k)].map((_, i) => a + (b - a) * (i + .5) / k)].sort((p, q) => p - q); };
+  const LINES = extra(more.x), DEPTHS = extra(more.z), GRID = LINES.map(x => DEPTHS.map(z => shape(x, z)));
+  function cell(LINES, v) { let a = 0, b = LINES.length - 1; while (b - a > 1) { const m = a + b >> 1; if (LINES[m] <= v) a = m; else b = m; } return a; }
   // Height of the drawn triangles, not of the smooth shape behind them, so feet meet the surface exactly.
   function heightAt(x, z) {
-    const i = cell(x), j = cell(z), u = clamp((x - LINES[i]) / (LINES[i + 1] - LINES[i])), v = clamp((z - LINES[j]) / (LINES[j + 1] - LINES[j]));
+    const i = cell(LINES, x), j = cell(DEPTHS, z), u = clamp((x - LINES[i]) / (LINES[i + 1] - LINES[i])), v = clamp((z - DEPTHS[j]) / (DEPTHS[j + 1] - DEPTHS[j]));
     const a = GRID[i][j], b = GRID[i + 1][j], c = GRID[i][j + 1], d = GRID[i + 1][j + 1];
     if ((i + j) % 2) return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
     return u > v ? a + (b - a) * u + (d - b) * v : a + (c - a) * v + (d - c) * u;
   }
-  return { terrain: { lines: LINES, grid: GRID }, heightAt };
+  return { terrain: { lines: LINES, depths: DEPTHS, grid: GRID }, heightAt };
 }
-export const { terrain, heightAt } = makeGround(shape);
+export const { terrain, heightAt } = makeGround(shape, LINES);
 
 // Solids. `grab` means ERIS can hold its edges and climb up. box: half sizes hx, hz, turned by yaw, from y0 up to y1. A ramp is a box whose top runs from `low` at local -x up to y1 at +x.
 const solids = [];
@@ -112,9 +115,9 @@ function scatter(n, gap, max, make) { let tries = 0; for (let got = 0; got < n &
 scatter(34, 4.5, 45, (x, z, y) => { const size = .8 + rnd() * .55; return { type: 'cyl', kind: 'tree', x, z, r: .24 * size, y0: y - .5, y1: y + 5 * size, ground: y, size, turn: rnd() * 6.3 }; });
 scatter(30, 2, 44, (x, z, y) => { const size = .45 + rnd() ** 2 * 1.1; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
 // The hidden corner comes last and clears its own room, so every other tree and rock stays where it was
-for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offHollow(solids[i].x, solids[i].z)) solids.splice(i, 1);
-solids.push(...hollowSolids(heightAt));
+for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !(offHollow(solids[i].x, solids[i].z) && offGorge(solids[i].x, solids[i].z))) solids.splice(i, 1);
+solids.push(...hollowSolids(heightAt), ...gorgeSolids);
 export { solids };
 // The valley is where ERIS stands until another planet is entered
-export const VALLEY = { heightAt, solids, edge: EDGE, base: BASE, dome };
+export const VALLEY = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [GORGE] };
 if (!land.heightAt) enter(VALLEY);

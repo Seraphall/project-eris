@@ -23,7 +23,7 @@ export const CITY_SKY = {
 };
 
 export function buildWorld(scene) {
-  const daylight = buildDaylight(scene, CITY_SKY), rnd = random(53), found = [], { lines, grid } = terrain;
+  const daylight = buildDaylight(scene, CITY_SKY), rnd = random(53), found = [], { lines, depths, grid } = terrain;
   {   // Ground: paving along the streets, silt and sand where the city ends, bare rock in the drop
     const v = [], c = [], C = x => new T.Color(x), pave = ['#c9c2ad', '#bdb7a4', '#d4ccb6'].map(C), joint = C('#8d9384'), grass = ['#8fbf80', '#9ccb8a', '#7fb176'].map(C), silt = ['#b9ab86', '#aea07c', '#c4b792'].map(C), rock = ['#5f7378', '#6b7f82', '#566a70'].map(C), inner = ['#8d8a86', '#97948f', '#83807c'].map(C);
     const tri = (...p) => {
@@ -32,11 +32,11 @@ export function buildWorld(scene) {
       k.lerp(silt[i], smooth(38, 43, d)); k.lerp(grass[i], smooth(1.9, 2.8, y + (noise(x * .2, z * .2) - .5) * 1.2)); if (Math.abs(x) > 3.2) k.lerp(rock[i], smooth(.12, .55, drop(x, z))); if (inWell(x, z)) k.copy(inner[i]);
       for (const q of p) { v.push(...q); c.push(k.r, k.g, k.b); }
     };
-    const at = (i, j) => [lines[i], grid[i][j], lines[j]]; for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
+    const at = (i, j) => [lines[i], grid[i][j], depths[j]]; for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = soaked('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'city-ground' }, { stain: .7 }); m.vertexColors = true; add(scene, g, m).castShadow = false;
   }
   // --- The sea. One flat sheet that knows the ground below it, and leaves out the well.
-  const v = [], ground = [], far = Math.max(...LEVELS); for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > far + .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, lines[b]); ground.push(grid[a][b]); } }
+  const v = [], ground = [], far = Math.max(...LEVELS); for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > far + .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, depths[b]); ground.push(grid[a][b]); } }
   for (const [x0, x1, z0, z1] of [[-420, 420, -420, -120], [-420, -120, -120, 120], [120, 420, -120, 120]]) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1], [x1, z0], [x0, z1]]) { v.push(x, 0, z); ground.push(-14); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(v, 3)); sg.setAttribute('ground', new T.Float32BufferAttribute(ground, 1));
   const su = { uTint: tint, f: { value: scene.fog.color }, uFeet: feet, wake: { value: 0 }, fogNear: { value: 24 }, fogFar: { value: 100 }, uSea: water.uSea, clear: { value: 0 }, below: { value: 0 }, sunAt: { value: new T.Vector3(0, 1, 0) } }, sheet = add(scene, sg, shader('attribute float ground;uniform float uTime,uSea;varying float d,fd;varying vec3 w;void main(){w=position;d=uSea-ground;w.y=uSea+(sin(w.x*.55+uTime*.9)+sin(w.z*.7-uTime*1.1))*.03*smoothstep(0.,1.5,d);vec4 m=viewMatrix*vec4(w,1.);fd=-m.z;gl_Position=projectionMatrix*m;}',
