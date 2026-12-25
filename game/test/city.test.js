@@ -72,3 +72,11 @@ test('things stand on level ground, and none of them in each other', () => {
   for (const p of [WHEELS.market, WHEELS.foundry, GAUGE, LINES, GATE, STELE, EAR, ICE]) assert.ok(Math.abs(heightAt(p.x, p.z) - p.y) < .3, `${JSON.stringify(p)} ${heightAt(p.x, p.z)}`); for (let z = BASE.z + 1; z < BASE.z + 5; z += .5) for (const x of [-1, 0, 1]) assert.ok(Math.abs(heightAt(x, z) - BASE.y) < .12, 'room for the ramp');
   for (const h of HOUSES) for (const o of solids) if (o !== h && ['house', 'lines', 'gatepost', 'gauge', 'station'].includes(o.kind)) assert.ok(Math.hypot(h.x - o.x, h.z - o.z) > 2, `${o.kind}`); assert.ok(HOUSES.length > 20); assert.ok(lump && TALL);
 });
+
+test('the edge of deep water never holds ERIS', () => {
+  for (const step of [3, 2]) { setSea(step); let n = 0; for (let k = 0; k < 24; k++) {
+    const a = k / 24 * 6.283, b = makeBody(Math.sin(a) * 34, Math.cos(a) * 34); b.y = heightAt(b.x, b.z); if (b.y < sea.y - WADE + .02 || Math.abs(a - 3.14) < 1) continue; n++;
+    for (let t = 0; t < 6; t += DT) stepBody(b, steer(b, 0, 0), DT); for (let t = 0; t < 2.5; t += DT) stepBody(b, still, DT);       // straight at the water, then stand there
+    const from = { x: b.x, z: b.z }, was = JSON.stringify({ ...b, solids: 0 }); let far = 0; for (let d = 0; d < 8 && far < 2; d++) { const c = { ...JSON.parse(was), solids }, w = { x: Math.sin(d * .785) * 3, z: Math.cos(d * .785) * 3 }; for (let t = 0; t < 6; t += DT) { stepBody(c, w, DT); far = Math.max(far, Math.hypot(c.x - from.x, c.z - from.z)); } } assert.ok(far > 2, `held at ${from.x.toFixed(1)}, ${from.z.toFixed(1)} with the sea at ${sea.y}`);
+  } assert.ok(n > 5); }
+});

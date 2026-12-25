@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
-import { bake, feet, merge } from '../living.js';
+import { bake, feet, merge, scatter } from '../living.js';
 import { COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, open, solids, terrain } from './level.js';
 import { PLANTS, dusky, lampAt } from './flora.js';
 import { air, thicken } from '../nature/air.js';
@@ -49,7 +49,7 @@ export function buildWorld(scene) {
   const E = new T.Euler(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3(), found = [];
   function plant(parts, spots, { shadow = true, dark = {} } = {}) {       // spots: [x, y, z, size, turn, tilt]. dark: extra options for every part
     const ms = spots.map(([x, y, z, k, turn, tilt = 0]) => new T.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * .7)), S.setScalar(k)));
-    const made = parts.map(([geo, color, o, d]) => { const m = new T.InstancedMesh(geo, dusky(color, o, { ...d, ...dark }), ms.length); ms.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = shadow && o.rim !== 0; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+    const made = parts.map(([geo, color, o, d]) => scatter(scene, geo, dusky(color, o, { ...d, ...dark }), ms, shadow && o.rim !== 0));
     return { made, ms };
   }
   function spots(n, max, k0, k1, tilt, { from = 2, path = 1, near } = {}) {       // near: only around these places
@@ -58,7 +58,7 @@ export function buildWorld(scene) {
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.veilwood, trees); for (const t of trees) found.push({ id: 'veilwood', x: t[0], y: t[1] + 1.5, z: t[2] });
   const rock = new T.DodecahedronGeometry(1, 0); rock.applyQuaternion(Q.setFromUnitVectors(V.set(0, 1, 1.618034).normalize().clone(), new T.Vector3(0, 1, 0))); rock.computeBoundingBox();
   const flat = rock.boundingBox.max.y; plant([[rock, '#48586c', { rough: .95, rim: .3 }]], solids.filter(s => s.kind === 'rock').map(s => [s.x, s.y1 - flat * s.size, s.z, s.size, s.turn])); plant([[new T.DodecahedronGeometry(.16, 0), '#56667a', { rough: .95 }]], spots(70, 42, .4, 1.3, 2));
-  const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone.from)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.set(...gone.scale))); m.instanceMatrix.needsUpdate = true; } } }) })); };
+  const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone.from)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.set(...gone.scale))); } } }) })); };
   some('hushcap', spots(96, 45, .8, 1.7, .15), .3, { dark: { shrink: .25 } }, { from: 1, scale: [.6, .85, .6] });
   some('nightbell', [...spots(70, 11, .8, 1.35, .15, { near: GROVES }), ...spots(50, 44, .8, 1.3, .15)], .75, { dark: { shrink: .45, bend: true } }, { from: 2, scale: [.01, .01, .01] });
   some('starmoss', spots(130, 44, .7, 1.5, .1), .1, { shadow: false });

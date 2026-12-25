@@ -100,7 +100,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     for (const t of targets) {
       if (t.on === false || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z); if (d > (REACH[t.id] || 4.8) || Math.abs(t.y - body.y) > 5) continue;
       to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to); if (off > .62) continue;
-      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) - (t === me.target ? .12 : 0); if (score < low) { low = score; best = t; }
+      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) - (t === me.target ? .12 : 0); if (score < low) { low = score; best = t; }
     }
     return best;
   }

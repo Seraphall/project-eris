@@ -77,7 +77,8 @@ export { solids };
 // The sea holds ERIS back once it is too deep to stand in: the current pushes toward shallower water
 export function keep(b) {
   if (b.diver || heightAt(b.x, b.z) > SEA - WADE || b.y > SEA && (b.grounded || b.y > SEA + .4)) return; const e = 1.5, r = Math.hypot(b.x, b.z), home = smooth(38, 48, r) * 2;       // home: far out, back toward the middle of the map
-  let nx = heightAt(b.x + e, b.z) - heightAt(b.x - e, b.z), nz = heightAt(b.x, b.z + e) - heightAt(b.x, b.z - e); const g = Math.hypot(nx, nz) || 1; nx = nx / g - b.x / r * home; nz = nz / g - b.z / r * home; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+  let nx = heightAt(b.x + e, b.z) - heightAt(b.x - e, b.z), nz = heightAt(b.x, b.z + e) - heightAt(b.x, b.z - e); const g = Math.hypot(nx, nz) || 1; nx = nx / g - b.x / r * home; nz = nz / g - b.z / r * home; if (Math.hypot(b.x - SKERRY.x, b.z - SKERRY.z) < SKERRY.r + 5) { nx = 0; nz = 1; }       // the skerry is too steep to wade up to, so the current leads past it, south to the beach
+  const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
   const afloat = b.y < SEA - 1.05, least = afloat ? 2 : .6, out = b.vx * nx + b.vz * nz; if (out < least) { b.vx += nx * (least - out); b.vz += nz * (least - out); }
   if (afloat) { b.y = SEA - 1.05; b.vy = Math.max(0, b.vy); }       // it floats, once it is in over its ears
 }

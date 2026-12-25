@@ -93,3 +93,10 @@ test('walls too high to reach, and things without a ledge, are not grabbed', () 
   const b = drop(...court(-1.2, 7.6)); for (let i = 0; i < 90; i++) { stepBody(b, { ...push(3), jump: i === 5, hold: true }, DT); assert.ok(!b.grip); }       // the lookout, 4.6 m
   const p = solids.find(s => s.kind === 'pump'), c = drop(p.x + 2, p.z); for (let i = 0; i < 90; i++) { stepBody(c, { x: -3, z: 0, jump: i === 5, hold: true }, DT); assert.ok(!c.grip); }
 });
+
+test('a pit with only steep sides lets ERIS go again', () => {
+  // Beside the rocks around Sedgemere's hidden hollow there is a gap that is steep all round
+  for (const [x, z] of [[-27.8, -33.2], [-33.2, -27.8]]) { const b = makeBody(x, z); b.safe = { x: 0, z: 20 }; let far = 0; for (let t = 0; t < 9; t += 1 / 60) { stepBody(b, { x: 3, z: 0, hold: true }, 1 / 60); far = Math.max(far, Math.hypot(b.x - x, b.z - z)); } assert.ok(far > 5, `still at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`); }
+  // Waiting there, or pushing against a wall on level ground, is no reason to be carried anywhere
+  const b = makeBody(-27.8, -33.2); for (let t = 0; t < 9; t += 1 / 60) { stepBody(b, { x: 0, z: 0 }, 1 / 60); assert.ok(!b.carry); }
+});

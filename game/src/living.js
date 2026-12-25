@@ -50,19 +50,37 @@ export function merge(list) {      // [geometry, position, rotation, scale]
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(out, 3)); g.computeVertexNormals(); return g;
 }
-function join(group, meshes) {
+// Things spread over a whole planet are drawn in pieces of a few dozen metres, so that what is behind the camera, or too far away for the
+// sun's shadows, costs nothing. Small sets stay whole, because every piece is one more thing to draw.
+const PIECE = 1500, MOST = 3;                                 // triangles that make a piece worth it, and the most pieces along one side
+function pieces(spots, tris) {       // spots: [x, z] of every item. Returns lists of indices.
+  const all = spots.map((_, i) => i), n = Math.min(MOST, Math.floor(Math.sqrt(tris / PIECE))); if (n < 2) return [all];
+  const lo = [0, 1].map(k => Math.min(...spots.map(p => p[k]))), hi = [0, 1].map(k => Math.max(...spots.map(p => p[k]))), size = Math.max(24, (hi[0] - lo[0]) / n, (hi[1] - lo[1]) / n), cells = new Map();
+  for (const i of all) { const c = [0, 1].map(k => Math.floor((spots[i][k] - lo[k]) / size - 1e-6)).join(); cells.has(c) ? cells.get(c).push(i) : cells.set(c, [i]); }
+  return [...cells.values()];
+}
+const SWAY = 3;                                               // how far the shaders may move a plant from where it stands
+// Many copies of one shape, with a matrix each. Has the parts of an InstancedMesh that the planets use.
+export function scatter(scene, geo, m, ms, shadow = true) {
+  const tris = (geo.index || geo.attributes.position).count / 3, where = [];
+  const made = !ms.length ? [] : pieces(ms.map(q => [q.elements[12], q.elements[14]]), tris * ms.length).map(list => {
+    const q = new T.InstancedMesh(geo, m, list.length); list.forEach((i, k) => { q.setMatrixAt(k, ms[i]); where[i] = [q, k]; }); q.castShadow = shadow; q.receiveShadow = true; q.computeBoundingSphere(); q.boundingSphere.radius += SWAY; scene.add(q); return q;
+  });
+  return { setMatrixAt(i, v) { const [q, k] = where[i]; q.setMatrixAt(k, v); q.instanceMatrix.needsUpdate = true; }, get visible() { return !!made[0]?.visible; }, set visible(v) { for (const q of made) q.visible = v; } };
+}
+function join(group, meshes, split = false) {
   const sets = new Map(); for (const o of meshes) sets.set(o.material, [...(sets.get(o.material) || []), o]);
-  const M = new T.Matrix4(), inv = group.matrixWorld.clone().invert();
-  for (const [m, list] of sets) {
-    const out = []; for (const o of list) { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); out.push(g.attributes.position.array); o.removeFromParent(); }
-    const all = new Float32Array(out.reduce((n, a) => n + a.length, 0)); let i = 0; for (const a of out) { all.set(a, i); i += a.length; }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(all, 3)); g.computeVertexNormals(); const q = new T.Mesh(g, m); q.castShadow = q.receiveShadow = true; group.add(q);
+  const M = new T.Matrix4(), inv = group.matrixWorld.clone().invert(), count = o => (o.geometry.index || o.geometry.attributes.position).count / 3;
+  for (const [m, all] of sets) for (const ids of split ? pieces(all.map(o => [o.matrixWorld.elements[12], o.matrixWorld.elements[14]]), all.reduce((n, o) => n + count(o), 0)) : [all.map((_, i) => i)]) {
+    const list = ids.map(i => all[i]), out = []; for (const o of list) { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); out.push(g.attributes.position.array); o.removeFromParent(); }
+    const flat = new Float32Array(out.reduce((n, a) => n + a.length, 0)); let i = 0; for (const a of out) { flat.set(a, i); i += a.length; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(flat, 3)); g.computeVertexNormals(); const q = new T.Mesh(g, m); q.castShadow = q.receiveShadow = true; group.add(q);
   }
 }
 const plain = o => o.isMesh && !o.isInstancedMesh && !o.material.isShaderMaterial;
 // Join meshes that share a material, so detailed models cost a few draw calls instead of hundreds. bake flattens a whole
 // group that never moves; condense joins only the pieces of each limb, so the limbs can still be posed.
-export function bake(group) { group.updateMatrixWorld(true); const list = []; group.traverse(o => { if (plain(o)) list.push(o); }); join(group, list); }
+export function bake(group) { group.updateMatrixWorld(true); const list = []; group.traverse(o => { if (plain(o)) list.push(o); }); join(group, list, true); }
 export function condense(group) { group.updateMatrixWorld(true); const limbs = []; group.traverse(o => { if (o.isGroup) limbs.push(o); }); for (const l of limbs) join(l, l.children.filter(plain)); }
 export const blade = (h, w) => { const g = new T.ConeGeometry(w, h, 4); g.scale(1, 1, .4); g.translate(0, h / 2, 0); return g; };
 const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4));
