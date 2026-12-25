@@ -25,7 +25,7 @@ function tunnel(g, lamp) {
   add(g, skin(inside, z0, true), plate()); add(g, skin(outline(.16), z0, false), shell()); add(g, pipe(middle.map(([x, y]) => [x, FLOOR + y, domeEdge(x, y)]), .13, 8), shell());
   for (const z of [-16.1, -15.62]) add(g, pipe(outline(-.015).filter(([, y]) => y > .1).map(([x, y]) => [x, FLOOR + y, z]), .028, 5), lamp).castShadow = false;
   for (const s of [-1, 1]) add(g, box(.05, .16, 1), dark(), [s * (TUNNEL.w - .02), FLOOR + .08, z0 + .45]);
-  // The floor ends in a curve, where the turning floor of the observatory begins
+  // The floor ends in a curve, where the round floor of the observatory begins
   const v = [], N = 12, W = TUNNEL.w + .05, end = x => DOME.z - Math.sqrt(4.57 ** 2 - x * x), from = z0 - .25; for (let i = 0; i < N; i++) { const a = -W + 2 * W * i / N, b = a + 2 * W / N, y = FLOOR; v.push(a, y, from, a, y, end(a), b, y, end(b), a, y, from, b, y, end(b), b, y, from); }
   const f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(v, 3)); f.computeVertexNormals(); add(g, f, mat('#59646f', { rough: .9, rim: .08 }));
 }

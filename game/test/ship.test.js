@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
-import { DOME, DOORS, FLOOR, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, roofAt, roomAt, stuck } from '../src/ship/rooms.js';
+import { DOME, DOORS, FLOOR, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, leanAt, roofAt, roomAt, stuck } from '../src/ship/rooms.js';
 import { RECORDS, found, recovered } from '../src/ship/records.js';
 import { PLANETS, SHIP } from '../src/entries.js';
 import { AUTO, makeSaves } from '../src/save.js';
@@ -48,4 +48,10 @@ test('records turn up as the work goes on', () => {
 });
 test('a save from before the ship opens where ERIS was left', () => {
   const o = { 'eris.slot.1': JSON.stringify({ made: 1, last: 2, played: 3, meadow: { x: 1, z: 2 } }) }, s = makeSaves({ getItem: k => o[k] ?? null, setItem() {}, removeItem() {} }).read(1); assert.equal(s.aboard, false); assert.deepEqual(s.ship, {});
+});
+test('leaning in puts ERIS and the camera where nothing is in the way', () => {
+  for (let i = 0; i < PLANETS.length; i++) {
+    const d = domeAt(i), s = leanAt(i), b = aboard(s); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(Math.hypot(b.x - s.x, b.z - s.z) < .01, `dome ${i} pushes ERIS away`); assert.ok(Math.sin(s.yaw) * (d.x - s.x) + Math.cos(s.yaw) * (d.z - s.z) > 1.4, `ERIS looks away from dome ${i}`);
+    for (let far = 1.6; far < 6.3; far += .1) { const x = d.x - Math.sin(s.aim) * far, z = d.z - Math.cos(s.aim) * far; assert.ok(Math.hypot(x - DOME.x, z - DOME.z) < DOME.r - .6, `dome ${i}: the camera is in the wall`); for (let k = 0; k < PLANETS.length; k++) if (k !== i) { const o = domeAt(k); assert.ok(Math.hypot(x - o.x, z - o.z) > 1.2, `dome ${k} is in front of dome ${i}`); } }
+  }
 });

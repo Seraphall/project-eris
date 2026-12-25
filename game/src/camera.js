@@ -16,7 +16,7 @@ export function makeCamera() {
   let side = null;       // the way the menu looks at ERIS: close to the front, wherever there is room
   const o = {
     cam, yaw: 0, pitch: .13, zoom: 5, dist: 4, idle: 9, shift: [0, 0],
-    size(w, h) { cam.aspect = w / h; o.w = w; o.h = h; o.tall = cam.aspect < .8; cam.fov = o.tall ? 58 : 46; cam.updateProjectionMatrix(); },
+    size(w, h) { cam.aspect = w / h; o.w = w; o.h = h; o.tall = cam.aspect < .8; cam.fov = o.fov = o.tall ? 58 : 46; cam.updateProjectionMatrix(); },
     look(dx, dy) { if (!dx && !dy) return; o.yaw -= dx; o.pitch = clamp(o.pitch + dy, -.35, 1.25); o.idle = 0; },
     // p: { x, y, z, yaw, speed }, menu: { open, side, bottom } in pixels covered by the panel
     update(p, dt, follow, menu, snap) {

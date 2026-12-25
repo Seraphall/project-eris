@@ -1,16 +1,15 @@
-// The ship's observatory: a glass-roofed room at the stern that keeps a copy of every ecodome. The domes stand on a turntable,
-// and the one being looked at stops in front of its own planet.
+// The ship's observatory: a glass-roofed room at the stern that keeps a copy of every ecodome. They stand in a half circle
+// that faces the door, and ERIS can lean in to any of them for a closer look.
 import * as T from 'three';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
 import { clamp, lerp, smooth } from './level.js';
 import { FLOOR, makeGarden } from './dome.js';
 import { domeShell, podModel } from './waterworks.js';
-import { TUNNEL, domeAt } from './ship/rooms.js';
+import { TUNNEL, domeAt, leanAt, roofAt } from './ship/rooms.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI, V = () => new T.Vector3(), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const AT = [0, 3.7, -10.4], ROOM = 5.3;       // where the floor is on the ship, and how wide the room is
-const RING = 3.1, STEP = .92;                 // how far the domes stand from the middle, and the angle between two of them
 const SIZE = .42, R = 2.45, STAND = .5;       // the domes are smaller copies of the ones on the planets, on stands this high
 const BLUE = '#80c0ff', GOLD = '#ffcf6a', MOTES = 16;
 
@@ -30,22 +29,26 @@ export function buildObservatory(ship, worlds, grounds) {
 
   // --- One stand and glass dome for each world
   const stands = worlds.map((w, i) => {
-    const g = group(root, [Math.sin(i * STEP) * RING, .06, Math.cos(i * STEP) * RING], `dome-${w.id}`), rim = mat(BLUE, { glow: 1.1, id: 'rim' + i }); add(g, cyl(R * SIZE * .72, R * SIZE + .08, STAND, 20), dark, [0, STAND / 2, 0]); add(g, cyl(R * SIZE + .1, R * SIZE + .14, .07, 28), shell, [0, .035, 0]);
+    const g = group(root, [domeAt(i).x - AT[0], .06, domeAt(i).z - AT[2]], `dome-${w.id}`), rim = mat(BLUE, { glow: 1.1, id: 'rim' + i }); add(g, cyl(R * SIZE * .72, R * SIZE + .08, STAND, 20), dark, [0, STAND / 2, 0]); add(g, cyl(R * SIZE + .1, R * SIZE + .14, .07, 28), shell, [0, .035, 0]);
     const lab = group(g, [0, STAND, 0]); lab.scale.setScalar(SIZE); domeShell(lab, R - .13, rim); const pod = group(g, [0, STAND + .02, 0], 'pod'); pod.scale.setScalar(SIZE * 1.15); podModel(pod)(0, 0); lab.traverse(o => { if (o.material?.isShaderMaterial) o.castShadow = false; });
     const motes = new T.InstancedMesh(new T.OctahedronGeometry(.028, 0), mat(GOLD, { glow: 1.6 }), MOTES); motes.frustumCulled = false; motes.visible = false; lab.add(motes);
     return { g, lab, pod, rim, motes, spin: i * 1.3, home: null, garden: null, key: '' };
   });
   const mark = add(root, new T.TorusGeometry(1, .06, 4, 28), glow); mark.rotation.x = PI / 2; mark.visible = false; mark.castShadow = false;
 
-  // Which way each world lies, seen from the room. Its dome stops a little to one side, so the planet shows next to it.
-  const facing = worlds.map(w => Math.atan2(w.pos.x - AT[0], w.pos.z - AT[2])), o = new T.Object3D(), p = V(), q = V();
-  const s = { at: -1, dome: null, item: '', pitch: .3, zoom: 1, rest: 9, calm: false, walk: 0 };       // walk: 1 while ERIS walks around in here, then back to 0 as the turntable takes over
+  const o = new T.Object3D(), p = V(), q = V();
+  const s = { dome: null, item: '', pitch: .3, zoom: 1, rest: 9, calm: false };       // dome: the one ERIS leans in to
   // A dome that hasn't been started is still packed in its drop pod, as on the planet before there is a base
   function fill(i, log) {
     const d = stands[i], w = worlds[i], ground = grounds[w.id]; d.pod.visible = !log; d.lab.visible = !!log; const known = (log || []).filter(id => ground && Object.hasOwn(ground.dome.places, id)), key = known.join(); if (d.home && key === d.key) return; d.key = key;
     if (d.home) { d.home.traverse(m => m.geometry?.dispose()); d.home.removeFromParent(); }
     d.home = group(d.lab, [0, FLOOR, 0]); d.garden = makeGarden(d.home, R, { places: {}, ...ground?.dome, modelOf: ground?.modelOf, name: w.id }); d.garden.settle(known);
     const done = !!ground && known.length === ground.entries.length; d.motes.visible = done; d.rim.color.set(done ? GOLD : BLUE); d.rim.emissive.copy(d.rim.color);
+  }
+  // What moves by itself in a dome: its animals, and the sparks in one that is complete
+  function live(d, dt, t) {
+    d.g.rotation.y = d.spin; if (!d.home) return; d.garden.update(dt, t); if (!d.motes.visible) return;
+    for (let k = 0; k < MOTES; k++) { const up = (t * .11 + k / MOTES) % 1, b = k * 2.4 + t * .2, r = (.5 + (k % 5) * .3) * Math.sqrt(1 - up * up * .8); o.position.set(Math.cos(b) * r, .4 + up * 1.85, Math.sin(b) * r); o.scale.setScalar(Math.sin(up * PI)); o.updateMatrix(); d.motes.setMatrixAt(k, o.matrix); } d.motes.instanceMatrix.needsUpdate = true;
   }
   const heart = id => (byId[id]?.view[1] || .3) * s.dome.garden.items[id].size;       // height of a thing's middle, above the soil
   const middle = (id, out) => { const { spot } = s.dome.garden.items[id]; return s.dome.home.localToWorld(out.copy(spot.position).setY(spot.position.y + (s.dome.garden.items[id].move.fly ? 0 : heart(id)))); };
@@ -54,10 +57,10 @@ export function buildObservatory(ship, worlds, grounds) {
     state: s, room: root,
     // logs: for each world, what has been scanned there, or null when it has no dome yet
     fill(logs) { logs.forEach((log, i) => fill(i, log)); },
-    // While ERIS walks through the room, the domes stand still in a half circle facing the door
-    around(dt, t) { s.walk = 1; s.dome = null; s.at = -1; s.item = ''; mark.visible = false; table.rotation.y = 0; stands.forEach((d, n) => { const p = domeAt(n); d.g.position.set(p.x - AT[0], .06, p.z - AT[2]); d.g.rotation.y = d.spin; d.garden?.update(dt, t); }); root.updateWorldMatrix(true, true); },
+    // While ERIS walks through the room, nothing is being looked at
+    around(dt, t) { s.dome = null; s.item = ''; mark.visible = false; for (const d of stands) live(d, dt, t); root.updateWorldMatrix(true, true); },
     pick(id) { s.item = id || ''; s.rest = 0; },
-    // Dragging turns the dome itself, so the planet behind it stays in view
+    // Dragging turns the dome itself, so the camera stays clear of the others
     drag(dx, dy) { if (!s.dome) return; s.dome.spin += dx * .0085; s.pitch = clamp(s.pitch + dy * .005, .08, 1.2); s.rest = 0; },
     zoomBy(k) { s.zoom = clamp(s.zoom * k, .8, 2.6); },
     // What was tapped: the thing closest to the finger, small ones first
@@ -66,30 +69,18 @@ export function buildObservatory(ship, worlds, grounds) {
       for (const id of s.dome.garden.here) { const far = middle(id, p).distanceTo(near); p.project(cam); const off = Math.hypot((p.x + 1) / 2 * w - x, (1 - p.y) / 2 * h - y), size = Math.max(.3, (byId[id].view[0] * s.dome.garden.items[id].size) / 2) * SIZE / far * h; if (off > size + 14) continue; const score = off / (size + 14) + size / h + far * .05; if (score < low) { low = score; best = id; } }
       return best;
     },
-    // open: is anyone looking? pick: the world being looked at. Writes where the camera should be into eye and look, and says where ERIS goes.
-    update(dt, t, { open, pick, tall, aspect, fov, eye, look }) {
-      if (!open) { s.dome = null; s.at = -1; s.item = ''; s.zoom = 1; s.pitch = .3; return null; }
-      if (s.at < 0) s.at = s.walk ? 1.5 : pick; s.walk = s.calm ? 0 : Math.max(0, s.walk - dt / 1.1); const still = smooth(0, 1, s.walk); if (s.dome !== stands[pick]) { s.dome = stands[pick]; s.zoom = 1; s.pitch = .3; }
-      s.at += (pick - s.at) * (s.calm ? 1 : 1 - Math.exp(-dt * 3.4)); s.rest += dt;
-      const i = Math.min(worlds.length - 2, Math.floor(Math.max(0, s.at))), aim = lerp(lerp(facing[i], facing[i + 1], s.at - i) + (tall ? .12 : .2), 0, still);
-      table.rotation.y = aim - s.at * STEP;
-      const back = s.item && s.dome.garden.items[s.item];
-      stands.forEach((d, n) => {
-        const a = aim + (n - s.at) * STEP; d.g.position.set(Math.sin(a) * RING, .06, Math.cos(a) * RING); if (!d.home) return;
-        if (d === s.dome && back) { const { x, z } = back.spot.position; if (Math.hypot(x, z) > .3 && s.rest > .6) d.spin += turn(d.spin, aim + PI - Math.round(Math.atan2(x, z) / (PI / 3)) * PI / 3) * (s.calm ? 1 : 1 - Math.exp(-dt * 3)); }       // bring what was picked round to the front, seen between two ribs of the glass
-        else if (s.rest > 2.5 && !s.calm) d.spin += dt * .09;
-        d.g.rotation.y = d.spin; d.garden.update(dt, t);
-        if (d.motes.visible) { for (let k = 0; k < MOTES; k++) { const up = (t * .11 + k / MOTES) % 1, b = k * 2.4 + t * .2, r = (.5 + (k % 5) * .3) * Math.sqrt(1 - up * up * .8); o.position.set(Math.cos(b) * r, .4 + up * 1.85, Math.sin(b) * r); o.scale.setScalar(Math.sin(up * PI)); o.updateMatrix(); d.motes.setMatrixAt(k, o.matrix); } d.motes.instanceMatrix.needsUpdate = true; }
-      });
-      root.updateWorldMatrix(true, true);
-      mark.visible = !!back; if (back) { p.copy(back.spot.position); if (!back.move.fly) p.y = .07; root.worldToLocal(s.dome.home.localToWorld(p)); mark.position.copy(p); mark.scale.setScalar(clamp(byId[s.item].view[0] * back.size * .5, .16, .55) * SIZE * (1 + Math.sin(t * 4) * .05)); }
-      // The camera looks across the room, past the dome, at the planet
-      const wide = tall ? 1.18 : 2.05, half = Math.tan(fov * PI / 360), far = Math.max(wide / (half * Math.min(aspect, 1.5)), tall ? 4.4 : 3.7) / (s.zoom * (back ? tall ? 1.12 : 1.3 : 1)), c = Math.cos(s.pitch);
-      s.dome.home.localToWorld(look.set(0, .85, 0)); if (back) { middle(s.item, p); look.lerp(p, .6); }
-      eye.set(look.x - Math.sin(aim) * c * far, look.y + Math.sin(s.pitch) * far, look.z - Math.cos(aim) * c * far);
-      // ERIS stands next to the dome, on the far side, and watches
-      const side = tall ? -.82 : 1.62, on = tall ? 1.2 : .5, sin = Math.sin(aim), cos = Math.cos(aim); q.set(sin * (RING + on) + cos * -side, .06, cos * (RING + on) - sin * -side);
-      return { x: AT[0] + q.x, y: AT[1] + q.y, z: AT[2] + q.z, yaw: Math.atan2(sin * RING - q.x, cos * RING - q.z) };
+    // pick: the dome ERIS leans in to. Writes where the camera should be into eye and look.
+    update(dt, t, { pick, tall, aspect, fov, eye, look }) {
+      if (s.dome !== stands[pick]) { s.dome = stands[pick]; s.item = ''; s.zoom = 1; s.pitch = .3; } s.rest += dt;
+      const d = s.dome, { aim, turn: side } = leanAt(pick), back = s.item && d.garden.items[s.item];
+      if (back) { const { x, z } = back.spot.position; if (Math.hypot(x, z) > .3 && s.rest > .6) d.spin += turn(d.spin, aim + PI - Math.round(Math.atan2(x, z) / (PI / 3)) * PI / 3) * (s.calm ? 1 : 1 - Math.exp(-dt * 3)); }       // bring what was picked round to the front, seen between two ribs of the glass
+      else if (s.rest > 2.5 && !s.calm) d.spin += dt * .09;
+      for (const q of stands) live(q, dt, t); root.updateWorldMatrix(true, true);
+      mark.visible = !!back; if (back) { p.copy(back.spot.position); if (!back.move.fly) p.y = .07; root.worldToLocal(d.home.localToWorld(p)); mark.position.copy(p); mark.scale.setScalar(clamp(byId[s.item].view[0] * back.size * .5, .16, .55) * SIZE * (1 + Math.sin(t * 4) * .05)); }
+      // The camera looks across the dome, from inside the room and under its roof
+      const wide = tall ? 1.3 : 2.05, half = Math.tan(fov * PI / 360), c = Math.cos(s.pitch), up = Math.sin(s.pitch); let far = Math.max(wide / (half * Math.min(aspect, 1.5)), tall ? 4.4 : 3.7) / (s.zoom * (back ? tall ? 1.12 : 1.3 : 1));
+      d.home.localToWorld(look.set(0, .85, 0)); if (back) { middle(s.item, p); look.lerp(p, .6); } else if (tall) { look.x -= Math.sign(side) * Math.cos(aim) * .13; look.z += Math.sign(side) * Math.sin(aim) * .13; }       // a little toward ERIS, who would be off the edge of an upright screen
+      const out = () => eye.set(look.x - Math.sin(aim) * c * far, look.y + up * far, look.z - Math.cos(aim) * c * far); out(); while (far > 1.6 && eye.y > roofAt(eye.x, eye.z) - .25) { far -= .04; out(); }
     },
   };
 }
