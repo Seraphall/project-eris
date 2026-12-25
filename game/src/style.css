@@ -147,7 +147,7 @@ body.front, body.film { background: #06100f; }
 #flash { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: #fff1cf; display: grid; place-items: center; } #flash.clear { transition: opacity .9s; }
 #flash i { width: 72px; height: 72px; border-radius: 50%; border: 6px solid rgba(190, 120, 50, .2); border-top-color: #c9782f; opacity: 0; } #flash.wait i { animation: spin 1s linear infinite, arrive .4s .5s backwards; opacity: 1; } @keyframes spin { to { rotate: 360deg; } }
 @media (orientation: portrait) and (max-width: 800px) {
-  #home { justify-content: space-between; } #home h1 { font-size: min(31vw, 180px); margin-top: 12px; } #home p { margin: 14px 0 auto; font-size: 17px; } #home nav { width: 100%; max-width: 420px; flex-flow: row wrap; } #home nav button { flex: 1 1 30%; } #home nav .main { flex-basis: 100%; }
+  #home { justify-content: space-between; } #home h1 { font-size: min(31vw, 180px); margin-top: 12px; } #home p { margin: 14px 0 auto; font-size: 17px; } #home nav { width: 100%; max-width: 420px; flex-flow: row wrap; } #home nav button { flex: 1 1 40%; } #home nav .main { flex-basis: 100%; }
   .saves li > button:first-child { gap: 12px !important; padding-right: 6px !important; } .saves span span { font-size: 14px; }
   :is(#planets, #dome) .back:first-child { margin-bottom: auto; } #planets, #dome { justify-content: flex-end; gap: 18px; } :is(#planet, #plaque) { margin: 0 auto; width: min(420px, 100%); } :is(#planet, #plaque) h2 { font-size: 38px; } #launch { margin-top: 18px; } :is(#planet, #plaque) dl { margin-top: 12px; }
 }
@@ -208,3 +208,10 @@ body.asking :is(#top, #acts, #touch, #open, #book, #hint, #mark, #beacon) { visi
 #ask.film i { position: fixed; inset: 0; background: #03090b; opacity: 0; pointer-events: none; } #ask.film .later { position: relative; justify-self: end; align-self: end; }
 #ask.title { background: rgba(3, 10, 12, .66); } #ask.title > div { align-self: center; align-items: center; } #ask.title h1 { margin: 0; font-size: clamp(64px, 20vw, 120px); line-height: 1; letter-spacing: .06em; } #ask.title p { font-size: 18px; font-weight: 500; margin-bottom: 18px; }
 @media (max-height: 480px) { #ask p { font-size: 20px; margin-bottom: 2px; } #ask > div { gap: 8px; } #ask button { min-height: 44px; } }
+
+/* Backup, and how to install on an iPhone */
+:is(#backup, #getting) { background: rgba(4, 12, 11, .78); overflow-y: auto; pointer-events: auto !important; } #front :is(#backup, #getting) > * { box-sizing: border-box; flex: none; width: min(480px, 100%); margin-left: auto; margin-right: auto; } #front :is(#backup, #getting) .back { width: auto; margin-left: 0; } :is(#backup, #getting) h2 { margin-top: auto !important; } #front :is(#backup, #getting) p { max-width: none; } #front :is(#backup .say, #getting > p) { margin-bottom: auto; }
+#backup h3 { margin-top: 30px; margin-bottom: 0; font-size: 20px; } #backup .pair { display: flex; gap: 10px; margin-top: 14px; } #backup .pair button { flex: 1; min-height: 54px; padding: 8px 14px; border-radius: 27px; background: rgba(255, 255, 255, .14); font-size: 17px; font-weight: 600; } #backup button:disabled { opacity: .45; cursor: default; } #backup .sure { color: #ffb08a; }
+#backup textarea { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); color: inherit; font: 500 16px/1.4 ui-monospace, monospace; resize: none; user-select: text; -webkit-user-select: text; pointer-events: auto; } #backup .say { min-height: 2.8em; }
+#getting ol { margin: 16px 0 6px; padding-left: 1.3em; font-size: 18px; line-height: 1.7; } #renew small { display: block; font-size: 14px; font-weight: 500; line-height: 1.2; }
+@media (max-height: 480px) { #home nav { flex-flow: row wrap; width: min(340px, 100%); } #home nav button { flex: 1 1 40%; } #home nav .main { flex-basis: 100%; } }

@@ -39,14 +39,24 @@ cd game
 npm install
 npm run dev       # also prints an address for phones on the same network
 npm run build     # writes dist/index.html, one self-contained file
+npm run build:pwa # writes dist-pwa/, the version for the web that can be installed
 npm test          # movement, puzzle, ship, save, music and time of day tests
 ```
+
+## Install it
+
+Every merge to `main` that changes the game tests it and publishes `dist-pwa/` on GitHub Pages (`.github/workflows/pages.yml`). From there it can be installed: "Install" on the title in Chrome or Edge, or Share, then "Add to Home Screen" on an iPhone. It gets its own icon and window and plays without internet.
+
+- `src/pwa/sw.js` keeps the whole game on the device. A new version is fetched in the background; the title then offers "Update ready", and any reload uses it.
+- `src/pwa/install.js` is the Install button, updates, and asking the browser to keep the saves. It is left out of the plain build.
+- All games on the same github.io address share one storage. ERIS's keys start with `eris.` and its caches with `eris-game-`; the worker leaves the rest alone.
+- An installed game on an iPhone has its own saves, apart from Safari's. "Backup" on the title takes them across.
 
 ## Icon
 
 <img src="icons/icon-192.png" width="96" alt="ERIS's face in front of a green planet">
 
-The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` makes them again after a change to the model; `tools/icon.html` holds the lighting and backgrounds. `icon-1024.png` is for app stores, `maskable-512.png` is for Android, which cuts it to its own shape, and `favicon.png` is what browser tabs show.
+The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` makes them again after a change to the model; `tools/icon.html` holds the lighting and backgrounds. `icon-1024.png` is for app stores, `maskable-512.png` is for Android, which cuts it to its own shape, and `apple-touch-icon.png` is for iPhones, and `favicon.png` is what browser tabs show.
 
 ## Controls
 
@@ -291,7 +301,7 @@ Plants recover outward from each pond as it fills. The dewback herd moves to wat
 
 The ecodome at the base starts empty. A small living copy of everything ERIS scans appears in it, one by one, when ERIS comes back to the base.
 
-Progress is saved in the browser. "Start over" in ERIS's menu clears this planet in the autosave. Manual saves stay as they are.
+Progress is saved in the browser. Backup, on the title, puts the autosave and the manual saves in a file or a piece of text, and restores them on any device. Restoring replaces every save there. "Start over" in ERIS's menu clears this planet in the autosave. Manual saves stay as they are.
 
 ## How the night forest works
 
@@ -397,7 +407,8 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/space.js`: the space around the ship, the planets, the title screen's view and the launch
 - `src/flight.js`: thruster flames and re-entry heat
 - `src/arrive.js`: the landing
-- `src/save.js`: the autosave and three manual saves, with no rendering
+- `src/save.js`: the autosave, three manual saves and reading and writing backups, with no rendering
+- `src/backup.js`: the backup screen
 - `src/news.js`: which log entries and records carry a "New" tag, with no rendering
 - `src/play.js`: the game loop on any planet and on the ship: controls, scanning, interacting, saving, and how movement drives ERIS's animation
 - `src/land.js`: the ground and solid objects of the planet ERIS is on

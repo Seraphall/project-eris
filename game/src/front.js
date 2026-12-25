@@ -3,6 +3,7 @@ import ERIS from './eris.js';
 import { PLANETS } from './entries.js';
 import { AUTO, domeLog, landed, nameOf } from './save.js';
 import { sound } from './sound.js';
+import { makeBackup } from './backup.js';
 
 const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -33,7 +34,7 @@ export function saveInto(list, saves, run, off) {
 // onScreen(name) and onPick(index) move the camera, onSlot(n) shows a save's colour and planet, onGo(planet) starts the trip down,
 // onDomes(logs) fills the ecodomes and onLook(id) turns to something in one. onBoard(how) puts ERIS on the ship: 'wake' on the charging cradle when a game starts or is taken up again, 'pod' after a planet.
 export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLook, onBoard }) {
-  const home = $('#home'), slots = $('#slots'), planets = $('#planets'), dome = $('#dome'), all = { home, slots, planets, dome }; let seen = '';      // seen: what is being looked at in the ecodome
+  const home = $('#home'), slots = $('#slots'), planets = $('#planets'), dome = $('#dome'), backup = $('#backup'), getting = $('#getting'), all = { home, slots, planets, dome, backup, getting }; let seen = '';      // seen: what is being looked at in the ecodome
   let now = '', pick = 0, after = null;      // after: what to do once the last game is kept or let go
 
   function show(name, keep) {
@@ -42,8 +43,8 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
       const n = saves.latest(), s = n && saves.read(n); $('#resume').hidden = !s; $('#load').hidden = !s; $('#fresh').classList.toggle('main', !s);
       if (s) { $('#resume small').textContent = `${nameOf(n)}, ${landed(s) ? `${total(s)} scanned` : 'waiting in orbit'}`; } onSlot(n || 0);
     }
-    if (name === 'slots') list(); if (name === 'planets') planet(); if (name === 'dome') { const s = saves.read(AUTO); onDomes(PLANETS.map(p => domeLog(s, p.id))); seen = ''; plaque(); }
-    if (name) { onScreen(name); if (!keep) (name === 'home' ? $(s0()) : name === 'planets' ? $('#launch') : name === 'dome' ? dome.querySelector('.back') : slots.querySelector('li button:enabled') || slots.querySelector('.back')).focus({ preventScroll: true }); }
+    if (name === 'slots') list(); if (name === 'backup') copies.open(); if (name === 'planets') planet(); if (name === 'dome') { const s = saves.read(AUTO); onDomes(PLANETS.map(p => domeLog(s, p.id))); seen = ''; plaque(); }
+    if (name) { onScreen(name); if (!keep) (name === 'home' ? $(s0()) : name === 'planets' ? $('#launch') : name !== 'slots' ? all[name].querySelector('.back') : slots.querySelector('li button:enabled') || slots.querySelector('.back')).focus({ preventScroll: true }); }
   }
   const s0 = () => $('#resume').hidden ? '#fresh' : '#resume';
   function list() {
@@ -92,7 +93,8 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   $('#resume').onclick = () => load(saves.latest());
   $('#fresh').onclick = () => keep(() => { saves.create(AUTO); board('wake'); });
   $('#load').onclick = () => { after = null; show('slots'); };
-  $('#drop').onclick = () => after();
+  $('#drop').onclick = () => after(); $('#copies').onclick = () => show('backup');
+  const copies = makeBackup({ saves, twice, onDone: () => { after = null; show('slots'); } });
   for (const b of document.querySelectorAll('.back')) b.onclick = () => show('home');
   planets.querySelector('.back').onclick = dome.querySelector('.back').onclick = () => board(); $('#unlook').onclick = () => look();
   $('#launch').onclick = () => onGo(PLANETS[pick]);

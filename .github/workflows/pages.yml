@@ -1,0 +1,33 @@
+# Tests the game, builds the installable version and publishes it on GitHub Pages after every merge.
+# In the repository settings, Pages needs "GitHub Actions" as its source.
+name: Publish the game
+on:
+  push:
+    branches: [main]
+    paths: ['game/**', 'concepts/eris/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: game } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:pwa
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: game/dist-pwa }
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.out.outputs.page_url }}' }
+    steps:
+      - id: out
+        uses: actions/deploy-pages@v5

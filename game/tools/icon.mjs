@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url)), [out = root + 'icons
 const turned = { yaw: -.3, roll: .07, fill: .88, up: .01 };
 const LOOKS = { front: { ground: 'planet', fill: .94, up: .01 }, happy: { ground: 'planet', face: 'happy', ears: .85, ...turned }, blue: { ground: 'blue', ...turned } }, big = LOOKS[look];
 const FILES = {
-  'icon-1024.png': [1024, big], 'icon-512.png': [512, big], 'icon-192.png': [192, big],
+  'icon-1024.png': [1024, big], 'icon-512.png': [512, big], 'icon-192.png': [192, big], 'apple-touch-icon.png': [180, big],
   'maskable-512.png': [512, { ...big, fill: .64, up: -.02 }],               // Android cuts this one to any shape, so the head keeps to the middle
   'favicon.png': [64, { ground: 'space', fill: 1.3, up: -.04, eyes: 1.35, round: .2 }],      // only the face, for browser tabs
 };
