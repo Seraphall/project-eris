@@ -215,7 +215,7 @@ ERIS.designs.eris = function () {
     // Expression: explicit, or whatever suits the pose. Eyes squash shut for a moment on every change.
     const next = FACES[s.face] ? s.face : act === 'scan' && tr === 1 ? 'happy' : AUTO[act]; if (next !== mood) { mood = next; since = s.dt == null ? 9 : 0; } since += dt;
     const F = FACES[mood], fresh = Math.min(1, since / .16), wink = t % 4.3 < .13 && !['happy', 'love', 'alert'].includes(mood) ? .08 : 1;
-    const o = Math.round(Math.min(fresh, wink) * 8) / 8, gl = Math.round(Math.sin(t * .5) * Math.sin(t * .23) * 6) / 6, busy = { alert: 12, angry: 20, confused: 14, speechless: 5 }[mood], tick = busy ? Math.floor(t * busy) / busy : 0, key = mood + o + gl + tick;
+    const o = Math.round(Math.min(fresh, wink) * 8) / 8, gl = Math.round(Math.sin(t * .5) * Math.sin(t * .23) * 6) / 6, busy = { alert: 12, angry: 20, confused: 14, speechless: 5 }[mood], tick = busy ? Math.floor(t * busy) / busy : 0, key = mood + o + gl + tick + skin.Eyes + skin.Alert;
     if (key !== drawn) { drawn = key; draw(ctx, mood, { open: o, look: gl, t: tick, eyes: skin.Eyes, alert: skin.Alert }); tex.needsUpdate = true; }
     roll = lerp(roll, F.tilt || 0, 1 - Math.exp(-dt * 8)); nod = lerp(nod, F.nod || 0, 1 - Math.exp(-dt * 8)); head.rotation.z += roll; head.rotation.x += nod;
     head.updateWorldMatrix(true, false);
