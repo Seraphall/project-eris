@@ -86,6 +86,9 @@ export const PLANTS = {
   reed: [
     [merge(fan(6, (i, a) => [blade(.9 + (i % 3) * .25, .03), [Math.sin(a) * .1, 0, Math.cos(a) * .1], [.13 * Math.cos(a), 0, -.13 * Math.sin(a)]])), '#3f8f63', { sway: .08, rim: .2 }],
     [merge(fan(3, (i, a) => [new T.CylinderGeometry(.035, .035, .2, 5), [Math.sin(a) * .19, .98 + i * .14, Math.cos(a) * .19]])), '#8a5a3c', { sway: .08 }]],
+  sedge: [
+    [merge(fan(9, (i, a) => [blade(.7 + (i % 3) * .14, .028), [Math.sin(a) * .08, 0, Math.cos(a) * .08], [.3 * Math.cos(a), 0, -.3 * Math.sin(a)]])), '#4c9f86', { sway: .1, rim: .25 }],
+    [merge(fan(5, (i, a) => [new T.IcosahedronGeometry(.062, 0), [Math.sin(a) * (.1 + i * .035), .84 + (i % 3) * .1, Math.cos(a) * (.1 + i * .035)], [0, a, 0], [1, 1.5, 1]])), '#6f8dff', { sway: .1, glow: .35 }]],
   lily: [
     [merge([0, 1, 2].map(i => { const g = new T.CylinderGeometry(.34 - i * .06, .3 - i * .06, .03, 8, 1, false, .3, 5.6); return [g, [[0, 0, 0], [.55, 0, .2], [.12, 0, -.5]][i], [0, i * 2, 0]]; })), '#3f9d6a', { rim: .2, double: true }],
     [merge([...fan(7, i => [blade(.24, .06), [Math.cos(i * .9) * .04, .03, Math.sin(i * .9) * .04], [Math.sin(i * .9) * .75, 0, -Math.cos(i * .9) * .75]]), ...fan(5, i => [blade(.2, .05), [0, .05, 0], [Math.sin(i * 1.26) * .35, 0, -Math.cos(i * 1.26) * .35]])]), '#f5b3cf', { glow: .25 }],
