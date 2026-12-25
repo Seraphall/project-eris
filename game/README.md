@@ -1,6 +1,6 @@
 # The game
 
-The game opens on a ship in orbit: title, saves, planet select, then the launch and landing. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back. A second planet is a night forest whose ancient lamps never switch off.
+ERIS wakes up on a ship in orbit, which is the hub for every planet: walk around, pick a world on the star map, then launch and land. ERIS lands in a meadow that is drying out. Set up a base, scan the valley, work out where the water went, and bring it back. A second planet is a night forest whose ancient lamps never switch off.
 
 ![The title screen](docs/title.jpg)
 
@@ -23,7 +23,7 @@ cd game
 npm install
 npm run dev       # also prints an address for phones on the same network
 npm run build     # writes dist/index.html, one self-contained file
-npm test          # movement, puzzle, save and time of day tests
+npm test          # movement, puzzle, ship, save and time of day tests
 ```
 
 ## Controls
@@ -49,13 +49,34 @@ npm test          # movement, puzzle, save and time of day tests
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
-- Planet select: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Both can be visited from the start, and each keeps its own progress in a save. The other two worlds are placeholders that match the map on the star tablet.
-- The first trip plays the launch and the landing. Later trips fly the camera down to where ERIS was left. Skip or Escape ends either one, and devices set to reduce motion go straight to the planet.
-- "Return to the ship" in ERIS's menu goes back to planet select.
+- A new game starts on the ship. Continue goes to wherever ERIS was left, on the ship or on a planet.
+- Star map: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Both can be visited from the start, and each keeps its own progress in a save. The other two worlds are placeholders that match the map on the star tablet.
+- The first trip to a planet plays the whole launch and landing. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Continuing a game that was left on a planet flies the camera down to ERIS. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
+- "Return to the ship" in ERIS's menu goes back to the pod bay.
+
+## The ship
+
+The first place in the game, and the way to all the others.
+
+![The navigation room](docs/ship.jpg)
+
+- **Charging bay:** where ERIS wakes up. The way out teaches scanning and jumping.
+- **Navigation:** the star map. It is also in ERIS's menu everywhere on the ship, so a planet is never more than a few taps away.
+- **Observatory:** the ecodomes, to walk between and look into.
+- **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
+- **Pod bay:** climb in to choose a planet and launch. A shelf holds a keepsake from each recovered world.
+- **Sealed door:** in the hall. It is meant to open later, with an upgrade that can read its faint writing.
+- **Cockpit:** locked, also for ERIS. The game never says what is inside.
+
+Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
+
+The words on the ship never say who is aboard or whether anyone is. `test/ship.test.js` checks this for the records and the ship's log.
+
+To add a record, write it in `src/ship/records.js`. Rooms, doorways and how many recovered worlds a room needs are in `src/ship/rooms.js`.
 
 ## The observatory
 
-A glass-roofed room on the ship keeps an ecodome for every world. Open it from planet select, or from the title with the button under the speaker.
+A glass-roofed room on the ship keeps an ecodome for every world. Walk in from the navigation room, or open it from the star map or from the title, with the button under the speaker.
 
 ![An ecodome in the observatory](docs/observatory.jpg)
 
@@ -160,16 +181,18 @@ The forest does not use the day and night cycle, because its star never rises.
 - List its log entries in `src/entries.js` and fill in its line in `PLANETS`
 - Add its id to `PLANETS` in `src/save.js`, and how far it has recovered to `health`
 - Add it to `GROUND` in `src/main.js`, and give its world in `src/space.js` a set of `lush` colours
+- In `src/ship/ship.js`, say what grows in its planter and which keepsake goes on the shelf, and write its records
 
 ## Files
 
-- `src/main.js`: starts the game, runs the loop and hands over from orbit to the planet
-- `src/front.js`: the title, saves, planet select and observatory screens
-- `src/space.js`: the ship, the planets, and the launch
+- `src/main.js`: starts the game, runs the loop and hands over between the title, the ship and the planets
+- `src/front.js`: the title, saves, star map and observatory screens
+- `src/ship/`: the inside of the ship. `ship.js` puts it together, `rooms.js` is the layout and `records.js` the archive's records (both without rendering), `parts.js` the rooms and things in them, and `archive.js` the archive's screen
+- `src/space.js`: the ship from outside, the planets, and the launch
 - `src/flight.js`: thruster flames and re-entry heat
 - `src/arrive.js`: the landing
 - `src/save.js`: the autosave and three manual saves, with no rendering
-- `src/play.js`: the game loop on any planet: controls, scanning, interacting, saving, and how movement drives ERIS's animation
+- `src/play.js`: the game loop on any planet and on the ship: controls, scanning, interacting, saving, and how movement drives ERIS's animation
 - `src/land.js`: the ground and solid objects of the planet ERIS is on
 - `src/meadow.js`: the first planet, what is in it and what happens there
 - `src/night/`: the second planet. `forest.js` puts it together, `level.js` is the ground, `light.js` the puzzle (both without rendering), `flora.js` the plants and the shader that makes them glow, `world.js` the look, sky and light, `works.js` the machines and beams, `life.js` the animals and `voices.js` the sounds

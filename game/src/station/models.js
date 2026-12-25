@@ -41,7 +41,7 @@ const BUILD = {
   },
 };
 // A crop, without the shaders that react to a planet's own water or lamps
-function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id]) add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
+export function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id]) add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
 const TALL = { threadgrass: .75, thirstbulb: .95, hushcap: 1, nightbell: .85 };
 
 // modelOf: models of this planet's animals. friends(): ids of the kinds ERIS has befriended here.

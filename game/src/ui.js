@@ -17,13 +17,15 @@ const DEEDS = {
   Set: ['Set up', 'M3.5 11.5 12 4.5l8.5 7M6 10v9.5h12V10M10 19.5v-5h4v5'], Collect: ['Collect', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 13.5v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
   Turn: ['Turn', 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5'], Push: ['Push', 'M3 12h9.5M9 8l4 4-4 4M17 4.5h3.5v15H17Z'], Open: ['Open', 'M12 9.5V3M9 5.8 12 2.9l3 2.9M12 14.5V21M9 18.2l3 2.9 3-2.9M4 12h16'],
   Fit: ['Fit', 'M12 4 20 18.5H4ZM12 4v14.5'], Stand: ['Lift', 'M12 16V4.5M7.5 9 12 4.5 16.5 9M5 20h14'], Offer: ['Offer', GIFT], Pet: ['Pet', HEART], Wave: ['Wave', PALM], Say: ['Greet', PALM], Hold: ['Reach', PALM],
+  Try: ['Try', 'M6 20.5v-17h12v17M3.500 20.500h17M14.500 11.500v2'], Climb: ['Board', 'M5 20.500h14M7 17V11a5 5 0 0 1 10 0v6ZM12 8.500v5M9.800 11.500 12 13.700l2.200-2.200'], Look: ['Look', 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'], Read: ['Read', 'M12 6.500C10 5 7 4.500 3.500 4.700v13.600c3.500-.2 6.500.3 8.500 1.800 2-1.500 5-2 8.500-1.800V4.700C17 4.500 14 5 12 6.500Zm0 0v13.600'],
   Tend: ['Tend', 'M12 20.5V11M12 13C12 8.500 8.8 6.500 4 6.500 4 11 7 13 12 13ZM12 11c0-4.500 3-7 8-7 0 4.500-3 7-8 7ZM6.500 20.500h11'], Visit: ['Visit', 'M12 12.500c-2.600 0-4.800 2.300-4.800 4.600 0 1.800 1.300 2.700 2.700 2.400a10 10 0 0 1 4.200 0c1.400.3 2.700-.6 2.700-2.400 0-2.300-2.200-4.600-4.800-4.600ZM5 9.500v1.500M9.500 5v2M14.500 5v2M19 9.500v1.500'],
+  'Use the star map': ['Map', 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM3.500 12h17M12 3.500c-5 5-5 12 0 17M12 3.500c5 5 5 12 0 17'],
   Use: ['Build', 'M14.500 6.500a4 4 0 0 0-5.400 4.900L3.500 17 7 20.500l5.600-5.600a4 4 0 0 0 4.900-5.400L15 12l-3-3Z'], Take: ['Take', 'M12 3.500v9M8.300 9 12 12.700 15.700 9M4 13.500v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
 };
 
 // treats: what the satchel shows on this planet. entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
 // portrait(id, known) returns a canvas picture of a log entry
-export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, portrait }) {
+export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, portrait }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: store.get('eris.auto') !== 'off' }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'), tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tc = tmp.getContext('2d');
   const mark = (sel, key, v) => document.querySelectorAll(sel).forEach(e => e.setAttribute('aria-pressed', e.dataset[key] === v));
@@ -34,11 +36,13 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     $('#skin').textContent = v.label; mark('[data-skin]', 'skin', n); document.documentElement.style.setProperty('--eye', v.Eyes);
     draw(tc, 'neutral', { eyes: v.Eyes }); icon.drawImage(tmp, 0, 0, 128, 170);
   }
-  $('#skins').append(...Object.entries(ERIS.skins).map(([n, v]) => { const e = el('button', { className: 'dot' }); e.dataset.skin = n; e.title = v.label; e.setAttribute('aria-label', v.label); e.style.background = `radial-gradient(circle, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.onclick = () => setSkin(n); return e; }));
+  $('#skins').replaceChildren(...Object.entries(ERIS.skins).map(([n, v]) => { const e = el('button', { className: 'dot' }); e.dataset.skin = n; e.title = v.label; e.setAttribute('aria-label', v.label); e.style.background = `radial-gradient(circle, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.onclick = () => setSkin(n); return e; }));
   setSkin(skin);
   const reset = $('#reset'); let sure = 0;
   reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Tap again to erase this planet'; setTimeout(() => { reset.textContent = 'Start over'; }, 4000); };
 
+  // Aboard the ship there is nothing to start over, and the star map is always a tap away
+  $('#map').hidden = !onMap; $('#map').onclick = () => { toggle('', false); onMap(); }; reset.hidden = !!onMap; $('#leave').textContent = onMap ? 'Back to the title' : 'Return to the ship';
   $('#leave').onclick = onLeave; $('#keep').onclick = () => toggle('saves', true);
   function save(n) { const ok = onSave(n); toggle('', false); if (ok) sound.play('saved'); if (ok) tell('Game saved', `Kept in ${nameOf(n).toLowerCase()}.`, { sec: 3 }); else tell('Not saved', 'This browser is not letting the game store anything.'); }
 
@@ -74,14 +78,14 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
       el('h2', {}, plural(k), el('span', { textContent: `${list.filter(e => log.has(e.id)).length} of ${list.length}` })),
       el('div', { className: 'grid' }, ...list.map(e => { const known = log.has(e.id), b = el('button', { className: known ? '' : 'unknown' }, portrait(e.id, known), known ? e.name : 'Unknown'); b.onclick = () => show(e.id); return b; }))]; }));
   }
-  const count = () => { $('#book b').textContent = `${log.size}/${ENTRIES.length}`; };
+  $('#book').classList.remove('new'); const count = () => { $('#book b').textContent = `${log.size}/${ENTRIES.length}`; };
   function learn(id, quiet) { const fresh = !log.has(id); log.add(id); count(); if (fresh && !quiet) $('#book').classList.add('new'); return fresh; }
   count();
 
   // --- Messages
   const card = $('#card'), shut = $('#hint button').cloneNode(true); let timer = 0; shut.setAttribute('aria-label', 'Dismiss message');
   function dismiss() { if (!card.classList.contains('on')) return; clearTimeout(timer); card.classList.remove('on'); sound.play('close'); $('#view').focus({ preventScroll: true }); }
-  shut.onclick = dismiss;
+  shut.onclick = dismiss; const quiet = () => { clearTimeout(timer); card.classList.remove('on'); hint.classList.add('gone'); };
   function tell(title, text, { kind, id, sec = 7 } = {}) {
     const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); words.append(el('p', { textContent: text }));
     card.replaceChildren(...(id ? [portrait(id, true)] : []), words, shut); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
@@ -102,14 +106,14 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const hideHint = () => hint.classList.add('gone');
   hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
   return {
-    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss,
+    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss, quiet,
     // How to move and look: shown once, on the first landing on this device
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame
     refresh({ goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
       text(goal, goalText); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.keys(items).some(k => bag[k]); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
-      use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
+      use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[useText] || DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 
         if (tag.textContent !== (name || '')) { tag.textContent = name || ''; tagWide = tag.offsetWidth / 2 + 10; }
         tag.style.translate = `calc(-50% + ${(Math.max(Math.min(at[0], innerWidth - tagWide), tagWide) - at[0]).toFixed(1)}px) 4px`;       // keep the words on screen

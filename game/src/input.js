@@ -6,13 +6,13 @@ const SLOP = 9;        // pixels a finger may slip and still count as a tap
 const REACH = 58;      // how far the thumb travels for full speed, in pixels
 
 export function makeInput(canvas, { stick, knob, jump, use, scan, onTap, onAuto, onMenu, onLog, onTouch }) {
-  const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0, began = 0;
+  const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, off = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0, began = 0;
   const reset = () => { keys.clear(); held = false; drag = null; letGo(); };
   const letGo = () => { stickId = null; tilt = [0, 0]; stick.classList.remove('on'); knob.style.transform = ''; };
   const typing = e => e.target.closest?.('input:not([type=range]), select, textarea');
 
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
+    if (off || e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
     if (e.code === 'KeyC' && !e.repeat) return onMenu();
     if (e.code === 'KeyL' && !e.repeat) return onLog();
     if (e.code === 'Escape') return onMenu(false);
@@ -29,11 +29,12 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, onTap, onAuto,
 
   const lock = () => document.pointerLockElement === canvas;
   canvas.addEventListener('pointerdown', e => {
-    canvas.focus({ preventScroll: true });
+    if (off) return; canvas.focus({ preventScroll: true });
     if (e.pointerType === 'mouse') { if (e.button === 0 && lock()) onTap(innerWidth / 2, innerHeight / 2); else if (e.button === 0) { drag = e.pointerId; moved = 0; canvas.setPointerCapture(e.pointerId); } return; }
     onTouch(); if (drag !== null) return; drag = e.pointerId; canvas.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY]; moved = 0; began = e.timeStamp;
   });
   canvas.addEventListener('pointermove', e => {
+    if (off) return;
     if (e.pointerType === 'mouse') { if (lock() || drag === e.pointerId) { look[0] += e.movementX * .0028; look[1] += e.movementY * .0024; moved += Math.abs(e.movementX) + Math.abs(e.movementY); } return; }
     // A finger has to travel a little before the camera turns, so taps stay steady
     if (e.pointerId === drag && moved < SLOP) { moved = Math.hypot(e.clientX - last[0], e.clientY - last[1]); if (moved >= SLOP) last = [e.clientX, e.clientY]; }
@@ -50,18 +51,20 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, onTap, onAuto,
     if (e.pointerId !== stickId) return; let x = e.clientX - origin[0], y = e.clientY - origin[1]; const d = Math.hypot(x, y); if (d > REACH) { x *= REACH / d; y *= REACH / d; }
     tilt = [x / REACH, -y / REACH]; knob.style.transform = `translate(${x}px, ${y}px)`;
   };
-  stick.addEventListener('pointerdown', e => { e.preventDefault(); if (stickId !== null) return; onTouch(); stickId = e.pointerId; stick.setPointerCapture(e.pointerId); const r = stick.getBoundingClientRect(); origin = [r.left + r.width / 2, r.top + r.height / 2]; stick.classList.add('on'); push(e); });
+  stick.addEventListener('pointerdown', e => { if (off) return; e.preventDefault(); if (stickId !== null) return; onTouch(); stickId = e.pointerId; stick.setPointerCapture(e.pointerId); const r = stick.getBoundingClientRect(); origin = [r.left + r.width / 2, r.top + r.height / 2]; stick.classList.add('on'); push(e); });
   stick.addEventListener('pointermove', push);
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(n, e => { if (e.pointerId === stickId) letGo(); });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); zoom += Math.sign(e.deltaY) * Math.min(1, Math.abs(e.deltaY) / 60); }, { passive: false });
+  canvas.addEventListener('wheel', e => { if (off) return; e.preventDefault(); zoom += Math.sign(e.deltaY) * Math.min(1, Math.abs(e.deltaY) / 60); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault());
-  jump.addEventListener('pointerdown', e => { e.preventDefault(); onTouch(); jump.setPointerCapture(e.pointerId); pressed = held = true; jump.classList.add('on'); });
+  jump.addEventListener('pointerdown', e => { if (off) return; e.preventDefault(); onTouch(); jump.setPointerCapture(e.pointerId); pressed = held = true; jump.classList.add('on'); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) jump.addEventListener(n, () => { held = false; jump.classList.remove('on'); });
   jump.addEventListener('click', e => { if (e.detail === 0) pressed = true; });       // keyboard or switch access
 
   use.addEventListener('click', () => { using = true; canvas.focus({ preventScroll: true }); }); scan.addEventListener('click', () => { scanning = true; canvas.focus({ preventScroll: true }); });
 
   return {
+    // Stops listening while another screen has the controls, or for good once the next place takes over
+    rest(on) { off = on; pressed = using = scanning = false; look[0] = look[1] = zoom = 0; if (lock()) document.exitPointerLock(); reset(); },
     release() { if (lock()) document.exitPointerLock(); reset(); },
     read() {
       let x = tilt[0], y = tilt[1], power = Math.hypot(x, y);

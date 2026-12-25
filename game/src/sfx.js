@@ -128,6 +128,9 @@ export const EFFECTS = {
   peep(s) { const f = s.rnd(1500, 2100); s.tone([f, f * 1.35, f * 1.1], { len: .13, attack: .02, gain: .045, echo: .5 }); if (s.rnd(0, 1) > .4) s.tone([f * 1.2, f * 1.5], { at: .17, len: .12, attack: .02, gain: .045, echo: .5 }); },
   rattle(s) { s.grains(8, .6, [2400, 5600], { gain: .045, len: .025 }); },       // dry stalks in the wind
 
+  // --- Aboard
+  locked(s) { s.tone([150, 70], { len: .12, gain: .26 }); s.hiss(900, { len: .05, gain: .14 }); metal(s, 210, { at: .02, len: .35, gain: .035 }); s.tone([150, 75], { at: .24, len: .1, gain: .16 }); },
+
   // --- The night forest
   mirror(s) { s.tone([130, 170, 150], { len: .4, hold: .25, attack: .04, gain: .1, type: 'sawtooth', cut: 700 }); s.hiss([700, 1100], { len: .4, hold: .22, attack: .05, gain: .07, q: 2 }); metal(s, 620, { at: .38, len: .8, gain: .07, echo: .4 }); s.hiss(2400, { at: .38, len: .03, gain: .14 }); },
   raise(s) { stoneGrind(s, .8, .26); s.tone([140, 60], { at: .8, len: .25, gain: .3 }); metal(s, 520, { at: .82, len: 1.3, gain: .09, echo: .45 }); },
