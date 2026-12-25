@@ -78,7 +78,7 @@ export function buildObservatory(ship, worlds, grounds) {
       root.updateWorldMatrix(true, true);
       mark.visible = !!back; if (back) { p.copy(back.spot.position); if (!back.move.fly) p.y = .07; root.worldToLocal(s.dome.home.localToWorld(p)); mark.position.copy(p); mark.scale.setScalar(clamp(byId[s.item].view[0] * back.size * .5, .16, .55) * SIZE * (1 + Math.sin(t * 4) * .05)); }
       // The camera looks across the room, past the dome, at the planet
-      const wide = tall ? 1.18 : 2.05, half = Math.tan(fov * PI / 360), far = Math.max(wide / (half * Math.min(aspect, 1.5)), tall ? 0 : 3.7) / (s.zoom * (back ? tall ? 1.12 : 1.3 : 1)), c = Math.cos(s.pitch);
+      const wide = tall ? 1.18 : 2.05, half = Math.tan(fov * PI / 360), far = Math.max(wide / (half * Math.min(aspect, 1.5)), tall ? 4.4 : 3.7) / (s.zoom * (back ? tall ? 1.12 : 1.3 : 1)), c = Math.cos(s.pitch);
       s.dome.home.localToWorld(look.set(0, .85, 0)); if (back) { middle(s.item, p); look.lerp(p, .6); }
       eye.set(look.x - Math.sin(aim) * c * far, look.y + Math.sin(s.pitch) * far, look.z - Math.cos(aim) * c * far);
       // ERIS stands next to the dome, on the far side, and watches
