@@ -22,4 +22,11 @@ export const PLACES = {
     { id: 'weighbell', kind: 'Ancient machine', name: 'Weighbell', where: 'Five of them, on posts around the hidden cove.', text: 'Cast from the same bronze as the horns, by somebody who wanted the opposite. How heavy it is can be read on its post, in the right light.', view: [3.2, 1.15] },
     { id: 'covenote', kind: 'Ancient writing', name: 'Writing in the cove', where: 'Behind the slab in the cove. It moves for a level scale.', text: '"They built the horns to be heard everywhere. I walked until I found where they were wrong. If the bells hang level, nothing that lives here has to shut." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
   ],
+  ice: [
+    { id: 'lensleaf', kind: 'Plant', name: 'Lensleaf', where: 'Around the warm spring in the western glacier.', text: 'Lets one drop of water freeze in its cup every night, and warms itself through that lens all morning. Then it drinks it.', view: [.95, .28] },
+    { id: 'glassfin', kind: 'Animal', name: 'Glassfin', where: 'In the pool that never froze, across the chasm.', text: 'Clear all the way through, apart from one small red heart. The last open water on this world was enough for seven of them.', view: [.8, .1] },
+    { id: 'icestair', kind: 'Ancient machine', name: 'Ice stair', where: 'Three columns at the end of the western glacier.', text: 'The more water there is under a column, the higher it stands. They share one amount between them, so none can rise unless another one sinks.', view: [6.8, 1.9] },
+    { id: 'warmtap', kind: 'Ancient machine', name: 'Warm tap', where: 'Six of them, around the ice stair.', text: 'Opens when something warm touches it, and freezes shut again when the water stops. An arrow on top shows which way the water goes.', view: [2.1, .6] },
+    { id: 'icenote', kind: 'Ancient writing', name: 'Writing in the glacier', where: 'On the gallery above the ice stair.', text: '"They took the warmth and called it saving. I kept a little of it down here, where it is no use to anyone but the fish. Water shared well is a stair. Water kept is only ice." Below it is the outline of an open hand.', view: [2.5, .95, .15] },
+  ],
 };

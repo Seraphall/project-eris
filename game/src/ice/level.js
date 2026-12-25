@@ -3,6 +3,7 @@
 import { clamp, hash, lerp, makeGround, noise, random, smooth } from '../level.js';
 import { covers } from '../physics.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
+import { LINES, LOCKS, keepLocks, lockSolids, offLocks, riseLocks, shapeLocks } from '../areas/locks.js';
 
 export const EDGE = 60, ICE = 0;                                      // the lake's surface, frozen or not
 export const BASE = { x: 1, z: 22, y: 1.2 };
@@ -38,9 +39,9 @@ function shape(x, z) {
   flat(EMBERS, 3, 4); flat(RUIN, RUIN.r, 4); flat(ENGINE, ENGINE.r, 4); flat(TOWER, TOWER.r, 3); flat({ ...SLATE, y: 3.6 }, 1, 2); flat(CAVE, 3, 3); flat(BASE, 7.6, 4);
   for (const s of SPURS) h += 4.4 * smooth(3.2, .9, along(s, x, z) + rough * 2);
   for (const id in VALLEYS) flat(VALLEYS[id].stack, 1.6, 1);
-  return h + smooth(46, 56, r) * (9 + 9 * noise(x * .07 + 71, z * .07 + 13)) + smooth(66, 110, r) * 30 * noise(x * .05 + 19, z * .05 + 6);
+  return shapeLocks(h + smooth(46, 56, r) * (9 + 9 * noise(x * .07 + 71, z * .07 + 13)) + smooth(66, 110, r) * 30 * noise(x * .05 + 19, z * .05 + 6), x, z);
 }
-export const { terrain, heightAt } = makeGround(shape);
+export const { terrain, heightAt } = makeGround(shape, LINES);
 
 // --- Solids, in the same form as on the other planets
 const solids = [];
@@ -83,7 +84,9 @@ function scatter(n, pad, ok, make) { let tries = 0; for (let got = 0; got < n &&
 const pine = (x, z, y) => { const size = .8 + rnd() * .6; return { type: 'cyl', kind: 'tree', x, z, r: .26 * size, y0: y - .5, y1: y + 5 * size, ground: y, size, turn: rnd() * 6.3 }; };
 scatter(26, 3, (x, z) => x < -24, pine); scatter(16, 4, (x, z) => x > -12 && !(x > 4 && z < -9), pine);       // the shelf in the north-east stays bare
 scatter(30, 2, () => true, (x, z, y) => { const size = .4 + rnd() ** 2 * 1.1; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
+for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offLocks(solids[i].x, solids[i].z)) solids.splice(i, 1);
+solids.push(...lockSolids);
 export { solids };
 // Ice is slippery: feet take longer to start and to stop on it
 const slick = b => !ice.off && b.y < ICE + .1 && covers(ice, b.x, b.z) && heightAt(b.x, b.z) < ICE ? .25 : 1;
-export const ICE_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, slick };
+export const ICE_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, slick, areas: [LOCKS], keep: keepLocks, rise: riseLocks };

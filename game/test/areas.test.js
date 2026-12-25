@@ -9,6 +9,8 @@ import * as G from '../src/areas/gorge.js';
 import * as C from '../src/areas/crown.js';
 import { COAST_LAND } from '../src/coast/level.js';
 import * as S from '../src/areas/cove.js';
+import { ICE_LAND } from '../src/ice/level.js';
+import * as L from '../src/areas/locks.js';
 
 const DT = 1 / 60;
 const BELLS5 = Array(5).fill(0);
@@ -82,3 +84,22 @@ test('the bells balance in one way only, apart from left and right, and the stat
   const s = S.makeBells({}); for (const [i, n] of [[0, 1], [1, 2], [2, 2], [3, 1], [4, 1]]) for (let k = 0; k < n; k++) s.move(i); assert.ok(s.done); s.move(0); assert.ok(s.done && !s.lean);
 });
 test('saves of the bells keep what was done, and damaged ones start over', () => { const s = S.makeBells({}); s.move(2); s.move(2); assert.deepEqual(S.makeBells(JSON.parse(JSON.stringify(s.save()))).save(), s.save()); for (const bad of [null, 5, 'x', [], { at: 'no' }, { at: [9, -1] }]) assert.deepEqual(S.makeBells(bad).at, [0, 0, 0, 0, 0]); });
+
+// --- Hoarfell: the spring that never froze
+test('the chasm stops everyone without the glider, carries them back, and can be crossed both ways with it', () => {
+  siege(ICE_LAND, L.LOCKS, [-54, .8], { climber: true, diver: true }); const b = drop(ICE_LAND, -57, .5, { climber: true }); hold(b, { x: -4.6, z: 0 }, 6, q => q.carry); assert.ok(b.carry, 'dropped'); hold(b, { x: 0, z: 0 }, 3); assert.ok(b.grounded && b.x > -60 && b.y > 3, `carried back to ${b.x}, ${b.y}`);
+  const fly = (x0, x1) => { const b = drop(ICE_LAND, x0, .5, { glider: true }), s = Math.sign(x1 - x0); let t = 0, open = false; for (; t < 40 && (x1 - b.x) * s > 0; t += DT) { const over = Math.abs(b.x + 65.8) < 1.2 && b.gliding && b.y < 7.6, want = !b.grounded && !b.gliding && b.vy < 0 && !b.grip; stepBody(b, { x: over ? 0 : s * 4.6, z: (.5 - b.z) * 2, jump: b.grounded ? (b.x < -56 && b.x > -76) && Math.abs(b.x + 65.8) < 9 : want, hold: true }, DT); open ||= b.gliding; } return b; };
+  let c = fly(-55, -77); assert.ok(inArea(L.LOCKS, c), `over to ${c.x}, ${c.y}`); c = fly(-77, -55); assert.ok(c.x > -56 && c.y > 3, `and back to ${c.x}, ${c.y}`);
+});
+test('nobody climbs out of the glacier or into its columns', () => roam(ICE_LAND, L.LOCKS, L.lockSolids));
+const STANDS = (at, f) => { L.columns.forEach((c, i) => { c.y1 = L.LOCKS.y + L.stand(at[i]); }); try { return f(); } finally { L.columns.forEach((c, i) => { c.y1 = L.LOCKS.y + L.stand(L.START[i]); }); } };
+test('the water can always be shared into a stair, and it takes some thinking from the start', () => {
+  const far = at => { const seen = new Set([at.join()]), q = [[at, 0]]; while (q.length) { const [u, n] = q.shift(); if (L.makeStair({ at: u }).stair) return n; for (const t of L.TAPS) { const s = L.makeStair({ at: u }); s.pour(t.from, t.to); const k = s.at.join(); if (!seen.has(k)) { seen.add(k); q.push([s.at, n + 1]); } } } return null; };
+  assert.equal(far(L.START), 5); for (let a = 0; a <= 6; a++) for (let b = 0; b <= 2; b++) { const at = [a, b, 6 - a - b]; if (at[2] < 0 || at[2] > 5) continue; const seen = new Set([L.START.join()]), q = [L.START]; let met = false; while (q.length && !met) { const u = q.shift(); if (u.join() === at.join()) met = true; for (const t of L.TAPS) { const s = L.makeStair({ at: u }); s.pour(t.from, t.to); if (!seen.has(s.at.join())) { seen.add(s.at.join()); q.push(s.at); } } } if (met) assert.ok(far(at) != null, `stuck at ${at}`); }
+});
+test('ERIS gets up the stair to the gallery, and not without it', () => {
+  const hop = (b, x, z, y) => { let j = 0; for (let t = 0; t < 5 && !(b.grounded && b.y > y - .1); t += DT) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz) || 1, v = Math.min(4.6, d * 4); stepBody(b, { x: dx / d * v, z: dz / d * v, jump: b.grounded && ++j % 12 === 0, hold: true }, DT); } return b.grounded && b.y > y - .1; }, [A, B, C] = L.COLUMNS, F = L.LOCKS.y;
+  STANDS([3, 2, 1], () => { const b = drop(ICE_LAND, -88.6, -4); assert.ok(hop(b, C.x, C.z, F + 1.6), 'C'); assert.ok(hop(b, B.x, B.z, F + 3.2), 'B'); assert.ok(hop(b, A.x, A.z, F + 4.8), 'A'); assert.ok(hop(b, -99, 0, F + 6.4), 'gallery'); });
+  STANDS([4, 2, 0], () => { const b = drop(ICE_LAND, -88.6, 4, ALL); assert.ok(!hop(b, B.x, B.z, F + 3.2)); });
+});
+test('saves of the stair keep the water, and damaged ones start over', () => { const s = L.makeStair({}); s.pour(0, 2); assert.deepEqual(L.makeStair(JSON.parse(JSON.stringify(s.save()))).save(), s.save()); for (const bad of [null, 5, 'x', [], { at: 'no' }, { at: [9, 9, 9] }, { at: [1, 1, 1] }]) assert.deepEqual(L.makeStair(bad).at, L.START); });
