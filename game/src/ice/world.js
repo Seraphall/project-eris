@@ -6,6 +6,7 @@ import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { WATER, waterUniforms } from '../waterlook.js';
 import { EMBERS, ENGINE, ICE, LAKE, RUIN, VALLEYS, heightAt, open, solids, terrain, windOf } from './level.js';
+import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
 import { PLANTS, WARM, frosted, tuft, warmAt, warmUniforms } from './flora.js';
@@ -22,7 +23,7 @@ export const ICE_SKY = {
 };
 
 export function buildWorld(scene) {
-  const daylight = buildDaylight(scene, ICE_SKY), rnd = random(29), found = [];
+  const daylight = buildDaylight(scene, ICE_SKY), rnd = random(29), found = []; let ground;
   {   // Ground, one flat colour per triangle, as it looks without snow. `lie` says where snow can stay: not on steep rock.
     const { lines, grid } = terrain, v = [], c = [], lie = [], C = x => new T.Color(x), grass = ['#8fc07a', '#a2cd86', '#7db072'].map(C), rock = C('#7f8a9a'), dark = C('#67717f'), stone = C('#a3acb4'), silt = C('#8d8a74'), ash = C('#5d5350'), bloom = C('#d9b26a');
     const tri = (...p) => {
@@ -34,7 +35,7 @@ export function buildWorld(scene) {
     const at = (i, j) => [lines[i], grid[i][j], lines[j]];
     for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('lie', new T.Float32BufferAttribute(lie, 1)); g.computeVertexNormals();
-    const m = frosted('#ffffff', { rough: .92, rim: .08, pulse: true, id: 'ice-ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false;
+    const m = frosted('#ffffff', { rough: .92, rim: .08, pulse: true, id: 'ice-ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false; ground = tintOf(terrain, c);
   }
   // --- The lake: a sheet of ice with old cracks in it, which turns to water
   const thaw = { value: 0 }, wake = { value: 0 }, fog = { fogNear: { value: 20 }, fogFar: { value: 90 } };
@@ -84,7 +85,11 @@ export function buildWorld(scene) {
   some('frostlace', [...spots(70, .8, 1.4, .15, (x, z) => dry(x, z) && Math.hypot(x - EMBERS.x, z - EMBERS.z) > 9), ...spots(18, .9, 1.4, .15, dry, [{ x: LAKE.x, z: LAKE.z, r: LAKE.r + 5 }])], .3, { bend: true }, { from: 1 });
   some('wakebloom', [...spots(8, .9, 1.3, .15, dry, warm), ...spots(110, .9, 1.4, .15, dry, valleys), ...spots(110, .8, 1.4, .15, dry)], .3, { bend: true });
   some('hearthmoss', [...spots(16, .8, 1.5, .1, dry, warm), ...spots(36, .8, 1.5, .1, dry, valleys.map(v => ({ ...v, r: 8 })))], .1, { shadow: false });
-  plant([[tuft, '#86ba70', { sway: .4, double: true, rim: 0, rough: .9 }, { wake: 1, rime: false }]], spots(3600, .6, 1.5, .2, dry), { shadow: false, bend: true });
+  plant([[tuft, '#98c87c', { lit: true, sway: .4, double: true, rim: 0, rough: .9 }, { wake: 1, rime: false }]], spots(1200, .7, 1.7, .2, dry), { shadow: false, bend: true });
+  const free = (x, z) => dry(x, z) && open(x, z) && uncut('ice', x, z), carpet = buildCarpet(scene, [
+    { geo: five, step: .44, material: frosted('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { wake: 1, rime: false, bend: true }), grow: meadowGrass({ heightAt, tint: ground, ok: free, tip: '#dcef9a' }) },
+    { geo: bloom, step: .75, material: frosted('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { wake: 1, rime: false, bend: true }), grow: drifts({ heightAt, ok: free, colours: ['#ffffff', '#ffd46a', '#9fc4ff', '#ff9fb0'], share: .62 }) },
+  ]);
 
   // --- Snow in the air, thinner where it is warm
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([...Array(420)].flatMap(() => [rnd() * 26, rnd() * 11, rnd() * 26]), 3)); const cold = { value: 1 }, blow = { value: new T.Vector2() }, flakes = new T.Points(pg, shader(`uniform float uTime,cold;uniform vec3 uFeet;uniform vec2 blow;varying float k;${WARM}void main(){vec3 p=position;float s=.6+fract(position.x*7.3)*.7;p.y=mod(p.y-uTime*s,11.);p.xz+=vec2(sin(uTime*.6+position.y),cos(uTime*.5+position.x))*.5+blow*(.6+s*.5);p.xz=mod(p.xz-uFeet.xz,26.)-13.+uFeet.xz;p.y+=uFeet.y-1.5;k=cold*(1.-warmAt(p.xz))*step(fract(position.z*3.1),cold);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(9.,(26.+20.*fract(position.z*5.))/-m.z);gl_Position=projectionMatrix*m;}`,
@@ -111,7 +116,7 @@ export function buildWorld(scene) {
     sun: daylight.sun, daylight, found,
     // health: how much of the world has thawed. force(id): how hard a stack is blowing. lake: how far the ice has melted
     update(dt, { time, body, camera, health, yaw, pixels, wake: w, force, lake }) {
-      feet.value.set(body.x, body.y, body.z); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 13 + 15 * health, 66 + 36 * health); fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far; thaw.value = lake; wake.value = w * smooth(.6, 1, lake); scene.userData.lake.position.y = ICE + .012 - .05 * lake;
+      feet.value.set(body.x, body.y, body.z); carpet.update(body, camera); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 13 + 15 * health, 66 + 36 * health); fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far; thaw.value = lake; wake.value = w * smooth(.6, 1, lake); scene.userData.lake.position.y = ICE + .012 - .05 * lake;
       const [dir, k] = gusts(dt, body, force); still += (k - still) * Math.min(1, dt * 4); drift.x += dir[0] * still * dt * 9; drift.y += dir[1] * still * dt * 9; blow.value.copy(drift); cold.value = 1 - health * .94; flakes.visible = cold.value > .1;
       const { night } = daylight.state; veil.value = night; lights.visible = night > .02; lights.position.set(camera.position.x, 38, camera.position.z);
       return still;

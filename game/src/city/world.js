@@ -10,6 +10,7 @@ import { drawGust } from '../gustview.js';
 import { GUSTS, HOUSES, WELL, drop, heightAt, inWell, open, sea, seaAt, solids, terrain, vents } from './level.js';
 import { LEVELS } from './tide.js';
 import { PLANTS, soaked, water } from './flora.js';
+import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
 
@@ -25,7 +26,7 @@ export const CITY_SKY = {
 };
 
 export function buildWorld(scene) {
-  const daylight = buildDaylight(scene, CITY_SKY), rnd = random(53), found = [], { lines, grid } = terrain;
+  const daylight = buildDaylight(scene, CITY_SKY), rnd = random(53), found = [], { lines, grid } = terrain; let colours;
   {   // Ground: paving along the streets, silt and sand where the city ends, bare rock in the drop
     const v = [], c = [], C = x => new T.Color(x), pave = ['#c9c2ad', '#bdb7a4', '#d4ccb6'].map(C), joint = C('#8d9384'), grass = ['#8fbf80', '#9ccb8a', '#7fb176'].map(C), silt = ['#b9ab86', '#aea07c', '#c4b792'].map(C), rock = ['#5f7378', '#6b7f82', '#566a70'].map(C), inner = ['#8d8a86', '#97948f', '#83807c'].map(C);
     const tri = (...p) => {
@@ -35,7 +36,7 @@ export function buildWorld(scene) {
       for (const q of p) { v.push(...q); c.push(k.r, k.g, k.b); }
     };
     const at = (i, j) => [lines[i], grid[i][j], lines[j]]; for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = soaked('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'city-ground' }, { stain: .7 }); m.vertexColors = true; add(scene, g, m).castShadow = false;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = soaked('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'city-ground' }, { stain: .7 }); m.vertexColors = true; add(scene, g, m).castShadow = false; colours = tintOf(terrain, c);
   }
   // --- The sea. One flat sheet that knows the ground below it, and leaves out the well.
   const v = [], ground = [], far = Math.max(...LEVELS); for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > far + .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, lines[b]); ground.push(grid[a][b]); } }
@@ -78,14 +79,18 @@ export function buildWorld(scene) {
   some('sillbloom', [...spots(26, 46, .9, 1.4, .15, (y, x, z) => y > 2.4 && z > 28), ...spots(60, 47, .8, 1.35, .15, y => y > .9)], .45, {}, 2);
   some('tileweed', spots(70, 34, .8, 1.5, .15, y => y > -2.6 && y < .2), .25, { shadow: false }); some('cupcoral', spots(60, 48, .8, 1.7, .1, y => y < -1.9), .25, {}); some('stairmoss', spots(110, 46, .7, 1.5, .1, y => y > -.7), .1, { shadow: false });
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3, 4].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .02, h = .26 + (i % 3) * .1, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .45, h, z + s * h * .45]; }), 3)); tuft.computeVertexNormals();
-  plant([[tuft, '#86bd78', { sway: .5, double: true, rim: 0, rough: .9 }, { bend: true }]], spots(1900, 50, .6, 1.5, .2, y => y > 2.2 && y < 7), { shadow: false });
+  plant([[tuft, '#9acb84', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }, { bend: true }]], spots(600, 50, .7, 1.6, .2, y => y > 2.2 && y < 7), { shadow: false });
+  const free = (x, z) => { const y = heightAt(x, z); return y > 2.2 && y < 7 && open(x, z) && uncut('city', x, z); }, carpet = buildCarpet(scene, [
+    { geo: five, step: .46, material: soaked('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { bend: true }), grow: meadowGrass({ heightAt, tint: colours, ok: free, tip: '#dcec9c' }) },
+    { geo: bloom, step: .9, material: soaked('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { bend: true }), grow: drifts({ heightAt, ok: free, colours: ['#ffffff', '#ffc9a0', '#a8c8ff'], share: .5 }) },
+  ]);
   const streaks = GUSTS.map(g => drawGust(scene, g));
 
   return {
     sun: daylight.sun, daylight, found, deep,
     // health: how far the city has recovered. calm: 0 to 1, how much the water has cleared since the sea stopped coming in.
     update(dt, { time, body, camera, health, yaw, pixels, wake, calm }) {
-      feet.value.set(body.x, body.y, body.z); for (const l of streaks) l.visible = vents.on; water.uSea.value = sea.y; daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 20 + 14 * health, 92 + 40 * health); lampM.emissiveIntensity = .5 + daylight.state.night * .9;
+      feet.value.set(body.x, body.y, body.z); carpet.update(body, camera); for (const l of streaks) l.visible = vents.on; water.uSea.value = sea.y; daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 20 + 14 * health, 92 + 40 * health); lampM.emissiveIntensity = .5 + daylight.state.night * .9;
       su.wake.value = wake; su.clear.value += (clamp(calm * .8 + health * .2) - su.clear.value) * Math.min(1, dt); deep.update(dt, camera); su.below.value = deep.under ? 1 : 0; su.fogNear.value = scene.fog.near; su.fogFar.value = scene.fog.far;
     },
   };

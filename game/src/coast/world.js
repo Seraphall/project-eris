@@ -7,6 +7,7 @@ import { buildDaylight, tint } from '../daylight.js';
 import { buildDeep } from '../dive.js';
 import { WATER, waterUniforms } from '../waterlook.js';
 import { BEACON, COVES, RUIN, SEA, heightAt, nearSpit, open, shore, solids, terrain } from './level.js';
+import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
 import { PLANTS, RING, hushed, quietAt, ringUniforms } from './flora.js';
@@ -23,7 +24,7 @@ export const COAST_SKY = {
 };
 
 export function buildWorld(scene) {
-  const daylight = buildDaylight(scene, COAST_SKY), rnd = random(17), found = [];
+  const daylight = buildDaylight(scene, COAST_SKY), rnd = random(17), found = []; let ground;
   {   // Ground, one flat colour per triangle: sand by the water, grass behind the dunes, rock where it is steep
     const { lines, grid } = terrain, v = [], c = [], C = x => new T.Color(x), sand = ['#efdcb2', '#e8d2a4', '#f4e4c0'].map(C), grass = ['#9cc48a', '#a9cd92', '#8cb880'].map(C), rock = C('#8b8f96'), dark = C('#74797f'), stone = C('#a8aca6'), blush = C('#f2a9bd');
     const tri = (...p) => {
@@ -34,7 +35,7 @@ export function buildWorld(scene) {
     const at = (i, j) => [lines[i], grid[i][j], lines[j]];
     for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
-    const m = hushed('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'coast-ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false;
+    const m = hushed('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'coast-ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false; ground = tintOf(terrain, c);
   }
   {   // Sea. It knows how deep it is everywhere, for the colour and the foam along the shore.
     const { lines, grid } = terrain, v = [], depth = []; for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, lines[b]); depth.push(-grid[a][b]); } }
@@ -81,7 +82,11 @@ export function buildWorld(scene) {
   some('whisperreed', [...spots(34, 0, .8, 1.25, .12, (d, y) => y > -.35 && y < .3, [{ x: -31, z: -10, r: 13 }]), ...spots(26, 45, .8, 1.2, .12, (d, y) => d > -3 && y < .4)], .9, { bend: true }, { from: 1, scale: [.01, .01, .01] });
   some('seasilk', spots(60, 46, .9, 1.6, .2, (d, y) => y > -.3 && y < .12), .22, { shadow: false, bend: true });
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3, 4].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .02, h = .26 + (i % 3) * .1, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .45, h, z + s * h * .45]; }), 3)); tuft.computeVertexNormals();
-  plant([[tuft, '#8fbf7c', { sway: .5, double: true, rim: 0, rough: .9 }]], spots(4200, 46, .6, 1.5, .2, (d, y, x, z) => d > 4 + noise(x * .2, z * .2 + 40) * 6), { shadow: false, bend: true });
+  plant([[tuft, '#a5cf88', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }]], spots(1300, 46, .7, 1.7, .2, (d, y, x, z) => d > 4 + noise(x * .2, z * .2 + 40) * 6), { shadow: false, bend: true });
+  const free = (x, z) => open(x, z) && uncut('coast', x, z), carpet = buildCarpet(scene, [
+    { geo: five, step: .44, material: hushed('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { bend: true }), grow: meadowGrass({ heightAt, tint: ground, ok: free, lush: (x, z) => smooth(4, 12, shore(x, z) - noise(x * .2, z * .2 + 40) * 4), tip: '#e0f09c' }) },
+    { geo: bloom, step: .8, material: hushed('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { bend: true, shut: .9 }), grow: drifts({ heightAt, ok: (x, z) => shore(x, z) > 6 && free(x, z), colours: ['#ffffff', '#ffb0c8', '#fff0a0', '#a8d8ff'], share: .56 }) },
+  ]);
 
   // Petals on the wind, only where it is quiet
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([...Array(90)].flatMap(() => [rnd() * 24, rnd() * 5, rnd() * 24]), 3)); const here = { value: 0 }, petals = new T.Points(pg, shader('uniform float uTime;uniform vec3 uFeet;varying float k;void main(){vec3 p=position;p.y=mod(p.y-uTime*.22+sin(uTime+p.x)*.2,5.);p.x+=uTime*.25;p.z+=uTime*.7+sin(uTime*.8+position.x)*.6;p.xz=mod(p.xz-uFeet.xz,24.)-12.+uFeet.xz;p.y+=uFeet.y;k=sin(uTime*3.+position.z*9.);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(12.,70./-m.z);gl_Position=projectionMatrix*m;}',
@@ -91,7 +96,7 @@ export function buildWorld(scene) {
     sun: daylight.sun, daylight, found, deep,
     // health: how much of the coast is quiet
     update(dt, { time, body, camera, health, yaw, pixels, wake }) {
-      feet.value.set(body.x, body.y, body.z); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 14 + 14 * health, 70 + 32 * health); const u = scene.userData.sea; u.fogNear.value = scene.fog.near; u.fogFar.value = scene.fog.far; u.wake.value = wake;
+      feet.value.set(body.x, body.y, body.z); carpet.update(body, camera); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 14 + 14 * health, 70 + 32 * health); const u = scene.userData.sea; u.fogNear.value = scene.fog.near; u.fogFar.value = scene.fog.far; u.wake.value = wake;
       const q = quietAt(body.x, body.z); here.value += (q - here.value) * Math.min(1, dt * 2); petals.visible = here.value > .02; deep.update(dt, camera);
     },
   };

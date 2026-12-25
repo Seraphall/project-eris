@@ -7,6 +7,7 @@ import { buildDaylight, tint } from '../daylight.js';
 import { BOARDS, GUSTS, ISLES, MOORING, POND, WHEEL, heightAt, meshes, open, rimGap, rings, seg, solids } from './level.js';
 import { WATER, waterUniforms } from '../waterlook.js';
 import { drawGust } from '../gustview.js';
+import { bloom, buildCarpet, drifts, five, meadowGrass } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
 import { LOOSE_GLSL, PLANTS, adrift, loose, looseAt } from './flora.js';
@@ -68,7 +69,11 @@ export function buildWorld(scene) {
   some('cloudmoss', spots({ home: 16, orchard: 14, basin: 20, harbour: 14, west: 3, east: 3, far: 5 }, .8, 1.6, .1), .15, { shadow: false });
   const cups = some('raincup', (() => { const out = []; for (let k = 0; out.length < 26 && k < 400; k++) { const a = rnd() * 6.283, r = POND.r - .6 + rnd() * 2.6, x = POND.x + Math.cos(a) * r, z = POND.z + Math.sin(a) * r; if (rimGap(x, z) > .6 && heightAt(x, z) > POND.y - .45) out.push([x, heightAt(x, z) - .03, z, .8 + rnd() * .6, rnd() * 6.3, 0]); } return out; })(), .55);
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3, 4].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .02, h = .24 + (i % 3) * .1, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .45, h, z + s * h * .45]; }), 3)); tuft.computeVertexNormals();
-  plant([[tuft, '#7cc272', { sway: .5, double: true, rim: 0, rough: .9 }, { tall: .8, bend: true }]], spots({ home: 1100, orchard: 700, basin: 620, harbour: 640, west: 50, east: 50, far: 90 }, .6, 1.5, .2, () => true, .25), { shadow: false });
+  plant([[tuft, '#92d484', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }, { tall: .8, bend: true }]], spots({ home: 360, orchard: 260, basin: 240, harbour: 240, west: 24, east: 24, far: 40 }, .6, 1.5, .2, () => true, .25), { shadow: false });
+  const turf = ['#8fcf86', '#9ed78f', '#80c07c'].map(c => new T.Color(c)), free = (x, z) => open(x, z, .1, .3) && uncut('sky', x, z), carpet = buildCarpet(scene, [
+    { geo: five, step: .44, material: adrift('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { tall: .8, bend: true }), grow: meadowGrass({ heightAt, tint: (x, z, out) => out.copy(turf[Math.floor(noise(x, z) * 2.99)]), ok: free, tip: '#e4f29a' }) },
+    { geo: bloom, step: .8, material: adrift('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { tall: .6, bend: true }), grow: drifts({ heightAt, ok: free, colours: ['#ffffff', '#ffd9f0', '#fff0a0', '#c0b0ff'], share: .56 }) },
+  ]);
 
   // --- Water. Without weight it hangs over its bed in drops as big as ERIS; with it, it falls and fills the pond.
   const drops = [...Array(11)].map((_, i) => ({ r: i < 3 ? 1.15 - i * .2 : .22 + rnd() * .4, a: i * 2.4, d: i < 3 ? .6 + i * .95 : 1 + rnd() * 2.6, y: 2 + (i % 4) * .62 + rnd() * .5, s: rnd() * 9 })), wet = shader('uniform float uTime;varying vec3 n,v;void main(){vec4 q=vec4(position,1.);vec3 o=normalize(position);\n#ifdef USE_INSTANCING\nfloat e=instanceMatrix[3].x*3.;q.xyz*=1.+.07*sin(uTime*1.7+e+o.y*4.)+.05*sin(uTime*2.3+e+o.x*5.);q=instanceMatrix*q;\n#endif\nvec4 m=viewMatrix*modelMatrix*q;n=normalize(mat3(viewMatrix)*o);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}',
@@ -99,7 +104,7 @@ export function buildWorld(scene) {
     settle(held) { level = held; },
     // held: how firmly the basin sits. gathered: 0 to 1, once the harbour has let go
     update(dt, { time, clock, body, camera, health, yaw, pixels, wake, held, gathered }) {
-      feet.value.set(body.x, body.y, body.z); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 26 + 14 * health, 120 + 50 * health); fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far;
+      feet.value.set(body.x, body.y, body.z); carpet.update(body, camera); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 26 + 14 * health, 120 + 50 * health); fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far;
       // The drops let go one by one, and the pond fills from them
       const was = level; level = clamp(level + (held > .25 ? dt / 5 : 0)); falling += ((level > 0 && level < 1 ? 1 : 0) - falling) * Math.min(1, dt * 2); hung.visible = level < 1;
       if (hung.visible) { drops.forEach((q, i) => { const [x, y, z] = dropAt(q, clock), k = clamp((level * 1.5 - i / drops.length * .5) * 1.6), fall = q.fall = k * k * (q.y + .6); M.compose(V.set(x, y - fall, z), Q.identity(), S.setScalar(k >= 1 ? .0001 : q.r).multiply({ x: 1 - k * .2, y: 1 + k * .5, z: 1 - k * .2 })); hung.setMatrixAt(i, M); }); hung.instanceMatrix.needsUpdate = true; }

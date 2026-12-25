@@ -3,6 +3,7 @@ import * as T from 'three';
 import ERIS from './eris.js';
 import { BASE, COURT, PONDS, TURBINE, dome, hash, heightAt, nearChannel, noise, random, smooth, solids, terrain } from './level.js';
 import { PLANTS, WET, bake, feet, living, reach, scatter } from './living.js';
+import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from './carpet.js';
 import { buildDaylight, dark } from './daylight.js';
 import { offStation } from './station/places.js';
 import { offHollow } from './hollow/rules.js';
@@ -12,7 +13,7 @@ import { uncut } from './nature/worlds.js';
 const { mat, shader, add, group, loft, box, cyl } = ERIS;
 const C = { ground: ['#a7c479', '#b9d089', '#93b468'], sand: '#dccf9c', leaf: '#4f9150', stone: '#5d6b69', cap: '#93a39c', glyph: '#35d9b0', rock: '#8fa08a' };
 export function buildWorld(scene) {
-  const daylight = buildDaylight(scene), rnd = random(5);
+  const daylight = buildDaylight(scene), rnd = random(5); let tint;
 
   // --- Ground, one flat colour per triangle
   {
@@ -30,7 +31,7 @@ export function buildWorld(scene) {
       if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
-    const m = living('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false;
+    const m = living('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false; tint = tintOf(terrain, c);
   }
 
   // --- Ruins
@@ -93,7 +94,13 @@ export function buildWorld(scene) {
   some('thirstbulb', spots(46, 44, .7, 1.3, .1, 6), .25, {});
   some('threadgrass', spots(38, 40, .8, 1.25, .1, 5), .5, { alive: { shrink: .3, bend: true } });
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .022, h = .2 + (i % 3) * .07, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .4, h, z + s * h * .4]; }), 3)); tuft.computeVertexNormals();
-  plant([[tuft, '#86bb62', { sway: .5, double: true, rim: 0, rough: .9 }]], spots(6200, 43, .5, 1.15, .2, .3), { shadow: false, alive: { shrink: .35, bend: true } });
+  plant([[tuft, '#a2cc70', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }]], spots(1700, 43, .7, 1.4, .2, .3), { shadow: false, alive: { shrink: .35, bend: true } });
+  // Close by, the grass is thick and full of small flowers
+  const free = (x, z) => open(x, z) && offHollow(x, z) && uncut('meadow', x, z), shore = (x, z) => PONDS.reduce((k, p) => Math.min(k, smooth(-.2, 2.2, Math.hypot(x - p.x, z - p.z) - p.r)), 1);
+  const carpet = buildCarpet(scene, [
+    { geo: five, step: .42, material: living('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { shrink: .45, bend: true }), grow: meadowGrass({ heightAt, tint, ok: free, lush: shore, tip: '#e2f084', much: .28 }) },
+    { geo: bloom, step: .8, material: living('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { shrink: 1, bend: true }), grow: drifts({ heightAt, ok: free, colours: ['#ffffff', '#ffe27a', '#f7a8c4', '#b9a8f5'], share: .56 }) },
+  ]);
   // Reeds and flowers that only stand where there is water
   const bank = PONDS.flatMap(p => [...Array(46)].map(() => { const a = rnd() * 6.283, r = p.r + (rnd() - .35) * 1.3, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; return nearChannel(x, z)[0] > 1 && Math.hypot(x - p.pump[0], z - p.pump[1]) > 1.4 ? [x, heightAt(x, z) - .05, z, .7 + rnd() * .6, rnd() * 6.3, (rnd() - .5) * .15] : null; }).filter(Boolean));
   plant(PLANTS.reed, bank, { alive: { shrink: 1, bend: true } });
@@ -108,7 +115,7 @@ export function buildWorld(scene) {
   return {
     daylight, sun: daylight.sun, found,
     // at: { time, body, camera, health, yaw, pixels }, passed on to the daylight
-    update(at) { feet.value.set(at.body.x, at.body.y, at.body.z); daylight.update(at); thicken(scene.fog, 24, 92); },
+    update(at) { feet.value.set(at.body.x, at.body.y, at.body.z); daylight.update(at); carpet.update(at.body, at.camera); thicken(scene.fog, 24, 92); },
   };
 }
 function top(g) { g.computeBoundingBox(); return g.boundingBox.max.y; }

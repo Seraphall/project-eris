@@ -17,6 +17,7 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
     // Air and light outdoors, set by game/src/daylight.js. All off by default.
     uSunAt: { value: new T.Vector3(0, 1, 0) },                    // toward the sun or the moon
     uHaze: { value: new T.Color('#000') },                        // light that hangs in the haze around it, and shines through leaves
+    uCarpet: { value: new T.Vector3(0, 0, 1) },                   // the patch of thick grass around the player: x, z, reach (game/src/carpet.js)
     uShade: { value: 0 }, uBlow: { value: new T.Vector3(1, 0, 0) },   // how dark the shadows of clouds are, how far the wind has carried them (x, z), and how much the wind gusts
     uRoomLo: { value: new T.Vector4() }, uRoomHi: { value: new T.Vector3() },   // indoors: the room ERIS is in, and 1 in w
   };
@@ -47,14 +48,16 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
     }
     #endif`;
   // Adds a rim light, optional wind sway, and the world-space scan pulse to a standard material.
-  function inject(m, { rim = 0.5, sway = 0, pulse = false }) {
+  // carpet: part of the thick grass, which shrinks toward the edge of its patch and is lit like the ground it stands on. lit: only that second part.
+  function inject(m, { rim = 0.5, sway = 0, pulse = false, carpet = false, lit = carpet }) {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uTime;uniform vec3 uBlow;varying vec2 vTip;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uTime;uniform vec3 uBlow,uCarpet;varying vec2 vTip;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           #if ${sway ? 1 : 0}
           float ph = 0.;
+          ${carpet ? 'transformed *= 1. - smoothstep(uCarpet.z * .62, uCarpet.z * .98, distance(instanceMatrix[3].xz, uCarpet.xy));' : ''}
           #ifdef USE_INSTANCING
           ph = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .9;
           #endif
@@ -74,12 +77,13 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;uniform vec4 uVeilA[4],uVeilB[4],uVeilAt,uRoomLo;uniform vec3 uRoomHi;uniform float uSoft,uShade;uniform vec3 uSunAt,uHaze,uBlow;varying vec2 vTip;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${VEIL}`)
+        .replace('#include <normal_fragment_maps>', lit ? 'normal = normalize(normal * .3 * sign(dot(normal, viewMatrix[1].xyz)) + viewMatrix[1].xyz);' : '#include <normal_fragment_maps>')
         .replace('#include <opaque_fragment>', `
           float rimK = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
           outgoingLight += uRim * rimK * ${rim.toFixed(3)};
           vec3 ray = normalize(vW - cameraPosition); float toward = max(dot(ray, uSunAt), 0.);
           #if ${sway ? 1 : 0}
-          outgoingLight *= mix(${sway > .02 ? '.66, 1.1' : '.8, 1.1'}, vTip.x) + vTip.x * vTip.y * ${sway > .02 ? '.22' : '.06'};
+          outgoingLight *= mix(${lit ? '.84, 1.3' : sway > .02 ? '.66, 1.1' : '.8, 1.1'}, vTip.x) + vTip.x * vTip.y * ${sway > .02 ? '.22' : '.06'};
           outgoingLight += diffuseColor.rgb * uHaze * vTip.x * toward * toward * 1.4;
           #endif
           #if defined(LAND) || !defined(KEEP)
@@ -103,7 +107,7 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + uHaze * toward * toward * toward, smoothstep(fogNear, fogFar, vFogDepth));
           #endif`);
     };
-    m.customProgramCacheKey = () => `eris${rim}|${sway}|${pulse}`;
+    m.customProgramCacheKey = () => `eris${rim}|${sway}|${pulse}|${carpet}|${lit}`;
     return m;
   }
   const cache = {};
