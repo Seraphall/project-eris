@@ -9,6 +9,16 @@ import { sound } from './sound.js';
 const $ = s => document.querySelector(s), { draw, W, H } = ERIS.faces;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
+// On touch screens the interact button is round, with an icon and one word, chosen by the first word of what it does.
+// The full words are still read out, and shown on wider buttons.
+const PALM = 'M7.5 12V6.2a1.4 1.4 0 0 1 2.8 0V11M10.3 10.5V4.4a1.4 1.4 0 0 1 2.8 0V10.5M13.1 10.8V5.4a1.4 1.4 0 0 1 2.8 0V12M15.9 12V8a1.4 1.4 0 0 1 2.8 0V14.5A6.5 6.5 0 0 1 12.2 21C9.5 21 8 19.8 6.8 17.8L4.3 13.6a1.450 1.450 0 0 1 2.4-1.6L7.5 13';
+const HEART = 'M12 20C6.5 16 3.5 12.8 3.5 9.2A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 20.5 9.2C20.5 12.8 17.5 16 12 20Z', GIFT = 'M3.5 14.5c2.5-1.3 4.5-1 6.5.5h3.5a1.5 1.5 0 0 1 0 3H10M13.5 18l5.2-2.6a1.5 1.5 0 0 1 1.5 2.6L13 21.5 3.5 20M12 11.5a3.2 3.2 0 0 0 3.2-3.2C15.2 6 12 3 12 3S8.8 6 8.8 8.3A3.2 3.2 0 0 0 12 11.5Z';
+const DEEDS = {
+  Set: ['Set up', 'M3.5 11.5 12 4.5l8.5 7M6 10v9.5h12V10M10 19.5v-5h4v5'], Collect: ['Collect', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 13.5v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
+  Turn: ['Turn', 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5'], Push: ['Push', 'M3 12h9.5M9 8l4 4-4 4M17 4.5h3.5v15H17Z'], Open: ['Open', 'M12 9.5V3M9 5.8 12 2.9l3 2.9M12 14.5V21M9 18.2l3 2.9 3-2.9M4 12h16'],
+  Fit: ['Fit', 'M12 4 20 18.5H4ZM12 4v14.5'], Stand: ['Lift', 'M12 16V4.5M7.5 9 12 4.5 16.5 9M5 20h14'], Offer: ['Offer', GIFT], Pet: ['Pet', HEART], Wave: ['Wave', PALM], Say: ['Greet', PALM], Hold: ['Reach', PALM],
+};
+
 // entries: this planet's collection log. gauges: the row of meters under the goal, { names: { id: label }, path, colour }.
 // portrait(id, known) returns a canvas picture of a log entry
 export function makeUI({ entries: ENTRIES, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, portrait }) {
@@ -74,7 +84,7 @@ export function makeUI({ entries: ENTRIES, gauges, store, saves, skin, onSave, o
     const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); words.append(el('p', { textContent: text }));
     card.replaceChildren(...(id ? [portrait(id, true)] : []), words, shut); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
   }
-  let tagWide = 0;
+  let tagWide = 0, doing = '';
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
   const goal = $('#goal p'), drops = $('#drops'), { names: NAMES, path: DROP, colour } = gauges;
   drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="${colour}" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
@@ -97,11 +107,11 @@ export function makeUI({ entries: ENTRIES, gauges, store, saves, skin, onSave, o
     refresh({ goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
       text(goal, goalText); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.values(bag).some(Boolean); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
-      use.hidden = !useText; if (useText) text(use.lastElementChild, useText); scan.hidden = !target || !ready;
+      use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 
         if (tag.textContent !== (name || '')) { tag.textContent = name || ''; tagWide = tag.offsetWidth / 2 + 10; }
         tag.style.translate = `calc(-50% + ${(Math.max(Math.min(at[0], innerWidth - tagWide), tagWide) - at[0]).toFixed(1)}px) 4px`;       // keep the words on screen
-        // The big interact button says the same thing, so the words give way when they would run under it
+        // The words give way when they would run under the interact button
         const u = useText && state.touch && name ? use.getBoundingClientRect() : null, mid = Math.max(Math.min(at[0], innerWidth - tagWide), tagWide);
         tag.style.opacity = u && at[1] + 64 > u.top && at[1] + 38 < u.bottom && mid + tagWide > u.left && mid - tagWide < u.right ? 0 : 1;
       }
