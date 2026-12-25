@@ -78,7 +78,7 @@ export const ice = {
       step(dt, { ui, body, feel, kit }) {
         let wind = 0; for (const id of IDS) wind = Math.max(wind, windOf(id, body.x, body.z) * heat.wind(id)); if (life.lee(body)) wind = 0;
         const fire = fires().some(f => Math.hypot(f.x - body.x, f.z - body.z) < 2.8), north = windOf('north', body.x, body.z) > 0;
-        if (heat.step(dt, { wind, fire, keep: kit.has('heat') })[0]) { sound.play('fizzle'); feel('speechless', 2.4, .3); lost++; const windy = wind > .2; ui.tell('The ember went cold', !windy ? 'It took too long. A burning hearth gives embers too, and may be closer than the well.' : north ? `There is nothing up here to hide behind${lost > 1 ? '. Something large and woolly would have to come along' : ', and too much open ground to cross'}.` : 'The wind took it. Look for places where the streaks of snow break, and wait there if you have to.', { sec: 8 }); }
+        if (heat.step(dt, { wind, fire, keep: kit.has('heat') })[0]) { sound.play('fizzle'); feel('speechless', 2.4, .3); lost++; const windy = wind > .2; ui.tell('The ember went cold', !windy ? 'It took too long. A burning hearth gives embers too, and may be closer than the well.' : north ? `There is nothing up here to hide behind${lost > 1 ? '. Something large and woolly would have to come along' : ', and too much open ground to cross'}.` : 'The wind took it. Look for places where the streaks of snow break, and wait there between gusts.', { sec: 8 }); }
         if (heat.healed && (since += dt) > .8) spread = Math.min(160, spread + dt * 12); setWarm(heat.warm, BOWL, spread); lake();
       },
       // Everything that moves by itself

@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARM, BASE, BOWL, CAGE, CAVE, EDGE, EMBERS, ENGINE, ICE_LAND, LAKE, RUIN, SLATE, SLED, STEPS, TOWER, VALLEYS, heightAt, ice, open, seal, solids, walls, windOf } from '../src/ice/level.js';
 import { GUST, LIFE, ROUND, gust, makeHeat } from '../src/ice/heat.js';
+import { readFileSync } from 'node:fs';
+import { FOREST, ICEWORLD, PLANETS } from '../src/entries.js';
+import { health } from '../src/save.js';
+import { SEEDS, heightAt as forestAt, solids as trees } from '../src/night/level.js';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
 
@@ -74,3 +78,13 @@ test('the engine stays shut until its ice is gone', () => {
   enter(ICE_LAND); const inside = () => { const b = still(makeBody(ENGINE.x, ENGINE.z + 5)); run(b, [CAGE.x, CAGE.z], 3, 4); return Math.hypot(b.x - CAGE.x, b.z - CAGE.z) < 1.4; }; assert.ok(!inside()); seal.off = true; assert.ok(inside()); seal.off = false;
 });
 test('nothing grows in the base, the ruins or the machines', () => { for (const p of [BASE, RUIN, EMBERS, ENGINE, TOWER, SLED, CAVE, ...IDS.map(id => VALLEYS[id])]) assert.ok(!open(p.x, p.z)); });
+
+test('a save shows how far Hoarfell has come, from orbit and on the star map', () => {
+  const heat = fresh(), planet = PLANETS.find(p => p.id === 'ice'), seen = () => { const save = { ice: { heat: JSON.parse(JSON.stringify(heat.save())) } }; return [health(save, 'ice'), planet.healed(save.ice), planet.repaired(save.ice)[1]]; };
+  assert.deepEqual(seen(), [0, false, 0]); for (const id of IDS) { heat.take(); heat.light(id); } assert.deepEqual(seen(), [.75, false, 3]); heat.lift(); heat.place(); assert.deepEqual(seen(), [1, true, 3]); assert.equal(planet.healed(undefined), false);
+});
+test('the sleeping seeds in Gloamwold lie in a clearing', () => { assert.ok(trees.every(s => Math.hypot(s.x - SEEDS.x, s.z - SEEDS.z) > SEEDS.r + 1)); assert.ok(Math.abs(forestAt(SEEDS.x + 2, SEEDS.z) - forestAt(SEEDS.x - 2, SEEDS.z)) < .8); });
+test('no text on Hoarfell says who runs ERIS, or whether anyone does', () => {
+  const code = ['../src/ice/ice.js', '../src/sleepers.js'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8').match(/'(?:[^'\\\n]|\\.)*'|`[^`\n]*`/g).filter(s => / /.test(s)).join(' ')).join(' ');
+  const words = [...ICEWORLD.filter(e => e.id !== 'thawed'), ...FOREST.filter(e => e.id === 'firstlight')].flatMap(e => [e.name, e.where, e.text]).join(' ') + PLANETS.filter(p => p.id === 'ice').map(p => ` ${p.text} ${p.done} `).join('') + code; assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|humans?|you|your|we|I|nobody|no one|someone|alone)\b/);
+});

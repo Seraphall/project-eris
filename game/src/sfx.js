@@ -202,6 +202,7 @@ export const EFFECTS = {
 export const MIX = {
   grab: 1.6, climb: 3, tap: 3, open: 2.6, close: 2.8, swoosh: 1.5, lock: 2, step: 2.3, jump: 3.6, land: 1.4, splash: 2, cancel: 3, pump: 2, paddle: 3, bubbles: 1.8, seeds: 1.4, juice: 1.3, pop: 1.7,
   munch: 3.2, skitter: 3, slurp: 1.6, hopper: 1.7, hop: 2.6, petalwing: 1.3, cricket: 1.8, peep: 2.4, rattle: 4, ship: .5, hum: .6, turbine: .8, scan: .7, wind: 1.1,
+  stack: .6, freezer: .6, slumberback: .7, dig: 2, pipfox: 1.8, bellyskid: 1.8, cinderwing: 1.4, sugar: 1.3, gust: 1.5,
   duskwing: 2.6, drip: 2.2, glintmole: 1.8, hushowl: .7, emberfly: 1.5, mirror: 1.4, lamp: .55, beam: .5,
 };
 function stoneGrind(s, len, gain) { s.hiss([260, 420, 300], { len, hold: len * .75, attack: .08, gain, q: 1.6 }); s.grains(Math.round(len * 22), len, [500, 1500], { gain: gain * .5, len: .05, q: 2 }); s.tone([62, 74, 58], { len, hold: len * .7, attack: .08, gain: gain * .5, type: 'triangle' }); }
