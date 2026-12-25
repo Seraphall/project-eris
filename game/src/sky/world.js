@@ -42,7 +42,9 @@ export function buildWorld(scene) {
   }
   // --- The clouds below, which never let the ground through
   const fog = { f: { value: scene.fog.color }, fogNear: { value: 24 }, fogFar: { value: 120 }, uTint: tint };
-  const sea = add(scene, new T.PlaneGeometry(520, 520, 90, 90).rotateX(-Math.PI / 2), shader('uniform float uTime;varying vec3 w;varying float h,fd;float s(vec2 p,float a,float b,float t){return sin(p.x*a+t)*cos(p.y*b-t*.7);}void main(){vec4 p=modelMatrix*vec4(position,1.);h=s(p.xz,.11,.13,uTime*.12)*.5+s(p.zx+9.,.23,.19,uTime*.17)*.3+s(p.xz-4.,.41,.47,uTime*.21)*.2;p.y+=h*2.6;w=p.xyz;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}',
+  // Corners sit a little off the grid, or its rows show up as straight stripes from above
+  const quilt = new T.PlaneGeometry(520, 520, 90, 90).rotateX(-Math.PI / 2), jog = quilt.attributes.position; for (let i = 0; i < jog.count; i++) { const x = jog.getX(i), z = jog.getZ(i); jog.setX(i, x + (hash(x, z) - .5) * 4.2); jog.setZ(i, z + (hash(z + 7, x - 3) - .5) * 4.2); }
+  const sea = add(scene, quilt.rotateY(.55), shader('uniform float uTime;varying vec3 w;varying float h,fd;float s(vec2 p,float a,float b,float t){return sin(p.x*a+t)*cos(p.y*b-t*.7);}void main(){vec4 p=modelMatrix*vec4(position,1.);h=s(p.xz,.11,.13,uTime*.12)*.5+s(p.zx+9.,.23,.19,uTime*.17)*.3+s(p.xz-4.,.41,.47,uTime*.21)*.2;p.y+=h*2.6;w=p.xyz;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}',
     'varying vec3 w;varying float h,fd;uniform vec3 uTint,f;uniform float fogNear,fogFar;void main(){vec3 n=normalize(cross(dFdx(w),dFdy(w)));if(n.y<0.)n=-n;float l=clamp(dot(n,normalize(vec3(.4,.8,.3))),0.,1.);vec3 c=mix(vec3(.62,.66,.86),vec3(1.,.985,.97),smoothstep(.55,1.,l)*.7+smoothstep(-.7,.8,h)*.4);c*=uTint;gl_FragColor=vec4(mix(c,f,smoothstep(fogNear,fogFar,fd)*.92),1.);\n#include <colorspace_fragment>\n}', fog, { transparent: false, depthWrite: true }), [0, CLOUDS, -6]); sea.castShadow = sea.receiveShadow = false; sea.frustumCulled = false;
 
   // --- Plants and rocks, drawn as instances
