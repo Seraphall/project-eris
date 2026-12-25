@@ -41,7 +41,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   for (const id of Array.isArray(saved.log) ? saved.log : []) if (ENTRIES.some(e => e.id === id)) ui.learn(id, true);
 
   // Open on ERIS's face, with the planet's best view behind
-  const me = { yaw: .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, mood: '', moodFor: 0, deployed: saved.deployed ? 1 : 0, act: null, target: null, lock: null, poke: false, pulse: -1, health: 0 };
+  const me = { yaw: .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, mood: '', moodFor: 0, deployed: saved.deployed ? 1 : 0, act: null, target: null, lock: null, poke: false, pulse: -1, health: 0, tour: 0 };
   let clock = 0, W = 0, H = 0, sinceSave = 0;
   view.yaw = innerWidth < innerHeight ? -.26 : -.06; if (me.deployed) { works.settle(); garden.settle(ui.log); } at.settle();
 
@@ -67,7 +67,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   // --- The field station
   const station = makeStation(kit, () => played, saved.station), post = buildStation(scene, { modelOf: planet.modelOf, station, friends: pals.kinds }); if (me.deployed) post.settle();
   const panel = makePanel($('#station'), { kit, station, friends: pals.kinds, seen: id => ui.log.has(id), portrait: picture, store: () => store(), onCraft(u) { fit(); post.craft(); ui.toggle('station', false); sound.play('complete'); feel('love', 4, 1.6); ui.tell(UPGRADES[u].name, UPGRADES[u].made, { kind: 'New upgrade', sec: 10 }); } });
-  const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 2.9, on: () => post.open(), run() { panel.show(id); ui.toggle('station', true); } });
+  const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { panel.show(id); ui.toggle('station', true); } });
   const game = { gl, ui, me, body, kit, near, feel, store, view, targets, get clock() { return clock; }, wake: 0, film: false };        // what the planet gets to work with
   // Things ERIS can interact with. Some can be scanned too, and share the scan target. `only` names the ones that can't.
   const uses = [
@@ -112,7 +112,8 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     if (best && best === me.lock && canUse(useOf(best))) me.poke = true; else if (best && best !== me.lock) sound.play('lock'); me.lock = best; return !!best;
   }
   // Everything that moves by itself
-  function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; at.scenery(dt, game); garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built()); if (ui.state.open === 'station') panel.update(); pals.update(dt, view.cam, body); dust.update(dt); }
+  function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; at.scenery(dt, game); garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built()); if (ui.state.open === 'station') panel.update();
+    if (post.open() && !arrival && (me.tour += dt) > 10 && me.tour < 99) { me.tour = 99; if (!saves.get('eris.station')) { saves.set('eris.station', 'seen'); ui.tell('The field station', 'Grow what ERIS collects in the greenhouse. Animal friends visit the wildlife bay and can look for materials. The workshop turns those into upgrades.', { sec: 12 }); } } pals.update(dt, view.cam, body); dust.update(dt); }
   function arrive(dt) {
     input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
     eris.update(clock, { act: a.act, dt, dist: 0, face: a.face, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
