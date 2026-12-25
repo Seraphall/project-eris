@@ -4,6 +4,7 @@
 //   { id, entries, treats, land, look, modelOf, dome, portraits, gauges, reach, size, words, build(env) }
 // build() sets up the scene and returns { sun, pod, works, targets, life, uses(game), step(dt, game), scenery(dt, game), goal(game),
 // lead(game), meters(game), health(), waterAt(x, z), ground(x, z), settle(), save(), onFriend(animal), onSkin(skin), hush(body), sky, nature }. The last five are optional:
+// goal() is the line in the goal box, or [line, places()]: what ERIS points at when the box is tapped, which is whatever that line still takes.
 // nature turns on weather, visiting animals and replanting, which come from nature/worlds.js: { alive(x, z), share(layer, x, z) }, see nature/nature.js.
 // hush is how far the music steps back where ERIS stands (0 to 1), and sky is the planet's clock. The music itself is in music/scores.js, under the planet's id.
 // The ship also sets `hub` and `scene`, and its build() returns start, zoom, far, sees(target) and arrive().
@@ -23,7 +24,7 @@ import { makePals } from './pals.js';
 import { makeUI } from './ui.js';
 import { landed } from './save.js';
 import { makeNews } from './news.js';
-import { learning, place } from './guide.js';
+import { learning, nearest, place } from './guide.js';
 import { makeArrival } from './arrive.js';
 import { makeTrip } from './trip.js';
 import { sound } from './sound.js';
@@ -35,7 +36,7 @@ import { makePanel } from './station/panel.js';
 import { buildNature } from './nature/nature.js';
 
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s);
-const READY = .6, SCAN = 1.7, USE = .95;                                                         // seconds until the scanner is out, until a scan ends, and for a push or turn
+const READY = .6, SCAN = 1.7, USE = .95, SHOW = 2.6;                                             // seconds until the scanner is out, until a scan ends, for a push or turn, and for pointing
 
 // breathe() lets the screen redraw between building steps. onScene() hands ERIS over from orbit. onLeave(away) goes back to the ship: away(done) first plays the way off the planet, and is missing when there is nothing to play. film: false goes straight to playing.
 export async function play(planet, { gl, eris, canvas, saves, slot, film, breathe, onReady, onLeave, onScene, onMap }) {
@@ -48,7 +49,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   onScene(scene);
   let dived = false, gone = false, ready = false, arrival = null;
   let wings = null; const fit = () => { body.climber = kit.has('grips'); body.glider = kit.has('glider') && !hub; if (kit.has('glider')) wings = wearGlider(eris); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); if (kit.has('heat')) wearHeat(eris); body.diver = kit.has('dive') && !hub; if (kit.has('dive')) wearDive(eris); keep(eris.root); }; fit();
-  const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, here, kit, progress: () => hub ? saves.read(slot) : { [here]: at.save() }, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { view.zoom = k; }, onToggle: () => input.release(), onReset: () => { if (arrival) return; gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), news: (news.forget(here), news.save()), [here]: {} }); onLeave(); }, onLeave: leave, portrait: picture, isNew: id => news.has(here, id), onOpen: id => { if (news.open(here, id)) store(); } });
+  const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, here, kit, progress: () => hub ? saves.read(slot) : { [here]: at.save() }, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { view.zoom = k; }, onToggle: () => input.release(), onReset: () => { if (arrival) return; gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), news: (news.forget(here), news.save()), [here]: {} }); onLeave(); }, onLeave: leave, portrait: picture, isNew: id => news.has(here, id), onOpen: id => { if (news.open(here, id)) store(); }, onClear: () => { news.forget(here); store(); }, onPoint: () => { if (!arrival && !at.hold?.()) me.ask = clock + 1.5; } });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => { if (arrival) return; if (on === false && !ui.state.open) ui.dismiss(); else ui.toggle(on === false ? '' : 'menu', on); }, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
   at.sun.shadow.map?.dispose(); at.sun.shadow.map = null; at.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
   for (const id of Array.isArray(saved.log) ? saved.log : []) if (ENTRIES.some(e => e.id === id)) ui.learn(id, true);
@@ -82,7 +83,9 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const station = hub ? null : makeStation(kit, () => played, saved.station), post = hub ? null : buildStation(scene, { modelOf: planet.modelOf, station, friends: pals.kinds }); if (me.deployed) post?.settle();
   const panel = hub ? null : makePanel($('#station'), { kit, station, friends: pals.kinds, seen: id => ui.log.has(id), portrait: picture, store: () => store(), onCraft(u) { fit(); post.craft(); ui.toggle('station', false); sound.play('complete'); feel('love', 4, 1.6); ui.tell(UPGRADES[u].name, UPGRADES[u].made, { kind: 'New upgrade', sec: 10 }); } });
   const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { panel.show(id); ui.toggle('station', true); } });
-  const game = { gl, ui, me, body, kit, news, near, feel, store, view, targets, get clock() { return clock; }, wake: 0, film: false };        // what the planet gets to work with
+  const game = { gl, ui, me, body, kit, news, near, feel, store, view, targets, get clock() { return clock; }, wake: 0, film: false,
+    // For goal(): the things with these ids, and what the log still misses, as far as it is out right now
+    every: (...ids) => targets.filter(t => ids.includes(t.id) && t.on !== false), missing: () => targets.filter(t => t.on !== false && byId[t.id] && !ui.log.has(t.id)) };        // what the planet gets to work with
   // Things ERIS can interact with. Some can be scanned too, and share the scan target. `only` names the ones that can't.
   const uses = hub ? at.uses(game) : [
     { text: 'Set up base', at: { ...BASE, y: BASE.y + 1.2 }, r: 3.9, on: () => !me.deployed, run() { me.deployed = 1; sound.play('unfold'); ui.tell('Base is ready', planet.words.base); feel('happy', 3, 3.5); } },
@@ -97,7 +100,14 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const closest = () => { const u = uses.filter(canUse), off = ({ at: p }) => { const dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz); return d - (dx * Math.sin(me.yaw) + dz * Math.cos(me.yaw)) / (d || 1); }; return u.sort((a, b) => off(a) - off(b))[0]; };
   // What the interact button does here: the tapped thing first, then whatever is closest. With auto-target off, only the tapped thing.
   // What is left to do in the story comes before the patches of cut ground, and those come before a log that only wants finishing
-  const aim = text => /Finish the log|log is complete/.test(text) && nature?.goal(ui, body) || text;
+  const goal = () => { if (!me.deployed) return ['Set up a base at the landing pod.', () => [setUp.at]]; const g = [at.goal(game)].flat(); return /Finish the log|log is complete/.test(g[0]) && nature?.goal(ui, body) || g; };
+  // Tapping the goal: ERIS points at the nearest thing it still takes. Anything else the player does ends it.
+  const free = () => !me.act || me.act.kind === 'point';
+  function point() {
+    me.ask = 0; const [, places] = goal(); if (!places) return feel('happy', 2, .1); const p = nearest(places(), body);
+    if (!p) { feel('confused', 2.6, .1); return ui.tell('Nothing to point at right now', 'What is left for this is hiding, or needs a little more time. The collection log says where everything lives.', { sec: 6 }); }
+    me.act = { kind: 'point', t: 0, thing: { at: p }, pose: ['grass', 'dry', 'sand', 'snow'].includes(underfoot(at.waterAt(body.x, body.z) > body.y + .05)) ? 'point' : 'show' }; feel('alert', SHOW, .1);
+  }
   const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) : null;
   // The best thing to scan: close, near the middle of the view, new things first
   const to = new T.Vector3();
@@ -112,7 +122,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   }
   // The note under a tapped target
   function tip(t) {
-    const u = useOf(t); if (me.act) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
+    const u = useOf(t); if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
     if (t !== me.lock) return ''; if (canUse(u)) return `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
@@ -122,7 +132,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const A = new T.Vector3(), B = new T.Vector3();
   function hidden(t) { const c = view.cam.position; for (let i = 1; i < 16; i++) { const k = i / 17, x = c.x + (t.x - c.x) * k, z = c.z + (t.z - c.z) * k; if (heightAt(x, z) > c.y + (t.y + .3 - c.y) * k) return true; } return false; }
   function tapAt(px, py) {
-    if (at.hold?.() || ui.state.open || me.act || arrival) return false; const cam = view.cam, half = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.updateMatrixWorld(); let best = null, low = 99;
+    if (at.hold?.() || ui.state.open || !free() || arrival) return false; const cam = view.cam, half = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.updateMatrixWorld(); let best = null, low = 99;
     for (const t of me.deployed ? [...targets, ...extras.map(u => u.at)] : [setUp.at]) {
       if (t.on === false || t.only && !t.only.on() || at.sees && !at.sees(t)) continue; const [r, up, down] = SIZE[t.id] || [.45, .3, .3], far = A.set(t.x, t.y, t.z).applyMatrix4(cam.matrixWorldInverse).z * -1; if (far < .4 || far > 45) continue;
       A.set(t.x, t.y + up, t.z).project(cam); B.set(t.x, t.y - down, t.z).project(cam); const ax = (A.x + 1) / 2 * W, ay = (1 - A.y) / 2 * H, bx = (B.x + 1) / 2 * W, by = (1 - B.y) / 2 * H, dx = bx - ax, dy = by - ay;
@@ -159,8 +169,8 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   const novice = learning(file, here, PLANETS.filter(p => p.open).map(p => p.id)), eye = new T.Vector3();
   function lead(thing) {
     const l = !novice ? null : me.deployed ? at.lead(game) : { at: setUp.at, by: 'use' }; if (!l?.at) return null; const { cam } = view, p = l.at, far = Math.hypot(p.x - body.x, p.z - body.z);
-    const press = me.act ? '' : l.by === 'scan' ? me.target?.id === p.id && inReach(me.target) ? 'scan' : '' : l.by === 'use' ? thing?.at === p ? 'use' : '' : far < 3 ? 'jump' : '';
-    eye.set(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse); return { press, far, busy: !!me.act, spot: place(eye, H / 2 / Math.tan(cam.fov * Math.PI / 360), W, H, ui.room()) };
+    const press = !free() ? '' : l.by === 'scan' ? me.target?.id === p.id && inReach(me.target) ? 'scan' : '' : l.by === 'use' ? thing?.at === p ? 'use' : '' : far < 3 ? 'jump' : '';
+    eye.set(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse); return { press, far, busy: !free(), spot: place(eye, H / 2 / Math.tan(cam.fov * Math.PI / 360), W, H, ui.room()) };
   }
 
   function step(dt, snap) {
@@ -172,13 +182,15 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     let wish = menu.open ? { x: 0, z: 0 } : { x: (i.x * cos - i.y * sin) * top, z: (-i.x * sin - i.y * cos) * top, jump: i.jump, hold: i.hold };
 
     // Actions: using something holds ERIS still, and moving off cancels a scan
-    const thing = me.act || menu.open || !body.grounded ? null : usable(); if (!me.act) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
+    if (me.ask > clock && i.power < .15 && !menu.open && body.grounded && free()) point(); if (me.act?.kind === 'point' && (i.power > .15 || i.jump || menu.open || me.act.t > SHOW)) me.act = null;
+    const thing = !free() || menu.open || !body.grounded ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
     const doing = me.act; if (thing && (i.use || me.poke && thing.at === me.lock)) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing }; if (me.act && me.act !== doing) sound.play('servo');
-    else if (me.target && i.scan && !me.act && body.grounded && inReach(me.target)) { me.act = { kind: 'scan', t: 0 }; sound.play('aim'); }
+    else if (me.target && i.scan && free() && body.grounded && inReach(me.target)) { me.act = { kind: 'scan', t: 0 }; sound.play('aim'); }
     me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
-      act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = (act0.yaw ?? Math.atan2(p.x - body.x, p.z - body.z)) - (act0.kind === 'scan' ? .48 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left
-      if (act0.kind === 'use') { wish = { x: 0, z: 0 }; if (act0.t > .5 && !act0.done) { act0.done = true; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (act0.t > USE) me.act = null; }
+      act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = (act0.yaw ?? Math.atan2(p.x - body.x, p.z - body.z)) - (act0.kind === 'scan' ? .48 : act0.kind === 'point' ? -.46 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left, and the pointing one to its right
+      if (act0.kind === 'point') wish = { x: 0, z: 0 };
+      else if (act0.kind === 'use') { wish = { x: 0, z: 0 }; if (act0.t > .5 && !act0.done) { act0.done = true; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (act0.t > USE) me.act = null; }
       else if (act0.kind === 'meet') { const was = act0.done; if (pals.step(act0, dt, body, i.power > .15 || i.jump || menu.open)) wish = { x: 0, z: 0 }; else me.act = null; if (act0.done && !was) store(); }
       else {
         busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1);
@@ -246,7 +258,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
     let spotted = null; const t = me.target; view.cam.updateMatrixWorld(); if (t) { to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) spotted = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
-    ui.refresh({ clock, lead: lead(thing), goalText: me.deployed ? aim(at.goal(game)) : 'Set up a base at the landing pod.', meters: me.deployed ? at.meters(game) : null, bag: kit.bag, useText: me.act ? '' : thing?.text, target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', tip(t)].filter(Boolean).join(': ') : '', at: spotted });
+    ui.refresh({ clock, lead: lead(thing), goalText: goal()[0], meters: me.deployed ? at.meters(game) : null, bag: kit.bag, useText: free() ? thing?.text : '', target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', tip(t)].filter(Boolean).join(': ') : '', at: spotted });
     if ((sinceSave += dt) > 4) { sinceSave = 0; store(); }
   }
 

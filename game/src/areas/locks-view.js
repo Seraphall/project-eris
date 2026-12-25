@@ -67,7 +67,7 @@ export const locks = {
         } })),
         { text: 'Open the vent', only: 'springvent', at: ends, r: 2.2, on: () => !!me.deployed && !state.open, run() { state.open = true; sound.play('raise', { at: ends }); sound.play('healed', { wait: .8 }); feel('love', 6, 1.2); ui.tell('The spring runs over', 'Warm water goes down the front of the gallery and out across the floor. It has been waiting to do that for a very long time.', { sec: 11 }); store(); } },
       ],
-      goal: ({ ui }) => state.open ? ui.log.has('icenote') ? '' : 'Look around on the gallery.' : 'Share the water between the columns, so that they make a stair up to the gallery.',
+      goal: ({ ui, every }) => state.open ? ui.log.has('icenote') ? '' : ['Look around on the gallery.', () => every('icenote')] : ['Share the water between the columns, so that they make a stair up to the gallery.', () => TAPS],
       update(dt, { clock: t, wake }) {
         cols.forEach((q, i) => { const d = stand(state.at[i]) - q.y; if (Math.abs(d) > .001) { q.y += Math.sign(d) * Math.min(Math.abs(d), dt * 1.5); stock(q); } });
         k = clamp(k + (state.open ? dt / 6 : -1)); falls.update(dt, state.open); lid.position.y = .55 - smooth(0, .3, k) * .6; wide.visible = k > .1; wide.scale.setScalar(Math.max(.01, smooth(.1, 1, k))); late.forEach((g, i) => g.grow(smooth(.15 + i * .1, .75 + i * .1, k))); for (const q of [pool, wide]) q.material.uniforms.wake.value = wake;

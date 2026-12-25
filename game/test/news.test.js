@@ -17,4 +17,9 @@ test('a tag stays until its entry is opened, through saving, copying and loading
   s.write(AUTO, { ...a, news: n.save() }); s.copy(AUTO, 1); const b = s.read(1), m = makeNews(b); assert.equal(m.has('meadow', 'gate'), true); assert.equal(m.has('meadow', 'pump'), false); assert.equal(m.has('ship', 'cradle'), true); assert.deepEqual(m.records(b), []);
   m.forget('meadow'); assert.equal(m.has('meadow', 'gate'), false); assert.deepEqual(m.save().entries, { ship: ['cradle'] });
 });
+test('clearing reads everything there is, and nothing that comes later', () => {
+  const s = makeSaves(disk()); s.create(AUTO); const a = { ...s.read(AUTO), ...down }, n = makeNews({ ...a, news: { entries: {}, read: [] } }); n.add('meadow', 'gate'); n.add('ship', 'cradle'); assert.ok(n.records(a).length);
+  n.clear(a); assert.deepEqual(n.records(a), []); assert.deepEqual(n.save().entries, {}); n.add('meadow', 'pump'); assert.equal(n.has('meadow', 'pump'), true);
+  assert.deepEqual(ids(n.records({ ...a, meadow: { ...a.meadow, water: { healed: true } } })), ['water']);
+});
 test('damaged news does not break the game', () => { for (const news of [7, [], { entries: 4, read: {} }, { entries: { meadow: 'x' }, read: [1, null] }]) { const n = makeNews({ ...down, news }); n.add('meadow', 'gate'); assert.equal(n.has('meadow', 'gate'), true); n.records(down); n.save(); } });

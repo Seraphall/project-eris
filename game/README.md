@@ -78,6 +78,7 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 | Call a far animal, with the sound emitter | Click it, then E | Tap it, then Call |
 | Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu |
 | Close a message | Its X, or Escape | Its X |
+| Have ERIS point the way | Click the goal | Tap the goal |
 | Collection log | L, or the book button | Book button |
 | ERIS's menu | C, or the face button | Face button |
 | Sound on or off | M, or the speaker on the title | Speaker on the title |
@@ -121,6 +122,10 @@ The first place in the game, and the way to all the others.
 Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
 
 While a player is new, a marker floats over the next objective, or waits at the edge of the screen and points the way. The button it takes glows, and the goal box ticks off what is done. This lasts from the wake-up until the first find on the first planet, so it never gives away a puzzle. `src/guide.js` has the rules, and each place names its next step in `lead()`.
+
+Tapping the goal box makes ERIS point at the nearest thing that goal still takes, on every planet and aboard, at any time in the game. What is done already is left out. `goal()` of each place returns its line together with a function that lists those things, so a new goal needs both. Moving, or using something, ends the pointing.
+
+"New" marks what has not been opened yet. "Clear all "New" tags" in the log clears that place's tags, and in the archive all of them, records included.
 
 The words on the ship never say who is aboard or whether anyone is. `test/ship.test.js` checks this for the records and the ship's log.
 

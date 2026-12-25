@@ -86,10 +86,10 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           ];
         },
         goal({ ui, news }) {
-          if (!freed) return ui.log.has('cradle') ? 'The door is stuck halfway. Jump over it.' : 'Scan the charging cradle.';
-          if (!landed(file)) return 'Choose a planet at the star map.'; if (last && !beyond) return 'The sealed door in the hall is ready to open.';
-          const fresh = news.records(state(ui)).length; if (fresh > 0) return `New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`;
-          return now >= PLANETS.filter(p => p.open).length ? 'Every world in reach has recovered. Their ecodomes are in the observatory.' : 'Choose where to go next at the star map.';
+          if (!freed) return ui.log.has('cradle') ? ['The door is stuck halfway. Jump over it.', () => [stuck]] : ['Scan the charging cradle.', () => [at.cradle]];
+          if (!landed(file)) return ['Choose a planet at the star map.', () => [at.starmap]]; if (last && !beyond) return ['The sealed door in the hall is ready to open.', () => [at.sealed]];
+          const fresh = news.records(state(ui)).length; if (fresh > 0) return [`New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`, () => [at.archive]];
+          return now >= PLANETS.filter(p => p.open).length ? ['Every world in reach has recovered. Their ecodomes are in the observatory.', () => domes] : ['Choose where to go next at the star map.', () => [at.starmap]];
         },
         // What a new player should do next, see guide.js
         lead({ ui }) { return !freed ? ui.log.has('cradle') ? { at: { x: stuck.x, y: FLOOR + 1.9, z: stuck.z }, by: 'jump' } : { at: at.cradle, by: 'scan' } : landed(file) ? null : { at: at.starmap, by: 'use' }; },

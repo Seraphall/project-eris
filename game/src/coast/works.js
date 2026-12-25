@@ -98,7 +98,7 @@ export function buildWorks(scene, calls) {
   { const g = group(still, [RING.x, RING.y, RING.z], 'catchring'); ringModel(g); g.rotation.y = .9; found.push({ id: 'catchring', x: RING.x, y: RING.y + 1.5, z: RING.z }); }
   for (const b of BLOWHOLES) { drawGust(scene, b); for (let i = 0; i < 9; i++) { const a = i * .7, r = .16 + (i * 7 % 5) * .035; add(still, new T.DodecahedronGeometry(r, 0), i % 3 ? stone() : cap(), [b.x + Math.cos(a) * (b.r * .62), b.y + r * .25, b.z + Math.sin(a) * (b.r * .62)], [a, a * 2, 0]); } add(still, cyl(b.r * .5, b.r * .5, .04, 9), dark(), [b.x, b.y + .02, b.z]); }
   bake(still);
-  const niche = buildNiche(scene, TALLY, [stone(), cap(), '#ffd08a'], tallyModel), tally = { id: 'tally', x: TALLY.x + Math.sin(TALLY.yaw) * .9, y: TALLY.y + 1.2, z: TALLY.z + Math.cos(TALLY.yaw) * .9, on: false }; found.push(tally);
+  const niche = buildNiche(scene, TALLY, [stone(), cap(), '#ffd08a'], tallyModel), tally = { id: 'tally', x: TALLY.x + Math.sin(TALLY.yaw) * .1, y: TALLY.y + 1.2, z: TALLY.z + Math.cos(TALLY.yaw) * .1, on: false }; found.push(tally);
 
   // --- Base
   const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let opened = 0, wait = 3, boom = 0, spin = 0;

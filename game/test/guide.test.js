@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closest, learning, place } from '../src/guide.js';
+import { closest, learning, nearest, place } from '../src/guide.js';
 
 const ROOM = { x0: 34, x1: 359, y0: 120, y1: 600 }, at = (x, y, z) => place({ x, y, z }, 700, 393, 852, ROOM);
 const inside = p => p.x >= ROOM.x0 && p.x <= ROOM.x1 && p.y >= ROOM.y0 && p.y <= ROOM.y1;
@@ -23,4 +23,8 @@ test('the marker keeps to one of several machines', () => {
 
 test('the guide is for the first planet only', () => {
   const ids = ['meadow', 'forest']; assert.ok(learning({}, 'ship', ids)); assert.ok(learning({ meadow: { deployed: 1 } }, 'meadow', ids)); assert.ok(!learning({ meadow: { deployed: 1 } }, 'forest', ids)); assert.ok(!learning({ meadow: { deployed: 1 } }, 'ship', ids));
+});
+
+test('ERIS points at the closest of what is left', () => {
+  const a = { x: 3, z: 0 }, b = { x: -9, z: 2 }, c = { x: 0, z: -4 }; assert.equal(nearest([b, c, a], { x: 0, z: 0 }), a); assert.equal(nearest([b, c], { x: 0, z: 0 }), c); assert.equal(nearest([], a), null);
 });

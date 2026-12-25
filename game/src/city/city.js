@@ -98,17 +98,17 @@ export const city = {
           } },
         ];
       },
-      goal({ ui, body, kit }) {
-        const has = id => ui.log.has(id), n = SLUICES.filter(id => tide.open[id]).length;
-        if (well.answer && !file.ship?.beyond) return 'Something has opened on the ship.';
-        if (inWell(body.x, body.z) && !well.answer) return whole() < ALL ? 'Look around in the great well.' : 'Reach the machine on the pillar.';
-        if (well.open && !well.answer) return 'The great well is open, at the bottom of the long stair.';
-        if (tide.healed) { if (ui.log.size === CITY.length) return 'The city has its sea at the right height, and the log is complete.'; return kit.has('dive') && !well.answer ? 'Find out what the great well at the bottom of the stair is keeping dry.' : `The sea has stopped rising. Finish the log: ${ui.log.size} of ${CITY.length}.`; }
-        if (tide.ready) return 'The square is dry. Close the mouth the sea comes in by.';
-        if (n === 2 && !tide.afloat) return 'The last sluice is on a roof that only a boat could reach. There is one on the low street.';
-        if (n === 2 && !tide.open.belfry) return 'The barge goes up with the sea. Close a sluice to lift it to the roof of the tower.';
-        if (n || has('sluice')) return `Open the sluices to lower the sea: ${n} of 3.`;
-        return 'Find out why the city is under water. Scan the ancient machines.';
+      goal({ ui, body, kit, every, missing }) {
+        const has = id => ui.log.has(id), n = SLUICES.filter(id => tide.open[id]).length, wheels = open => SLUICES.filter(id => tide.open[id] === open).map(id => works.sluices[id].target), ashore = () => wheels(false).filter(t => t.key !== 'belfry');       // the tower's sluice can't be reached without the barge
+        if (well.answer && !file.ship?.beyond) return ['Something has opened on the ship.', () => [BASE]];
+        if (inWell(body.x, body.z) && !well.answer) return [whole() < ALL ? 'Look around in the great well.' : 'Reach the machine on the pillar.', () => every('asker')];
+        if (well.open && !well.answer) return ['The great well is open, at the bottom of the long stair.', () => [DOOR]];
+        if (tide.healed) { if (ui.log.size === CITY.length) return 'The city has its sea at the right height, and the log is complete.'; return kit.has('dive') && !well.answer ? ['Find out what the great well at the bottom of the stair is keeping dry.', () => LOCKS.filter(id => !well.has(id)).map(id => works.keyAt[id] || EAR)] : [`The sea has stopped rising. Finish the log: ${ui.log.size} of ${CITY.length}.`, missing]; }
+        if (tide.ready) return ['The square is dry. Close the mouth the sea comes in by.', () => [works.mouth]];
+        if (n === 2 && !tide.afloat) return ['The last sluice is on a roof that only a boat could reach. There is one on the low street.', () => [works.pin]];
+        if (n === 2 && !tide.open.belfry) return ['The barge goes up with the sea. Close a sluice to lift it to the roof of the tower.', () => wheels(true)];
+        if (n || has('sluice')) return [`Open the sluices to lower the sea: ${n} of 3.`, () => tide.afloat && !tide.open.belfry ? [works.sluices.belfry.target] : ashore()];
+        return ['Find out why the city is under water. Scan the ancient machines.', ashore];
       },
       // The first find, for a new player. What to do about it is theirs to work out.
       lead({ ui, body }) { if (ui.log.has('sluice') || SLUICES.some(id => tide.open[id]) || tide.healed) return null; return { at: first = closest(targets, 'sluice', body, first), by: 'scan' }; },
