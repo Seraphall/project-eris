@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { enter } from '../src/land.js';
+import { HANG, makeBody, stepBody } from '../src/physics.js';
+
+// A flat field with things to climb. The camera looks north (-z), so pushing on is { z: -3 }.
+const DT = 1 / 60, IN = { x: 0, z: -3 }, OUT = { x: 0, z: 3 }, RIGHT = { x: 3, z: 0 }, LEFT = { x: -3, z: 0 }, REST = { x: 0, z: 0 };
+const box = (x, z, hx, hz, y1, o = {}) => ({ type: 'box', x, z, yaw: 0, hx, hz, y0: -1, y1, grab: true, ...o }), trunk = (x, z, r, y1, o = {}) => ({ type: 'cyl', x, z, r, y0: -1, y1, ...o });
+const field = (solids, o = {}) => enter({ heightAt: () => 0, solids, edge: 60, ...o });
+const body = (x, z, climber = true) => Object.assign(makeBody(x, z), { climber });
+const go = (b, wish, sec, each) => { for (let t = 0; t < sec; t += DT) { stepBody(b, { hold: true, ...wish }, DT); if (each?.(b)) break; } return b; }, press = (b, wish) => stepBody(b, { ...wish, jump: true, hold: true }, DT);
+const onWall = (b, sec = 1.5) => { go(b, IN, sec); assert.ok(b.grip?.wall, 'on the wall'); return b; };
+const hang = b => { go(b, IN, .1); press(b, IN); go(b, IN, 1, q => q.grip); go(b, REST, .4); assert.ok(b.grip && !b.grip.wall && !b.grip.climb, 'hanging'); return b; };
+
+test('hanging from an edge, ERIS moves along it both ways and stops where there is nothing left to hold', () => {
+  field([box(0, -3, 2, 2, 2.2), box(3.2, -1, .8, 4, 6)]); const b = hang(body(0, -.6, false)), x = b.x; go(b, LEFT, 1); assert.ok(b.x < x - .6 && b.grip, `at ${b.x}`); go(b, RIGHT, 6); assert.ok(b.grip && b.x > 1.2 && b.x < 2.2, `stopped at ${b.x}`);       // a wall in the way
+  go(b, IN, 1); assert.ok(b.grounded && Math.abs(b.y - 2.2) < .05);
+});
+test('along an edge ERIS goes round the corner while the stick stays put, and can climb up there', () => {
+  field([box(0, -3, 2, 2, 2.2)]); const b = hang(body(0, -.6, false)); go(b, RIGHT, 5); assert.ok(b.grip && b.grip.nx > .9, `normal ${b.grip?.nx}`); assert.ok(b.x > 2.1); go(b, REST, .2); go(b, LEFT, 1); assert.ok(b.grounded && b.y > 2.1);
+});
+test('an edge leads on to the next one beside it', () => {
+  field([box(0, -3, 1.2, 2, 2.2), box(2.5, -3, 1.2, 2, 2.3)]); const b = hang(body(0, -.6, false)); go(b, RIGHT, 3); assert.ok(b.grip && b.x > 1.7, `at ${b.x}`); assert.ok(Math.abs(b.y - (2.3 - HANG)) < .03);
+});
+test('on a wall ERIS goes round corners', () => {
+  field([box(0, -3, 1.5, 1.5, 9, { climb: true })]); const b = onWall(body(0, -1.1)); const y = b.y; go(b, RIGHT, 2.4); assert.ok(b.grip?.wall && b.grip.nx > .9); assert.ok(Math.abs(b.y - y) < .02);
+});
+test('a jump up the wall reaches higher at once, and gets no higher than the top', () => {
+  field([box(0, -3, 2, 2, 5, { climb: true })]); const b = onWall(body(0, -.6), 1), y = b.y; press(b, IN); go(b, REST, .4); assert.ok(b.grip && b.y > y + 1.2 && b.y < y + 1.45, `rose ${b.y - y}`);
+  for (let i = 0; i < 6; i++) { press(b, IN); go(b, REST, .6); } assert.ok(b.grounded && Math.abs(b.y - 5) < .02);
+});
+test('a jump sideways leaps along the wall, and over a gap to the next', () => {
+  field([box(0, -3, 1.5, 1.5, 9, { climb: true }), box(4.9, -3, 1.5, 1.5, 9, { climb: true })]); const b = onWall(body(.9, -1.1), 2.5); press(b, RIGHT); go(b, RIGHT, 1.2, q => q.grip); assert.ok(b.grip?.wall && b.x > 3.1 && b.grip.nz > .9, `at ${b.x}, ${b.y}`);
+});
+test('with no direction a jump leaps off', () => { field([box(0, -3, 1.5, 1.5, 9, { climb: true })]); const b = onWall(body(0, -1.1)); const { z } = b; press(b, REST); go(b, REST, 1.5); assert.ok(b.grounded && b.z > z + .5, `${z} to ${b.z}`); });
+test('round trunks can be climbed and circled', () => {
+  field([trunk(0, -3, .8, 9, { climb: true, grab: true })]); const b = onWall(body(0, -1.7)); go(b, RIGHT, 8); assert.ok(b.grip?.wall); let far = 0, was = Math.atan2(b.z + 3, b.x); go(b, RIGHT, 8, q => { const a = Math.atan2(q.z + 3, q.x); far += Math.abs(Math.atan2(Math.sin(a - was), Math.cos(a - was))); was = a; }); assert.ok(far > 6, `turned ${far}`);
+  go(b, REST, .2); const toward = () => ({ x: -b.grip.nx * 3, z: -b.grip.nz * 3 }); for (let i = 0; i < 900 && b.grip; i++) stepBody(b, toward(), DT); assert.ok(b.y > 8.9, `top ${b.y}`);
+});
+test('roots can be climbed without grips, notched walls can not', () => {
+  field([box(0, -3, 1, 1, 5, { climb: 'free' })]); const b = body(0, -1.6, false); go(b, IN, 6, q => q.grounded && q.y > 4); assert.ok(b.y > 4.9); field([box(0, -3, 1, 1, 5, { climb: true })]); const c = body(0, -1.6, false); go(c, IN, 3); assert.ok(!c.grip && c.y < .1);
+});
+test('a wall lets go where it gives no hold', () => {
+  let wet = false; field([box(0, -3, 2, 2, 8, { climb: true, holds: (x, y) => !wet || y < 2 })]); const b = onWall(body(0, -.6), 2.5); assert.ok(b.y > 2); wet = true; go(b, IN, .1); assert.ok(b.slipped && !b.grip); go(b, REST, 1.5); assert.ok(b.grounded);
+  go(b, IN, 6); assert.ok(b.y < 2.1, `held at ${b.y}`);
+});
+test('the map ends in a circle, and goes on where an area joins it', () => {
+  field([], { areas: [{ x: 0, z: -85, edge: 30 }] }); const b = body(0, -50); go(b, { x: 0, z: -9 }, 12); assert.ok(b.z < -110 && b.z > -115.1, `north to ${b.z}`); go(b, { x: 9, z: 0 }, 12); assert.ok(b.x < 30.1);
+  const c = body(50, 0); go(c, { x: 9, z: 0 }, 5); assert.ok(c.x < 60.01 && c.x > 59);
+});
+test('climbing about at random never ends inside a wall or below the ground', () => {
+  const solids = [box(0, -3, 1.5, 1.5, 6, { climb: true }), box(4, -3, 1.5, 1.5, 2.2), trunk(-4, -3, .8, 7, { climb: true, grab: true }), box(0, 2, 5, .5, 3, { climb: 'free' }), box(8, -3, 1.2, 1.2, 5, { yaw: .5, climb: true })]; field(solids);
+  let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, covers = (q, x, z, pad) => { if (q.type === 'cyl') return Math.hypot(x - q.x, z - q.z) < q.r + pad; const dx = x - q.x, dz = z - q.z, c = Math.cos(q.yaw), n = Math.sin(q.yaw); return Math.abs(dx * c - dz * n) < q.hx + pad && Math.abs(dx * n + dz * c) < q.hz + pad; };
+  for (let n = 0; n < 40; n++) { const b = body((rnd() - .5) * 14, -.6 - rnd() * .3); let w = REST; for (let i = 0; i < 1500; i++) { if (i % 30 === 0) { const a = Math.floor(rnd() * 8) * .785; w = { x: Math.cos(a) * 3, z: Math.sin(a) * 3 }; } stepBody(b, { ...w, jump: rnd() < .04, hold: true }, DT); assert.ok(b.y >= -1e-6 && Number.isFinite(b.x)); if (!b.grip) for (const q of solids) if (covers(q, b.x, b.z, -.12)) assert.ok(b.y >= q.y1 - .2, `inside at ${b.x}, ${b.y}, ${b.z}`); } }
+});
