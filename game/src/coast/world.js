@@ -13,10 +13,11 @@ import { PLANTS, RING, hushed, quietAt, ringUniforms } from './flora.js';
 const { mat, shader, add, group, box } = ERIS;
 // [while the horns are loud, once the coast is quiet]
 export const COAST_SKY = {
-  day: { top: ['#8fa3ad', '#63b4d6'], haze: ['#cbd3d2', '#dff0ea'], fog: ['#c3cccc', '#d3ebe8'], sky: '#eef6ff', ground: '#8d8a80', fill: 1.6, rim: '#e6f3ff', tint: '#ffffff' },
+  day: { top: ['#8b9ca5', '#2f9ad6'], haze: ['#cbd1cf', '#dcf4ee'], fog: ['#c0c8c7', '#c9ebea'], sky: '#eef6ff', ground: '#8d8a80', fill: 1.6, rim: '#e6f3ff', tint: '#ffffff' },
   gold: { top: ['#8593a3', '#6f9cc4'], haze: ['#e3c4a4', '#ffd0a0'], fog: ['#d6b9a0', '#f1c9a6'], sky: '#f4dcd8', ground: '#957a6c', fill: 1.4, rim: '#ffd9b8', tint: '#f3cfb4' },
   dusk: { top: ['#454f77', '#414f92'], haze: ['#c98f94', '#f79a98'], fog: ['#94839a', '#b288a4'], sky: '#b9a8e4', ground: '#5c5066', fill: 1.2, rim: '#eaa6bc', tint: '#957fa4' },
   night: { top: ['#111f35', '#0b1c3c'], haze: ['#2f4a5e', '#2c5a7c'], fog: ['#283f52', '#23475f'], sky: '#84a9dc', ground: '#2c4452', fill: 1, rim: '#6a98cc', tint: '#3d6286' },
+  seed: 21, birds: { colour: '#f4f6f4', seed: 5 },
   sun: '#fff7e8', low: '#ff9a66', moon: '#b2d2ff', sunPower: 2.4, moonPower: 1.3,
 };
 

@@ -12,10 +12,11 @@ import { PLANTS, WARM, frosted, tuft, warmAt, warmUniforms } from './flora.js';
 const { mat, shader, add, group, box } = ERIS, IDS = Object.keys(VALLEYS);
 // [frozen, thawed]
 export const ICE_SKY = {
-  day: { top: ['#8eaccb', '#6cb2d8'], haze: ['#dde8f2', '#e9f4e6'], fog: ['#cfdeeb', '#d7ece2'], sky: '#e6f0ff', ground: '#8b96a6', fill: 1.5, rim: '#e2f0ff', tint: '#ffffff' },
+  day: { top: ['#86a4c6', '#4aa2dc'], haze: ['#dde8f2', '#e9f4e6'], fog: ['#cfdeeb', '#d7ece2'], sky: '#e6f0ff', ground: '#8b96a6', fill: 1.5, rim: '#e2f0ff', tint: '#ffffff' },
   gold: { top: ['#8499bb', '#76a0c2'], haze: ['#f3cfc0', '#ffd6a4'], fog: ['#dcc6cc', '#ecd0b2'], sky: '#f0dce4', ground: '#8f7f8f', fill: 1.35, rim: '#ffdccb', tint: '#f2d3c6' },
   dusk: { top: ['#3f4c80', '#40529a'], haze: ['#c79bb8', '#f3a0a4'], fog: ['#8d8fb4', '#a98eb0'], sky: '#b4ace8', ground: '#585474', fill: 1.2, rim: '#d2aadc', tint: '#8c86b4' },
   night: { top: ['#0b1734', '#0a1c40'], haze: ['#2a4a70', '#2c5c7c'], fog: ['#24405f', '#24495f'], sky: '#86aee6', ground: '#334a66', fill: 1.05, rim: '#74a6dc', tint: '#456c96' },
+  seed: 33, birds: { colour: '#4a5568', seed: 8, count: 8 },
   sun: '#fff4e6', low: '#ff9c78', moon: '#bcd8ff', sunPower: 2.1, moonPower: 1.35,
 };
 

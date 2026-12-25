@@ -76,9 +76,10 @@ export function buildWorld(scene) {
        vec3 c=mix(f,mix(vec3(.028,.05,.09),vec3(.008,.02,.05),wild),smoothstep(-.02,.5,y));
        c+=vec3(.16,.1,.03)*(1.-wild)*(1.-smoothstep(-.05,.42,y))*.55;
        vec3 g=n*95.,id=floor(g);float s=h(id),p=length(fract(g)-.5);c+=vec3(.75,.88,1.)*step(.985,s)*smoothstep(.42,.05,p)*(.55+.45*sin(uTime*(1.+s*3.)+s*90.))*mix(.18,1.,wild)*smoothstep(.02,.25,y);
-       float a=atan(n.x,-n.z),band=sin(a*3.+sin(a*5.+uTime*.12)*.7+uTime*.05),cur=smoothstep(.12,.3,y+band*.07)*smoothstep(.72,.3,y+band*.07),ray=.6+.4*sin(a*46.+uTime*.6+band*4.);
-       c+=mix(vec3(.06,.62,.5),vec3(.38,.2,.75),smoothstep(.2,.6,y))*cur*ray*heal*.55*smoothstep(-.3,.6,sin(a*1.5+.6));
-       float r=distance(n,m),disc=smoothstep(.135,.131,r),cr=step(.66,h(floor(n*26.)))*.09;c+=vec3(.2,.32,.45)*exp(-r*5.)*.55;
+       if(heal>.01){float a=atan(n.x,-n.z);for(int i=0;i<3;i++){float j=float(i),q=a+j*1.9,fold=sin(q*2.+uTime*.05+j)+.45*sin(q*5.-uTime*.08+j*2.),v=y-.17-j*.13-fold*.055;          // three curtains, bright along the hem
+         float ray=.55+.3*sin(q*38.+fold*9.+uTime*.35)+.15*sin(q*97.-uTime*.6+fold*5.);
+         c+=mix(vec3(.08,.85,.55),vec3(.42,.2,.85),smoothstep(.0,.26,v))*smoothstep(-.012,.02,v)*exp(-max(v,0.)*(7.-j))*ray*(.42-.09*j)*heal*(.35+.65*smoothstep(-.5,.7,sin(a*(1.+j)+j*2.4+uTime*.03)));}}
+       float r=distance(n,m),disc=smoothstep(.135,.131,r),cr=0.;if(r<.14){vec3 s=n-m;for(int i=0;i<5;i++){float j=float(i);vec2 o=vec2(sin(j*2.4),cos(j*2.4))*(.03+.016*j);float e=length(vec2(s.x*1.12,s.y*1.15)-o),R=.012+.01*fract(j*.37+.2);cr=max(cr,smoothstep(R,R-.004,e)*.1);}}c+=vec3(.2,.32,.45)*exp(-r*5.)*.55;
        c=mix(c,vec3(.86,.92,.97)-cr-smoothstep(.02,.2,distance(n,m+vec3(.05,.06,0.)))*.24,disc);gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
      }`, { m: { value: MOON }, f: { value: new T.Color() }, wild: wildness, heal: healed }, { side: T.BackSide, transparent: false })); sky.renderOrder = -1; sky.frustumCulled = false;
@@ -91,6 +92,7 @@ export function buildWorld(scene) {
   const HALF = 13, sun = new T.DirectionalLight('#a9cdff', 1.5); sun.castShadow = true; sun.shadow.normalBias = .03; sun.shadow.bias = -.0006; Object.assign(sun.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF, near: 1, far: 60 });
   const fill = new T.HemisphereLight('#7fa4dc', '#2f5566', 1.35), glare = GROVES.map(g => { const l = new T.PointLight('#ffcf7a', 0, g.r * 1.8, .85); l.position.set(g.x, g.y + 6.5, g.z); scene.add(l); return l; });
   const lantern = new T.PointLight('#fff6e4', 4, 7, 1.6); scene.add(sun, sun.target, fill, lantern);       // ERIS's own light
+  { const U = ERIS.uniforms; U.uSunAt.value.copy(MOON); U.uHaze.value.set('#0c1a2a'); U.uBlow.value.set(0, 0, .45); }       // moonlight in the haze, and a little wind
   const pale = new T.Color(FOG[0]), deep = new T.Color(FOG[1]);
   return {
     sun, found, lantern,

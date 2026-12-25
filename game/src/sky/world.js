@@ -13,10 +13,11 @@ import { LOOSE_GLSL, PLANTS, adrift, loose, looseAt } from './flora.js';
 const { mat, shader, add } = ERIS;
 // [while the islands are loose, once they are held]
 export const SKY_SKY = {
-  day: { top: ['#7d86b8', '#4f9fe0'], haze: ['#d9cfe6', '#dff3ff'], fog: ['#c4bcd8', '#cfe9fb'], sky: '#f1f3ff', ground: '#8f88a6', fill: 1.6, rim: '#eaf0ff', tint: '#ffffff' },
+  day: { top: ['#7d80b4', '#2f8be4'], haze: ['#d9cfe6', '#dff3ff'], fog: ['#c4bcd8', '#cfe9fb'], sky: '#f1f3ff', ground: '#8f88a6', fill: 1.6, rim: '#eaf0ff', tint: '#ffffff' },
   gold: { top: ['#7a7cae', '#5f8ecb'], haze: ['#f0c0b4', '#ffd9a6'], fog: ['#d3a9b4', '#f3cba8'], sky: '#f6dcd8', ground: '#94758a', fill: 1.4, rim: '#ffd8bc', tint: '#f5d0ba' },
   dusk: { top: ['#3d4080', '#36489a'], haze: ['#c886ae', '#f59aa8'], fog: ['#8a6f9f', '#a988b8'], sky: '#b8a4ea', ground: '#5b4d70', fill: 1.2, rim: '#e4a2cc', tint: '#9a83b4' },
   night: { top: ['#12163c', '#0a1a44'], haze: ['#3a3a6c', '#2c5288'], fog: ['#2e3058', '#22406a'], sky: '#8ca2e4', ground: '#34365c', fill: 1, rim: '#7c96d8', tint: '#48609a' },
+  seed: 12, birds: { colour: '#5b4a78', seed: 6 },
   sun: '#fffaf0', low: '#ff9c74', moon: '#b8ccff', sunPower: 2.5, moonPower: 1.35,
 };
 const CLOUDS = -17;       // how high the clouds below lie

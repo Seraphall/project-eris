@@ -45,4 +45,4 @@ export function makeVeil() {
   };
 }
 // Draws something else, such as a portrait, with nothing faded
-export function unveiled(draw) { const { w } = U.uVeilAt.value; U.uVeilAt.value.w = 0; draw(); U.uVeilAt.value.w = w; }
+export function unveiled(draw) { const { w } = U.uVeilAt.value, shade = U.uShade.value, glow = U.uHaze.value.getHex(); U.uVeilAt.value.w = U.uShade.value = 0; U.uHaze.value.set(0); draw(); U.uVeilAt.value.w = w; U.uShade.value = shade; U.uHaze.value.set(glow); }

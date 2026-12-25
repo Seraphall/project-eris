@@ -15,10 +15,11 @@ import { uncut } from '../nature/worlds.js';
 const { mat, shader, add, group, box, cyl } = ERIS;
 // [while the sea still comes in, once it has stopped]
 export const CITY_SKY = {
-  day: { top: ['#7f9aa0', '#4fa3cf'], haze: ['#c9d3c4', '#e4f4e6'], fog: ['#b4c4bb', '#cdebe6'], sky: '#eff8ff', ground: '#7f8f88', fill: 1.55, rim: '#e6fbff', tint: '#ffffff' },
+  day: { top: ['#7a9396', '#2f98d4'], haze: ['#c9d3c4', '#e4f4e6'], fog: ['#b4c4bb', '#cdebe6'], sky: '#eff8ff', ground: '#7f8f88', fill: 1.55, rim: '#e6fbff', tint: '#ffffff' },
   gold: { top: ['#7d8d9a', '#6c97c2'], haze: ['#e6c39a', '#ffd694'], fog: ['#d3b594', '#f2cfa0'], sky: '#f6e0d2', ground: '#8f7a68', fill: 1.4, rim: '#ffdcb0', tint: '#f3d2ae' },
   dusk: { top: ['#3f4a72', '#38508f'], haze: ['#c68c8a', '#f8a08c'], fog: ['#877c92', '#a58a9c'], sky: '#b6a9e0', ground: '#54506a', fill: 1.2, rim: '#eab0b4', tint: '#8f80a4' },
   night: { top: ['#0e1c30', '#081a36'], haze: ['#274a58', '#1f5a72'], fog: ['#203c4a', '#1b4659'], sky: '#7fabd8', ground: '#28464e', fill: 1, rim: '#66a4c8', tint: '#38667e' },
+  seed: 44, birds: { colour: '#f0f4ee', seed: 4, count: 13 },
   sun: '#fff8e6', low: '#ffa060', moon: '#b0dcff', sunPower: 2.45, moonPower: 1.3,
 };
 
