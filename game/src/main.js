@@ -4,6 +4,7 @@ import * as T from 'three';
 import ERIS from './eris.js';
 import { buildSpace } from './space.js';
 import { play } from './play.js';
+import { makeFullscreen } from './fullscreen.js';
 import { meadow } from './meadow.js';
 import { forest } from './night/forest.js';
 import { PLANETS, byId } from './entries.js';
@@ -79,6 +80,8 @@ function start() {
     if (front.screen === 'planets') { if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) front.move(front.pick - Math.sign(dx)); else if (Math.hypot(dx, dy) < 10) { const i = space.worldAt(e.clientX, e.clientY); if (i >= 0) front.move(i); } }
     else if (front.screen === 'home') { const mood = ['surprised', 'love', 'happy'][Math.floor(clock * 7) % 3]; space.react(mood); sound.chirp(mood); }
   });
+
+  makeFullscreen({ button: $('#full'), toggle: $('#wide') });
 
   // --- Drawing. If the device can't keep up, draw fewer pixels.
   let W = 0, H = 0, pixels = Math.min(devicePixelRatio || 1, 2), slow = 0, last = 0, hold = false;

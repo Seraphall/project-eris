@@ -45,6 +45,7 @@ npm test          # movement, puzzle, ship, save and time of day tests
 | Collection log | L, or the book button | Book button |
 | ERIS's colour, sound, saving and settings | C, or the face button | Face button |
 | Sound on or off | M, or the speaker on the title | Speaker on the title |
+| Fullscreen | G, the button on the title, or ERIS's menu | Button on the title, or ERIS's menu |
 
 ## Before the landing
 
@@ -216,6 +217,7 @@ The forest does not use the day and night cycle, because its star never rises.
 - `src/soundscape.js`: wind, water, machines and animal calls in the meadow
 - `src/portraits.js`: pictures for the log
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu
+- `src/fullscreen.js`: fullscreen, and going back to it after the page reloads
 - `src/eris.js`: loads ERIS from `../concepts/eris`, so the game and the viewer share one model
 
 If a device can't keep up, the game lowers its drawing resolution by itself.
