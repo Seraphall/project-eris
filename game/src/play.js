@@ -20,6 +20,7 @@ import { buildDome } from './dome.js';
 import { makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
 import { keep, makeVeil } from './veil.js';
+import { device } from './device.js';
 import { makeInput } from './input.js';
 import { PLANETS, byId } from './entries.js';
 import { makePals } from './pals.js';
@@ -41,7 +42,7 @@ const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s);
 const READY = .6, SCAN = 1.7, SHOW = 2.6, ARM = .46;                                             // seconds until the scanner is out, until a scan ends, and for pointing. ARM: how far from a wall ERIS stands to work on it, in metres
 
 // breathe() lets the screen redraw between building steps. onScene() hands ERIS over from orbit. onLeave(away) goes back to the ship: away(done) first plays the way off the planet, and is missing when there is nothing to play. film: false goes straight to playing.
-export async function play(planet, { gl, eris, canvas, saves, slot, film, breathe, onReady, onLeave, onScene, onMap }) {
+export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, breathe, onReady, onLeave, onScene, onMap }) {
   enter(planet.land); const { id: here, entries: ENTRIES, reach: REACH, hub } = planet, BASE = planet.land.base, SIZE = { greenhouse: [1.5, 1, 1], bay: [1.5, 1, 1], workshop: [1.4, 1.1, 1], pod: [1.2, 1.2, 1], tablet: [.5, .5, .6], ...planet.size };
   const file = saves.read(slot) || { played: 0, skin: 'silver' }, saved = file[here] || {}, first = !hub && !landed(file, here);
   const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), veil = makeVeil(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; await breathe();
@@ -52,7 +53,9 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   let dived = false, gone = false, ready = false, arrival = null;
   let wings = null; const fit = () => { body.climber = kit.has('grips'); body.glider = kit.has('glider') && !hub; if (kit.has('glider')) wings = wearGlider(eris); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); if (kit.has('heat')) wearHeat(eris); body.diver = kit.has('dive') && !hub; if (kit.has('dive')) wearDive(eris); keep(eris.root); }; fit();
   const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, here, kit, progress: () => hub ? saves.read(slot) : { [here]: at.save() }, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { view.zoom = k; }, onToggle: () => input.release(), onReset: () => { if (arrival) return; gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), news: (news.forget(here), news.save()), [here]: {} }); onLeave(); }, onLeave: leave, portrait: picture, isNew: id => news.has(here, id), onOpen: id => { if (news.open(here, id)) store(); }, onClear: () => { news.forget(here); store(); }, onPoint: () => { if (!arrival && !at.hold?.()) me.ask = clock + 1.5; } });
-  const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => { if (arrival) return; if (on === false && !ui.state.open) ui.dismiss(); else ui.toggle(on === false ? '' : 'menu', on); }, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
+  const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : device.kind === 'pad' ? '{prev} and {next} pick a target.' : 'Click something to target it, or press {next}.', { sec: 3 }); },
+    // Escape closes what is open, and opens the menu when nothing is. A button for closing only closes: a message first, and then the target.
+    onMenu: (on, only) => { if (arrival) return; if (on === false && !ui.state.open) { if (ui.telling) ui.dismiss(); else if (only) me.lock = null; else ui.toggle('menu', true); } else ui.toggle(on === false ? '' : 'menu', on); }, onNext: nextTarget, onPoint: () => { if (!arrival && !ui.state.open && !at.hold?.()) me.ask = clock + 1.5; }, pad, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
   at.sun.shadow.map?.dispose(); at.sun.shadow.map = null; at.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
   for (const id of Array.isArray(saved.log) ? saved.log : []) if (ENTRIES.some(e => e.id === id)) ui.learn(id, true);
 
@@ -129,7 +132,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   // The note under a tapped target
   function tip(t) {
     const u = useOf(t); if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
-    if (t !== me.lock) return ''; if (canUse(u)) return `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;
+    if (t !== me.lock) return ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
   // What was tapped on screen, if anything. Tapping targets it until something else, or empty ground, is tapped.
@@ -147,6 +150,16 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
       const score = Math.max(0, off - size) / slack + off / (size + slack) * .5 + far * .04 + r * .25 - (t === me.lock ? .15 : 0) - (t.a ? .35 * Math.max(0, 1 - off / size) : 0); if (score < low && !hidden(t)) { low = score; best = t; }
     }
     if (best && best === me.lock && canUse(useOf(best))) me.poke = true; else if (best && best !== me.lock) sound.play('lock'); me.lock = best; return !!best;
+  }
+  // Without a finger or a mouse, targets are picked one after another, from left to right on the screen: what is near, and animals from as far as they can be tapped
+  function nextTarget(by) {
+    if (at.hold?.() || ui.state.open || !free() || arrival) return; const { cam } = view; cam.updateMatrixWorld(); const seen = [];
+    for (const t of me.deployed ? [...targets, ...extras.map(u => u.at)] : [setUp.at]) {
+      if (t.on === false || t.only && !t.only.on() || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z); if (d > (t.a ? 45 : 11)) continue;
+      A.set(t.x, t.y, t.z).project(cam); if (A.z > 1 || Math.abs(A.x) > .97 || Math.abs(A.y) > .97 || hidden(t)) continue; seen.push({ t, d, x: A.x });
+    }
+    const near = seen.sort((a, b) => a.d - b.d).filter((s, i) => i < 8 || s.t.a).slice(0, 14).sort((a, b) => a.x - b.x), now = me.lock || me.target, i = near.findIndex(s => s.t === now); if (!near.length) return sound.play('cancel');
+    const pick = i < 0 ? near.reduce((a, b) => b.d < a.d ? b : a) : near[(i + by + near.length) % near.length]; if (pick.t !== me.lock) sound.play('lock'); me.lock = pick.t;
   }
   // Everything that moves by itself
   // A healed world keeps its healed music, even when its ponds run low again later
@@ -302,7 +315,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.rotation.z = me.bank + Math.sin(clock * 1.3) * .05 * me.swim; r.updateMatrixWorld();
     const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z, me.target.y - body.y - .95) - .5, .6, 5) : 1, aim = me.act?.kind === 'scan' ? Math.atan2(me.target.y - body.y - .95, Math.max(.3, Math.hypot(me.target.x - body.x, me.target.z - body.z) - .2)) : undefined;
     eris.update(clock, { act, pose, steady, shut, tool, aim, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: grip || body.swimming ? 14 : me.act?.kind === 'use' || me.emote ? 18 : 9, swap: .55, beam, grip: grip && hold(grip, dt) });
-    view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch, menu, snap);
+    view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch || device.kind === 'pad', menu, snap);       // the camera swings in behind ERIS, because one thumb has to do both looking and pressing
     if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.fov; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.fov - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
     veil.update(view.cam.position, body, dt, snap);
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;

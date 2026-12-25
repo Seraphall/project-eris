@@ -59,7 +59,7 @@ export const sound = (() => {
       store = saves; for (const k in volume) { const kept = parseFloat(saves.get(KEYS[k])); if (kept >= 0 && kept <= 1) volume[k] = kept; else if (k === 'music' && !volume.effects) volume.music = 0; if (volume[k]) before[k] = volume[k]; }       // whoever had the sound off before there was music keeps it off
       for (const n of ['mousedown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, wake, true); document.addEventListener('visibilitychange', rest);
     },
-    get on() { return any(); }, get band() { return band; }, volume: kind => volume[kind], setVolume, onVolume(f) { watch.push(f); f(volume); },
+    wake, get on() { return any(); }, get band() { return band; }, volume: kind => volume[kind], setVolume, onVolume(f) { watch.push(f); f(volume); },
     // Everything off, or back to how it was
     mute() { const off = any(); for (const k in volume) volume[k] = off ? 0 : before[k]; apply(); },
     music(id, state) { if (!band || !volume.music) { if (band?.playing) band.stop(); return; } band.set(piece || id, piece ? {} : state); band.prepare(3); },

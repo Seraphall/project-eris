@@ -4,6 +4,7 @@ import { PLANETS, byId } from './entries.js';
 import { BAG } from './pals.js';
 import { saveInto } from './front.js';
 import { health, landed, nameOf } from './save.js';
+import { device, rich } from './device.js';
 import { makeSettings } from './settings.js';
 import { sound } from './sound.js';
 import { UPGRADES } from './station/rules.js';
@@ -123,7 +124,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   function dismiss() { if (!card.classList.contains('on')) return; clearTimeout(timer); card.classList.remove('on'); sound.play('close'); $('#view').focus({ preventScroll: true }); }
   shut.onclick = dismiss; const quiet = () => { clearTimeout(timer); card.classList.remove('on'); hint.classList.add('gone'); };
   function tell(title, text, { kind, id, sec = 7 } = {}) {
-    const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); if (text) words.append(el('p', { textContent: text }));
+    const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); if (text) words.append(el('p', {}, rich(text)));
     card.replaceChildren(...(id ? [portrait(id, true)] : []), words, shut); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
   }
   let tagWide = 0, doing = '';
@@ -142,7 +143,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     if (!led && lead) box.classList.add('fresh'); led = !!lead || waiting; box.classList.toggle('lead', led);
     for (const k in press) press[k].classList.toggle('glow', lead?.press === k);
     beacon.hidden = !lead || waiting || lead.busy || lead.press === 'scan' || lead.press === 'use'; if (beacon.hidden) return; const { x, y, edge, turn } = lead.spot;
-    beacon.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; beacon.classList.toggle('edge', edge); arrow.style.rotate = `${turn.toFixed(2)}rad`; text(label, lead.press === 'jump' && !state.touch ? 'Space' : lead.far > 8 ? `${Math.round(lead.far)} m` : '');
+    beacon.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; beacon.classList.toggle('edge', edge); arrow.style.rotate = `${turn.toFixed(2)}rad`; if (lead.press === 'jump' && !state.touch) { if (!label.firstElementChild) label.replaceChildren(rich('{jump}')); } else text(label, lead.far > 8 ? `${Math.round(lead.far)} m` : '');
   }
   $('#point').onclick = () => { onPoint(); $('#view').focus({ preventScroll: true }); };
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
@@ -154,9 +155,9 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const items = Object.fromEntries([...bagEl.children].map(e => [e.dataset.item, e]));
 
   const hint = $('#hint');
-  const say = () => { hint.firstElementChild.textContent = state.touch ? 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.' : 'WASD to move, Shift to run, Space to jump. Drag to look around, scroll to zoom.'; };
-  function touch() { if (state.touch) return; state.touch = true; document.body.classList.add('touch'); $('#touch').hidden = false; say(); }
-  if (matchMedia('(pointer: coarse)').matches) touch(); else say();
+  const say = () => { hint.firstElementChild.replaceChildren(rich({ touch: 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.', keys: '{up}{left}{down}{right} to move, {run} to run, {jump} to jump. Drag to look around, scroll to zoom.', pad: '{L} to move, {R} to look around, {jump} to jump, {scan} to scan, {use} to interact.' }[device.kind])); };
+  // Fingers get the joystick and round buttons. Keys and controllers get labels with what to press.
+  function hands() { state.touch = device.kind === 'touch'; $('#touch').hidden = !state.touch; since = 0; say(); } device.onChange(hands); hands(); const touch = () => device.set('touch');
   const hideHint = () => hint.classList.add('gone');
   hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
   return {

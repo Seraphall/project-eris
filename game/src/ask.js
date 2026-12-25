@@ -1,8 +1,10 @@
 // Things that are said over the whole screen: a question with answers to pick from, the bars of a filmed moment, and the title at the very end.
+import { label } from './device.js';
+
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 let open = null;
 const clear = () => { open?.remove(); open = null; document.body.classList.remove('asking', 'filmed'); };
-function show(name, ...kids) { clear(); open = el('div', { id: 'ask', className: name }, ...kids); open.addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); }); document.body.append(open); document.body.classList.add('asking'); void open.offsetWidth; open.classList.add('on'); return open; }
+function show(name, ...kids) { clear(); open = el('div', { id: 'ask', className: name }, ...kids); open.addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); }); const b = open.querySelector('.later'); if (b) { const k = el('kbd', { hidden: true }); k.dataset.pad = 'back'; b.prepend(k); label(open); } document.body.append(open); document.body.classList.add('asking'); void open.offsetWidth; open.classList.add('on'); return open; }
 const focus = () => document.querySelector('#view').focus({ preventScroll: true });
 
 // options: [[words, value], ...]. pick(value) gets the answer, or '' when the question is left alone.
