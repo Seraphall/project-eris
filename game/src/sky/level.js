@@ -5,12 +5,13 @@ import { clamp, hash, lerp, noise, random, smooth } from '../level.js';
 import { rising } from '../gusts.js';
 import { offStation, stationSolids } from '../station/places.js';
 import { CELL } from './ballast.js';
+import { DIAL, NOTE as NEST_NOTE, PERCH, RINGS as WIND, RING_ISLES, offRings, riseRings, ringSolids } from '../areas/rings.js';
 
 export const EDGE = 74, VOID = -60, FALL = -13;                          // height reported where there is no land, and where ERIS is caught after a fall
 export const BASE = { x: 0, z: 18, y: 2 };
 export const ISLES = {
   home: { x: 0, z: 15, r: 15.8, y: 2, deep: 11, seed: 1 }, orchard: { x: -31, z: 0, r: 12.6, y: 3.6, deep: 10, seed: 2 }, basin: { x: 33.2, z: -.6, r: 14, y: 1.2, deep: 10, seed: 3 }, harbour: { x: -1, z: -34, r: 15, y: 5, deep: 13, seed: 4 },
-  west: { x: -18, z: -19, r: 3.6, y: 4.6, deep: 4, seed: 5 }, east: { x: 17, z: -20.5, r: 3.6, y: 3.4, deep: 4, seed: 6 }, far: { x: -47, z: -36, r: 6, y: 2.4, deep: 6, seed: 7 },
+  west: { x: -18, z: -19, r: 3.6, y: 4.6, deep: 4, seed: 5 }, east: { x: 17, z: -20.5, r: 3.6, y: 3.4, deep: 4, seed: 6 }, far: { x: -47, z: -36, r: 6, y: 2.4, deep: 6, seed: 7 }, ...RING_ISLES,
 };
 export const LOOSE = ['orchard', 'basin', 'harbour'];                      // the islands whose engines have lost their ballast
 const at = (id, x, z) => ({ x: ISLES[id].x + x, z: ISLES[id].z + z, y: ISLES[id].y });
@@ -33,7 +34,7 @@ const near = (p, x, z) => Math.hypot(x - p.x, z - p.z);
 // Bridges: from one island's rim to the next. They hang in pieces until the island named first has its weight back.
 const LINKS = [['orchard', 'home'], ['orchard', 'west'], ['basin', 'home'], ['basin', 'east'], ['harbour', 'west'], ['harbour', 'east']];
 const wobble = (i, a) => i.r * (1 + .07 * Math.sin(a * 3 + i.seed * 1.7) + .045 * Math.sin(a * 5 + i.seed * 4.1) + (hash(i.seed, Math.round(a / TAU * SEG) % SEG) - .5) * .05);
-const FLAT = [[BASE, 7.6, 3], ...Object.values(ENGINES).map(p => [p, 1.8, 2]), ...Object.values(POSTS).map(p => [p, 1, 1.5]), [CHART, 2, 2], [CRANE, 3.2, 2], [WHEEL, 2.6, 2], [QUAY, 1.2, 1.5], [MOORING, 3.6, 1.5]];
+const FLAT = [[BASE, 7.6, 3], ...Object.values(ENGINES).map(p => [p, 1.8, 2]), ...Object.values(POSTS).map(p => [p, 1, 1.5]), [CHART, 2, 2], [CRANE, 3.2, 2], [WHEEL, 2.6, 2], [QUAY, 1.2, 1.5], [MOORING, 3.6, 1.5], [DIAL, 13.4, 1], [PERCH, 2.6, 1], [NEST_NOTE, 1.4, 1.5]];
 function rise(id, x, z, k) {       // k: 0 in the middle, 1 at the rim
   const i = ISLES[id]; let h = i.y + ((noise(x * .17 + i.seed * 9, z * .17 + 5) - .45) * 1.7 + (noise(x * .5, z * .5 + i.seed) - .5) * .35) * smooth(1, .8, k) * smooth(2, 8, i.r);
   const flat = (d, r, soft, y) => { h = lerp(h, y, smooth(r + soft, r, d)); };
@@ -111,5 +112,7 @@ const rnd = random(83), clear = (x, z, pad) => near(BASE, x, z) > 8.6 && !film(x
 function scatter(id, n, pad, make) { let tries = 0; const i = ISLES[id]; for (let got = 0; got < n && tries++ < n * 90;) { const a = rnd() * TAU, r = i.r * Math.sqrt(rnd()), x = i.x + Math.cos(a) * r, z = i.z + Math.sin(a) * r; if (clear(x, z, pad)) { solids.push(make(x, z, heightAt(x, z), id)); got++; } } }
 const tree = (x, z, y, id) => { const size = .8 + rnd() * .45; return { type: 'cyl', kind: 'tree', x, z, r: .22 * size, y0: y - .5, y1: y + 4.6 * size, ground: y, size, turn: rnd() * TAU, id }; }, rock = (x, z, y) => { const size = .35 + rnd() ** 2 * .8; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * TAU }; };
 for (const [id, n, m] of [['home', 7, 6], ['orchard', 7, 5], ['basin', 4, 6], ['harbour', 5, 7], ['far', 1, 2]]) { scatter(id, n, 2.2, tree); scatter(id, m, 1.1, rock); }
+for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offRings(solids[i].x, solids[i].z)) solids.splice(i, 1);
+solids.push(...ringSolids);
 export { solids };
-export const SKY_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, fall: FALL, inside, rim: rimAt, pull, rise: gustAt };
+export const SKY_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, fall: FALL, inside, rim: rimAt, pull, rise: b => gustAt(b) || riseRings(b), areas: [WIND] };
