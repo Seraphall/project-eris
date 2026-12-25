@@ -95,8 +95,12 @@ The face button shows the same expression as ERIS, blinks included, so you can s
 - A new game starts on the ship. Continue and Load game start there too: ERIS wakes up on the charging cradle, wherever the game was left. The planets keep all their progress.
 - Star map: swipe, tap a planet, or use the arrow buttons or keys. The planets go round, so the last leads on to the first and back. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell turns from white to green as its hearths are lit, Driftholm loses its violet haze as its islands get their weight back, and Fathomstead's sea clears as it goes down. All six can be visited from the start, and each keeps its own progress in a save.
 - The title screen shows ERIS sitting on the roof of the ship, with only stars behind.
-- The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
-- "Return to ship" in ERIS's menu, under Trip, goes back to the pod bay, without the wake-up.
+- The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. On later trips the landing is shorter: ERIS walks out and the whole base unfolds from the pod, ecodome included.
+- While a planet or the ship loads, ERIS sits in the shaking pod, beside a short briefing on the planet. The height scale is the progress bar. It stays for at least 3.4 seconds.
+- "Return to ship" in ERIS's menu, under Trip, works from anywhere on a planet. The scene cuts to ERIS at the base, which packs itself into the pod, ecodome included. ERIS climbs in, the pod flies back and docks in the pod bay. Replanted plants stay on the planet.
+- Skip or Escape ends any of these scenes, and the loading screen once loading is done. Devices set to reduce motion get the loading screen without the shaking, and no scenes.
+
+![Loading, landing, packing up, taking off and docking](docs/trips.jpg)
 
 ## The ship
 
@@ -408,7 +412,11 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/ship/`: the inside of the ship. `ship.js` puts it together, `rooms.js` is the layout and `records.js` the archive's records (both without rendering), `parts.js` the rooms and things in them, and `archive.js` the archive's screen
 - `src/space.js`: the space around the ship, the planets, the title screen's view and the launch
 - `src/flight.js`: thruster flames and re-entry heat
-- `src/arrive.js`: the landing
+- `src/arrive.js`: the first landing on a planet
+- `src/trip.js`: later landings, and leaving a planet
+- `src/pack.js`: how the base folds into the pod, with no rendering
+- `src/ride.js`: the loading screen. The pod is drawn once as pictures that only CSS moves, because building a planet keeps the page busy. Leaving a planet reloads the page, so the screen is handed to the new page
+- `src/brief.js`: the loading screen's words, with no rendering
 - `src/save.js`: the autosave, three manual saves and reading and writing backups, with no rendering
 - `src/backup.js`: the backup screen
 - `src/news.js`: which log entries and records carry a "New" tag, with no rendering
