@@ -5,6 +5,7 @@ import ERIS from './eris.js';
 import { buildSpace } from './space.js';
 import { play } from './play.js';
 import { makeFullscreen } from './fullscreen.js';
+import { makeTaps } from './tap.js';
 import { makeInstall } from './pwa/install.js';
 import { meadow } from './meadow.js';
 import { forest } from './night/forest.js';
@@ -102,6 +103,7 @@ function start() {
     else if (front.screen === 'home') { const mood = ['surprised', 'love', 'happy'][Math.floor(clock * 7) % 3]; space.react(mood); sound.chirp(mood); }
   });
 
+  makeTaps();
   makeFullscreen({ button: $('#full'), toggle: $('#wide') });
   if (import.meta.env.MODE === 'pwa') makeInstall({ install: $('#install'), renew: $('#renew'), onHelp: () => front.show('getting'),
     place: () => game || busy ? '' : front.screen === 'home' ? 'title' : walking && !front.screen ? 'ship' : '', onReload: () => { if (walking) { hub.close(); saves.next({ to: 'ship' }); } } });

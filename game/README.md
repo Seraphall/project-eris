@@ -84,6 +84,8 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 | Sound on or off | M, or the speaker on the title | Speaker on the title |
 | Fullscreen | G, the button on the title, or ERIS's menu | Button on the title, or ERIS's menu |
 
+Buttons also work while a thumb is on the joystick. Browsers don't make a click out of a second finger, so `src/tap.js` does.
+
 The camera keeps the distance and angle you choose. Things between it and ERIS turn see-through, and on the ship the walls in front of a room drop away. `src/veil.js` picks what fades, and the materials in `concepts/eris/kit.js` do the fading. Only the ground stops the camera.
 
 ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colours, and the tools and upgrades fitted so far, while the camera looks ERIS in the face. **Trip** has how far the planet has healed, "Return to ship" and "Save game"; aboard the ship it is **Star map**. **Settings** has sound, zoom, auto-target, fullscreen, the keys and "Start over".
