@@ -4,7 +4,8 @@ import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
-import { BEACON, COVES, RUIN, heightAt, nearSpit, open, shore, solids, terrain } from './level.js';
+import { buildDeep } from '../dive.js';
+import { BEACON, COVES, RUIN, SEA, heightAt, nearSpit, open, shore, solids, terrain } from './level.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
 import { PLANTS, RING, hushed, quietAt, ringUniforms } from './flora.js';
@@ -29,7 +30,7 @@ export function buildWorld(scene) {
       k.lerp(stone, Math.max(smooth(1.2, -.5, Math.hypot(x - RUIN.x, z - RUIN.z) - RUIN.r + n * 1.4), smooth(.5, -1, Math.hypot(x - BEACON.x, z - BEACON.z) - BEACON.r + n)) * .75); for (const q of p) { v.push(...q); c.push(k.r, k.g, k.b); }
     };
     const at = (i, j) => [lines[i], grid[i][j], lines[j]];
-    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if (Math.max(a[1], b[1], d[1], e[1]) < -4) continue; if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
+    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
     const m = hushed('#ffffff', { rough: .95, rim: .06, pulse: true, id: 'coast-ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false;
   }
@@ -85,12 +86,13 @@ export function buildWorld(scene) {
   // Petals on the wind, only where it is quiet
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([...Array(90)].flatMap(() => [rnd() * 24, rnd() * 5, rnd() * 24]), 3)); const here = { value: 0 }, petals = new T.Points(pg, shader('uniform float uTime;uniform vec3 uFeet;varying float k;void main(){vec3 p=position;p.y=mod(p.y-uTime*.22+sin(uTime+p.x)*.2,5.);p.x+=uTime*.25;p.z+=uTime*.7+sin(uTime*.8+position.x)*.6;p.xz=mod(p.xz-uFeet.xz,24.)-12.+uFeet.xz;p.y+=uFeet.y;k=sin(uTime*3.+position.z*9.);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(12.,70./-m.z);gl_Position=projectionMatrix*m;}',
     'varying float k;uniform float here;uniform vec3 uTint;void main(){vec2 p=gl_PointCoord-.5;p.y*=1.4+abs(k)*2.;if(length(p)>.45)discard;gl_FragColor=vec4(vec3(1.,.7,.8)*uTint,.85*here);\n#include <colorspace_fragment>\n}', { uFeet: feet, here, uTint: tint })); petals.frustumCulled = false; scene.add(petals);
+  const deep = buildDeep(scene, { colours: ['#3aa6b0', '#0d3a50'], see: 26, surface: () => SEA });
   return {
-    sun: daylight.sun, daylight, found,
+    sun: daylight.sun, daylight, found, deep,
     // health: how much of the coast is quiet
     update(dt, { time, body, camera, health, yaw, pixels, wake }) {
       feet.value.set(body.x, body.y, body.z); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 14 + 14 * health, 70 + 32 * health); const u = scene.userData.sea; u.fogNear.value = scene.fog.near; u.fogFar.value = scene.fog.far; u.wake.value = wake;
-      const q = quietAt(body.x, body.z); here.value += (q - here.value) * Math.min(1, dt * 2); petals.visible = here.value > .02;
+      const q = quietAt(body.x, body.z); here.value += (q - here.value) * Math.min(1, dt * 2); petals.visible = here.value > .02; deep.update(dt, camera);
     },
   };
 }

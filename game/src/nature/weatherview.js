@@ -65,6 +65,7 @@ export function buildWeather(scene, kinds, few) {
   return {
     // kind and k: the weather and its strength. share(id): how much of a layer is seen where ERIS stands. sun: which way the sun is. colour: of the mist
     update(dt, { kind, k, body, camera, height, surface, share = () => 1, sun, bow: arc, tone, brightness }) {
+      const eye = camera.position; if (eye.y < surface(eye.x, eye.z)) k = 0;       // none of it reaches under the sea
       const now = kinds[kind]; for (const id in layers) layers[id].update(dt, now?.layers.includes(id) ? k * share(id) : 0, body.x, body.y, body.z);
       if (sheets) {
         mist += ((now?.mist || 0) * k - mist) * Math.min(1, dt * 2); sheets.m.visible = mist > .01;

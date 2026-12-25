@@ -16,6 +16,8 @@ const PICK = {
   skyplum: { item: 'plums', n: 2, text: 'Collect plums', title: 'Skyplums', note: 'Hold on tight, they fall upward. Something slow and heavy would love one.' },
   emberbud: { item: 'kernels', n: 2, text: 'Collect kernels', title: 'Warm kernels', note: 'They steam a little. Something big in the north must be able to smell them from here.' },
   frostlace: { item: 'sugar', n: 2, text: 'Collect sugar', title: 'Frost sugar', note: 'It melts on the tongue, going by the look on ERIS\'s face. Pipfoxes know where to find it.' },
+  sillbloom: { item: 'brine', n: 2, text: 'Collect berries', title: 'Brineberries', note: 'Salty enough to clean bronze with. Something with a garden on its back would cross a street for these.' },
+  lanternkelp: { item: 'pearls', n: 2, text: 'Collect pearls', title: 'Kelp pearls', note: 'They float, and they glow. Rillotters roll them around for a while before they eat them.' },
   nightbell: { item: 'nectar', n: 2, text: 'Collect nectar', title: 'Nightbell nectar', note: 'Moonharts drink this straight from the flower. Hold some out and stand still.' },
 };
 // eats: what wins it over. fly: lands on the hand. small: ERIS bends down to it. treat: what it does once they are friends. far: how close ERIS has to be. gap: where it stops, in metres from ERIS. hold: seconds it stays.
@@ -39,6 +41,10 @@ const PET = {
   dunepip: { small: true, eats: 'berries', offer: 'Offer berries', again: 'Say hello', likes: 'Likes saltpillow berries', far: 4.5, gap: .7, hold: 2.6, won: 'It ate them all, then swept the crumbs away. This dunepip is a friend now.' },
   mosshare: { small: true, eats: 'kernels', offer: 'Offer kernels', again: 'Say hello', likes: 'Likes emberbud kernels', far: 4.5, gap: .76, hold: 2.6, won: 'It ate one and buried the others right there, next to ERIS\'s foot. This mosshare is a friend now.' },
   rootpup: { small: true, eats: 'fluff', offer: 'Offer fluff', again: 'Say hello', likes: 'Likes tetherbloom fluff', far: 4.5, gap: .76, hold: 2.6, won: 'It rolled in the fluff until most of it stuck. This rootpup is a friend now.' },
+  rillotter: { eats: 'pearls', offer: 'Offer pearls', again: 'Pet the rillotter', likes: 'Likes kelp pearls', small: true, far: 5, gap: .95, hold: 2.8, won: 'It rolled the pearl over its nose and back before eating it. This rillotter is a friend now.' },
+  tilecrab: { small: true, treat: 'wave', eats: 'brine', offer: 'Offer berries', again: 'Wave hello', likes: 'Likes brineberries', far: 4.5, gap: .66, hold: 2.6, won: 'It lifted its tile, took the berry and put the tile down again. Then it peeked out. Wave to this tilecrab and it will wave back.' },
+  gardenback: { eats: 'brine', offer: 'Offer berries', again: 'Pet the gardenback', likes: 'Likes brineberries', far: 6, gap: 2, hold: 3, won: 'It woke up just enough to eat from ERIS\'s hand. This gardenback is a friend now.' },
+  lamplet: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5.5, gap: 0, hold: 4.5, won: 'It settled on ERIS\'s hand and dimmed a little, the way something does when it rests.' },
   cinderwing: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5, gap: 0, hold: 4.5, won: 'It landed on ERIS\'s hand. It is as warm as a cup of tea.' },
 };
 export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));
@@ -59,6 +65,8 @@ export function makePals({ life, eris, ui, scene, saved, kit, body, onFriend }) 
   add(held.plums, new T.IcosahedronGeometry(.034, 1), mat(BAG.plums[1], { rough: .3, rim: .4, glow: .2 }), [0, .008, 0]).scale.y = 1.15;
   for (const [x, z, r] of [[0, 0, 0], [.026, .014, 1], [-.022, .018, 2]]) add(held.kernels, new T.OctahedronGeometry(.02, 0), mat(BAG.kernels[1], { glow: .8 }), [x, 0, z], [1.2, r, 0]).scale.set(1, 1.5, 1);
   for (const [x, z, r] of [[0, 0, .017], [.024, .016, .013], [-.022, .012, .014], [.004, -.024, .012]]) add(held.sugar, new T.OctahedronGeometry(r, 0), mat(BAG.sugar[1], { rough: .2, glow: .35 }), [x, 0, z], [x * 40, z * 40, 0]);
+  for (const [x, z, r] of [[0, 0, .021], [.03, .012, .018], [-.024, .02, .019], [.006, -.028, .015]]) add(held.brine, new T.IcosahedronGeometry(r, 0), mat(BAG.brine[1], { rough: .25, glow: .28 }), [x, 0, z]);
+  for (const [x, z, r] of [[0, 0, .026], [.032, .016, .019], [-.024, .02, .021]]) add(held.pearls, new T.IcosahedronGeometry(r, 1), mat(BAG.pearls[1], { rough: .2, glow: .8 }), [x, .004, z]);
   for (const g of Object.values(held)) g.visible = false;
 
   // Little hearts that float up from a happy animal

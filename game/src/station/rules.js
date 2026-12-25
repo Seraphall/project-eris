@@ -2,7 +2,7 @@
 // The satchel and upgrades belong to ERIS and go to every planet. Each planet's station has its own beds and its own helpers.
 export const ITEMS = {
   // Treats, gathered from plants
-  seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0', where: 'Collect them from hushcaps in Gloamwold.' }, nectar: { name: 'Nectar', colour: '#b79bff' }, berries: { name: 'Berries', colour: '#e8574f' }, syrup: { name: 'Syrup', colour: '#f0c25a' }, fluff: { name: 'Fluff', colour: '#fff3da' }, plums: { name: 'Skyplums', colour: '#a566d6' }, kernels: { name: 'Warm kernels', colour: '#ff8a4e' }, sugar: { name: 'Frost sugar', colour: '#e4f1ff' },
+  seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0', where: 'Collect them from hushcaps in Gloamwold.' }, nectar: { name: 'Nectar', colour: '#b79bff' }, berries: { name: 'Berries', colour: '#e8574f' }, syrup: { name: 'Syrup', colour: '#f0c25a' }, fluff: { name: 'Fluff', colour: '#fff3da' }, plums: { name: 'Skyplums', colour: '#a566d6' }, kernels: { name: 'Warm kernels', colour: '#ff8a4e' }, sugar: { name: 'Frost sugar', colour: '#e4f1ff' }, brine: { name: 'Brineberries', colour: '#5f7ff0' }, pearls: { name: 'Kelp pearls', colour: '#ffd27a' },
   // Materials. where: how to get one, shown while the workshop is short of it
   fibre: { name: 'Threadgrass fibre', colour: '#e0c27a', where: 'Grow threadgrass in a greenhouse. The seeds come from Sedgemere.' },
   resin: { name: 'Bulb resin', colour: '#e58a5a', where: 'Grow thirstbulbs in a greenhouse. The juice comes from Sedgemere.' },
@@ -20,11 +20,15 @@ export const ITEMS = {
   lace: { name: 'Ice lace', colour: '#bfe0f5', where: 'Grow frostlace in a greenhouse. The sugar comes from Hoarfell.' },
   coil: { name: 'Cold coil', colour: '#7fb2d8', where: 'Take one from a chill stack in Hoarfell once its valley has thawed.' },
   cinder: { name: 'Live cinder', colour: '#ff6a3c', where: 'Befriend a pipfox in Hoarfell, then send it out from the wildlife bay.' },
+  rubber: { name: 'Kelp rubber', colour: '#7d8f3f', where: 'Grow lantern kelp in a greenhouse. The pearls come from Fathomstead.' },
+  lacquer: { name: 'Bloom lacquer', colour: '#f2b8cc', where: 'Grow sillblooms in a greenhouse. The brineberries come from Fathomstead.' },
+  glass: { name: 'Bell glass', colour: '#9fe0d8', where: 'Befriend a rillotter in Fathomstead, then send it out from the wildlife bay.' },
+  gasket: { name: 'Old gasket', colour: '#c08a5a', where: 'Take one from a sluice in Fathomstead once it is open.' },
   // Seedlings, for planting cut ground. The key is start_ and the crop, see nature/plots.js
   start_threadgrass: { name: 'Threadgrass seedlings', colour: '#a9c96a' }, start_thirstbulb: { name: 'Thirstbulb seedlings', colour: '#a35d78' }, start_hushcap: { name: 'Hushcap seedlings', colour: '#38c8d8' }, start_nightbell: { name: 'Nightbell seedlings', colour: '#7d63c9' }, start_whisperreed: { name: 'Whisper reed seedlings', colour: '#9fc27a' }, start_saltpillow: { name: 'Saltpillow seedlings', colour: '#e6a9b8' }, start_tetherbloom: { name: 'Tetherbloom seedlings', colour: '#e9dca0' }, start_skyplum: { name: 'Skyplum seedlings', colour: '#8f6fc4' }, start_emberbud: { name: 'Emberbud seedlings', colour: '#ef8a58' }, start_frostlace: { name: 'Frostlace seedlings', colour: '#a9cfe8' },
   lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with notched walls. Something on top of it still shines.' },
 };
-export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k) && !SEEDLINGS.includes(k));
+export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k) && !SEEDLINGS.includes(k));
 // What the greenhouse grows: how much of a treat it takes, what comes out, and how many seconds that takes
 export const BEDS = 3, CROPS = {
   threadgrass: { name: 'Threadgrass', uses: 'seeds', n: 2, gives: 'fibre', yields: 2, sec: 60 },
@@ -37,6 +41,8 @@ export const BEDS = 3, CROPS = {
   skyplum: { name: 'Skyplum', uses: 'plums', n: 2, gives: 'strut', yields: 2, sec: 60 },
   emberbud: { name: 'Emberbud', uses: 'kernels', n: 2, gives: 'wax', yields: 2, sec: 60 },
   frostlace: { name: 'Frostlace', uses: 'sugar', n: 2, gives: 'lace', yields: 2, sec: 60 },
+  lanternkelp: { name: 'Lantern kelp', uses: 'pearls', n: 2, gives: 'rubber', yields: 2, sec: 60 },
+  sillbloom: { name: 'Sillbloom', uses: 'brine', n: 2, gives: 'lacquer', yields: 2, sec: 60 },
 };
 // What a friend finds when it is sent out: which treat it takes along, if any, and what it comes back with
 export const HELPERS = {
@@ -60,6 +66,9 @@ export const HELPERS = {
   dunepip: { name: 'Dunepip', uses: 'berries', gives: 'start_saltpillow', yields: 2, sec: 45, text: 'Digs up saltpillows with the roots still on.' },
   mosshare: { name: 'Mosshare', uses: 'kernels', gives: 'start_emberbud', yields: 2, sec: 45, text: 'Remembers a few of the kernels it buried. They have sprouted.' },
   rootpup: { name: 'Rootpup', uses: 'fluff', gives: 'start_tetherbloom', yields: 2, sec: 45, text: 'Comes home with seedlings between its toes.' },
+  rillotter: { name: 'Rillotter', uses: 'pearls', gives: 'glass', yields: 1, sec: 45, text: 'Has a whole collection of glass, and will trade.' },
+  tilecrab: { name: 'Tilecrab', uses: 'brine', gives: 'pearls', yields: 3, sec: 45, text: 'Walks along the bottom, where the kelp drops its pearls.' },
+  lamplet: { name: 'Lamplet', gives: 'brine', yields: 3, sec: 45, text: 'Drifts from sill to sill and comes back sticky.' },
 };
 // How many seedlings a grown bed gives when it is lifted instead of harvested
 export const LIFTED = 3;
@@ -69,6 +78,7 @@ export const UPGRADES = {
   glider: { name: 'Glider', needs: { silk: 4, strut: 2, down: 2, lodestone: 2 }, text: 'Two folding wings for ERIS\'s back. They carry it across gaps no jump can cross, and up on rising air.', made: 'Jump, then jump again in the air to open the wings. Once more folds them. Rising air lifts ERIS, and Stillsound has some of that too.' },
   light: { name: 'Light scanner', needs: { lens: 1, spring: 1, resin: 2, spores: 4 }, text: 'A second lens for ERIS\'s scanner, lit by hushcap spores. It brings out writing that has faded from sight.', made: 'Faded writing shows up when ERIS comes close, and can be scanned. Sedgemere has a few stones that look blank.' },
   heat: { name: 'Heat core', needs: { wax: 4, lace: 2, coil: 2, cinder: 2 }, text: 'A cinder that never goes out, held in wax and cold coil so that ERIS stays comfortable. It melts old ice and warms the ground.', made: 'Snow melts around ERIS, and an ember in its hand never goes cold. It also opens old ice, and wakes seeds that are waiting for a warm day. One such ring lies in Gloamwold.' },
+  dive: { name: 'Dive seal', needs: { rubber: 4, lacquer: 2, glass: 2, gasket: 2 }, text: 'Rubber and lacquer in every joint, and a glass bell of air. Deep water stops being the edge of the map.', made: 'Walk into deep water to dive. Hold jump to rise, and let go to sink. Fathomstead goes down a long way, and something lies on the bottom off Stillsound.' },
 };
 
 const MOST = 99, whole = n => Number.isInteger(n) && n > 0 ? Math.min(MOST, n) : 0, plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
