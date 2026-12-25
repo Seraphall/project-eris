@@ -1,6 +1,7 @@
 // The night forest: ground shape, everything solid in it, and where light can travel. Pure data, no rendering.
 import { clamp, lerp, makeGround, noise, random, smooth } from '../level.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
+import { CROWN, LINES, crownSolids, offCrown, shapeCrown } from '../areas/crown.js';
 
 export const EDGE = 60;
 export const BASE = { x: 1, z: 21, y: .5 };
@@ -51,9 +52,9 @@ function shape(x, z) {
   const [d, y] = nearPath(x, z); h = lerp(h, y, smooth(6, 1.8, d));
   flat(COURT, COURT.r, 5); flat(BASE, 7.6, 4); flat(HOLE, 1.5, 3); flat(TOWER, TOWER.r, 4); flat(NICHE, 3, 3);
   const r = Math.hypot(x, z);
-  return h + smooth(46, 56, r) * (8.5 + 9 * noise(x * .07 + 17, z * .07 + 4)) + smooth(66, 110, r) * 24 * noise(x * .05 + 9, z * .05);
+  return shapeCrown(h + smooth(46, 56, r) * (8.5 + 9 * noise(x * .07 + 17, z * .07 + 4)) + smooth(66, 110, r) * 24 * noise(x * .05 + 9, z * .05), x, z);
 }
-export const { terrain, heightAt } = makeGround(shape);
+export const { terrain, heightAt } = makeGround(shape, LINES);
 
 // --- Solids, in the same form as the meadow's
 const solids = [];
@@ -82,10 +83,13 @@ solids.push({ type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.
 // Room for a plant: away from the base, the ruins, the machines, the path of light and other round solids
 const film = (x, z) => z > BASE.z - 2 && Math.abs(x - BASE.x + 3) < 6;       // where the landing is filmed from
 const vacant = (x, z, gap = .1, path = 1) => Math.hypot(x - BASE.x, z - BASE.z) > 2.4 && Math.hypot(x - dome.x, z - dome.z) > 2.9 && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r - .5 && Math.hypot(x - HOLE.x, z - HOLE.z) > 2.2 && nearPath(x, z)[0] > path && solids.every(s => s.type === 'box' || Math.hypot(x - s.x, z - s.z) > s.r + gap);
-export const open = (x, z, gap, path) => vacant(x, z, gap, path) && offStation(BASE, x, z) && Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + .3 && Math.hypot(x - NICHE.x, z - NICHE.z) > 2.6 && Math.hypot(x - SEEDS.x, z - SEEDS.z) > SEEDS.r + .6;
+export const open = (x, z, gap, path) => vacant(x, z, gap, path) && offStation(BASE, x, z) && Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + .3 && Math.hypot(x - NICHE.x, z - NICHE.z) > 2.6 && Math.hypot(x - SEEDS.x, z - SEEDS.z) > SEEDS.r + .6 && offCrown(x, z);
 const rnd = random(23), clear = (x, z, gap) => Math.hypot(x - BASE.x, z - BASE.z) > 9 && !film(x, z) && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r + 1.5 && Math.hypot(x - HOLE.x, z - HOLE.z) > 5 && vacant(x, z, gap, 3.1);
 function scatter(n, gap, max, make) { let tries = 0; for (let got = 0; got < n && tries++ < n * 40;) { const a = rnd() * Math.PI * 2, r = 5 + (max - 5) * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (clear(x, z, gap)) { if (Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + 3.5 && Math.hypot(x - NICHE.x, z - NICHE.z) > 5) solids.push(make(x, z, heightAt(x, z))); got++; } } }
 scatter(74, 3.6, 47, (x, z, y) => { const size = .95 + rnd() * .7; return { type: 'cyl', kind: 'tree', x, z, r: .3 * size, y0: y - .5, y1: y + 5 * size, ground: y, size, turn: rnd() * 6.3 }; });
 scatter(26, 1.8, 45, (x, z, y) => { const size = .45 + rnd() ** 2 * 1.2; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
+// The last crown comes last and clears the way to it, so every other tree and rock stays where it was
+for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offCrown(solids[i].x, solids[i].z)) solids.splice(i, 1);
+solids.push(...crownSolids);
 export { solids };
-export const FOREST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome };
+export const FOREST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [CROWN] };

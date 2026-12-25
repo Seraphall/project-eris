@@ -34,5 +34,5 @@ test('with the door open ERIS walks in, around the pool and out again', () => {
   for (const [x, z] of [[0, 9], [0, 7], [0, 4]]) { const p = out(x, z); assert.ok(Math.abs(heightAt(p.x, p.z) - HOLLOW.y) < .1); assert.ok(floorAt(p.x, p.z, 3) < 3); }
 });
 test('the writing never says who is reading it', () => {
-  const list = MEADOW.filter(e => e.kind === 'Ancient writing' || e.id === 'keeper' || e.id === 'sedge'); assert.equal(list.length, 6); assert.doesNotMatch(list.flatMap(e => [e.name, e.where, e.text]).join(' '), /\b(operators?|pilots?|crew|captain|human|you|your|remote|controls?|alone)\b/i);
+  const list = MEADOW.filter(e => e.kind === 'Ancient writing' || e.id === 'keeper' || e.id === 'sedge'); assert.equal(list.length, 7); assert.doesNotMatch(list.flatMap(e => [e.name, e.where, e.text]).join(' '), /\b(operators?|pilots?|crew|captain|human|you|your|remote|controls?|alone)\b/i);
 });

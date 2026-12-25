@@ -22,15 +22,15 @@ export const ICE_SKY = {
 export function buildWorld(scene) {
   const daylight = buildDaylight(scene, ICE_SKY), rnd = random(29), found = [];
   {   // Ground, one flat colour per triangle, as it looks without snow. `lie` says where snow can stay: not on steep rock.
-    const { lines, grid } = terrain, v = [], c = [], lie = [], C = x => new T.Color(x), grass = ['#8fc07a', '#a2cd86', '#7db072'].map(C), rock = C('#7f8a9a'), dark = C('#67717f'), stone = C('#a3acb4'), silt = C('#8d8a74'), ash = C('#5d5350'), bloom = C('#d9b26a');
+    const { lines, depths, grid } = terrain, v = [], c = [], lie = [], C = x => new T.Color(x), grass = ['#8fc07a', '#a2cd86', '#7db072'].map(C), rock = C('#7f8a9a'), dark = C('#67717f'), stone = C('#a3acb4'), silt = C('#8d8a74'), ash = C('#5d5350'), bloom = C('#d9b26a');
     const tri = (...p) => {
       const x = (p[0][0] + p[1][0] + p[2][0]) / 3, z = (p[0][2] + p[1][2] + p[2][2]) / 3, n = hash(x * 3.1, z * 2.3), i = n < .5 ? 0 : n < .8 ? 1 : 2, steep = smooth(.8, 1.35, Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) / 2);
       const k = grass[i].clone(); k.lerp(bloom, smooth(.62, .74, noise(x * .15 + 60, z * .15)) * .4); k.lerp(silt, smooth(LAKE.r + 1.5, LAKE.r - 1, Math.hypot(x - LAKE.x, z - LAKE.z) + n)); k.lerp(i ? rock : dark, steep);
       k.lerp(stone, Math.max(smooth(1.2, -.5, Math.hypot(x - RUIN.x, z - RUIN.z) - RUIN.r + n * 1.4), smooth(1, -1, Math.hypot(x - ENGINE.x, z - ENGINE.z) - ENGINE.r + n)) * .75); for (const f of [EMBERS, ...Object.values(VALLEYS)]) k.lerp(ash, smooth(3.4, 1.2, Math.hypot(x - f.x, z - f.z) + n * .8) * .8);
       for (const q of p) { v.push(...q); c.push(k.r, k.g, k.b); lie.push(1 - steep * .8); }
     };
-    const at = (i, j) => [lines[i], grid[i][j], lines[j]];
-    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
+    const at = (i, j) => [lines[i], grid[i][j], depths[j]];
+    for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < depths.length - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, d, b); tri(e, b, d); } else { tri(a, e, b); tri(a, d, e); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('lie', new T.Float32BufferAttribute(lie, 1)); g.computeVertexNormals();
     const m = frosted('#ffffff', { rough: .92, rim: .08, pulse: true, id: 'ice-ground' }, { ground: true }); m.vertexColors = true; add(scene, g, m).castShadow = false;
   }

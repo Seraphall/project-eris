@@ -49,7 +49,9 @@ npm test          # movement, puzzle, ship, save, music and time of day tests
 | Move | WASD or arrows | Joystick; push further to run |
 | Run | Shift | |
 | Jump | Space, hold to go higher | Jump button, hold to go higher |
-| Climb a notched wall, with grips | Push against it; jump leaps off | Push against it; jump leaps off |
+| Climb a notched wall, with grips, or roots, without | Push against it | Push against it |
+| Leap on a wall | Space while pushing up or sideways; with no direction it lets go | Jump while pushing up or sideways; with no direction it lets go |
+| Move along a ledge | Push sideways while hanging | Push sideways while hanging |
 | Glide, with the glider | Space again in the air; once more folds the wings | Jump again in the air; once more folds the wings |
 | Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go |
 | Target | Click something | Tap something |
@@ -124,7 +126,7 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 
 ## Living planets
 
-Every planet has weather, animals that come with it, and ground to replant. The three animals add three entries to each log, on top of the counts further down. None of it is needed to heal a planet, and it all works with older saves. The code is in `src/nature/`.
+Every planet has weather, animals that come with it, and ground to replant. The three animals add three entries to each log, and the [areas past the hills](#areas-past-the-hills) five more, on top of the counts further down. None of it is needed to heal a planet, and it all works with older saves. The code is in `src/nature/`.
 
 ![Rain, sporefall, a squall, snow and rain that falls upwards](docs/living-weather.jpg)
 
@@ -187,15 +189,47 @@ Items, crops, helpers and upgrades are lists in `src/station/rules.js`. An upgra
 
 The six new log entries bring the meadow's log to 19. What the writing says is in `src/entries.js`, and the two archive records about it are in `src/ship/records.js`. All of it is a draft. The layout and the rules are in `src/hollow/rules.js`; the answer to the puzzle follows from `STONES` there. To let another planet have faded writing, use `ink` and `words` in `src/hollow/view.js`.
 
-## Notched walls
+## Areas past the hills
 
-With the grips, pushing against a wall marked `climb: true` in a level's solids climbs it. Pull back to go down, push sideways to move along, let go to hang on, and jump to leap off. Without them ERIS can't hold the wall.
+*Spoilers.* Every planet has one more area outside its old edge. The way in needs something made on another planet. None of them is needed to heal a planet or to reach the ending, and saves from before they existed load as they are.
+
+![One area on each planet](docs/areas.jpg)
+
+| Planet | Area | Takes | How it works |
+| --- | --- | --- | --- |
+| Sedgemere | The old headwater, north of the spring | Sound emitter, grips | Three wheels move waterfalls off the notched walls of the first dam. Turn the wheel on the ground, climb the left wall, turn that wheel, cross the middle, turn the right wheel, drop down and turn the first wheel back, climb the right wall, turn its wheel and cross back, then climb to the top. |
+| Gloamwold | The last crown, south | Grips, glider | Five lanterns on giant trees are tied together with vines. Touching one also changes the ones its vines run to. The tall tree, then the highest broken one, then the third. |
+| Stillsound | The cove no horn can reach, east, through a tunnel under the sea | Dive seal, light scanner | Five bells weigh 1, 2, 3, 5 and 7, which is written on their posts in faded ink. Hang 7 and 2 on one arm and the rest on the other. |
+| Hoarfell | The spring that never froze, west, across a chasm | Glider, heat core | Three columns of ice share six measures of water. A tap runs until one column is empty or the other is full. Make them stand 3, 2 and 1 high, and climb. |
+| Driftholm | The wind rings, east of the basin | Glider, sound emitter | Three rings of sails, each with one gap, and posts that turn them. Line up the inner ring last. The wind then rises from the middle and carries a glider to the rock above. |
+| Fathomstead | The deep gardens, north of the great well | Dive seal, heat core | Currents run one way through six gates, and wheels turn some of them around. East, turn, south, west, north, turn, west, turn, north, east, middle. |
+
+Each has a plant, an animal, two machines and a piece of writing for the log, which makes five more entries per planet. The writing was left by somebody who stayed behind there, and always ends with the outline of a hand. The archive has a record for each, and one more for all six. Names, notes and story are drafts.
+
+`src/areas/` has two files for each area: one with where things stand and how the puzzle works, without rendering, and a `-view.js` with what it looks like. `area.js` shapes the land and `view.js` joins an area to its planet. `test/areas.test.js` checks that every way in is shut until it is opened, that nobody climbs out or gets stuck, and that every puzzle can be solved from every state it can get into. To add an area:
+
+- Describe it (`{ id, x, z, y, r, wall, edge, pass }`), and let the planet's `level.js` call its shape, push its solids, keep trees out of it and list it in `areas`
+- Give `makeGround` extra `LINES` where the area is, or the ground there will be coarse
+- Add its entries to `src/areas/entries.js`, its sounds to `src/sfx.js`, and the view to `src/areas/areas.js`
+
+## Climbing
+
+Solids in a planet's level say how they can be climbed. Boxes and round solids both work.
+
+- `grab: true`: the top edge can be held and climbed onto. Hanging there, ERIS can move sideways, round corners, and on to the next edge if it is close and about as high.
+- `climb: true`: the sides are notched, and with the grips ERIS can hold on anywhere. Push toward the wall to go up, pull back to go down and push sideways to follow it, also round corners and all the way round a trunk. Keep the stick where it is and ERIS keeps going the same way round. Let go to hang on.
+- `climb: 'free'`: roots, vines and rungs, which nobody needs grips for.
+- `holds(x, y, z)`: optional, and returns false where the wall gives no hold right now, such as under running water. ERIS slips off.
+
+A jump on a wall goes where the stick points: up reaches for a hold 1.3 metres higher, sideways leaps along the wall and over a gap of about 2 metres to the next one, and no direction leaps off. Nothing tires, so there is no meter to watch.
+
+The rules are in `src/physics.js` and the tests in `test/climb.test.js`.
 
 ## Ledges
 
 A jump that falls short of a platform catches its edge. Keep pushing toward it and ERIS climbs up. Let go of the controls and ERIS hangs there until you push, jump, or pull away to drop. From flat ground, ERIS can get up about 2.4 metres.
 
-Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the fallen slab. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress, so later climbing can build on it.
+Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the fallen slab. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress.
 
 ## Day and night
 
@@ -375,6 +409,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
 - `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings stand (both without rendering), `models.js` the buildings and `panel.js` their screens
+- `src/areas/`: one more area on every planet, see [Areas past the hills](#areas-past-the-hills)
 - `src/nature/`: weather, visiting animals and replanting on any planet. `worlds.js` and `entries.js` are the data, `weather.js` and `plots.js` the rules (all without rendering), `weatherview.js` rain, snow, mist and rainbows, `air.js` what weather does to the light, `beasts.js` the animals' models, `wild.js` how they behave, `plotview.js` the patches, and `nature.js` puts it together
 - `src/dome.js`: what lives in an ecodome, at a base or in the observatory
 - `src/observatory.js`: the room on the ship with every ecodome

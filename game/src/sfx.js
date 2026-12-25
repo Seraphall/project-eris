@@ -205,6 +205,13 @@ export const EFFECTS = {
   // --- Weather, and the animals that come with it
   thunder(s) { s.hiss([420, 90, 60], { len: 3.2, hold: .5, attack: .12, gain: .3, q: .5, type: 'lowpass', echo: .5 }); s.tone([62, 38], { at: .1, len: 2.4, attack: .2, gain: .16 }); s.grains(9, 1.6, [120, 420], { at: .2, gain: .12, len: .16, q: .8 }); },
   treebell(s) { s.tone(1568, { len: 1.1, gain: .035, echo: .6 }); s.tone(1568 * 2.76, { len: .35, gain: .01, echo: .5 }); },       // a bellcap tree in the rain
+  // The animals of the areas past the hills
+  wren(s) { let f = s.rnd(2600, 3000); for (let i = 0; i < 7; i++) { s.tone([f, f * 1.18], { at: i * .055, len: .05, gain: .035, attack: .006 }); f *= i % 3 === 2 ? 1.22 : .93; } },
+  barkling(s) { const f = s.rnd(900, 1150); for (let i = 0; i < 5; i++) s.hiss(f * (1 + i * .12), { at: i * .07, len: .03, gain: .2, q: 9 }); s.tone([f * .5, f * .8], { at: .36, len: .12, gain: .05, type: 'triangle' }); },
+  tipplover(s) { const f = s.rnd(1500, 1700); for (const [at, k] of [[0, 1], [.14, 1.33], [.28, 1]]) s.tone([f * k, f * k * 1.06], { at, len: .11, gain: .05, attack: .01, echo: .4 }); },
+  glassfin(s) { const f = s.rnd(2100, 2600); for (let i = 0; i < 4; i++) s.tone(f * [1, 1.5, 1.25, 2][i], { at: i * .09, len: .35, gain: .024, attack: .004, echo: .6 }); },
+  hoopray(s) { const f = s.rnd(420, 480); s.tone([f, f * 1.5, f], { len: .7, attack: .12, gain: .06, vib: [5, 14], echo: .7 }); },
+  drifteel(s) { const f = s.rnd(210, 250); s.tone([f, f * 1.8], { len: .55, attack: .1, gain: .08, vib: [7, 22], echo: .6 }); s.tone([f * 2, f * 3], { at: .3, len: .3, attack: .08, gain: .03, echo: .6 }); },
   heron(s) { const k = s.rnd(.94, 1.06); s.tone([330 * k, 262 * k], { len: .34, attack: .03, gain: .1, type: 'sawtooth', cut: 900, vib: [26, 60], echo: .5 }); s.tone([311 * k, 233 * k], { at: .42, len: .42, attack: .04, gain: .08, type: 'sawtooth', cut: 800, vib: [24, 60], echo: .5 }); },
   cupsnail(s) { bubble(s, s.rnd(360, 460), 0, .06); bubble(s, s.rnd(480, 620), .16, .05); s.hiss([900, 500], { at: .05, len: .3, attack: .1, gain: .02, q: 2 }); },
   tuftling(s, { treat }) { for (let i = 0; i < (treat ? 5 : 3); i++) { const f = s.rnd(1050, 1350); s.tone([f, f * 1.22], { at: i * .09, len: .06, attack: .01, gain: .06, type: 'triangle' }); } s.grains(4, .25, [2600, 5200], { gain: .03, len: .02 }); },

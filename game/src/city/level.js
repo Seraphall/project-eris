@@ -5,6 +5,7 @@ import { clamp, hash, lerp, makeGround, noise, random, smooth } from '../level.j
 import { rising } from '../gusts.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { LEVELS } from './tide.js';
+import { DEEP, LINES as MORE, current, deepSolids, offDeep, shapeDeep } from '../areas/deep.js';
 
 export const EDGE = 64, WADE = .98, FLOOR = -13;                        // how deep ERIS can wade, and how deep the drop is
 export const STREETS = [-4, -2.3, -.5, 1.3];                             // the square, then each street further out
@@ -41,9 +42,9 @@ function shape(x, z) {
   h = lerp(h, lerp(STREETS[2], BASE.y, clamp((z - 21.6) / 9.8)), smooth(3.6, 2.2, Math.abs(x - WAY)) * smooth(20.6, 21.8, z) * smooth(33, 31.6, z));       // the way down from the base to the middle street
   h += smooth(46, 57, d) * (9 + 9 * noise(x * .07 + 13, z * .07 + 6)) * (1 - drop(x, z)) + smooth(64, 110, d) * 22 * noise(x * .05 + 1, z * .05) * (1 - drop(x, z));
   const deep = FLOOR + rough * 2.4 * smooth(WELL.r + 2.6, WELL.r + 6, near(WELL, x, z)) * smooth(2.5, 5, Math.min(near(STELE, x, z), near(EAR, x, z), near(ICE, x, z))) + smooth(54, 74, d) * 4 * noise(x * .1, z * .1);
-  return lerp(h, deep, drop(x, z));
+  return shapeDeep(lerp(h, deep, drop(x, z)), x, z);
 }
-export const { terrain, heightAt } = makeGround(shape);
+export const { terrain, heightAt } = makeGround(shape, MORE);
 export const streetAt = (x, z) => { const d = Math.hypot(x, z); return drop(x, z) > .04 ? -1 : d < 9 ? 0 : d < 19.5 ? 1 : d < 30 ? 2 : 3; };
 
 // --- Solids, in the same form as on the other planets
@@ -79,6 +80,8 @@ for (const [x, z, h] of [[-5.4, -14, 5], [5.4, -14, 6.5], [-5.4, -20, 4], [5.4, 
 function scatter(n, pad, make, ok) { let tries = 0; for (let got = 0; got < n && tries++ < n * 60;) { const a = rnd() * Math.PI * 2, r = 6 + 48 * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x, z) < 56 && near(BASE, x, z) > 9 && !film(x, z) && ok(x, z) && open(x, z, pad) && MARKS.every(p => near(p, x, z) > 3) && !(Math.abs(x) < 3.4 && z < -6 && z > -36)) { solids.push(make(x, z, heightAt(x, z))); got++; } } }
 scatter(38, 1.6, (x, z, y) => { const size = .8 + rnd() * .5; return { type: 'cyl', kind: 'kelp', clear: true, x, z, r: .16 * size, y0: y - .5, y1: y + 1.2, ground: y, size, turn: rnd() * 6.3 }; }, (x, z) => { const y = heightAt(x, z); return y < -1.9; });
 scatter(30, 1.4, (x, z, y) => { const size = .4 + rnd() ** 2 * 1; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; }, () => true);
+for (let i = solids.length; i--;) if ((solids[i].kind === 'kelp' || solids[i].kind === 'rock') && !offDeep(solids[i].x, solids[i].z)) solids.splice(i, 1);
+solids.push(...deepSolids);
 export { solids };
 
 // --- Water. sea.y is set by the planet. Inside the well there is none.
@@ -102,5 +105,5 @@ export function wash(b) {
 const dry = (x, z) => Math.hypot(x, z) < EDGE - 10 && heightAt(x, z) > seaAt(x, z) - WADE + .3 && drop(x, z) < .3 && solids.every(s => s.off || s.kind === 'barge' || (s.type === 'cyl' ? near(s, x, z) > s.r + .4 : near(s, x, z) > Math.hypot(s.hx, s.hz) + .3));
 // The air in the well only rises once the vents have been opened from the ledge
 export const vents = { on: false }; const air = rising(GUSTS);
-export const CITY_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, keep, sea: seaAt, rise: b => vents.on ? air(b) : 0 };
+export const CITY_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [DEEP], keep: (b, x0, z0) => { keep(b, x0, z0); current(b); }, sea: seaAt, rise: b => vents.on ? air(b) : 0 };
 export { clamp, hash };
