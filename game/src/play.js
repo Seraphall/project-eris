@@ -16,6 +16,7 @@ import { buildDust } from './world.js';
 import { buildDome } from './dome.js';
 import { makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
+import { keep, makeVeil } from './veil.js';
 import { makeInput } from './input.js';
 import { PLANETS, byId } from './entries.js';
 import { makePals } from './pals.js';
@@ -38,13 +39,13 @@ const READY = .6, SCAN = 1.7, USE = .95;                                        
 export async function play(planet, { gl, eris, canvas, saves, slot, film, breathe, onReady, onLeave, onScene, onMap }) {
   enter(planet.land); const { id: here, entries: ENTRIES, reach: REACH, hub } = planet, BASE = planet.land.base, SIZE = { greenhouse: [1.5, 1, 1], bay: [1.5, 1, 1], workshop: [1.4, 1.1, 1], pod: [1.2, 1.2, 1], tablet: [.5, .5, .6], ...planet.size };
   const file = saves.read(slot) || { played: 0, skin: 'silver' }, saved = file[here] || {}, first = !hub && !landed(file, here);
-  const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; await breathe();
+  const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), veil = makeVeil(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; await breathe();
   const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit);
   let played = file.played;
   const nature = at.nature ? buildNature(planet, at, { scene, saved: saved.nature, kit, played: () => played, few: matchMedia('(pointer: coarse)').matches }) : null; if (nature) targets.push(...nature.targets); await breathe();
   onScene(scene);
   let dived = false, gone = false, ready = false, arrival = null;
-  let wings = null; const fit = () => { body.climber = kit.has('grips'); body.glider = kit.has('glider') && !hub; if (kit.has('glider')) wings = wearGlider(eris); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); if (kit.has('heat')) wearHeat(eris); body.diver = kit.has('dive') && !hub; if (kit.has('dive')) wearDive(eris); }; fit();
+  let wings = null; const fit = () => { body.climber = kit.has('grips'); body.glider = kit.has('glider') && !hub; if (kit.has('glider')) wings = wearGlider(eris); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); if (kit.has('heat')) wearHeat(eris); body.diver = kit.has('dive') && !hub; if (kit.has('dive')) wearDive(eris); keep(eris.root); }; fit();
   const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { view.zoom = k; }, onToggle: () => input.release(), onReset: () => { gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), [here]: {} }); onLeave(); }, onLeave: () => { store(); gone = true; onLeave(); }, portrait: picture });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : 'Click something to target it.', { sec: 3 }); }, onMenu: on => { if (arrival) return; if (on === false && !ui.state.open) ui.dismiss(); else ui.toggle(on === false ? '' : 'menu', on); }, onLog: () => arrival || ui.toggle('log'), onTouch: ui.touch });
   at.sun.shadow.map?.dispose(); at.sun.shadow.map = null; at.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
@@ -132,7 +133,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   function arrive(dt) {
     input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
     eris.update(clock, { act: a.act, dt, go: a.go || 0, dist: a.dist || 0, face: a.face, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
-    view.update({ x: body.x, y: body.y, z: body.z, yaw: me.yaw, speed: 0 }, dt, false, ui.state); a.film(clock); scenery(dt, 0);
+    view.update({ x: body.x, y: body.y, z: body.z, yaw: me.yaw, speed: 0 }, dt, false, ui.state); a.film(clock); veil.off(); scenery(dt, 0);
     if (a.over) { arrival = null; r.visible = true; store(); onReady(); if (first || hub) ui.firstHint(); }
   }
 
@@ -219,6 +220,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     eris.update(clock, { act, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: grip ? 14 : 9, swap: .55, beam, grip: grip && { at: holds(grip), k: grip.climb ? 1 - smooth(.6, .9, grip.climb) : smooth(0, .09, grip.t) } });
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch, menu, snap);
     if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.fov; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.fov - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
+    veil.update(view.cam.position, body, dt, snap);
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
@@ -231,9 +233,9 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   eris.root.visible = true;       // the launch hides ERIS once it is inside the pod
   if (film) { arrival = hub ? at.arrive({ body, me, tall: W / H < .8 }) : makeArrival({ how: first ? 'land' : 'back', pod: at.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8, pace: eris.pace(0) }); step(1 / 60); } else { store(); onReady(); if (first || hub) ui.firstHint(); }
   // For automated tests
-  ERIS.game = { nature, kit, station, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, ui, gl, life, targets, works, arrival: () => arrival };
+  ERIS.game = { nature, kit, station, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, veil, ui, gl, life, targets, works, arrival: () => arrival };
   return { scene, cam: view.cam, step, size, tell: ui.tell, skip: () => arrival?.skip(),
     // The ship steps aside while the star map or an ecodome is open, and comes back from wherever the camera is by then. close() hands the controls to a planet.
     // at: where ERIS is by then, if it moved.
-    pause() { store(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); gone = true; ui.quiet(); input.rest(true); } };
+    pause() { store(); veil.off(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); veil.off(); gone = true; ui.quiet(); input.rest(true); } };
 }

@@ -4,33 +4,55 @@ import { VALLEY } from '../src/level.js';
 import { FOREST_LAND } from '../src/night/level.js';
 import { COAST_LAND } from '../src/coast/level.js';
 import { ICE_LAND } from '../src/ice/level.js';
+import { CITY_LAND } from '../src/city/level.js';
 import { SKY_LAND } from '../src/sky/level.js';
-import { ROOMS, SHIP_LAND, roomAt } from '../src/ship/rooms.js';
+import { ROOMS, SHIP_LAND } from '../src/ship/rooms.js';
 import { enter } from '../src/land.js';
-import { makeBody, stepBody } from '../src/physics.js';
+import { covers, makeBody, stepBody, topAt } from '../src/physics.js';
 import { makeCamera } from '../src/camera.js';
+import { between, keep, makeVeil } from '../src/veil.js';
+import ERIS from '../src/eris.js';
 
 const DT = 1 / 60, MENU = { open: '', side: 0, bottom: 0 };
 const far = (c, b) => Math.hypot(c.cam.position.x - b.x, c.cam.position.y - b.y - 1.12, c.cam.position.z - b.z);
-// Backs ERIS toward the camera until something stops it, which used to end with the camera in its neck. Returns the distance at the end.
-function backInto(b, yaw, usual, sec = 2.5) {
-  const c = makeCamera(); c.size(400, 860); c.usual = usual; c.yaw = yaw;
+// Backs ERIS toward the camera until something stops it. Returns the camera at the end.
+function backInto(b, yaw, usual, sec = 2) {
+  const c = makeCamera(); c.size(400, 860); c.usual = usual; c.yaw = yaw; c.pitch = .17;
   for (let t = 0; t < sec; t += DT) { stepBody(b, { x: Math.sin(yaw) * 1.5, z: Math.cos(yaw) * 1.5 }, DT); c.update({ x: b.x, y: b.y, z: b.z, yaw, speed: 0 }, DT, false, MENU, t === 0); }
-  return far(c, b);
+  return c;
 }
+const PLACES = { meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND, sky: SKY_LAND, city: CITY_LAND };
 
-test('backing into anything on a planet never brings the camera close to ERIS', () => {
-  for (const [name, land] of Object.entries({ meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND, sky: SKY_LAND })) {
-    enter(land); const things = land.solids.filter(s => s.kind !== 'tree');
-    for (let i = 0; i < things.length; i += 3) for (const yaw of [i, i + 2.4]) { const s = things[i], d = (s.r || Math.hypot(s.hx, s.hz)) + .5, b = makeBody(s.x - Math.sin(yaw) * d, s.z - Math.cos(yaw) * d), got = backInto(b, yaw, 5); assert.ok(got > 1.5, `${name}, ${s.kind} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}: ${got.toFixed(2)}`); }
+test('backing into something fades it, and leaves the camera where the player put it', () => {
+  let hid = 0;
+  for (const [name, land] of Object.entries(PLACES)) {
+    enter(land); const things = land.solids.filter(s => s.kind !== 'tree' && !s.off);
+    for (let i = 0; i < things.length; i += 3) for (const yaw of [i, i + 2.4]) {
+      const s = things[i], d = (s.r || Math.hypot(s.hx, s.hz)) + .5, b = makeBody(s.x - Math.sin(yaw) * d, s.z - Math.cos(yaw) * d), c = backInto(b, yaw, 5), at = `${name}, ${s.kind} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`;
+      assert.ok(far(c, b) > 1.5, `${at}: ${far(c, b).toFixed(2)}`); if (c.lift < .01) assert.ok(Math.abs(c.pitch - .17) < 1e-9 && Math.abs(c.cam.rotation.x + .17) < .02, `${at}: the view tilted`);
+      const top = topAt(s, b.x, b.z); if (covers(s, b.x + Math.sin(yaw) * .7, b.z + Math.cos(yaw) * .7) && top > b.y + 1.8 && s.y0 < b.y && far(c, b) > 2) { hid++; assert.ok(between(c.cam.position, b).has(s), `${at}: still solid`); }
+    }
+  }
+  assert.ok(hid > 20, `only ${hid} tall things tried`);
+});
+test('on the ship the camera keeps its distance and angle at every wall, and the box of a room holds whoever is in it', () => {
+  enter(SHIP_LAND); const spots = Object.values(ROOMS).map(r => [(r.x0 + r.x1) / 2, r === ROOMS.nav ? -23.2 : r === ROOMS.archive || r === ROOMS.bay ? -23.4 : (r.z0 + r.z1) / 2]); spots.push([0, -10.4]);
+  for (const [x, z] of spots) for (let yaw = 0; yaw < 6.2; yaw += .52) {
+    const b = makeBody(x, z), c = backInto(b, yaw, 3.7, 5), { lo, hi } = SHIP_LAND.room(b.x, b.z); assert.ok(Math.abs(far(c, b) - 3.7) < .05 && c.lift === 0, `${b.x.toFixed(1)}, ${b.z.toFixed(1)}: ${far(c, b).toFixed(2)}`);
+    assert.ok(b.x > lo[0] - .3 && b.x < hi[0] + .3 && b.z > lo[2] - .3 && b.z < hi[2] + .3);
   }
 });
-test('nor does standing against any wall on the ship', () => {
-  enter(SHIP_LAND); const spots = Object.values(ROOMS).map(r => [(r.x0 + r.x1) / 2, r === ROOMS.nav ? -23.2 : r === ROOMS.archive || r === ROOMS.bay ? -23.4 : (r.z0 + r.z1) / 2]); spots.push([0, -10.4]);
-  for (const [x, z] of spots) for (let yaw = 0; yaw < 6.2; yaw += .52) { const b = makeBody(x, z), got = backInto(b, yaw, 3.7, 5); assert.ok(got > 1.5, `${roomAt(b.x, b.z)} at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}: ${got.toFixed(2)}`); }
+test('things fade in and out over a moment, and nothing fades in the open', () => {
+  const post = { type: 'cyl', kind: 'post', x: 0, z: 2, r: .3, y0: -1, y1: 3 }; enter({ heightAt: () => 0, solids: [post], edge: 50 }); const v = makeVeil(), eris = { x: 0, y: 0, z: 0 }, eye = { x: 0, y: 2, z: 5 };
+  v.update(eye, eris, DT); const k = v.faded.get(post); assert.ok(k > 0 && k < .5); for (let i = 0; i < 30; i++) v.update(eye, eris, DT); assert.equal(v.faded.get(post), 1);
+  for (let i = 0; i < 40; i++) v.update({ x: 5, y: 2, z: 0 }, eris, DT); assert.equal(v.faded.size, 0);
 });
 test('zoom stays within its limits, and in the open the camera is as far away as asked', () => {
   enter({ heightAt: () => 0, solids: [], edge: 50 }); const c = makeCamera(), b = { x: 0, y: 0, z: 0, yaw: 0, speed: 0 }; c.size(400, 860); const settle = () => { for (let i = 0; i < 300; i++) c.update(b, DT, false, MENU); return far(c, b); };
   assert.ok(Math.abs(settle() - 5) < .05); for (let i = 0; i < 60; i++) c.zoomBy(1.12); assert.ok(Math.abs(c.zoom) < 1e-9); assert.ok(Math.abs(settle() - 10) < .05); for (let i = 0; i < 60; i++) c.zoomBy(1 / 1.12); assert.ok(Math.abs(c.zoom - 1) < 1e-9); assert.ok(Math.abs(settle() - 2.25) < .05);
   c.zoom = .4; assert.ok(Math.abs(c.zoom - .4) < 1e-9);
+});
+test('what ERIS is made of never fades, without exempting the rest of the world', () => {
+  const both = ERIS.mat('#a8745a', { rough: .45 }), part = ERIS.mat('#ffffff', { id: 'only-eris' }), root = ERIS.group({ add() {} }), a = ERIS.add(root, ERIS.box(1, 1, 1), both), b = ERIS.add(root, ERIS.box(1, 1, 1), part); keep(root); keep(root);
+  assert.notEqual(a.material, both); assert.ok('KEEP' in a.material.defines && !('KEEP' in both.defines) && both.alphaToCoverage); assert.equal(b.material, part); assert.ok('KEEP' in part.defines); assert.ok('KEEP' in ERIS.mat('#ffffff', { id: 'new-ground' }).defines);
 });

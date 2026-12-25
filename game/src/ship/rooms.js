@@ -41,7 +41,7 @@ export const HATCH = { x: SPOTS.droppod.x, z: SPOTS.droppod.z, half: 1.9 };     
 export const TUBS = [[-4.8, -24.8], [4.8, -24.8], [-4.8, -17.7], [4.8, -17.7], [-3.3, -17.7], [3.3, -17.7]];       // planters along the walls of the navigation room, one for each world
 
 export const RACKS = [-25.1, -17.4];                                   // where the two rows of racks in the archive stand
-const solids = [], T = .5, box = (kind, x0, x1, z0, z1, y0 = 0, y1 = TALL, o = {}) => { const s = { type: 'box', kind, x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: 0, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y0: FLOOR + y0, y1: FLOOR + y1, ...o }; solids.push(s); return s; };
+const solids = [], T = .5, box = (kind, x0, x1, z0, z1, y0 = 0, y1 = TALL, o = {}) => { const s = { type: 'box', kind, shell: kind === 'wall' || kind === 'lintel', x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: 0, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y0: FLOOR + y0, y1: FLOOR + y1, ...o }; solids.push(s); return s; };
 const cyl = (kind, x, z, r, y1) => solids.push({ type: 'cyl', kind, x, z, r, y0: FLOOR - .5, y1: FLOOR + y1 });
 // Walls stand outside each room's edge, with a gap for every doorway. WALLS keeps them for drawing.
 export const WALLS = [];
@@ -56,7 +56,7 @@ for (const id in ROOMS) {
   }
 }
 // The observatory's low rim, in short straight pieces, open toward the neck
-const N = 28; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * Math.PI; if (Math.abs(a - Math.PI) < .24) continue; solids.push({ type: 'box', kind: 'rim', clear: true, x: DOME.x + Math.sin(a) * 5.12, z: DOME.z + Math.cos(a) * 5.12, yaw: a, hx: .62, hz: .22, y0: FLOOR - .5, y1: FLOOR + 3 }); }
+const N = 28; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * Math.PI; if (Math.abs(a - Math.PI) < .24) continue; solids.push({ type: 'box', kind: 'rim', shell: true, x: DOME.x + Math.sin(a) * 5.12, z: DOME.z + Math.cos(a) * 5.12, yaw: a, hx: .62, hz: .22, y0: FLOOR - .5, y1: FLOOR + 3 }); }
 for (let i = 0; i < WORLDS; i++) { const p = domeAt(i); cyl('dome', p.x, p.z, 1.13, 1.7); }
 box('cradle', -2.7, -.7, -37.4, -36.85, -.5, 2.2); cyl('dais', SPOTS.cradle.x, SPOTS.cradle.z, .85, .16);
 cyl('starmap', SPOTS.starmap.x, SPOTS.starmap.z, 1.12, 1.85);       // as high as the hologram, so that the camera stays out of it
@@ -78,7 +78,7 @@ export function roomAt(x, z) { for (const id in ROOMS) if (inRoom(ROOMS[id], x, 
 // How high the camera can go
 export function roofAt(x, z) { if (Math.abs(x) < 1 && z > -16.75 && z < domeEdge(x, TUNNEL.y2)) return FLOOR + TUNNEL.y2; const d = Math.hypot(x - DOME.x, z - DOME.z); if (d < DOME.r && z > ROOMS.neck.z1 - .4) return 3.7 + .12 + .78 * Math.sqrt(Math.max(0, (DOME.r - .1) ** 2 - d * d)); const r = ROOMS[roomAt(x, z)]; return FLOOR + (!r || r.low ? DOOR : TALL); }
 
-// The observatory is all glass, so the camera may back out through it, but not into the ship behind the tunnel
-export const glass = (x, z) => z > ROOMS.neck.z1 + .6 || Math.abs(x) > TUNNEL.w && Math.hypot(x - DOME.x, z - DOME.z) < DOME.r;
+// The room around a place, as a box. The camera may be outside it, and then sees into it.
+export function around(x, z) { const id = roomAt(x, z); if (id === 'dome' || !id) return { lo: [DOME.x - DOME.r, FLOOR, ROOMS.neck.z1 - .2], hi: [DOME.x + DOME.r, FLOOR + 5, DOME.z + DOME.r] }; const r = ROOMS[id]; return { lo: [r.x0, FLOOR, r.z0], hi: [r.x1, FLOOR + (r.low ? TUNNEL.y2 : TALL), r.z1] }; }
 
-export const SHIP_LAND = { heightAt: () => FLOOR, roofAt, glass, solids, edge: 80, base: { ...START.pod, y: FLOOR }, dome: null };
+export const SHIP_LAND = { heightAt: () => FLOOR, roofAt, room: around, solids, edge: 80, base: { ...START.pod, y: FLOOR }, dome: null };
