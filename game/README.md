@@ -66,11 +66,11 @@ The face button shows the same expression as ERIS, blinks included, so you can s
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
-- A new game starts on the ship. Continue goes to wherever ERIS was left, on the ship or on a planet.
+- A new game starts on the ship. Continue and Load game start there too: ERIS wakes up on the charging cradle, wherever the game was left. The planets keep all their progress.
 - Star map: swipe, tap a planet, or use the arrow buttons or keys. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell turns from white to green as its hearths are lit, and Driftholm loses its violet haze as its islands get their weight back. All five can be visited from the start, and each keeps its own progress in a save. The last world is a placeholder that matches the map on the star tablet.
 - The title screen shows ERIS sitting on the roof of the ship.
-- The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Continuing a game that was left on a planet flies the camera down to ERIS. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
-- "Return to the ship" in ERIS's menu goes back to the pod bay.
+- The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. Later trips from the ship start with the pod already falling, and ERIS arrives at its base. Skip or Escape ends any of them, and devices set to reduce motion go straight to the planet.
+- "Return to the ship" in ERIS's menu goes back to the pod bay, without the wake-up.
 
 ## The ship
 
