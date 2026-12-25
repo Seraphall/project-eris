@@ -5,6 +5,7 @@ import { clamp, hash, noise, random, smooth } from '../level.js';
 import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { buildDeep } from '../dive.js';
+import { WATER, waterUniforms } from '../waterlook.js';
 import { drawGust } from '../gustview.js';
 import { GUSTS, HOUSES, WELL, drop, heightAt, inWell, open, sea, seaAt, solids, terrain, vents } from './level.js';
 import { LEVELS } from './tide.js';
@@ -40,19 +41,17 @@ export function buildWorld(scene) {
   const v = [], ground = [], far = Math.max(...LEVELS); for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > far + .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, lines[b]); ground.push(grid[a][b]); } }
   for (const [x0, x1, z0, z1] of [[-420, 420, -420, -120], [-420, -120, -120, 120], [120, 420, -120, 120]]) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1], [x1, z0], [x0, z1]]) { v.push(x, 0, z); ground.push(-14); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(v, 3)); sg.setAttribute('ground', new T.Float32BufferAttribute(ground, 1));
-  const su = { uTint: tint, f: { value: scene.fog.color }, uFeet: feet, wake: { value: 0 }, fogNear: { value: 24 }, fogFar: { value: 100 }, uSea: water.uSea, clear: { value: 0 }, below: { value: 0 }, sunAt: { value: new T.Vector3(0, 1, 0) } }, sheet = add(scene, sg, shader('attribute float ground;uniform float uTime,uSea;varying float d,fd;varying vec3 w;void main(){w=position;d=uSea-ground;w.y=uSea+(sin(w.x*.55+uTime*.9)+sin(w.z*.7-uTime*1.1))*.03*smoothstep(0.,1.5,d);vec4 m=viewMatrix*vec4(w,1.);fd=-m.z;gl_Position=projectionMatrix*m;}',
-    `varying float d,fd;varying vec3 w;uniform float uTime,fogNear,fogFar,wake,clear,below;uniform vec3 uTint,f,uFeet,sunAt;
-     vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
-     float cell(vec2 p){vec2 i=floor(p),q=fract(p);float a=8.,b=8.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=.5+.5*sin(uTime*.6+6.28*h2(i+g));float e=length(g+o-q);if(e<a){b=a;a=e;}else if(e<b)b=e;}return b-a;}
+  const su = { ...waterUniforms, uTint: tint, f: { value: scene.fog.color }, uFeet: feet, wake: { value: 0 }, fogNear: { value: 24 }, fogFar: { value: 100 }, uSea: water.uSea, clear: { value: 0 }, below: { value: 0 }, sunAt: { value: new T.Vector3(0, 1, 0) } }, sheet = add(scene, sg, shader('attribute float ground;uniform float uTime,uSea;varying float d,fd;varying vec3 w;void main(){w=position;d=uSea-ground;w.y=uSea+(sin(w.x*.55+uTime*.9)+sin(w.z*.7-uTime*1.1))*.03*smoothstep(0.,1.5,d);vec4 m=viewMatrix*vec4(w,1.);fd=-m.z;gl_Position=projectionMatrix*m;}',
+    `varying float d,fd;varying vec3 w;uniform float uTime,fogNear,fogFar,wake,clear,below;uniform vec3 uTint,f,uFeet,sunAt;${WATER}
      void main(){if(distance(w.xz,vec2(${WELL.x.toFixed(1)},${WELL.z.toFixed(1)}))<${(WELL.r + .5).toFixed(2)})discard;float tide=.05+.045*sin(uTime*.55+w.x*.11),deep=d+tide;if(deep<0.)discard;
-       float web=smoothstep(.1,.02,cell(w.xz*.55))*smoothstep(60.,14.,fd);
-       if(below>.5){vec3 v=normalize(w-cameraPosition);float hole=smoothstep(.45,.8,v.y+web*.12);gl_FragColor=vec4(mix(f*1.25,vec3(.75,.97,.95)*uTint,hole)+web*.12*uTint,mix(.97,.72,hole)*smoothstep(fogFar,fogFar*.5,fd));
+       float net=web(w.xz*.8,uTime)*smoothstep(50.,10.,fd);
+       if(below>.5){vec3 v=normalize(w-cameraPosition);float hole=smoothstep(.45,.8,v.y+net*.12);gl_FragColor=vec4(mix(f*1.25,vec3(.75,.97,.95)*uTint,hole)+net*.12*uTint,mix(.97,.72,hole)*smoothstep(fogFar,fogFar*.5,fd));
        #include <colorspace_fragment>
        return;}
-       vec3 c=mix(mix(vec3(.42,.62,.5),vec3(.36,.82,.76),clear),mix(vec3(.12,.34,.33),vec3(.03,.42,.52),clear),smoothstep(.05,2.4,deep));c=mix(c,mix(vec3(.05,.2,.24),vec3(.01,.2,.36),clear),smoothstep(2.,8.,deep));c+=web*.15;
+       vec3 c=mix(mix(vec3(.42,.62,.5),vec3(.36,.82,.76),clear),mix(vec3(.12,.34,.33),vec3(.03,.42,.52),clear),smoothstep(.05,2.4,deep));c=mix(c,mix(vec3(.05,.2,.24),vec3(.01,.2,.36),clear),smoothstep(2.,8.,deep));c+=net*.14*smoothstep(6.,.5,deep);
        float line=smoothstep(.09,.0,deep-.015*sin(w.x*3.+uTime)),surf=smoothstep(.05,0.,abs(fract(deep*1.5+uTime*.16+sin(w.x*.6)*.12)-.5)-.02)*smoothstep(.75,.1,deep)*smoothstep(.04,.16,deep);c=mix(c,vec3(.95,1.,.96),max(line*.85,surf*.4));
        float step_=distance(w.xz,uFeet.xz);c+=smoothstep(.07,.0,abs(fract(step_*1.6-uTime*1.3)-.5))*smoothstep(1.7,.2,step_)*wake*.45;
-       c*=uTint;c=mix(c,f,smoothstep(fogNear,fogFar,fd));gl_FragColor=vec4(c,mix(.38,mix(.93,.8,clear),smoothstep(0.,3.4,deep)));
+       c=shine(c*uTint,w,fd,0.);c=mix(c,f,smoothstep(fogNear,fogFar,fd));float edge=1.-abs(normalize(cameraPosition-w).y);gl_FragColor=vec4(c,mix(mix(.38,.8,edge*edge*edge*edge),mix(.93,.8,clear),smoothstep(0.,3.4,deep)));
        #include <colorspace_fragment>
      }`, su, { side: T.DoubleSide })); sheet.frustumCulled = false; sheet.renderOrder = 1; sheet.castShadow = sheet.receiveShadow = false;
   const deep = buildDeep(scene, { colours: ['#2f938f', '#0a2c40'], see: 34, surface: seaAt });

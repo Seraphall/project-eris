@@ -4,27 +4,26 @@ import ERIS from './eris.js';
 import { BASE, CHANNELS, GATES, PONDS, SPRING, TURBINE, along, clamp, dome, heightAt, lerp, pondLevel, slab, slideSlab, smooth } from './level.js';
 import { PLANTS, col, bake, feet, merge } from './living.js';
 import { tint } from './daylight.js';
+import { WATER, waterUniforms } from './waterlook.js';
 
 const { mat, shader, add, group, loft, box, cyl, span } = ERIS;
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const fog = { value: new T.Color('#d3e3c2') };
-const COLOURS = { a: col('#2fa9ad'), b: col('#a9e2dc'), uTint: tint };
-const CELL = `vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
-  float cell(vec2 p){vec2 i=floor(p),q=fract(p);float a=8.,b=8.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=.5+.5*sin(uTime*.7+6.28*h2(i+g));float d=length(g+o-q);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}`;
+const COLOURS = { a: col('#25b2b8'), b: col('#a9e2dc'), uTint: tint, ...waterUniforms };
 // Running water. uv.x crosses the stream, uv.y is metres along it; only the stretch between tail and head is wet.
-const stream = () => shader('varying vec2 u;varying float fd;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);fd=-m.z;gl_Position=projectionMatrix*m;}', `varying vec2 u;varying float fd;uniform vec3 a,b,f,uTint;uniform float uTime,head,tail;${CELL}
+const stream = () => shader('varying vec2 u;varying float fd;varying vec3 w;void main(){u=uv;w=(modelMatrix*vec4(position,1.)).xyz;vec4 m=modelViewMatrix*vec4(position,1.);fd=-m.z;gl_Position=projectionMatrix*m;}', `varying vec2 u;varying float fd;varying vec3 w;uniform vec3 a,b,f,uTint;uniform float uTime,head,tail;${WATER}
   void main(){float e=.12*sin(u.x*9.+uTime*3.);if(u.y>head+e||u.y<tail+e)discard;
-    float foam=smoothstep(.12,.03,cell(vec2(u.x*1.6,u.y*.8-uTime*2.2))),front=smoothstep(.5,0.,head-u.y)*step(head,uEnd-.01),side=smoothstep(.34,.5,abs(u.x-.5));
-    vec3 c=mix(a,b,.25+foam*.45+front*.6+side*.3);c=mix(c*uTint,f,smoothstep(24.,92.,fd));gl_FragColor=vec4(c,.86);
+    float foam=web(vec2(u.x*2.6+sin(u.y*.7)*.3,u.y*.8-uTime*2.),uTime*1.4)*.8,front=smoothstep(.5,0.,head-u.y)*step(head,uEnd-.01),side=smoothstep(.34,.5,abs(u.x-.5));
+    vec3 c=mix(a,b,.25+foam*.45+front*.6+side*.3);c=mix(shine(c*uTint,w,fd,1.),f,smoothstep(24.,92.,fd));gl_FragColor=vec4(c,.86);
     #include <colorspace_fragment>
   }`.replace('uniform float uTime,', 'uniform float uTime,uEnd,'), { ...COLOURS, f: fog, head: { value: 0 }, tail: { value: 0 }, uEnd: { value: 1 } }, { side: T.DoubleSide });
 
 // Still water, with ripples around ERIS
 export const pondShader = () => shader(`varying vec3 w,v;varying float fd;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;v=cameraPosition-w;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}`,
-      `varying vec3 w,v;varying float fd;uniform vec3 a,b,f,uFeet,uTint;uniform float uTime,wake;${CELL}
-       void main(){float fr=pow(1.-max(normalize(v).y,0.),2.5),foam=smoothstep(.09,.03,cell(w.xz*.85));
+      `varying vec3 w,v;varying float fd;uniform vec3 a,b,f,uFeet,uTint;uniform float uTime,wake;${WATER}
+       void main(){float fr=pow(1.-max(normalize(v).y,0.),2.5),foam=web(w.xz*1.1,uTime)*(1.-fr);
          float d=distance(w.xz,uFeet.xz),ring=smoothstep(.82,.97,sin(d*13.-uTime*8.))*smoothstep(1.7,.25,d)*wake;
-         vec3 c=mix(a,b,fr)+foam*.22+ring*.45;c=mix(c*uTint,f,smoothstep(24.,92.,fd));
+         vec3 c=mix(a,b,fr*.4)+foam*.2+ring*.45;c=mix(shine(c*uTint,w,fd,1.),f,smoothstep(24.,92.,fd));
          gl_FragColor=vec4(c,min(1.,.5+fr*.4+foam*.15+ring*.4));
          #include <colorspace_fragment>
        }`, { ...COLOURS, f: fog, uFeet: feet, wake: { value: 0 } });

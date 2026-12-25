@@ -4,6 +4,7 @@ import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
+import { WATER, waterUniforms } from '../waterlook.js';
 import { EMBERS, ENGINE, ICE, LAKE, RUIN, VALLEYS, heightAt, open, solids, terrain, windOf } from './level.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
@@ -38,18 +39,18 @@ export function buildWorld(scene) {
   // --- The lake: a sheet of ice with old cracks in it, which turns to water
   const thaw = { value: 0 }, wake = { value: 0 }, fog = { fogNear: { value: 20 }, fogFar: { value: 90 } };
   { const g = new T.CircleGeometry(LAKE.r + 2, 48); g.rotateX(-Math.PI / 2); const q = add(scene, g, shader('varying vec3 w;varying float fd;void main(){w=(modelMatrix*vec4(position,1.)).xyz;vec4 m=viewMatrix*vec4(w,1.);fd=-m.z;gl_Position=projectionMatrix*m;}',
-      `varying vec3 w;varying float fd;uniform float uTime,thaw,wake,fogNear,fogFar;uniform vec3 uTint,f,uFeet;${WARM}
+      `varying vec3 w;varying float fd;uniform float uTime,thaw,wake,fogNear,fogFar;uniform vec3 uTint,f,uFeet;${WARM}${WATER}
        vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
        vec2 cell(vec2 p,float t){vec2 i=floor(p),q=fract(p);float a=8.,b=8.;vec2 id=vec2(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=.5+.42*sin(t+6.28*h2(i+g));float e=length(g+o-q);if(e<a){b=a;a=e;id=i+g;}else if(e<b)b=e;}return vec2(b-a,h2(id).x);}
        void main(){float dx=distance(w.xz,vec2(${LAKE.x}.,${LAKE.z}.)),edge=smoothstep(${(LAKE.r - 1).toFixed(1)},${(LAKE.r + 1.6).toFixed(1)},dx);
          vec2 big=cell(w.xz*.33,1.),small=cell(w.xz*1.1+4.,2.);
          vec3 ice=mix(vec3(.38,.62,.80),vec3(.55,.76,.90),big.y);ice=mix(ice,vec3(.93,.98,1.),smoothstep(.05,.0,big.x)*.75+smoothstep(.05,.0,small.x)*.22+edge*.7);ice+=smoothstep(.8,1.,sin(w.x*.35+w.z*.6+big.y*3.))*.07;
-         float t=uTime*.6,web=smoothstep(.1,.02,cell(w.xz*.6,t).x)*smoothstep(60.,14.,fd);
-         vec3 sea=mix(vec3(.10,.42,.52),vec3(.36,.74,.74),edge)+web*.14;float d=distance(w.xz,uFeet.xz);sea+=smoothstep(.07,.0,abs(fract(d*1.6-uTime*1.3)-.5))*smoothstep(1.7,.2,d)*wake*.45;
+         float net=web(w.xz*.8,uTime)*smoothstep(50.,12.,fd);
+         vec3 sea=mix(vec3(.10,.42,.52),vec3(.36,.74,.74),edge)+net*.16;float d=distance(w.xz,uFeet.xz);sea+=smoothstep(.07,.0,abs(fract(d*1.6-uTime*1.3)-.5))*smoothstep(1.7,.2,d)*wake*.45;
          float melted=smoothstep(.35,.65,thaw*1.3-.15+(small.y-.5)*.5);vec3 c=mix(ice,sea,melted);float rim_=melted*(1.-melted)*4.;c+=rim_*.25;
-         c*=uTint;c=mix(c,f,smoothstep(fogNear,fogFar,fd));gl_FragColor=vec4(c,mix(.93,.8,melted));
+         c*=uTint;c=mix(mix(c,shine(c,w,fd,1.),.35),shine(c,w,fd,.6),melted);c=mix(c,f,smoothstep(fogNear,fogFar,fd));gl_FragColor=vec4(c,mix(.93,.8,melted));
          #include <colorspace_fragment>
-       }`, { ...warmUniforms, uTint: tint, uFeet: feet, f: { value: scene.fog.color }, thaw, wake, ...fog }), [LAKE.x, ICE + .012, LAKE.z]); q.renderOrder = 1; q.receiveShadow = false; scene.userData.lake = q; }
+       }`, { ...warmUniforms, ...waterUniforms, uTint: tint, uFeet: feet, f: { value: scene.fog.color }, thaw, wake, ...fog }), [LAKE.x, ICE + .012, LAKE.z]); q.renderOrder = 1; q.receiveShadow = false; scene.userData.lake = q; }
 
   // --- Ruins and old walls
   const ruins = group(scene, [0, 0, 0], 'ruins'), stone = mat('#5f6978', { rough: .9, rim: .25 }), cap = mat('#aab4c2', { rough: .9, rim: .25 }), glyph = mat('#8fe6ff', { glow: 1 }), cut = mat('#2c333d', { rough: 1, rim: 0 }), white = mat('#f2f7ff', { rough: .9, rim: .25 });

@@ -5,6 +5,7 @@ import { clamp, hash, noise, random, smooth } from '../level.js';
 import { feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { BOARDS, GUSTS, ISLES, MOORING, POND, WHEEL, heightAt, meshes, open, rimGap, rings, seg, solids } from './level.js';
+import { WATER, waterUniforms } from '../waterlook.js';
 import { drawGust } from '../gustview.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
@@ -74,9 +75,9 @@ export function buildWorld(scene) {
     'varying vec3 n,v;uniform vec3 uTint;void main(){float f=pow(1.-max(dot(normalize(n),v),0.),1.8),h=smoothstep(.93,.98,dot(normalize(n),normalize(vec3(-.35,.7,.6))));gl_FragColor=vec4(mix(vec3(.25,.62,.86),vec3(.85,.97,1.),f)*uTint+h*.7,.42+f*.5);\n#include <colorspace_fragment>\n}', { uTint: tint });
   const hung = new T.InstancedMesh(new T.IcosahedronGeometry(1, 3), wet, drops.length); hung.frustumCulled = false; scene.add(hung); const M = new T.Matrix4(), dropAt = (q, t) => [POND.x + Math.cos(q.a + t * .05) * q.d, POND.y + q.y + Math.sin(t * .5 + q.s) * .16, POND.z + Math.sin(q.a + t * .05) * q.d];
   const pool = add(scene, new T.CircleGeometry(POND.r - .15, 36).rotateX(-Math.PI / 2), shader('varying vec3 w;varying float r,fd;void main(){r=length(position.xz);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}',
-    `varying vec3 w;varying float r,fd;uniform float uTime,wake,rain,fogNear,fogFar;uniform vec3 uTint,uFeet,f;float ring(vec2 p,float s){vec2 c=floor(p)+.5;float n=fract(sin(dot(c,vec2(12.9,78.2))+s)*43758.5),t=fract(uTime*.8+n);return smoothstep(.06,0.,abs(length(fract(p)-.5)-t*.45))*(1.-t);}
+    `varying vec3 w;varying float r,fd;uniform float uTime,wake,rain,fogNear,fogFar;uniform vec3 uTint,uFeet,f;${WATER}float ring(vec2 p,float s){vec2 c=floor(p)+.5;float n=fract(sin(dot(c,vec2(12.9,78.2))+s)*43758.5),t=fract(uTime*.8+n);return smoothstep(.06,0.,abs(length(fract(p)-.5)-t*.45))*(1.-t);}
      void main(){vec3 c=mix(vec3(.2,.52,.72),vec3(.45,.82,.9),smoothstep(1.6,${(POND.r - .2).toFixed(1)},r));c+=smoothstep(${(POND.r - .5).toFixed(1)},${(POND.r - .15).toFixed(1)},r+sin(atan(w.x,w.z)*9.+uTime)*.05)*.25;c+=(ring(w.xz*1.4,1.)+ring(w.xz*1.4+.5,7.))*rain*.4;float s=distance(w.xz,uFeet.xz);c+=smoothstep(.07,0.,abs(fract(s*1.6-uTime*1.3)-.5))*smoothstep(1.7,.2,s)*wake*.45;
-     gl_FragColor=vec4(mix(c*uTint,f,smoothstep(fogNear,fogFar,fd)),.82);\n#include <colorspace_fragment>\n}`, { ...fog, uFeet: feet, wake: { value: 0 }, rain: { value: 0 } }), [POND.x, POND.y - 1, POND.z]); pool.castShadow = false;
+     c+=web(w.xz*1.1,uTime)*.14;gl_FragColor=vec4(mix(shine(c*uTint,w,fd,1.),f,smoothstep(fogNear,fogFar,fd)),.82);\n#include <colorspace_fragment>\n}`, { ...fog, uFeet: feet, wake: { value: 0 }, rain: { value: 0 }, ...waterUniforms }), [POND.x, POND.y - 1, POND.z]); pool.castShadow = false;
   const streaks = new T.BufferGeometry(), RAIN = 220, sv = []; for (let i = 0; i < RAIN; i++) { const x = rnd() * 2 - 1, z = rnd() * 2 - 1, s = rnd(); sv.push(x, s, z, x, s + .06, z); } streaks.setAttribute('position', new T.Float32BufferAttribute(sv, 3));
   const rain = new T.LineSegments(streaks, shader('uniform float uTime;void main(){vec3 p=position;float s=fract(p.x*7.3+p.z*3.1),y=fract(p.y-uTime*1.3-s);p=vec3(p.x*11.,y*9.,p.z*11.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', 'uniform float k;uniform vec3 uTint;void main(){gl_FragColor=vec4(vec3(.8,.93,1.)*uTint,.55*k);}', { k: { value: 0 }, uTint: tint })); rain.position.set(ISLES.basin.x, ISLES.basin.y, ISLES.basin.z); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
   let level = 0, falling = 0;

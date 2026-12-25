@@ -10,6 +10,7 @@ import { buildClouds, buildFlock } from './heavens.js';
 const { shader, add } = ERIS, HALF = 13;                          // half the width of the area with shadows, in metres
 export const tint = { value: new T.Color('#ffffff') };            // how bright it is, for shaders that ignore the lights, such as water
 const cover = { value: 0 }, grey = new T.Color();                 // how much of the sky is behind clouds
+export const mirror = { uTop: { value: new T.Color() }, uLow: { value: new T.Color() }, uLit: { value: new T.Color() } };       // the sky and the sun, for water to reflect
 export const dark = { value: 0 };                                 // 0 by day, 1 at night
 
 // Colours for each part of the day. top, haze and fog can be a pair, [dry, lush], mixed by how healthy the planet is.
@@ -83,6 +84,7 @@ export function buildDaylight(scene, colours = MEADOW_SKY) {
       // The light never drops all the way to the horizon, so shadows stay a sensible length
       if (s.up > -.07) { v.copy(sunAt.value); v.y = Math.max(v.y, .24); sun.color.lerpColors(lowCol, sunCol, smooth(.05, .6, s.up)); sun.intensity = colours.sunPower * s.sun; } else { v.copy(MOON); v.y = .5; sun.color.copy(moonCol); sun.intensity = colours.moonPower * s.moon; }
       sun.intensity *= 1 - air.cloud * .68; v.normalize(); air_.uSunAt.value.copy(s.up > -.07 ? sunAt.value : MOON); air_.uHaze.value.lerpColors(glowCol, lowCol, Math.min(1, s.gold + s.dusk)).lerp(moonCol, s.night).multiplyScalar(most(HANG) * open);
+      mirror.uTop.value.copy(now.top); mirror.uLow.value.copy(now.haze); mirror.uLit.value.copy(sun.color).multiplyScalar(sun.intensity / 2.4 * open);
       const drift = ERIS.uniforms.uTime.value; air_.uShade.value = most(SHADE) * open * (.6 + .4 * health); air_.uBlow.value.set(drift * 1.1 % 2000, drift * .45 % 2000, .55 + .45 * Math.min(1, air.cloud * 2)); v.multiplyScalar(26);
       // Move the shadow area in whole texels so shadow edges stay still
       const q = HALF * 2 / sun.shadow.mapSize.x * 4, x = Math.round(body.x / q) * q, y = Math.round(body.y / q) * q, z = Math.round(body.z / q) * q;

@@ -5,6 +5,7 @@ import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { buildDeep } from '../dive.js';
+import { WATER, waterUniforms } from '../waterlook.js';
 import { BEACON, COVES, RUIN, SEA, heightAt, nearSpit, open, shore, solids, terrain } from './level.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
@@ -39,17 +40,15 @@ export function buildWorld(scene) {
     const { lines, grid } = terrain, v = [], depth = []; for (let i = 0; i < lines.length - 1; i++) for (let j = 0; j < lines.length - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]]; if (Math.min(...q.map(([a, b]) => grid[a][b])) > .2) continue; for (const k of [0, 1, 2, 3, 2, 1]) { const [a, b] = q[k]; v.push(lines[a], 0, lines[b]); depth.push(-grid[a][b]); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('depth', new T.Float32BufferAttribute(depth, 1));
     const sea = add(scene, g, shader('attribute float depth;uniform float uTime;varying float d,fd;varying vec3 w;void main(){w=position;d=depth;w.y+=(sin(w.x*.55+uTime*.9)+sin(w.z*.7-uTime*1.1))*.03*smoothstep(0.,1.5,depth);vec4 m=viewMatrix*vec4(w,1.);fd=-m.z;gl_Position=projectionMatrix*m;}',
-      `varying float d,fd;varying vec3 w;uniform float uTime,fogNear,fogFar,wake;uniform vec3 uTint,f,uFeet;${RING}
-       vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
-       float cell(vec2 p){vec2 i=floor(p),q=fract(p);float a=8.,b=8.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=.5+.5*sin(uTime*.6+6.28*h2(i+g));float e=length(g+o-q);if(e<a){b=a;a=e;}else if(e<b)b=e;}return b-a;}
+      `varying float d,fd;varying vec3 w;uniform float uTime,fogNear,fogFar,wake;uniform vec3 uTint,f,uFeet;${RING}${WATER}
        void main(){float tide=.05+.045*sin(uTime*.55+w.x*.11),deep=d+tide;if(deep<0.)discard;
          vec3 c=mix(vec3(.36,.78,.76),vec3(.05,.4,.5),smoothstep(.05,1.6,deep));c=mix(c,vec3(.02,.24,.36),smoothstep(1.4,4.5,deep));
-         float web=smoothstep(.1,.02,cell(w.xz*.55))*smoothstep(60.,14.,fd);c+=web*.16;
+         c+=web(w.xz*.8,uTime)*smoothstep(50.,10.,fd)*smoothstep(3.5,.3,deep)*.2;
          float line=smoothstep(.09,.0,deep-.015*sin(w.x*3.+uTime)),surf=smoothstep(.05,0.,abs(fract(deep*1.5+uTime*.16+sin(w.x*.6)*.12)-.5)-.02)*smoothstep(.75,.1,deep)*smoothstep(.04,.16,deep);c=mix(c,vec3(.95,1.,.98),max(line*.9,surf*.5));
          float step_=distance(w.xz,uFeet.xz);c+=smoothstep(.07,.0,abs(fract(step_*1.6-uTime*1.3)-.5))*smoothstep(1.7,.2,step_)*wake*.45;
-         c*=uTint;c+=ringsAt(w.xz)*.55;c=mix(c,f,smoothstep(fogNear,fogFar,fd));gl_FragColor=vec4(c,mix(.5,.93,smoothstep(0.,1.3,deep)));
+         c=shine(c*uTint,w,fd,0.);c+=ringsAt(w.xz)*.55;c=mix(c,f,smoothstep(fogNear,fogFar,fd));gl_FragColor=vec4(c,mix(.5,.93,smoothstep(0.,1.3,deep)));
          #include <colorspace_fragment>
-       }`, { ...ringUniforms, uTint: tint, f: { value: scene.fog.color }, uFeet: feet, wake: { value: 0 }, fogNear: { value: 20 }, fogFar: { value: 90 } })); sea.frustumCulled = false; scene.userData.sea = sea.material.uniforms;
+       }`, { ...ringUniforms, ...waterUniforms, uTint: tint, f: { value: scene.fog.color }, uFeet: feet, wake: { value: 0 }, fogNear: { value: 20 }, fogFar: { value: 90 } })); sea.frustumCulled = false; scene.userData.sea = sea.material.uniforms;
   }
   // --- Ruins
   const ruins = group(scene, [0, 0, 0], 'ruins'), stone = mat('#6d767f', { rough: .9, rim: .2 }), cap = mat('#a5adb0', { rough: .9, rim: .2 }), glyph = mat('#ffd08a', { glow: 1.1 }), cut = mat('#30363d', { rough: 1, rim: 0 });
