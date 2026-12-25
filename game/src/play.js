@@ -92,6 +92,8 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
   // Domes, station buildings and stones stand close together, so what is nearest and what ERIS faces comes first. Uses of the same thing keep their order.
   const closest = () => { const u = uses.filter(canUse), off = ({ at: p }) => { const dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz); return d - (dx * Math.sin(me.yaw) + dz * Math.cos(me.yaw)) / (d || 1); }; return u.sort((a, b) => off(a) - off(b))[0]; };
   // What the interact button does here: the tapped thing first, then whatever is closest. With auto-target off, only the tapped thing.
+  // What is left to do in the story comes before the patches of cut ground, and those come before a log that only wants finishing
+  const aim = text => /Finish the log|log is complete/.test(text) && nature?.goal(ui, body) || text;
   const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) : null;
   // The best thing to scan: close, near the middle of the view, new things first
   const to = new T.Vector3();
@@ -160,7 +162,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
       act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = (act0.yaw ?? Math.atan2(p.x - body.x, p.z - body.z)) - (act0.kind === 'scan' ? .48 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left
-      if (act0.kind === 'use') { wish = { x: 0, z: 0 }; if (act0.t > .5 && !act0.done) { act0.done = true; act0.thing.run(); store(); } if (act0.t > USE) me.act = null; }
+      if (act0.kind === 'use') { wish = { x: 0, z: 0 }; if (act0.t > .5 && !act0.done) { act0.done = true; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (act0.t > USE) me.act = null; }
       else if (act0.kind === 'meet') { const was = act0.done; if (pals.step(act0, dt, body, i.power > .15 || i.jump || menu.open)) wish = { x: 0, z: 0 }; else me.act = null; if (act0.done && !was) store(); }
       else {
         busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1);
@@ -225,7 +227,7 @@ export async function play(planet, { gl, eris, canvas, saves, slot, film, breath
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
     let spotted = null; const t = me.target; view.cam.updateMatrixWorld(); if (t) { to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) spotted = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
-    ui.refresh({ clock, lead: lead(thing), goalText: me.deployed ? nature?.goal(ui, body) || at.goal(game) : 'Set up a base at the landing pod.', meters: me.deployed ? at.meters(game) : null, bag: kit.bag, useText: me.act ? '' : thing?.text, target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', tip(t)].filter(Boolean).join(': ') : '', at: spotted });
+    ui.refresh({ clock, lead: lead(thing), goalText: me.deployed ? aim(at.goal(game)) : 'Set up a base at the landing pod.', meters: me.deployed ? at.meters(game) : null, bag: kit.bag, useText: me.act ? '' : thing?.text, target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? byId[t.id].name : '', tip(t)].filter(Boolean).join(': ') : '', at: spotted });
     if ((sinceSave += dt) > 4) { sinceSave = 0; store(); }
   }
 
