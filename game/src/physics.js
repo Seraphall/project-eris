@@ -133,6 +133,7 @@ export function stepBody(b, wish, dt) {
     const nx = p[0] / d, nz = p[1] / d, into = b.vx * nx + b.vz * nz; if (into < 0) { b.vx -= nx * into; b.vz -= nz * into; }
   }
   const r = Math.hypot(b.x, b.z); if (r > land.edge) { b.x *= land.edge / r; b.z *= land.edge / r; }
+  land.keep?.(b);
 
   // Near the top of a jump, or falling: catch an edge in front
   const wall = b.regrab <= 0 ? findWall(b, wish) : null; b.lean = wall ? b.lean + dt : 0;       // without grips, `lean` says how long ERIS has been pushing at a wall it can't hold

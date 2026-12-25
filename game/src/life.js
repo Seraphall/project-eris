@@ -77,7 +77,7 @@ export function buildLife(scene, water) {
   }
   // Called over by ERIS: go to the spot, then turn to face it
   function come(a, speed, dt, side = 0) {
-    a.tx = a.call.x; a.tz = a.call.z; a.scare = 0; a.down = false; const left = a.near ? Math.hypot(a.tx - a.x, a.tz - a.z) : walk(a, Math.min(speed, .35 + Math.hypot(a.tx - a.x, a.tz - a.z) * 1.6), dt, 5, side); a.near = left < (a.near ? .4 : .16);
+    a.tx = a.call.x; a.tz = a.call.z; a.scare = 0; a.down = false; const left = a.near ? Math.hypot(a.tx - a.x, a.tz - a.z) : walk(a, Math.min(speed * (a.call.haste || 1), .35 + Math.hypot(a.tx - a.x, a.tz - a.z) * 1.6), dt, 5, side); a.near = left < (a.near ? .4 : .16);
     if (a.near) { a.v *= Math.exp(-dt * 8); const w = a.call.yaw - a.yaw; a.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * (1 - Math.exp(-dt * 5)); }
   }
   let herd = null;

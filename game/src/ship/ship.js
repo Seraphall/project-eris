@@ -16,8 +16,8 @@ import { THINGS, buildRooms, dark, deep, glow, doorWriting, modelOf, shell, sign
 
 const { mat, add, group, box, cyl, span } = ERIS, PI = Math.PI, STANDBY = .22;
 const FACE = { cradle: 0, starmap: 0, archive: PI / 2, droppod: -PI / 2, sealed: -PI / 2, cockpit: 0 }, HIGH = { cradle: 1.3, starmap: 1.4, archive: 1, droppod: 1.5, sealed: 1.4, cockpit: 1.5 };
-const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115] };       // what a recovered world adds to its planter and to the shelf in the pod bay
-const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.'];
+const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'], coast: ['tidebloom', 'saltpillow', 'tidebloom'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115], coast: ['horn', .15] };       // what a recovered world adds to its planter and to the shelf in the pod bay
+const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.', 'There is a third bed of plants growing in the navigation room.'];
 
 // grounds: the planets that can be landed on, by id. how: 'wake' or 'pod'. onMap() opens the star map, onDome(i) an ecodome.
 export function makeShip({ space, grounds, how, onMap, onDome }) {
@@ -37,7 +37,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       add(still, box(6.4, 1.1, .6, .04), deep(), [11.2, FLOOR + .55, -25.2]); add(still, box(6.5, .07, .68, .02), shell(), [11.2, FLOOR + 1.1, -25.18]);
       const healed = PLANETS.map(p => !!p.open && landed(file, p.id) && p.healed(file[p.id]));
       PLANETS.forEach((p, i) => {
-        const x = 8.9 + i * 1.55; add(still, cyl(.42, .46, .06, 16), dark(), [x, FLOOR + 1.16, -25.18]); const [tx, tz] = TUBS[i]; add(still, box(1, .5, 1, .06), shell(), [tx, FLOOR + .25, tz]); add(still, box(1.04, .05, 1.04, .01), i < 2 && healed[i] ? glow() : dark(), [tx, FLOOR + .42, tz]); add(still, box(.84, .06, .84, .01), mat(healed[i] ? '#4d3a2c' : '#80634a', { rough: 1 }), [tx, FLOOR + .5, tz]);
+        const x = 8.9 + i * 1.55; add(still, cyl(.42, .46, .06, 16), dark(), [x, FLOOR + 1.16, -25.18]); const [tx, tz] = TUBS[i]; add(still, box(1, .5, 1, .06), shell(), [tx, FLOOR + .25, tz]); add(still, box(1.04, .05, 1.04, .01), healed[i] ? glow() : dark(), [tx, FLOOR + .42, tz]); add(still, box(.84, .06, .84, .01), mat(healed[i] ? '#4d3a2c' : '#80634a', { rough: 1 }), [tx, FLOOR + .5, tz]);
         if (!healed[i]) return; const [k, size] = KEEPSAKE[p.id], g = group(still, [x, FLOOR + 1.19, -25.18]); g.scale.setScalar(size); g.add(grounds[p.id].modelOf(k).g);
         const bed = group(root, [tx, FLOOR + .53, tz]); GROWS[p.id].forEach((c, n) => { const m = crop(c); m.position.set([-.2, .2, 0][n], 0, [-.15, -.08, .22][n]); m.rotation.y = n * 2; m.scale.setScalar(.85); bed.add(m); }); bake(bed);       // on its own, because plants sway from the ground up
       });
@@ -51,7 +51,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       // --- Power. Rooms wake up as worlds recover.
       const now = recovered(file); let power = Number.isInteger(saved.power) ? Math.min(saved.power, now) : now, wait = 2.6, freed = !!saved.freed || landed(file), read = saved.read | 0, sunk = freed ? 1 : 0, clock = 0, tried = 0, here = null;
       const full = id => power >= ROOMS[id].wakes, level = Object.fromEntries(Object.keys(ROOMS).map(id => [id, full(id) ? 1 : STANDBY])), cool = new T.Color('#dcefff'), warm = new T.Color('#ffab66'), tone = new T.Color(); let rise = how === 'wake' ? 0 : 1;
-      stuck.off = freed; const map = made.starmap, sick = map.worlds.map(m => m.material.color.clone()), fit = ['#8db75f', '#2fb3a4'].map(c => new T.Color(c));
+      stuck.off = freed; const map = made.starmap, sick = map.worlds.map(m => m.material.color.clone()), fit = ['#8db75f', '#2fb3a4', '#f09ab4'].map(c => new T.Color(c));
       map.worlds.forEach((m, i) => { if (fit[i]) { m.material.color.copy(sick[i]).lerp(fit[i], health(file, PLANETS[i].id)); m.material.emissive.copy(m.material.color); } });
       const rows = {}, shots = (p, id) => (rows[p] ||= makePortraits(here.gl, grounds[p].modelOf, grounds[p].portraits))(id, true), archive = makeArchive(document.querySelector('#station'), shots), state = ui => ({ ...file, ship: { log: [...ui.log] } });
       racks.forEach((r, i) => { const on = i < done; r.material.emissiveIntensity = on ? 1.1 : 0; r.material.color.set(on ? '#80c0ff' : '#46545a'); });
