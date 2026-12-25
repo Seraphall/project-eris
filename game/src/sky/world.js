@@ -6,6 +6,8 @@ import { feet } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { BOARDS, GUSTS, ISLES, MOORING, POND, WHEEL, heightAt, meshes, open, rimGap, rings, seg, solids } from './level.js';
 import { drawGust } from '../gustview.js';
+import { thicken } from '../nature/air.js';
+import { uncut } from '../nature/worlds.js';
 import { LOOSE_GLSL, PLANTS, adrift, loose, looseAt } from './flora.js';
 
 const { mat, shader, add } = ERIS;
@@ -53,7 +55,7 @@ export function buildWorld(scene) {
     const ms = spots.map(([x, y, z, k, turn, tilt = 0]) => new T.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * .7)), S.setScalar(k)));
     const made = parts.map(([geo, color, o, d]) => { const m = new T.InstancedMesh(geo, adrift(color, o, d), ms.length); ms.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); return { made, ms };
   }
-  function spots(share, k0, k1, tilt, ok = () => true, rim = .7) { const out = []; for (const id in share) { const i = ISLES[id]; let n = 0, guard = 0; while (n < share[id] && guard++ < share[id] * 40) { const a = rnd() * 6.283, r = i.r * 1.1 * Math.sqrt(rnd()), x = i.x + Math.cos(a) * r, z = i.z + Math.sin(a) * r; if (!open(x, z, .1, rim) || !ok(x, z, id)) continue; n++; out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } } return out; }
+  function spots(share, k0, k1, tilt, ok = () => true, rim = .7) { const out = []; for (const id in share) { const i = ISLES[id]; let n = 0, guard = 0; while (n < share[id] && guard++ < share[id] * 40) { const a = rnd() * 6.283, r = i.r * 1.1 * Math.sqrt(rnd()), x = i.x + Math.cos(a) * r, z = i.z + Math.sin(a) * r; if (!open(x, z, .1, rim) || !ok(x, z, id)) continue; n++; out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } } return out.filter(q => uncut('sky', q[0], q[2])); }
   // Floating plants are aimed at where they float
   const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); const add_ = list.map((q, i) => ({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.setScalar(.01))); m.instanceMatrix.needsUpdate = true; } } }) })); found.push(...add_); return { made, list: add_ }; };
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.driftpine, trees); for (const t of trees) found.push({ id: 'driftpine', x: t[0], y: t[1] + 1.5, z: t[2] });
@@ -95,7 +97,7 @@ export function buildWorld(scene) {
     settle(held) { level = held; },
     // held: how firmly the basin sits. gathered: 0 to 1, once the harbour has let go
     update(dt, { time, clock, body, camera, health, yaw, pixels, wake, held, gathered }) {
-      feet.value.set(body.x, body.y, body.z); daylight.update({ time, body, camera, health, yaw, pixels }); scene.fog.near = 26 + 14 * health; scene.fog.far = 120 + 50 * health; fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far;
+      feet.value.set(body.x, body.y, body.z); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 26 + 14 * health, 120 + 50 * health); fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far;
       // The drops let go one by one, and the pond fills from them
       const was = level; level = clamp(level + (held > .25 ? dt / 5 : 0)); falling += ((level > 0 && level < 1 ? 1 : 0) - falling) * Math.min(1, dt * 2); hung.visible = level < 1;
       if (hung.visible) { drops.forEach((q, i) => { const [x, y, z] = dropAt(q, clock), k = clamp((level * 1.5 - i / drops.length * .5) * 1.6), fall = q.fall = k * k * (q.y + .6); M.compose(V.set(x, y - fall, z), Q.identity(), S.setScalar(k >= 1 ? .0001 : q.r).multiply({ x: 1 - k * .2, y: 1 + k * .5, z: 1 - k * .2 })); hung.setMatrixAt(i, M); }); hung.instanceMatrix.needsUpdate = true; }

@@ -24,7 +24,7 @@ const DEEDS = {
   Gather: ['Gather', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 13.5v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'], Plant: ['Plant', 'M12 20.5V11M12 13C12 8.500 8.8 6.500 4 6.500 4 11 7 13 12 13ZM12 11c0-4.500 3-7 8-7 0 4.500-3 7-8 7ZM6.500 20.500h11'],
   'Use the star map': ['Map', 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM3.500 12h17M12 3.500c-5 5-5 12 0 17M12 3.500c5 5 5 12 0 17'],
   Close: ['Close', 'M12 3v6.500M9 7l3 2.900L15 7M12 21v-6.500M9 17l3-2.900 3 2.900M4 12h16'], Wake: ['Wake', 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM9 11h.01M15 11h.01'], Listen: ['Listen', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'],
-  Light: ['Light', FLAME], Melt: ['Melt', FLAME], Warm: ['Warm', FLAME], Place: ['Place', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 14.5c1 4 4 6 8 6s7-2 8-6Z'], 'Take its hand': ['Hold', PALM],
+  Look: ['Look', 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'], Light: ['Light', FLAME], Melt: ['Melt', FLAME], Warm: ['Warm', FLAME], Place: ['Place', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 14.5c1 4 4 6 8 6s7-2 8-6Z'], 'Take its hand': ['Hold', PALM],
   Use: ['Build', 'M14.500 6.500a4 4 0 0 0-5.400 4.900L3.500 17 7 20.500l5.600-5.600a4 4 0 0 0 4.900-5.400L15 12l-3-3Z'], Take: ['Take', 'M12 3.500v9M8.300 9 12 12.700 15.700 9M4 13.500v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
 };
 
@@ -133,7 +133,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const hideHint = () => hint.classList.add('gone');
   hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
   return {
-    state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss, quiet,
+    get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss, quiet,
     // How to move and look: shown once, on the first landing on this device
     showZoom,
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },

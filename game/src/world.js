@@ -6,6 +6,8 @@ import { PLANTS, WET, bake, feet, living, reach } from './living.js';
 import { buildDaylight, dark } from './daylight.js';
 import { offStation } from './station/places.js';
 import { offHollow } from './hollow/rules.js';
+import { thicken } from './nature/air.js';
+import { uncut } from './nature/worlds.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS;
 const C = { ground: ['#a7c479', '#b9d089', '#93b468'], sand: '#dccf9c', leaf: '#4f9150', stone: '#5d6b69', cap: '#93a39c', glyph: '#35d9b0', rock: '#8fa08a' };
@@ -75,7 +77,7 @@ export function buildWorld(scene) {
   }
   const open = (x, z) => nearChannel(x, z)[0] > 1 && PONDS.every(p => Math.hypot(x - p.x, z - p.z) > p.r + .4) && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r - .5 && Math.hypot(x - TURBINE.x, z - TURBINE.z) > 4 && Math.hypot(x - BASE.x, z - BASE.z) > 2.2
     && Math.hypot(x - dome.x, z - dome.z) > 2.9 && offStation(BASE, x, z) && solids.every(s => s.type === 'box' || Math.hypot(x - s.x, z - s.z) > s.r + .1);
-  function spots(n, max, k0, k1, tilt, from = 1.2) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 9) { const a = rnd() * 6.283, r = from + (max - from) * rnd() ** .75, x = Math.cos(a) * r, z = Math.sin(a) * r; if (open(x, z)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offHollow(q[0], q[2])); }
+  function spots(n, max, k0, k1, tilt, from = 1.2) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 9) { const a = rnd() * 6.283, r = from + (max - from) * rnd() ** .75, x = Math.cos(a) * r, z = Math.sin(a) * r; if (open(x, z)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offHollow(q[0], q[2]) && uncut('meadow', q[0], q[2])); }
 
   const found = [];        // everything here that can be scanned: { id, x, y, z }
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]);
@@ -110,7 +112,7 @@ export function buildWorld(scene) {
   return {
     daylight, sun: daylight.sun, found,
     // at: { time, body, camera, health, yaw, pixels }, passed on to the daylight
-    update(at) { feet.value.set(at.body.x, at.body.y, at.body.z); daylight.update(at); },
+    update(at) { feet.value.set(at.body.x, at.body.y, at.body.z); daylight.update(at); thicken(scene.fog, 24, 92); },
   };
 }
 function top(g) { g.computeBoundingBox(); return g.boundingBox.max.y; }
