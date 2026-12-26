@@ -1,18 +1,22 @@
 // The Settings page of ERIS's menu. It is the same page everywhere: a tab while playing, and a panel of its own on the title.
 import { sound } from './sound.js';
-import { speed } from './thrift.js';
+import { chosen, speed } from './thrift.js';
 
 const $ = s => document.querySelector(s);
 const AXIS = /^(Arrow|Page|Home|End)/, quiet = e => { if (AXIS.test(e.code)) e.stopPropagation(); };       // those keys move the slider, not ERIS or the title's buttons
+
+const NOTES = { cool: 'Fewer frames and a slightly softer picture. The phone stays coolest and its battery lasts longest.', balanced: 'Smooth while you move, and calmer while you stand still or read.', smooth: 'As many frames as the screen can show. This makes a phone warmest.' };
+let watch = 0;
 
 // Connects the controls to what is kept on the device. zoom is 0 to 1. The title calls this first, and then every place that is played, which takes the controls over.
 export function makeSettings({ store, zoom, onAuto = () => {}, onZoom = () => {} }) {
   const auto = $('#auto'), s = { auto: true, setAuto(on) { s.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); onAuto(on); }, showZoom };
   auto.onclick = () => s.setAuto(!s.auto); s.setAuto(store.get('eris.auto') !== 'off');
 
-  // Phones draw at a calmer pace unless asked, so they stay cooler. A PC uses all its screen can do.
-  const smooth = $('#smooth'), setSmooth = on => { speed.full = on; smooth.setAttribute('aria-checked', on); }, kept = store.get('eris.smooth');
-  setSmooth(kept ? kept === 'on' : !matchMedia('(pointer: coarse)').matches); smooth.onclick = () => { setSmooth(!speed.full); store.set('eris.smooth', speed.full ? 'on' : 'off'); };
+  // How the picture is drawn: see MODES in thrift.js. The line under it says what the screen can do and what it last got, so a phone that can't keep up shows.
+  const draws = [...document.querySelectorAll('#drawing button')], line = $('#frames'), pick = m => { speed.mode = m; speed.shown = 0; line.textContent = ''; for (const b of draws) b.setAttribute('aria-pressed', b.value === m); $('#drawing-note').textContent = NOTES[m]; };
+  for (const b of draws) b.onclick = () => { pick(b.value); store.set('eris.drawing', b.value); }; pick(chosen(store, matchMedia('(pointer: coarse)').matches));
+  clearInterval(watch); watch = setInterval(() => { if (line.offsetParent) line.textContent = speed.screen ? `This screen can show ${speed.screen} frames a second.${speed.shown ? ` The game last drew ${speed.shown} while playing.` : ''}` : ''; }, 1000);
 
   const levels = { effects: $('#volume'), music: $('#music') }; levels.effects.onchange = () => sound.chirp('happy');
   for (const k in levels) { const e = levels[k]; e.oninput = () => sound.setVolume(k, e.value / 100); e.onkeydown = quiet; }
