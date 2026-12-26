@@ -348,7 +348,7 @@ Stillsound has three coves, and a call horn in each repeats a few notes over and
 Every note can be seen as well as heard, so the puzzle works with the sound off: low is orange and at the bottom, middle is yellow, high is blue and at the top, and the deep note is violet. The horn's bowls light up, rings spread over the ground, and the gem on a stone lights when its note was right.
 
 1. **Dunes:** three stones. Low, high, middle.
-2. **Flats:** four stones. This horn is broken and its bowls stay dark, but the sand mirror on the stepped ruins draws each note as a ring. High, low, middle, low.
+2. **Flats:** four stones. The sand mirror on the stepped ruins also draws each of this horn's notes as a ring. High, low, middle, low.
 3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, low. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
 4. With all three coves quiet, answer the beacon at the end of the spit.
 

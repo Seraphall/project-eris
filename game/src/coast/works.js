@@ -16,10 +16,10 @@ const lampOf = (note, id = '') => mat(NOTE[note].colour, { glow: 1.1, id: 'note'
 const BANDS = [.62, 1.12, 1.62], BOWLS = [[1.05, 1.35], [.74, 2.6], [.46, 3.65]];       // heights of a stone's bands, and radius and height of a horn's bowls: low notes at the bottom
 
 // --- Models, shared with the collection log and the ecodome
-function hornModel(g, lamp, { deep = false } = {}) {       // lamp(note) is the glow of one bowl. Returns the bowls, lowest first.
+function hornModel(g, lamp, { deep = false } = {}) {       // lamp(note) is the glow of one bowl. The band around a bowl follows its slope, a finger thicker, and is a solid piece so no gap shows from any side. Returns the bowls, lowest first.
   add(g, cyl(.75, .95, .7, 6), stone(), [0, .15, 0]); add(g, cyl(.16, .34, 4.2, 6), cap(), [0, 2.4, 0]); add(g, new T.OctahedronGeometry(.16, 0), glyph(), [0, 4.62, 0]);
-  const all = BOWLS.map(([r, y], n) => { const b = group(g, [0, y, 0], 'bowl'); add(b, cyl(r, r * .3, r * .62, 10, true), greenIn(), [0, r * .1, 0]); add(b, new T.TorusGeometry(r, .055, 5, 18), green(), [0, r * .41, 0], [PI / 2, 0, 0]); add(b, cyl(r * .86, r * .6, r * .24, 10, true), lamp(n), [0, r * .05, 0]).castShadow = false; add(b, cyl(r * .8, r * .62, .05, 12), lamp(n), [0, r * .27, 0]).castShadow = false; return b; });
-  if (deep) { const b = group(g, [0, .55, 0], 'bowl'); add(b, cyl(1.65, .9, .55, 12, true), greenIn(), [0, 0, 0]); add(b, new T.TorusGeometry(1.65, .08, 5, 22), green(), [0, .28, 0], [PI / 2, 0, 0]); add(b, cyl(1.6, 1.36, .17, 12, true), lamp(DEEP), [0, .08, 0]).castShadow = false; add(b, cyl(1.45, 1.2, .05, 16), lamp(DEEP), [0, .14, 0]).castShadow = false; all.push(b); } return all;
+  const all = BOWLS.map(([r, y], n) => { const b = group(g, [0, y, 0], 'bowl'); add(b, cyl(r, r * .3, r * .62, 10, true), greenIn(), [0, r * .1, 0]); add(b, new T.TorusGeometry(r, .055, 5, 18), green(), [0, r * .41, 0], [PI / 2, 0, 0]); add(b, cyl(r * .75, r * .48, r * .24, 10), lamp(n), [0, r * .05, 0]).castShadow = false; add(b, cyl(r * .84, r * .7, .05, 10), lamp(n), [0, r * .27, 0]).castShadow = false; return b; });
+  if (deep) { const b = group(g, [0, .55, 0], 'bowl'); add(b, cyl(1.65, .9, .55, 12, true), greenIn(), [0, 0, 0]); add(b, new T.TorusGeometry(1.65, .08, 5, 22), green(), [0, .28, 0], [PI / 2, 0, 0]); add(b, cyl(1.54, 1.31, .17, 12), lamp(DEEP), [0, .08, 0]).castShadow = false; add(b, cyl(1.53, 1.3, .05, 12), lamp(DEEP), [0, .16, 0]).castShadow = false; all.push(b); } return all;
 }
 function stoneModel(g, lamp, crown) {
   add(g, merge([[cyl(.34, .42, 2.3, 6), [0, .85, 0]], [cyl(.2, .26, 1.5, 6), [.36, .3, .16], [.05, .4, -.06]], [cyl(.16, .22, 1.1, 6), [-.32, .2, .22], [.06, .2, .06]]]), stone()); add(g, cyl(.38, .36, .12, 6), cap(), [0, 2.02, 0]);
@@ -75,10 +75,10 @@ export const MACHINES = {
 export function buildWorks(scene, calls) {
   const found = [], still = group(scene, [0, 0, 0], 'masonry'), byNote = (id, n) => { const m = lampOf(n, id); m.emissiveIntensity = .1; return m; }, dim = new T.Color('#4a5256');
   const glow = (m, note, k) => { m.color.set(NOTE[note].colour).lerp(dim, .8 * (1 - Math.min(1, k))); m.emissive.set(NOTE[note].colour); m.emissiveIntensity = k * 1.7; };
-  // --- Horns. The one on the flats is broken: it can be heard, but its bowls don't light.
+  // --- Horns
   const horns = Object.fromEntries(Object.entries(COVES).map(([id, c]) => {
-    const g = group(scene, [c.horn.x, c.horn.y, c.horn.z], 'horn'), lamps = [0, 1, 2, 3].map(n => byNote(id, n)), broken = id === 'flats', bowls = hornModel(g, n => broken ? dark() : lamps[n], { deep: c.code.includes(DEEP) }); condense(g); g.rotation.y = id === 'flats' ? .4 : 0; const target = { id: 'horn', key: id, x: c.horn.x, y: c.horn.y + 1.9, z: c.horn.z }; found.push(target);
-    return [id, { g, lamps, broken, bowls: bowls.map(b => ({ b, y: b.position.y })), target, hush: 1 - calls.loud[id] }];
+    const g = group(scene, [c.horn.x, c.horn.y, c.horn.z], 'horn'), lamps = [0, 1, 2, 3].map(n => byNote(id, n)), bowls = hornModel(g, n => lamps[n], { deep: c.code.includes(DEEP) }); condense(g); g.rotation.y = id === 'flats' ? .4 : 0; const target = { id: 'horn', key: id, x: c.horn.x, y: c.horn.y + 1.9, z: c.horn.z }; found.push(target);
+    return [id, { g, lamps, bowls: bowls.map(b => ({ b, y: b.position.y })), target, hush: 1 - calls.loud[id] }];
   }));
   // --- Stones
   const stones = STONES.map(s => { const g = group(scene, [s.x, s.y, s.z], 'stone'), key = s.cove + s.i, lamps = [0, 1, 2].map(n => byNote(key, n)), crown = mat('#bfffd0', { glow: .1, id: 'crown' + key }); g.rotation.y = s.x * 3; stoneModel(g, n => lamps[n], crown); bake(g); const target = { id: 'stone', key, cove: s.cove, i: s.i, x: s.x, y: s.y + 1.15, z: s.z }; found.push(target); return { ...s, lamps, crown, target, beat: 0 }; });
@@ -106,7 +106,7 @@ export function buildWorks(scene, calls) {
     found, horns, stones, pod, lid: 0, door: false, boom: () => boom,
     // A stone was turned, or something sounded: rings show it
     tuned(cove, i, note) { const s = stones.find(q => q.cove === cove && q.i === i); s.beat = .6; sendRing(s.x, s.z, { note, far: 2.6, speed: 3.2, power: .8 }); },
-    called(id, note) { const h = COVES[id].horn; sendRing(h.x, h.z, { ...(horns[id].broken ? { colour: '#dfe9ea', wide: .3 } : { note }), far: 8, power: .9 }); },
+    called(id, note) { const h = COVES[id].horn; sendRing(h.x, h.z, { note, far: 8, power: .9 }); },
     answered(id, i, note) { const s = stones.find(q => q.cove === id && q.i === i); if (s) s.beat = 1; if (note !== null) sendRing(s ? s.x : SLAB.x, s ? s.z : SLAB.z, { note, far: 4.5, power: 1 }); },
     update(dt, clock, deployed, { h, pixels, night }) {
       stepRings(dt);
