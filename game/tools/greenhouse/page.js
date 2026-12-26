@@ -8,7 +8,7 @@ import { ICE_SKY } from '../../src/ice/world.js';
 import { SKY_SKY } from '../../src/sky/world.js';
 import { CITY_SKY } from '../../src/city/world.js';
 import { TALL, crop } from '../../src/station/models.js';
-import { DIALS, FOUND, HYBRIDS, buildGreenhouse, hybrid, right } from '../../src/station/greenhouse.js';
+import { DIALS, FOUND, HYBRIDS, SIGNS, buildGreenhouse, hybrid, right } from '../../src/station/greenhouse.js';
 
 const $ = s => document.querySelector(s), canvas = $('#view'), el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const PLANETS = {
@@ -21,7 +21,6 @@ const PLANETS = {
 };
 const COLOUR = { light: '#ffe27a', water: '#5cc4ff', warmth: '#ff8a4a' }, NAME = { light: 'Light', water: 'Water', warmth: 'Warmth' };
 // What a plant looks like when a dial is too low or too high
-const SIGNS = { light: ['It is pale and stretching upward.', 'Its leaves are curling away from the lamp.'], water: ['Its leaves are hanging down.', 'It is going yellow from the bottom up.'], warmth: ['It has nearly stopped growing.', 'Its edges are turning brown.'] };
 
 const gl = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
 const cam = new T.PerspectiveCamera(32, 1, .1, 400), eris = ERIS.designs.eris(); eris.setSkin('silver'); ERIS.uniforms.uVeilAt.value.w = 0;       // nothing fades here

@@ -12,23 +12,18 @@ import { PLANTS as ICE } from '../ice/flora.js';
 import { PLANTS as CITY } from '../city/flora.js';
 import { sound } from '../sound.js';
 import { partSize } from '../pack.js';
+import { buildGreenhouse } from './greenhouse.js';
 import { PLACES } from './places.js';
-import { BEDS, HELPERS } from './rules.js';
+import { HELPERS } from './rules.js';
+import { tend } from './tend.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
-const shell = () => mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = () => mat('#a3abb8', { rough: .35, metal: .25 }), dark = () => mat('#2b3138', { rough: .85, rim: .3 }), glow = () => mat('#80c0ff', { glow: 1.1 }), amber = () => mat('#ffcf6a', { glow: 1.3 }), bronze = () => mat('#b98a4e', { rough: .45, metal: .35, rim: .3 }), soil = () => mat('#5b4535', { rough: 1 });
+const shell = () => mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = () => mat('#a3abb8', { rough: .35, metal: .25 }), dark = () => mat('#2b3138', { rough: .85, rim: .3 }), glow = () => mat('#80c0ff', { glow: 1.1 }), amber = () => mat('#ffcf6a', { glow: 1.3 }), bronze = () => mat('#b98a4e', { rough: .45, metal: .35, rim: .3 });
 const deck = (g, w, d) => { add(g, box(w, .5, d, .06), deep(), [0, -.12, 0]); add(g, box(w - .16, .06, d - .16, .01), dark(), [0, .14, 0]); add(g, box(w * .6, .05, .03, .005), glow(), [0, .02, d / 2 + .005]); };
 
 // Each builder faces +z and returns what moves in it
 const BUILD = {
-  greenhouse(g) {
-    deck(g, 3.3, 1.9); for (const x of [-1.55, 1.55]) for (const z of [-.85, .85]) add(g, box(.1, 1.5, .1, .02), shell(), [x, .9, z]);
-    for (const x of [-1.55, 0, 1.55]) for (const s of [-1, 1]) add(g, box(.09, .09, 1.06, .02), shell(), [x, 1.88, s * .43], [s * .54, 0, 0]);
-    add(g, box(3.3, .1, .1, .02), shell(), [0, 2.15, 0]); for (const z of [-.85, .85]) add(g, box(3.2, .09, .09, .02), shell(), [0, 1.62, z]); add(g, box(2.9, .035, .05, .01), amber(), [0, 2.07, 0]);
-    const beds = [...Array(BEDS)].map((_, i) => { const x = (i - (BEDS - 1) / 2) * 1.02; add(g, box(.9, .42, 1.2, .05), shell(), [x, .36, 0]); add(g, box(.78, .06, 1.08, .01), soil(), [x, .56, 0]); return { g: group(g, [x, .58, 0], 'bed'), crop: '' }; });
-    bake(g); const pane = ERIS.glass('#bff3ee'); for (const s of [-1, 1]) add(g, new T.PlaneGeometry(3.1, 1), pane, [0, 1.88, s * .43], [s * -(PI / 2 - .54), 0, 0]); add(g, new T.PlaneGeometry(3.1, 1.4), pane, [0, .92, -.86]);
-    return { beds, top: 2.55 };
-  },
+  greenhouse: buildGreenhouse,
   bay(g) {
     deck(g, 3.3, 2.1); add(g, loft([[-1.05, 3.3, .12, .03], [1.05, 3.3, .12, .03]]), shell(), [0, 2.02, -.05], [-.13, 0, 0]); add(g, box(3.2, 1.75, .12, .03), shell(), [0, 1, -.98]); for (const s of [-1, 1]) { add(g, box(.12, 1.9, .12, .02), deep(), [s * 1.55, 1.05, .9]); add(g, box(.1, .7, 1.8, .02), deep(), [s * 1.57, .5, -.05]); }
     add(g, cyl(1.02, 1.1, .16, 10), mat('#c9a765', { rough: 1 }), [-.35, .22, -.05]); add(g, cyl(.75, .85, .1, 9), mat('#dcc084', { rough: 1 }), [-.35, .32, -.05]);
@@ -54,16 +49,16 @@ export function buildStation(scene, { modelOf, station, friends }) {
   const { base } = land, marks = new T.OctahedronGeometry(.13, 0), parts = Object.entries(PLACES).map(([id, p]) => {
     const g = group(scene, [base.x + p.x, base.y, base.z + p.z], id); g.rotation.y = p.face; const it = BUILD[id](g), mark = add(g, marks, amber(), [0, it.top, 0]); mark.castShadow = false; mark.scale.y = 1.5;
     return { id, g, mark, ...it, solid: land.solids.find(s => s.kind === 'station' && s.id === id), at: { x: base.x + p.x, y: base.y + 1.1, z: base.z + p.z } };
-  }), [green, bay] = parts; let open = 0, guest = null;
+  }), [green, bay] = parts; let open = 0, guest = null; const beds = tend(green, station, green.at, PLACES.greenhouse.face);
   function visit(id) { if (guest) guest.g.removeFromParent(); guest = null; if (!id) return; const { g, pose } = modelOf(id), size = { moonhart: .72, dewback: .82, duskwing: 1.5, petalwing: 1.5, thrumble: 1.6, lullseal: .8, knockshell: 1.5, anchorback: .72, puffkit: 1.5, ribbonray: 1.7, mufflox: .62, pipfox: 1.35, cinderwing: 1.6, rillotter: 1.05, tilecrab: 1.4, gardenback: .55, lamplet: 1.7, tuftling: 1.4, capling: 1.35, dunepip: 1.4, mosshare: 1.15, rootpup: 1.2 }[id] || 1.25; g.scale.setScalar(size); bay.nest.add(g); guest = { id, g, pose, fly: ['duskwing', 'petalwing', 'thrumble', 'ribbonray', 'cinderwing', 'lamplet'].includes(id) }; }
   return {
-    at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
+    green, targets: beds.targets, at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
     // folds: how far they have unfolded, 0 to 1, while the base is being packed or unpacked
     update(dt, t, up, folds = null) {
       const was = open; if (folds !== null) up = true; open = folds !== null ? Math.min(.999, folds) : clamp(open + (up ? dt / 1.9 : -9)); if (up && folds === null && was === 0 && open < 1) sound.play('unfold', { at: base, gain: .5 });
       parts.forEach((p, i) => { const k = partSize(i, open); p.g.visible = k > 0; p.g.scale.set(.4 + .6 * k, Math.max(.01, k), .4 + .6 * k); p.solid.off = k < .5; const ready = open === 1 && station.waiting(p.id); p.mark.visible = ready; if (ready) { p.mark.rotation.y = t * 1.6; p.mark.position.y = p.top + Math.sin(t * 2.4) * .07; } });
       if (!open) return;
-      green.beds.forEach((b, i) => { const now = station.beds[i]?.crop || ''; if (now !== b.crop) { b.g.clear(); b.crop = now; if (now) for (const [x, z] of [[-.17, -.3], [.16, 0], [-.12, .31]]) { const c = crop(now); c.position.set(x, 0, z); c.rotation.y = x * 20 + z * 9; b.g.add(c); } } if (now) { const k = station.grown(i); for (const c of b.g.children) c.scale.setScalar(TALL[now] * (.14 + .56 * k)); } });
+      green.update(dt, innerHeight * 1.7); beds.update(dt, open === 1);
       // One friend at a time rests in the bay. Someone back with a find goes first.
       const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && (station.away(k) ?? 1) === 1), back = home.find(k => station.away(k) === 1), want = back || (home.length ? home[Math.floor(t / 40) % home.length] : ''); if (want !== (guest?.id || '')) visit(want);
       if (guest) { guest.g.position.y = guest.fly ? .7 + Math.sin(t * 1.4) * .12 : 0; guest.g.rotation.y = Math.sin(t * .23) * .5 + .2; guest.pose?.(t, 0, { walked: 0, treat: back ? 'pet' : '' }); }

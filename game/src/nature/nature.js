@@ -3,7 +3,10 @@
 import { land } from '../land.js';
 import { clamp, smooth } from '../level.js';
 import { sound } from '../sound.js';
+import { HYBRIDS, RARES } from '../station/climate.js';
+import { GROWN_PLACES } from '../station/entries.js';
 import { CROPS } from '../station/rules.js';
+import { plantOf } from '../station/tend.js';
 import { air } from './air.js';
 import { BEASTS, beastOf } from './beasts.js';
 import { buildPlots } from './plotview.js';
@@ -13,8 +16,8 @@ import { makeWeather } from './weather.js';
 import { makeWild } from './wild.js';
 import { WORLDS } from './worlds.js';
 
-// A planet with its new animals: how far the scanner reaches them, their tap areas, their places in the ecodome and their models
-export const enliven = p => { const w = WORLDS[p.id]; if (!w) return p; return { ...p, reach: { ...p.reach, ...w.reach }, size: { ...p.size, ...w.size }, dome: { ...p.dome, places: { ...p.dome.places, ...Object.fromEntries(Object.entries(w.dome).map(([id, [a, r, k, move]]) => [id, [a, r, k, ...(move ? [move] : [])]])) } }, modelOf: id => BEASTS[id] ? beastOf(id) : p.modelOf(id) }; };
+// A planet with its new animals, and what only grows in its greenhouse: how far the scanner reaches them, their tap areas, their places in the ecodome and their models
+export const enliven = p => { const w = WORLDS[p.id]; if (!w) return p; return { ...p, reach: { ...p.reach, ...w.reach }, size: { ...p.size, ...w.size }, dome: { ...p.dome, places: { ...p.dome.places, ...Object.fromEntries(Object.entries(w.dome).map(([id, [a, r, k, move]]) => [id, [a, r, k, ...(move ? [move] : [])]])), ...GROWN_PLACES[p.id] } }, modelOf: id => BEASTS[id] ? beastOf(id) : HYBRIDS[id] || RARES[id] ? { g: plantOf(id) } : p.modelOf(id) }; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, WET = { rain: 1, shower: 1, squall: 1 };
 
 // at: what the planet's build() returned. at.nature: { alive(x, z), share(layer, x, z) }: how far a spot has recovered, 0 to 1, and how much of a layer falls there.
@@ -31,7 +34,7 @@ export function buildNature(planet, at, { scene, saved, kit, played, few }) {
     get wind() { return (cfg.weather[weather.kind]?.loops?.bluster || 0) * 1.5 * weather.k; },
     weather, plots, wild, beds, air, targets: [...wild.found, ...beds.found], animals: wild.all, save: () => ({ weather: weather.save(), plots: plots.save(), met: [...met] }),
     // The line under the goal once a planet is well: about the patches only while that is something ERIS could be doing
-    goal(ui, body) { if (at.health() < .999 || plots.whole) return ''; close = cfg.plots.some(([x, z], i) => plots.k[i] < 1 && Math.hypot(x - body.x, z - body.z) < (close ? 16 : 9)); return close || ui.log.size >= planet.entries.length - 2 || cfg.plots.some((_, i) => plots.ready(i, kit)) ? [`Replant the cut ground: ${plots.grown} of ${cfg.plots.length} grown over.`, () => { const bare = cfg.plots.map(([x, z], i) => ({ x, z, i })).filter(p => plots.k[p.i] < 0), now = bare.filter(p => plots.ready(p.i, kit)); return now.length ? now : bare; }] : ''; },
+    goal(ui, body) { if (at.health() < .999 || plots.whole) return ''; close = cfg.plots.some(([x, z], i) => plots.k[i] < 1 && Math.hypot(x - body.x, z - body.z) < (close ? 16 : 9)); return close || ui.log.size >= planet.entries.length - 4 || cfg.plots.some((_, i) => plots.ready(i, kit)) ? [`Replant the cut ground: ${plots.grown} of ${cfg.plots.length} grown over.`, () => { const bare = cfg.plots.map(([x, z], i) => ({ x, z, i })).filter(p => plots.k[p.i] < 0), now = bare.filter(p => plots.ready(p.i, kit)); return now.length ? now : bare; }] : ''; },
     uses: ({ me, ui, feel, store }) => cfg.plots.map(([x, z, crop], i) => ({
       get text() { return plots.ready(i, kit) && alive(i) ? `Plant ${name(crop)} seedlings` : 'Look at the ground'; }, only: 'plot' + i, at: { x, y: height(x, z) + .25, z }, r: cfg.wide + .6, on: () => !!me.deployed && plots.k[i] < 0,
       run() {

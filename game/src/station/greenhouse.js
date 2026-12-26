@@ -1,15 +1,16 @@
-// The new greenhouse: three beds that each keep a climate of their own, under glass hatches. A design to go over with Koji, not used by the game yet.
+// The new greenhouse: three beds that each keep a climate of their own, under glass hatches. What they are for is in climate.js.
 // Everything a bed is set to can be read from the building: smoked or clear glass and the lamp for light, the gauge and mist for water, and the coils
 // round the soil for warmth. It faces +z and stays within 2.4 of its middle, the ground offStation() in places.js keeps clear.
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { bake, blade, merge } from '../living.js';
+import { DIALS } from './climate.js';
+
+export * from './climate.js';       // for the page in tools/greenhouse
 
 const { mat, add, group, loft, box, cyl, shader } = ERIS, PI = Math.PI;
 const shell = () => mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = () => mat('#a3abb8', { rough: .35, metal: .25 }), dark = () => mat('#2b3138', { rough: .85, rim: .3 }), glow = () => mat('#80c0ff', { glow: 1.1 }), amber = () => mat('#ffcf6a', { glow: 1.3 }), bronze = () => mat('#b98a4e', { rough: .45, metal: .35, rim: .3 }), soil = () => mat('#5b4535', { rough: 1 }), cells = () => mat('#27466f', { rough: .2, metal: .35, rim: .5 });
 
-// A climate is three dials, each 0, 1 or 2
-export const DIALS = { light: ['Dark', 'Soft', 'Bright'], water: ['Dry', 'Damp', 'Wet'], warmth: ['Cool', 'Mild', 'Hot'] };
 // The colour each dial's marks light up in
 const MARK = { light: '#ffe27a', water: '#5cc4ff', warmth: '#ff8a4a' }, COIL = [['#8fd8ff', .9], ['#59616c', 0], ['#ff7a3a', 1.5]];
 
@@ -131,25 +132,7 @@ export function buildGreenhouse(parent) {
 // Joins the pieces of the carriage, and those of its arm
 function bakeLimbs(...groups) { for (const g of groups) { const held = g.children.filter(o => o.isGroup); for (const h of held) g.remove(h); bake(g); for (const h of held) g.add(h); } }
 
-// --- What the beds are for
-// The climate each crop likes best. The clues are in the notes the log already has.
-export const LIKES = {
-  threadgrass: { light: 2, water: 1, warmth: 1 }, thirstbulb: { light: 2, water: 0, warmth: 2 }, hushcap: { light: 0, water: 1, warmth: 0 }, nightbell: { light: 0, water: 2, warmth: 1 },
-  whisperreed: { light: 1, water: 2, warmth: 1 }, saltpillow: { light: 2, water: 1, warmth: 0 }, emberbud: { light: 1, water: 0, warmth: 0 }, frostlace: { light: 2, water: 1, warmth: 0 },
-  tetherbloom: { light: 2, water: 0, warmth: 1 }, skyplum: { light: 1, water: 1, warmth: 2 }, lanternkelp: { light: 1, water: 2, warmth: 0 }, sillbloom: { light: 2, water: 0, warmth: 1 },
-};
-// What a bed is set to when the base is new: the planet as ERIS found it
-export const FOUND = { meadow: { light: 2, water: 0, warmth: 2 }, forest: { light: 2, water: 1, warmth: 1 }, coast: { light: 1, water: 1, warmth: 0 }, ice: { light: 1, water: 0, warmth: 0 }, sky: { light: 2, water: 0, warmth: 0 }, city: { light: 1, water: 2, warmth: 0 } };
-export const right = (crop, dials) => Object.keys(DIALS).filter(d => LIKES[crop][d] === dials[d]);
-// One hybrid for each planet, from its two crops, with one job each. First drafts.
-export const HYBRIDS = {
-  springbulb: { planet: 'meadow', from: ['threadgrass', 'thirstbulb'], name: 'Springbulb', job: 'Bounces ERIS up to ledges it can\'t jump to.' },
-  moonbell: { planet: 'forest', from: ['hushcap', 'nightbell'], name: 'Moonbell', job: 'Gives a glow so soft that animals follow it. A row of them leads a shy one out.' },
-  humpillow: { planet: 'coast', from: ['saltpillow', 'whisperreed'], name: 'Humpillow', job: 'Hums one note when the wind blows. Shut flowers nearby open to it.' },
-  thawlace: { planet: 'ice', from: ['emberbud', 'frostlace'], name: 'Thawlace', job: 'Keeps the snow off a small circle, so other plants can grow there.' },
-  liftbloom: { planet: 'sky', from: ['tetherbloom', 'skyplum'], name: 'Liftbloom', job: 'Makes a column of rising air for the glider.' },
-  tidelamp: { planet: 'city', from: ['lanternkelp', 'sillbloom'], name: 'Tidelamp', job: 'Lights up deep water and gives off bubbles that lift ERIS.' },
-};
+// --- Hybrids
 const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4)), ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), out = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r], lean = (a, k) => [k * Math.cos(a), 0, -k * Math.sin(a)];
 // Each hybrid takes its shape from one parent and its habit from the other
 const SHAPES = {
