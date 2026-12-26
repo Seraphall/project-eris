@@ -23,20 +23,22 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
   };
 
   // Fades by covering only some of the samples in each pixel, which looks smooth and needs no sorting, so merged meshes can do it. Where there are no
-  // samples (uSoft is 0), it leaves out whole pixels in a fixed pattern. KEEP in a material's defines turns it off.
+  // samples (uSoft is 0), it leaves out whole pixels in a fixed pattern. KEEP in a material's defines turns it off. Almost every pixel on the screen comes
+  // through here with nothing to fade, so each part first asks the cheapest question that can rule it out.
   const VEIL = `
     float solid = 1.;
     #ifndef KEEP
     if (uVeilAt.w > 0.) {
       float veil = 0.;
-      for (int i = 0; i < 4; i++) { vec4 a = uVeilA[i], b = uVeilB[i]; if (b.w <= veil || vW.y < b.y || vW.y > b.z) continue;
+      if (uVeilB[0].w > 0.) for (int i = 0; i < 4; i++) { vec4 a = uVeilA[i], b = uVeilB[i]; if (b.w <= veil || vW.y < b.y || vW.y > b.z) continue;
         vec2 q = vW.xz - a.xy; if (a.w < 0.) { if (length(q) > a.z) continue; } else { float c = cos(b.x), s = sin(b.x); q = abs(vec2(q.x * c - q.y * s, q.x * s + q.y * c)); if (q.x > a.z || q.y > a.w) continue; }
         veil = b.w; }
       // Straight in front of ERIS, whatever it is, apart from grass at its feet
-      vec3 f = vW - cameraPosition, to = uVeilAt.xyz + vec3(0., .8, 0.) - cameraPosition; float D = length(to), t = dot(f, to) / (D * D);
-      if (t > 0. && t < 1. - .9 / D && vW.y > uVeilAt.y + .5) { vec3 off = f / t - to, side = normalize(vec3(-to.z, 0., to.x) + 1e-5), up = cross(side, to / D); veil = max(veil, .75 * smoothstep(1., .7, length(vec2(dot(off, side) / .6, dot(off, up) / 1.05)))); }
+      vec3 f = vW - cameraPosition;
+      if (vW.y > uVeilAt.y + .5) { vec3 to = uVeilAt.xyz + vec3(0., .8, 0.) - cameraPosition; float D = length(to), t = dot(f, to) / (D * D); if (t > 0. && t < 1. - .9 / D) { vec3 off = f / t - to, side = normalize(vec3(-to.z, 0., to.x) + 1e-5), up = cross(side, to / D); veil = max(veil, .75 * smoothstep(1., .7, length(vec2(dot(off, side) / .6, dot(off, up) / 1.05)))); } }
       // Everything before the point where the line of sight enters the room, and what hangs on the wall there
       if (uRoomLo.w > 0. && vW.y > uRoomLo.y + .04) { vec3 p = (uRoomLo.xyz - cameraPosition) / f, q = (uRoomHi - cameraPosition) / f, lo = min(p, q), hi = max(p, q); float into = max(lo.x, max(lo.y, lo.z)); if (into > 0. && into < min(hi.x, min(hi.y, hi.z)) && (into - 1.) * length(f) > -.36) veil = 1.; }
+      if (veil > 0.) {
       if (veil > .99) discard;
       #ifdef ALPHA_TO_COVERAGE
       if (uSoft > .5) { solid = 1. - veil; veil = 0.; }
@@ -45,6 +47,7 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
       #endif
       ivec2 c = ivec2(gl_FragCoord.xy) & 3; int x = c.x ^ c.y, m = ((x & 1) << 3) | ((c.y & 1) << 2) | (x & 2) | ((c.y & 2) >> 1);
       if (veil > (float(m) + .5) / 16.) discard;
+      }
     }
     #endif`;
   // mixed: colour, glow, roughness, metal and rim come with each point, so pieces of different materials can be one mesh.

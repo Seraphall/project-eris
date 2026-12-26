@@ -1,5 +1,6 @@
 // The Settings page of ERIS's menu. It is the same page everywhere: a tab while playing, and a panel of its own on the title.
 import { sound } from './sound.js';
+import { speed } from './thrift.js';
 
 const $ = s => document.querySelector(s);
 const AXIS = /^(Arrow|Page|Home|End)/, quiet = e => { if (AXIS.test(e.code)) e.stopPropagation(); };       // those keys move the slider, not ERIS or the title's buttons
@@ -8,6 +9,10 @@ const AXIS = /^(Arrow|Page|Home|End)/, quiet = e => { if (AXIS.test(e.code)) e.s
 export function makeSettings({ store, zoom, onAuto = () => {}, onZoom = () => {} }) {
   const auto = $('#auto'), s = { auto: true, setAuto(on) { s.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); onAuto(on); }, showZoom };
   auto.onclick = () => s.setAuto(!s.auto); s.setAuto(store.get('eris.auto') !== 'off');
+
+  // Phones draw at a calmer pace unless asked, so they stay cooler. A PC uses all its screen can do.
+  const smooth = $('#smooth'), setSmooth = on => { speed.full = on; smooth.setAttribute('aria-checked', on); }, kept = store.get('eris.smooth');
+  setSmooth(kept ? kept === 'on' : !matchMedia('(pointer: coarse)').matches); smooth.onclick = () => { setSmooth(!speed.full); store.set('eris.smooth', speed.full ? 'on' : 'off'); };
 
   const levels = { effects: $('#volume'), music: $('#music') }; levels.effects.onchange = () => sound.chirp('happy');
   for (const k in levels) { const e = levels[k]; e.oninput = () => sound.setVolume(k, e.value / 100); e.onkeydown = quiet; }

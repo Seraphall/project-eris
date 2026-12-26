@@ -30,12 +30,14 @@ import { makeShip } from './ship/ship.js';
 import { recovered } from './ship/records.js';
 import { makeRide } from './ride.js';
 import { brief } from './brief.js';
+import { makeFrames, makeShadowClock, thriftyLamps } from './thrift.js';
 
 const GROUND = Object.fromEntries(Object.entries({ meadow, forest, coast, sky, ice, city }).map(([id, p]) => [id, extend(enliven(p))]));       // the planets that can be landed on
 const $ = s => document.querySelector(s), canvas = $('#view'), flash = $('#flash'), skip = $('#skip');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;       // no camera flights for people who asked for less motion
 
 function start() {
+  thriftyLamps();
   const gl = new T.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, stencil: false, antialias: true, powerPreference: 'high-performance' }) || undefined }); { const c = gl.getContext(); ERIS.uniforms.uSoft.value = c.getParameter(c.SAMPLES) >= 4 ? 1 : 0; }       // the canvas itself is never see-through, whatever fades in it
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;       // draw says when
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves); binds.load(saves);
@@ -124,9 +126,8 @@ function start() {
   // --- Drawing. If the device can't keep up, draw fewer pixels.
   let W = 0, H = 0, pixels = Math.min(devicePixelRatio || 1, 2), slow = 0, last = 0, hold = false;
   function size() { const w = innerWidth, h = innerHeight; if (w === W && h === H || !w || !h) return; W = w; H = h; gl.setPixelRatio(pixels); gl.setSize(w, h, false); (game || space).size(w, h, pixels); hub?.size(w, h); }
-  function pace(dt) { slow = dt > 1 / 42 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 1.5 && pixels > .8) { pixels = Math.max(.75, pixels * .8); slow = 0; W = 0; } }
-  // Shadows are drawn again only every second frame, which saves about a fifth of the work and is hard to see
-  let odd = false;
+  const frames = makeFrames(), shade = makeShadowClock();
+  function pace(dt) { slow = dt > Math.max(1 / 42, frames.wanted * 1.35) ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 1.5 && pixels > .8) { pixels = Math.max(.75, pixels * .8); slow = 0; W = 0; } }
   const draw = (shadows = true) => { size(); gl.shadowMap.needsUpdate = shadows; const v = game || (walking ? hub : space); gl.render(v.scene, v.cam); };
   // The music for the title and the ship, which gains a player for every world that has recovered. play.js does the planets.
   let told = -1, share = 0;
@@ -140,8 +141,8 @@ function start() {
     if (space.state.mode === 'launch') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
   }
   function loop(ms) {
-    if (hold) return; requestAnimationFrame(loop); const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (!document.hidden && dt > 0) pad.poll(dt); if (still || document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
-    pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(odd = !odd);
+    if (hold) return; requestAnimationFrame(loop); if (!frames.next(ms)) return; const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (!document.hidden && dt > 0) pad.poll(dt); if (still || document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
+    pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(shade(dt));
   }
   const next = saves.next() || packed && { trip: packed }; if (next && saves.read(AUTO)) { trip = PLANETS.some(p => p.id === next.trip?.id) ? next.trip : null; if (!trip && ride.on) ride.hide(); front.show('home', true); front.board(); } else { if (ride.on) ride.hide(); front.show('home', true); }
   size(); step(1 / 60); draw(); requestAnimationFrame(loop);
