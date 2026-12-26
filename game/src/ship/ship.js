@@ -134,7 +134,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       }
       // Waking up: the lights come on, ERIS opens its eyes, stands and hops down from the cradle
       function wake({ body, me, tall }) {
-        const UP = 3, HOP = 4.1, OUT = 4.75, END = 6.4, { x, z } = SPOTS.cradle, eye = new T.Vector3(), look = new T.Vector3(), q = new T.Quaternion(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0); let t = 0;
+        const UP = 3, HOP = 4.1, OUT = 4.75, END = 6.4, { x, z } = SPOTS.cradle, eye = new T.Vector3(), look = new T.Vector3(), q = new T.Vector3(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0); let t = 0;
         const cue = makeCues([[.5, 'windup'], [1.7, 'chirp', 'neutral'], [UP, 'servo'], [UP + .4, 'chirp', 'happy'], [HOP, 'jump'], [OUT, 'land', { ground: 'stone', hard: .7 }]]);
         const a = {
           over: false, act: 'sit', face: 'speechless', crouch: 0, hidden: false, x, y: FLOOR + .18, z, yaw: 0, skip() { t = END; }, time: () => t,
@@ -145,8 +145,10 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           },
           film() {
             if (a.over) return; const { cam } = here.view, k = smooth(OUT + .2, END, t), far = lerp(tall ? 1.9 : 1.75, tall ? 3.6 : 3, smooth(1.6, UP + .6, t)) + 2 * clamp((t - HOP) / .8), turn = .42 - smooth(0, UP, t) * .2;
-            look.set(a.x, FLOOR + lerp(.72, 1.05, smooth(UP, UP + .6, t)), lerp(z, body.z, clamp((t - HOP) / .8) * .6)); eye.set(x + Math.sin(turn) * far, FLOOR + 1.12, z + Math.cos(turn) * far); q.setFromRotationMatrix(M.lookAt(eye, look, Y));
-            cam.position.lerpVectors(eye, cam.position, k); if (k > 0) { cam.position.x += Math.sin(k * PI) * 1.7; } cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), k); if (k > 0) { q.setFromRotationMatrix(M.lookAt(cam.position, look.set(body.x, FLOOR + 1.12, body.z), Y)); cam.quaternion.slerp(q, Math.sin(k * PI)); } cam.updateMatrixWorld();
+            look.set(a.x, FLOOR + lerp(.72, 1.05, smooth(UP, UP + .6, t)), lerp(z, body.z, clamp((t - HOP) / .8) * .6)); eye.set(x + Math.sin(turn) * far, FLOOR + 1.12, z + Math.cos(turn) * far);
+            // Then round ERIS's side to where play starts, in an arc that comes a little closer on the way, to stay clear of the workshop
+            if (k > 0) { const { x: bx, z: bz } = body, p = cam.position, from = Math.atan2(eye.x - bx, eye.z - bz), to = Math.atan2(p.x - bx, p.z - bz), yaw = lerp(from, to < from ? to + 2 * PI : to, k), away = lerp(Math.hypot(eye.x - bx, eye.z - bz), Math.hypot(p.x - bx, p.z - bz), k) - Math.sin(k * PI) * 1.1; eye.set(bx + Math.sin(yaw) * away, lerp(eye.y, p.y, k), bz + Math.cos(yaw) * away); look.lerp(q.set(bx, FLOOR + 1.12, bz), k); }
+            cam.position.copy(eye); cam.quaternion.setFromRotationMatrix(M.lookAt(eye, look, Y)); cam.updateMatrixWorld();
           },
         };
         return a;
