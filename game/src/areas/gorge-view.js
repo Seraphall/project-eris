@@ -40,7 +40,7 @@ export const gorge = {
     // --- The dam
     for (const s of gorgeSolids) {
       if (s.kind === 'dam') { add(still, slab(s.hx * 2, s.y1 - s.y0 - .5, s.hz * 2, .12), m.stone, [s.x, (s.y0 + s.y1 - .5) / 2, s.z]); add(still, slab(s.hx * 2 + .3, .5, s.hz * 2 + .3, .1), m.cap, [s.x, s.y1 - .25, s.z]); }
-      else if (s.kind === 'sill') notched(still, s, m, [0, 1, 3]); else if (s.kind === 'notched') notched(still, s, m, [0]);
+      else if (s.kind === 'sill') notched(still, s, m, [0, 1, 3]); else if (s.kind === 'notched') notched(still, { ...s, y1: s.y1 - .04 }, m, [0]);       // a little lower than the solid, or its top edge and the dam's would fight over the same height
       else if (s.kind === 'gorgerock') rock(still, { ...s, top: GATE.y + 6 }, m.rock, s.x); else if (s.kind === 'gorgeboulder') rock(still, s, m.rock, s.z);
     }
     for (let y = 1.8; y < 12; y += 2.4) add(still, slab(29.6, .12, .1, .02), m.dark, P(0, y, .5)); for (const x of [-11, -4.6, 4.6, 11]) add(still, loft([[0, 1.1, 1, .12], [12.4, .8, .5, .1]]), m.stone, P(x, 0, .55), [-PI / 2, 0, 0]);
