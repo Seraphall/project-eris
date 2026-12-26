@@ -90,7 +90,7 @@ export function buildLife(scene, calls, plants) {
   return {
     found, all,
     update(dt, t, body, night) {
-      const noise = Math.hypot(body.vx, body.vz), still = ids.filter(id => calls.loud[id] < .2), hushed = id => calls.healed || calls.loud[id] < .2;
+      const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), still = ids.filter(id => calls.loud[id] < .2), hushed = id => calls.healed || calls.loud[id] < .2;
       for (const a of all) {
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false; const quiet = quietAt(a.x, a.z);
         if (a.id === 'lullseal') {

@@ -93,7 +93,7 @@ export function buildLife(scene, light, plants) {
   return {
     found, all,
     update(dt, t, body) {
-      const noise = Math.hypot(body.vx, body.vz), dark = GROVES.filter(g => light.lit[g.id] < .2), isDark = id => light.lit[id] < .2;
+      const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), dark = GROVES.filter(g => light.lit[g.id] < .2), isDark = id => light.lit[id] < .2;
       for (const a of all) {
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false;
         const flee = (loud, quiet) => { if (!a.friend && d < (noise > 3.2 ? loud : quiet) && noise > .2) { a.scare = 1.6; a.tx = a.x + dx / d * 6; a.tz = a.z + dz / d * 6; if (!free(a.tx, a.tz, .6)) pick(a, a.x + dx / d * 4, a.z + dz / d * 4, 0, 4, .6); } a.scare = Math.max(0, (a.scare || 0) - dt); };

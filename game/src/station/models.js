@@ -12,7 +12,8 @@ import { PLANTS as ICE } from '../ice/flora.js';
 import { PLANTS as CITY } from '../city/flora.js';
 import { sound } from '../sound.js';
 import { partSize } from '../pack.js';
-import { FLIES, buildBay, seat } from './bay.js';
+import { buildBay } from './bay.js';
+import { FLIES, SIZE, seat } from './seats.js';
 import { PLACES } from './places.js';
 import { BEDS, HELPERS } from './rules.js';
 
@@ -44,28 +45,31 @@ const BUILD = {
 export function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id] || COAST[id] || SKY[id] || ICE[id] || CITY[id]) if (!o?.snow)  add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
 const TALL = { threadgrass: .75, thirstbulb: .95, hushcap: 1, nightbell: .85, whisperreed: .62, saltpillow: 1, tetherbloom: .8, skyplum: .8, emberbud: .95, frostlace: .9, lanternkelp: .3, sillbloom: .95 };
 
-// modelOf: models of this planet's animals. friends(): ids of the kinds ERIS has befriended here.
-export function buildStation(scene, { modelOf, station, friends, planet }) {
+// den: the bay's own rules, see ../bay/rules.js. modelOf: models of this planet's animals. friends(): ids of the kinds ERIS has befriended here.
+export function buildStation(scene, { modelOf, station, friends, planet, den, body }) {
   const { base } = land, marks = new T.OctahedronGeometry(.13, 0), parts = Object.entries(PLACES).map(([id, p]) => {
     const g = group(scene, [base.x + p.x, base.y, base.z + p.z], id); g.rotation.y = p.face; const it = BUILD[id](g, planet), mark = add(g, marks, amber(), [0, it.top, 0]); mark.castShadow = false; mark.scale.y = 1.5;
     return { id, g, mark, ...it, solids: land.solids.filter(s => s.kind === 'station' && s.id === id), at: { x: base.x + p.x, y: base.y + 1.1, z: base.z + p.z } };
   }), [green, bay] = parts; let open = 0; const guests = {};
-  // Who is home sits in the bay, everyone in their own place. Sizes make them fit it.
-  const SIZE = { moonhart: .62, dewback: .72, duskwing: 1.5, petalwing: 1.5, thrumble: 1.6, lullseal: .62, knockshell: 1.5, anchorback: .52, puffkit: 1.3, ribbonray: 1.5, mufflox: .5, pipfox: 1.15, cinderwing: 1.6, rillotter: .8, tilecrab: 1.2, gardenback: .4, lamplet: 1.5, tuftling: 1.25, capling: 1.2, dunepip: 1.25, mosshare: 1, rootpup: 1.05 };
-  function settle(home) {
-    const want = seat(home); for (const id in guests) if (guests[id].place !== want[id]) { guests[id].g.removeFromParent(); delete guests[id]; }
-    for (const id in want) if (!guests[id]) { const { g, pose } = modelOf(id); g.scale.setScalar(SIZE[id] || 1.15); bay.seats[want[id]].add(g); guests[id] = { g, pose, place: want[id], fly: FLIES.includes(id) }; }
+  // Who is home sits in the bay, everyone in their own place. From a few steps away each of them is one still shape, which costs far less to draw.
+  const make = (id, size, seat) => { const g = group(bay.seats[seat], [0, 0, 0], id), live = modelOf(id), still = modelOf(id); live.g.scale.setScalar(size); still.g.scale.setScalar(size); still.pose?.(1.2, 0, { walked: 0, treat: '' }); g.add(live.g, still.g); bake(still.g); for (const q of [live.g, still.g]) q.traverse(o => { o.castShadow = q === still.g; }); return { g, live, still, place: seat, fly: FLIES.includes(id) }; };
+  function settle(home, sick) {
+    const want = seat(home); if (sick) want[sick.id] = 'table'; for (const id in guests) if (guests[id].place !== want[id]) { guests[id].g.removeFromParent(); delete guests[id]; }
+    for (const id in want) guests[id] ||= make(id, want[id] === 'table' ? sick.size : SIZE[id] || 1.15, want[id]);
   }
   return {
     at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
     // folds: how far they have unfolded, 0 to 1, while the base is being packed or unpacked
     update(dt, t, up, folds = null) {
       const was = open; if (folds !== null) up = true; open = folds !== null ? Math.min(.999, folds) : clamp(open + (up ? dt / 1.9 : -9)); if (up && folds === null && was === 0 && open < 1) sound.play('unfold', { at: base, gain: .5 });
-      parts.forEach((p, i) => { const k = partSize(i, open); p.g.visible = k > 0; p.g.scale.set(.4 + .6 * k, Math.max(.01, k), .4 + .6 * k); for (const s of p.solids) s.off = k < .5; const ready = open === 1 && station.waiting(p.id); p.mark.visible = ready; if (ready) { p.mark.rotation.y = t * 1.6; p.mark.position.y = p.top + Math.sin(t * 2.4) * .07; } });
+      parts.forEach((p, i) => { const k = partSize(i, open); p.g.visible = k > 0; p.g.scale.set(.4 + .6 * k, Math.max(.01, k), .4 + .6 * k); for (const s of p.solids) s.off = k < .5; const ready = open === 1 && (station.waiting(p.id) || p.id === 'bay' && den.well()); p.mark.visible = ready; if (ready) { p.mark.rotation.y = t * 1.6; p.mark.position.y = p.top + Math.sin(t * 2.4) * .07; } });
       if (!open) return;
       green.beds.forEach((b, i) => { const now = station.beds[i]?.crop || ''; if (now !== b.crop) { b.g.clear(); b.crop = now; if (now) for (const [x, z] of [[-.17, -.3], [.16, 0], [-.12, .31]]) { const c = crop(now); c.position.set(x, 0, z); c.rotation.y = x * 20 + z * 9; b.g.add(c); } } if (now) { const k = station.grown(i); for (const c of b.g.children) c.scale.setScalar(TALL[now] * (.14 + .56 * k)); } });
-      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && (station.away(k) ?? 1) === 1); settle(home); bay.update(t, home.length, false); let i = 0;
-      for (const id in guests) { const q = guests[id], s = t + i++ * 2.7; q.g.position.y = q.fly ? .14 + Math.sin(s * 1.4) * .05 : 0; q.g.rotation.y = Math.sin(s * .23) * .4; q.pose?.(s, 0, { walked: 0, treat: station.away(id) === 1 ? 'pet' : '' }); }
+      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && k !== den.partner && (station.away(k) ?? 1) === 1), sick = folds === null && den.aboard ? den.patient : null; settle(home, sick); bay.update(t, home.length, !!sick); let i = 0; const { x, z } = bay.at, d = Math.hypot(body.x - x, body.z - z), near = d < 7;
+      for (const id in guests) {
+        const q = guests[id], s = t + i++ * 2.7, ill = q.place === 'table' && !den.well(); q.g.visible = d < 45; q.live.g.visible = near; q.still.g.visible = !near; if (!q.g.visible) continue;
+        q.g.position.y = q.fly ? .14 + Math.sin(s * 1.4) * .05 : 0; q.g.rotation.y = ill ? 0 : Math.sin(s * .23) * .4; q.g.rotation.z = ill ? .12 : 0; if (near) q.live.pose?.(ill ? s * .4 : s, 0, { walked: 0, treat: !ill && station.away(id) === 1 ? 'pet' : '' });
+      }
     },
   };
 }

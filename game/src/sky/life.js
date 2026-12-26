@@ -86,7 +86,7 @@ export function buildLife(scene, ballast, world) {
   return {
     found, all, onSong: null,
     update(dt, t, body, night) {
-      const noise = Math.hypot(body.vx, body.vz), mine = isleAt(body.x, body.z), n = ['orchard', 'basin', 'harbour'].filter(id => ballast.hold[id] > .95).length;
+      const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), mine = isleAt(body.x, body.z), n = ['orchard', 'basin', 'harbour'].filter(id => ballast.hold[id] > .95).length;
       for (const a of all) {
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false;
         if (a.id === 'anchorback') {

@@ -29,6 +29,7 @@ const DEEDS = {
   'Use the star map': ['Map', 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM3.500 12h17M12 3.500c-5 5-5 12 0 17M12 3.500c5 5 5 12 0 17'],
   Close: ['Close', 'M12 3v6.500M9 7l3 2.900L15 7M12 21v-6.500M9 17l3-2.900 3 2.900M4 12h16'], Wake: ['Wake', 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM9 11h.01M15 11h.01'], Listen: ['Listen', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'],
   Look: ['Look', 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'], Light: ['Light', FLAME], Melt: ['Melt', FLAME], Warm: ['Warm', FLAME], Place: ['Place', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 14.5c1 4 4 6 8 6s7-2 8-6Z'], 'Take its hand': ['Hold', PALM],
+  Ask: ['Search', 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13ZM15.500 15.500 20.500 20.500'], Let: ['Dig', 'M12 3v10M8.500 9.500 12 13l3.500-3.500M3.500 18c3-3 5-3.500 8.500-3.500s5.500.5 8.500 3.500Z'], Send: ['Fetch', 'M12 16V4.500M7.500 9 12 4.500 16.500 9M5 20h14'], Pick: ['Pick up', 'M12 16V4.500M7.500 9 12 4.500 16.500 9M5 20h14'], Lay: ['Lay down', 'M12 3.500v9M8.300 9 12 12.700 15.700 9M4 16h16M6 16v4M18 16v4'],
   Use: ['Build', 'M14.500 6.500a4 4 0 0 0-5.400 4.900L3.500 17 7 20.500l5.600-5.600a4 4 0 0 0 4.900-5.400L15 12l-3-3Z'], Take: ['Take', 'M12 3.500v9M8.300 9 12 12.700 15.700 9M4 13.500v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
 };
 
@@ -106,10 +107,12 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   document.querySelectorAll('.done').forEach(b => { b.onclick = () => toggle('', false); });
 
   // --- Collection log
+  let studies = () => null;       // studies(id) returns [topic, what was seen or ''] three times, for an animal that can be studied
   let friends = () => null;       // friends(id) returns [how many are friends, how many there are]
   function show(id) {
     const e = byId[id], known = log.has(id), box = $('#entry'); box.hidden = false;
     box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })); const f = known && friends(id); if (f) box.append(el('p', { className: 'friends', textContent: `Friends with ERIS: ${f[0]} of ${f[1]}` }));
+    const s = known && studies(id); if (s) box.append(el('dl', { className: 'study' }, ...s.flatMap(([topic, seen]) => [el('dt', { textContent: topic }), el('dd', { className: seen ? '' : 'none', textContent: seen || 'Not seen yet. Stand still nearby and watch.' })])));
     panels.log.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function fill() {
@@ -165,7 +168,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const hideHint = () => hint.classList.add('gone');
   hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
   return {
-    get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss, quiet,
+    get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setStudies: f => { studies = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss, quiet,
     // How to move and look: shown once, on the first landing on this device
     showZoom,
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },

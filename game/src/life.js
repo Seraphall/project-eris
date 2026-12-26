@@ -86,7 +86,7 @@ export function buildLife(scene, water) {
     found, setFerns(list) { ferns.push(...list); },
     // night: 0 by day to 1 after dark. Dewbacks lie down to sleep and petalwings settle on a flower; pond hoppers and mud skitters stay up.
     update(dt, t, body, waterAt, night = 0) {
-      const noise = Math.hypot(body.vx, body.vz), best = PONDS.filter(p => water.ponds[p.id] > .55).sort((a, b) => water.ponds[b.id] - water.ponds[a.id])[0]; if (!herd || !(water.ponds[herd.id] > .4)) herd = best;
+      const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), best = PONDS.filter(p => water.ponds[p.id] > .55).sort((a, b) => water.ponds[b.id] - water.ponds[a.id])[0]; if (!herd || !(water.ponds[herd.id] > .4)) herd = best;
       for (const a of all) {
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz), T0 = t + a.seed; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } if (a.id === 'dewback') { const z = night > .6 && !a.call && !a.scare && !(d < 2.6 && noise > .2) && a.v < .1 ? 1 : 0; a.sleep = clamp((a.sleep || 0) + Math.sign(z - (a.sleep || 0)) * dt * (z ? .5 : 2)); }       // a called animal squeezes past whatever holds it up for half a second
         if (a.call && a.id === 'dewback') { a.alert = false; come(a, 1.5, dt); }

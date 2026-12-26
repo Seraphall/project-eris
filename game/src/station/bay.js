@@ -4,25 +4,13 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { bake } from '../living.js';
+import { SEATS } from './seats.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const shell = mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .35, metal: .25 }), dark = mat('#2b3138', { rough: .85, rim: .3 }), glow = mat('#80c0ff', { glow: 1.1 }), amber = mat('#ffcf6a', { glow: 1.3 }), bronze = mat('#b98a4e', { rough: .45, metal: .35, rim: .3 }), water = mat('#4fbcc0', { rough: .15, glow: .25 }), cloth = mat('#e8674f', { rough: .9 });
 export const R = 2.3, FLOOR = .17;
 // What the nests are lined with and what the perch is cut from, which is whatever the planet has: [outer, inner, tufts, wood]
 const LINED = { meadow: ['#c9a765', '#dcc084', '#e0a85c', '#8a6a4a'], forest: ['#2f5a5c', '#3f7f78', '#5ff0e0', '#4a4668'], coast: ['#c9b48c', '#e6cfae', '#e6a9b8', '#b9a58c'], sky: ['#cdbf98', '#f4efd6', '#fff3da', '#a8785a'], ice: ['#b8a898', '#efe6dc', '#ff9a5e', '#7a6458'], city: ['#6f7f45', '#93a552', '#ffd27a', '#8f5f4a'] };
-// Where guests go: x, height over the floor, z, and the way they face
-export const SEATS = { nest: [-1.02, .2, -.5, .5], pool: [1.25, .02, -.42, -.55], perch: [.78, 1.36, -1.28, -.2], mat: [-1.3, .1, 1.02, .75], mat2: [-.42, .1, 1.35, .25], table: [.16, .6, -1.12, .1], pad: [1.2, .09, 1.12, -.35] };
-const SWIMS = ['lullseal', 'rillotter', 'tilecrab', 'skitter'], BIG = ['dewback', 'moonhart', 'anchorback', 'mufflox', 'gardenback'];
-export const FLIES = ['duskwing', 'petalwing', 'thrumble', 'ribbonray', 'cinderwing', 'lamplet'];
-// Gives everyone who is home a seat, the big ones first. Returns { id: seat }. Whoever finds none is not on show.
-export function seat(ids) {
-  const free = new Set(['nest', 'pool', 'perch', 'mat', 'mat2']), out = {};
-  for (const id of [...ids].sort((a, b) => BIG.includes(b) - BIG.includes(a))) {
-    const want = BIG.includes(id) ? ['nest'] : FLIES.includes(id) ? ['perch'] : SWIMS.includes(id) ? ['pool', 'mat', 'mat2'] : ['mat', 'mat2', 'nest'], s = want.find(k => free.has(k));
-    if (s) { free.delete(s); out[id] = s; }
-  }
-  return out;
-}
 
 function nest(g, [x, , z], r, [outer, inner, tuft]) {
   add(g, cyl(r, r * 1.06, .14, 11), mat(outer, { rough: 1 }), [x, FLOOR + .06, z]); add(g, new T.TorusGeometry(r * .88, r * .13, 4, 11), mat(outer, { rough: 1 }), [x, FLOOR + .15, z], [PI / 2, 0, .2]); add(g, cyl(r * .8, r * .8, .05, 9), mat(inner, { rough: 1 }), [x, FLOOR + .145, z]);
@@ -67,7 +55,7 @@ export function buildBay(g, planet = 'meadow') {
   // What moves, lights up or is see-through stays out of the joined mesh
   const pane = ERIS.glass('#bff3ee'); for (const [q, at, r] of places) { const m = add(g, q, pane, at.toArray()); m.rotation.copy(r); m.castShadow = false; }
   const lamps = spots.map(p => { const l = group(g, p.toArray()); l.rotation.y = yaw; return add(l, cyl(.035, .035, .025, 6), dark, [0, 0, 0], [PI / 2, 0, 0]); });
-  const ring = group(g, [tx, FLOOR + .5, tz], 'ring'); add(ring, new T.TorusGeometry(.4, .03, 5, 14, PI), shell, [0, 0, 0], [0, PI / 2, 0]); add(ring, new T.TorusGeometry(.365, .01, 4, 14, PI), glow, [0, 0, 0], [0, PI / 2, 0]);
+  const ring = group(g, [tx, FLOOR + .5, tz], 'ring'); add(ring, new T.TorusGeometry(.4, .03, 5, 14, PI), shell, [0, 0, 0], [0, PI / 2, 0]); add(ring, new T.TorusGeometry(.365, .01, 4, 14, PI), glow, [0, 0, 0], [0, PI / 2, 0]); for (const o of [ring, ...lamps]) o.traverse(m => { m.castShadow = false; });
   const seats = Object.fromEntries(Object.entries(SEATS).map(([k, [x, y, z, a]]) => { const s = group(g, [x, FLOOR + y, z], k); s.rotation.y = a; return [k, s]; }));
   return {
     seats, top: 3.25,
