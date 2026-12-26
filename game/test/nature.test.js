@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { LIKES } from '../src/station/climate.js';
 import { readFileSync } from 'node:fs';
 import { CITY, COAST, FOREST, ICEWORLD, MEADOW, SKY } from '../src/entries.js';
 import { NEW } from '../src/nature/entries.js';
@@ -60,7 +61,7 @@ test('a patch takes three seedlings, grows over by itself, and faster in the rai
   for (const bad of [null, 7, {}, { k: 'x' }, { k: [NaN, 'a', null, 9], t: 'x' }]) { const q = makePlots(list, () => 10, bad); assert.equal(q.k.length, 4); assert.ok(q.k.every(k => k === -1 || k >= 0 && k <= 1)); }
 });
 test('a grown bed can be lifted as seedlings instead, and gives enough for one patch', () => {
-  assert.ok(LIFTED >= NEED); let t = 0; const kit = makeKit(), s = makeStation(kit, () => t); for (const w of Object.values(WORLDS)) for (const [, , crop] of w.plots) { const c = CROPS[crop]; kit.gain(c.uses, c.n); assert.ok(s.plant(0, crop)); assert.equal(s.lift(0), null); t += c.sec; assert.equal(s.lift(0), crop); assert.equal(s.lift(0), null); assert.ok(kit.bag[seedling(crop)] >= NEED); }
+  assert.ok(LIFTED >= NEED); let t = 0; const kit = makeKit(), s = makeStation(kit, () => t); for (const w of Object.values(WORLDS)) for (const [, , crop] of w.plots) { const c = CROPS[crop]; kit.gain(c.uses, c.n); assert.ok(s.plant(0, crop)); assert.equal(s.lift(0), null); for (const d in LIKES[crop]) s.set(0, d, LIKES[crop][d]); t += c.sec; assert.equal(s.lift(0), crop); assert.equal(s.lift(0), null); assert.ok(kit.bag[seedling(crop)] >= NEED); }
   assert.ok(MATERIALS.every(k => !k.startsWith('start_'))); assert.equal(cleanBag({ seeds: 3 }).start_threadgrass, 0);       // a satchel from an older save
 });
 test('new friends bring seedlings for a patch on their own planet', () => { for (const id in WORLDS) { const nest = Object.keys(WORLDS[id].beasts).find(k => WORLDS[id].beasts[k].way === 'nest'); assert.ok(WORLDS[id].plots.some(p => seedling(p[2]) === HELPERS[nest].gives), nest); } });

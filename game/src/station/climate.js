@@ -8,7 +8,7 @@ export const LIKES = {
   tetherbloom: { light: 2, water: 0, warmth: 1 }, skyplum: { light: 1, water: 1, warmth: 2 }, lanternkelp: { light: 1, water: 2, warmth: 0 }, sillbloom: { light: 2, water: 0, warmth: 1 },
 };
 // What a plant shows when a dial is too low, and when it is too high
-export const SIGNS = { light: ['It is pale and stretching upward.', 'Its leaves are curling away from the lamp.'], water: ['Its leaves are hanging down.', 'It is going yellow from the bottom up.'], warmth: ['It has nearly stopped growing.', 'Its edges are turning brown.'] };
+export const SIGNS = { light: ['It is pale and stretching upward.', 'Its leaves are curling away from the lamp.'], water: ['Its leaves are hanging down.', 'It is going yellow from the bottom up.'], warmth: ['It is huddled close to the soil.', 'Its edges are turning brown.'] };
 // What a bed is set to when the base is new: the planet as ERIS found it
 export const FOUND = { meadow: { light: 2, water: 0, warmth: 2 }, forest: { light: 2, water: 1, warmth: 1 }, coast: { light: 1, water: 1, warmth: 0 }, ice: { light: 1, water: 0, warmth: 0 }, sky: { light: 2, water: 0, warmth: 0 }, city: { light: 1, water: 2, warmth: 0 } };
 // One hybrid for each planet, from its two crops. The job is what it does once it is planted out, see spots.js.
@@ -31,5 +31,8 @@ const likes = plant => LIKES[RARES[plant]?.of || plant];
 // The dials that are right for a plant. A hybrid is happy with anything.
 export const right = (plant, dials) => Object.keys(DIALS).filter(d => !likes(plant) || likes(plant)[d] === dials[d]);
 export const thrives = (plant, dials) => right(plant, dials).length === 3;
+// How fast a plant grows, by how many of its three dials are right: none, one, two or all. rate: 1 is the time that rules.js gives.
+export const GROWTH = [{ name: 'Won\'t grow', rate: 0 }, { name: 'Slow growth', rate: .5 }, { name: 'Average growth', rate: 1 }, { name: 'Fast growth', rate: 2 }];
+export const growth = (plant, dials) => HYBRIDS[plant] ? GROWTH[2] : GROWTH[right(plant, dials).length];
 export const signs = (plant, dials) => Object.keys(DIALS).filter(d => !right(plant, dials).includes(d)).map(d => SIGNS[d][dials[d] < likes(plant)[d] ? 0 : 1]);
 export const cleanDials = (dials, planet) => Object.fromEntries(Object.keys(DIALS).map(d => [d, [0, 1, 2].includes(dials?.[d]) ? dials[d] : (FOUND[planet] || FOUND.meadow)[d]]));
