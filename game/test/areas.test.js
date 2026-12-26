@@ -39,6 +39,11 @@ test('the gorge is shut until its door hears the note, and can be walked into af
   const b = walk(drop(VALLEY, 11.5, -42), [...G.GORGE.pass, [0, -74]]); assert.ok(inArea(G.GORGE, b, -4), `stuck at ${b.x}, ${b.z}`); walk(b, [...G.GORGE.pass].reverse()); assert.ok(b.z > -44, `and back to ${b.z}`);
 });
 test('nobody climbs out of the gorge, over the dam or into a wall', () => { for (const id in G.panels) G.panels[id].holds = undefined; roam(VALLEY, G.GORGE, G.gorgeSolids); });
+test('ERIS can get back out of the lake behind the dam from anywhere in it, with jumps alone', () => {
+  const { DAM, LAKE } = G; for (let x = -11; x <= 11; x += 2) for (let z = DAM.z - 12; z <= DAM.z - 3; z += 1.5) {
+    const b = drop(VALLEY, x, z); assert.ok(b.y > LAKE.y - .6, `a hole at ${x}, ${z}: ${b.y}`); let n = 0; const out = hold(b, { x: x > 10 ? -1 : x < -10 ? 1 : 0, z: 3, get jump() { return n++ % 50 === 0; } }, 14, q => q.grounded && q.y > DAM.y + DAM.top - .1 && q.z > DAM.z - 2.7); assert.ok(out, `stuck from ${x}, ${z} at ${b.z}`);
+  }
+});
 test('the first dam can be climbed from every way its wheels can stand, and never without turning one twice', () => {
   const { WALLS, WHEELS, makeFalls } = G, id = 'GPQ';
   const solve = (from, wheels) => { const seen = new Set([from + wheels]), q = [[from, wheels, '']]; while (q.length) { const [at, w, how] = q.shift(); if (at === 'T') return how; const f = makeFalls({ wheels: w }), go = (to, next, step) => { if (!seen.has(to + next)) { seen.add(to + next); q.push([to, next, how + step]); } }; go(at, w.map((v, i) => i === id.indexOf(at) ? 1 - v : v), '*'); for (const k in WALLS) if (!f.wet(k) && WALLS[k].joins.includes(at)) go(WALLS[k].joins.replace(at, ''), w, k); if (at !== 'G') go('G', w, 'v'); } return null; };

@@ -35,7 +35,7 @@ export const gorgeSolids = [
   ...[[-9, 9, 1.3], [10.5, 12, 1.6], [-12, 17, 1.1], [6.5, 22, .9], [-5, 26, 1]].map(([x, z, r]) => cyl('gorgeboulder', DAM, x, z, r, -1, r * .9)),
 ];
 export const shapeGorge = (h, x, z) => {
-  h = carve(h, x, z, GORGE); const back = z < DAM.z - 1.6 && z > DAM.z - 13 && Math.abs(x) < 12; return back ? Math.min(h, LAKE.y - .7) : h;       // the lake behind the dam is shallow
+  h = carve(h, x, z, GORGE); const back = z < DAM.z - 1.6 && z > DAM.z - 13 && Math.abs(x) < 12; return back ? LAKE.y - .4 : h;       // the lake behind the dam is shallow right up to it, and low enough to jump back out of
 };
 export const offGorge = (x, z) => gap(GORGE, x, z) > GORGE.r + 8 && GORGE.pass.every(([a, b], i, l) => i + 1 === l.length || Math.hypot(x - (a + l[i + 1][0]) / 2, z - (b + l[i + 1][1]) / 2) > 6);
 
