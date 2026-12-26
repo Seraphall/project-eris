@@ -30,7 +30,7 @@ import { makeShip } from './ship/ship.js';
 import { recovered } from './ship/records.js';
 import { makeRide } from './ride.js';
 import { brief } from './brief.js';
-import { makeFrames, makeShadowClock, thriftyLamps } from './thrift.js';
+import { MODES, makeFrames, makeShadowClock, rateOf, speed, thriftyLamps } from './thrift.js';
 
 const GROUND = Object.fromEntries(Object.entries({ meadow, forest, coast, sky, ice, city }).map(([id, p]) => [id, extend(enliven(p))]));       // the planets that can be landed on
 const RUMBLE = { up: { thrust: .3 }, down: { thrust: .15, heat: .5 } };       // how loud the engines and the hot air are inside the pod, on the way up and down
@@ -128,8 +128,8 @@ function start() {
     place: () => game || busy ? '' : front.screen === 'home' ? 'title' : walking && !front.screen ? 'ship' : '', onReload: () => { if (walking) { hub.close(); saves.next({ to: 'ship' }); } } });
 
   // --- Drawing. If the device can't keep up, draw fewer pixels.
-  let W = 0, H = 0, pixels = Math.min(devicePixelRatio || 1, 2), slow = 0, last = 0, hold = false;
-  function size() { const w = innerWidth, h = innerHeight; if (w === W && h === H || !w || !h) return; W = w; H = h; gl.setPixelRatio(pixels); gl.setSize(w, h, false); (game || space).size(w, h, pixels); hub?.size(w, h); }
+  let W = 0, H = 0, mode = '', pixels = 1, slow = 0, last = 0, hold = false;
+  function size() { if (mode !== speed.mode) { mode = speed.mode; pixels = Math.min(devicePixelRatio || 1, MODES[mode].sharp); slow = W = 0; } const w = innerWidth, h = innerHeight; if (w === W && h === H || !w || !h) return; W = w; H = h; gl.setPixelRatio(pixels); gl.setSize(w, h, false); (game || space).size(w, h, pixels); hub?.size(w, h); }
   const frames = makeFrames(), shade = makeShadowClock();
   function pace(dt) { slow = dt > Math.max(1 / 42, frames.wanted * 1.35) ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 1.5 && pixels > .8) { pixels = Math.max(.75, pixels * .8); slow = 0; W = 0; } }
   const draw = (shadows = true) => { size(); gl.shadowMap.needsUpdate = shadows; const v = game || (walking ? hub : space); gl.render(v.scene, v.cam); };
@@ -145,7 +145,7 @@ function start() {
     if (space.state.mode === 'launch') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
   }
   function loop(ms) {
-    if (hold) return; requestAnimationFrame(loop); if (!frames.next(ms)) return; const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (!document.hidden && dt > 0) pad.poll(dt); if (still || document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
+    if (hold) return; requestAnimationFrame(loop); if (!frames.next(ms, rateOf(game ? game.calm() : walking && hub.calm()))) return; const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (!document.hidden && dt > 0) pad.poll(dt); if (still || document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
     pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(shade(dt));
   }
   const next = saves.next() || packed && { trip: packed }; if (next && saves.read(AUTO)) { trip = PLANETS.some(p => p.id === next.trip?.id) ? next.trip : null; if (!trip && ride.on) { ride.hide(); rumble(''); } front.show('home', true); front.board(); } else { if (ride.on) { ride.hide(); rumble(''); } front.show('home', true); }
