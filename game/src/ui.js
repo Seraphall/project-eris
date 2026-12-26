@@ -8,6 +8,7 @@ import { device, rich } from './device.js';
 import { makeSettings } from './settings.js';
 import { sound } from './sound.js';
 import { UPGRADES } from './station/rules.js';
+import { satchel } from './station/satchel.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -53,12 +54,15 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   // Three tabs: ERIS, the trip (the star map, when aboard the ship) and settings. The menu opens on the one used last.
   const world = PLANETS.find(p => p.id === here), TABS = { eris: 'ERIS', trip: onMap ? 'Star map' : 'Trip', settings: 'Settings' }, ids = Object.keys(TABS), tabOf = id => $(`#tab-${id}`), pageOf = id => $(`#page-${id}`); let tab = 'eris';
   function turnTo(id) {
-    tab = id; if (id === 'eris') tools(); if (id === 'trip') trip(); panels.menu.querySelector('h1').textContent = id === 'trip' && world ? world.name : TABS[id];
+    tab = id; if (id === 'eris') { carry(); tools(); } if (id === 'trip') trip(); panels.menu.querySelector('h1').textContent = id === 'trip' && world ? world.name : TABS[id];
     for (const t of ids) { const on = t === id; tabOf(t).setAttribute('aria-selected', on); tabOf(t).tabIndex = on ? 0 : -1; pageOf(t).hidden = !on; } pageOf(id).scrollTop = 0;
   }
   for (const id of ids) { tabOf(id).textContent = TABS[id]; tabOf(id).onclick = () => turnTo(id); }
   panels.menu.querySelector('.tabs').onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (!step) return; e.preventDefault(); e.stopPropagation(); turnTo(ids[(ids.indexOf(tab) + step + ids.length) % ids.length]); tabOf(tab).focus(); };
 
+  // Everything ERIS carries. Drawn again when that changes while the page is open.
+  let held = '';
+  function carry() { held = JSON.stringify(kit.bag); $('#satchel').replaceChildren(...satchel(kit.bag)); }
   function tools() {
     const row = (name, text) => el('li', {}, el('div', {}, el('b', { textContent: name }), el('p', { textContent: text }))), all = Object.keys(UPGRADES), left = all.filter(u => !kit.has(u)).length;
     $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
@@ -167,7 +171,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
     // Once per frame
     room, refresh({ clock, lead, goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
-      wear(); guide(lead, goalText, clock); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
+      wear(); if (state.open === 'menu' && tab === 'eris' && JSON.stringify(kit.bag) !== held) carry(); guide(lead, goalText, clock); drops.hidden = !meters; if (meters) for (const p in meters) { const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.keys(items).some(k => bag[k]); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[useText] || DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 

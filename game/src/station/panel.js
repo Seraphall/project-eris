@@ -2,9 +2,9 @@
 import { byId } from '../entries.js';
 import { sound } from '../sound.js';
 import { CROPS, HELPERS, ITEMS, LIFTED, MATERIALS, SEEDLINGS, TREATS, UPGRADES } from './rules.js';
+import { carried as items, dot } from './satchel.js';
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const dot = k => { const i = el('i', { className: 'dot-item' }); i.style.background = ITEMS[k].colour; return i; };
 const cost = r => r.uses ? `${r.n ?? 1} ${ITEMS[r.uses].name.toLowerCase()}` : '';
 const NAMES = { greenhouse: 'Greenhouse', bay: 'Wildlife bay', workshop: 'Workshop' };
 
@@ -16,7 +16,7 @@ export function makePanel(box, { kit, station, friends, seen, portrait, store, o
   const bar = share => { const b = el('div', { className: 'bar' }, el('i')); bars.push([b.firstChild, share]); return b; };
   const row = (picture, name, text, ...rest) => el('li', {}, ...(picture ? [picture] : []), el('div', {}, el('b', { textContent: name }), ...(text ? [el('p', { textContent: text })] : []), ...rest));
   const took = r => { sound.play({ seeds: 'seeds', juice: 'juice', spores: 'spores', nectar: 'nectar', berries: 'berries', syrup: 'juice', fluff: 'fluff', plums: 'berries', kernels: 'kernels', sugar: 'sugar', brine: 'berries', pearls: 'pearls' }[r.gives] || (r.gives.startsWith('start_') ? 'dig' : '') || 'pop'); };
-  function carried(keys) { const have = keys.filter(k => kit.bag[k]); return [el('h2', { textContent: 'Satchel' }), have.length ? el('p', { className: 'items' }, ...have.map(k => el('span', {}, dot(k), `${ITEMS[k].name} `, el('b', { textContent: kit.bag[k] })))) : el('p', { className: 'note', textContent: 'Nothing here yet.' })]; }
+  const carried = keys => [el('h2', { textContent: 'Satchel' }), items(kit.bag, keys)];
   const offered = () => station.crops.filter(k => seen(k) || kit.bag[CROPS[k].uses]);       // what a bed can be planted with
   const VIEWS = {
     greenhouse() {

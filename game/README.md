@@ -95,7 +95,7 @@ Buttons also work while a thumb is on the joystick. Browsers don't make a click 
 
 The camera keeps the distance and angle you choose. Things between it and ERIS turn see-through, and on the ship the walls in front of a room drop away. `src/veil.js` picks what fades, and the materials in `concepts/eris/kit.js` do the fading. Only the ground stops the camera.
 
-ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colours, and the tools and upgrades fitted so far, while the camera looks ERIS in the face. **Trip** has how far the planet has healed, "Return to ship" and "Save game"; aboard the ship it is **Star map**. **Settings** has sound, zoom, auto-target, fullscreen, the keys and "Start over". The title opens the same Settings page without the other tabs or "Start over"; `src/settings.js` runs it in both places, so a new setting belongs there and in `#page-settings`.
+ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colours, everything in the satchel (`src/station/satchel.js`), and the tools and upgrades fitted so far, while the camera looks ERIS in the face. **Trip** has how far the planet has healed, "Return to ship" and "Save game"; aboard the ship it is **Star map**. **Settings** has sound, zoom, auto-target, fullscreen, the keys and "Start over". The title opens the same Settings page without the other tabs or "Start over"; `src/settings.js` runs it in both places, so a new setting belongs there and in `#page-settings`.
 
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
