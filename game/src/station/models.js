@@ -1,4 +1,4 @@
-// The field station's buildings: a greenhouse, a wildlife bay and a workshop that unfold beside the pod once the base is up.
+// The field station's buildings: a greenhouse and a wildlife bay that unfold beside the pod once the base is up. The workshop is on the ship.
 // Also the grips on ERIS's hands. What the buildings do is in rules.js, and where they stand is in places.js.
 import * as T from 'three';
 import ERIS from '../eris.js';
@@ -54,11 +54,10 @@ export function buildStation(scene, { modelOf, station, friends }) {
   const { base } = land, marks = new T.OctahedronGeometry(.13, 0), parts = Object.entries(PLACES).map(([id, p]) => {
     const g = group(scene, [base.x + p.x, base.y, base.z + p.z], id); g.rotation.y = p.face; const it = BUILD[id](g), mark = add(g, marks, amber(), [0, it.top, 0]); mark.castShadow = false; mark.scale.y = 1.5;
     return { id, g, mark, ...it, solid: land.solids.find(s => s.kind === 'station' && s.id === id), at: { x: base.x + p.x, y: base.y + 1.1, z: base.z + p.z } };
-  }), [green, bay, shop] = parts; let open = 0, guest = null, busy = 0;
+  }), [green, bay] = parts; let open = 0, guest = null;
   function visit(id) { if (guest) guest.g.removeFromParent(); guest = null; if (!id) return; const { g, pose } = modelOf(id), size = { moonhart: .72, dewback: .82, duskwing: 1.5, petalwing: 1.5, thrumble: 1.6, lullseal: .8, knockshell: 1.5, anchorback: .72, puffkit: 1.5, ribbonray: 1.7, mufflox: .62, pipfox: 1.35, cinderwing: 1.6, rillotter: 1.05, tilecrab: 1.4, gardenback: .55, lamplet: 1.7, tuftling: 1.4, capling: 1.35, dunepip: 1.4, mosshare: 1.15, rootpup: 1.2 }[id] || 1.25; g.scale.setScalar(size); bay.nest.add(g); guest = { id, g, pose, fly: ['duskwing', 'petalwing', 'thrumble', 'ribbonray', 'cinderwing', 'lamplet'].includes(id) }; }
   return {
     at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
-    craft() { busy = 2.4; },       // the workshop's arm gets to work
     // folds: how far they have unfolded, 0 to 1, while the base is being packed or unpacked
     update(dt, t, up, folds = null) {
       const was = open; if (folds !== null) up = true; open = folds !== null ? Math.min(.999, folds) : clamp(open + (up ? dt / 1.9 : -9)); if (up && folds === null && was === 0 && open < 1) sound.play('unfold', { at: base, gain: .5 });
@@ -68,11 +67,21 @@ export function buildStation(scene, { modelOf, station, friends }) {
       // One friend at a time rests in the bay. Someone back with a find goes first.
       const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && (station.away(k) ?? 1) === 1), back = home.find(k => station.away(k) === 1), want = back || (home.length ? home[Math.floor(t / 40) % home.length] : ''); if (want !== (guest?.id || '')) visit(want);
       if (guest) { guest.g.position.y = guest.fly ? .7 + Math.sin(t * 1.4) * .12 : 0; guest.g.rotation.y = Math.sin(t * .23) * .5 + .2; guest.pose?.(t, 0, { walked: 0, treat: back ? 'pet' : '' }); }
-      busy = Math.max(0, busy - dt); const w = busy ? 7 : .5, k = busy ? .5 : .12; shop.arm.rotation.y = .5 + Math.sin(t * w) * k; shop.elbow.rotation.x = .25 + Math.sin(t * w * 1.3) * k * .5; shop.wrist.rotation.x = .35 + Math.cos(t * w * 1.7) * k * .5;
     },
   };
 }
 
+// The workshop, which stands on the ship. ready: is there something it can make now?
+export function buildWorkshop(parent, at, yaw) {
+  const g = group(parent, at, 'workshop'); g.rotation.y = yaw; const { arm, elbow, wrist, top } = BUILD.workshop(g), mark = add(g, new T.OctahedronGeometry(.13, 0), amber(), [0, top, 0]); mark.castShadow = mark.visible = false; mark.scale.y = 1.5; let busy = 0;
+  return {
+    craft() { busy = 2.4; },       // the arm gets to work
+    update(dt, t, ready) {
+      mark.visible = ready; mark.rotation.y = t * 1.6; mark.position.y = top + Math.sin(t * 2.4) * .07;
+      busy = Math.max(0, busy - dt); const w = busy ? 7 : .5, k = busy ? .5 : .12; arm.rotation.y = .5 + Math.sin(t * w) * k; elbow.rotation.x = .25 + Math.sin(t * w * 1.3) * k * .5; wrist.rotation.x = .35 + Math.cos(t * w * 1.7) * k * .5;
+    },
+  };
+}
 // Bands and hooks on both of ERIS's hands. They sit on the palm, so the left ones fold away with it for the scanner.
 export function wearGrips(eris) {
   eris.root.traverse(o => {

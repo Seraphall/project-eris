@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
-import { DOME, DOORS, FLOOR, HATCH, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, leanAt, roofAt, roomAt, seal, stuck } from '../src/ship/rooms.js';
+import { BENCH, DOME, DOORS, FLOOR, HATCH, ROOMS, SHIP_LAND, SPOTS, START, TUNNEL, WALLS, domeAt, domeEdge, leanAt, roofAt, roomAt, seal, stuck } from '../src/ship/rooms.js';
 import { RECORDS, found, recovered } from '../src/ship/records.js';
 import { PLANETS, SHIP } from '../src/entries.js';
 import { AUTO, makeSaves } from '../src/save.js';
@@ -25,6 +25,7 @@ test('every open room can be walked to and back from the star map', () => {
 });
 test('ERIS can get close enough to use everything, and to every ecodome', () => {
   for (const [x, z] of [[-1.7, -35.2], [0, -22.7], [-9.9, -21.25], [9.6, -21.25], [.9, -28], [1.75, -37.1]]) { const b = aboard({ x, z }); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(Math.hypot(b.x - x, b.z - z) < .05 && b.y - FLOOR < .2, `${x}, ${z}`); assert.ok(Object.values(SPOTS).some(s => Math.hypot(s.x - x, s.z - z) < 2.2)); }
+  { stuck.off = true; const b = aboard({ x: 0, z: -31.2 }); walk(b, [[0, BENCH.z], [BENCH.x, BENCH.z]]); assert.ok(Math.hypot(b.x - BENCH.x, b.z - BENCH.z) < 1.5, 'the workshop'); assert.ok(b.y - FLOOR < .2); }
   for (let i = 0; i < PLANETS.length; i++) { const p = domeAt(i), b = aboard(DOME); walk(b, [[p.x, p.z]]); assert.ok(Math.hypot(b.x - p.x, b.z - p.z) < 1.6, `dome ${i}`); }
 });
 test('nobody gets into the cockpit, through the sealed door or out of the ship', () => {

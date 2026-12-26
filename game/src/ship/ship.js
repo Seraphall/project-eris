@@ -9,12 +9,13 @@ import { makePortraits } from '../portraits.js';
 import { makeCues, sound } from '../sound.js';
 import { bake } from '../living.js';
 import { RAMP } from '../waterworks.js';
-import { crop } from '../station/models.js';
+import { buildWorkshop, crop } from '../station/models.js';
 import { rising } from '../moves.js';
 import { makeArchive } from './archive.js';
 import { RECORDS, found, recovered } from './records.js';
+import { UPGRADES } from '../station/rules.js';
 import { title } from '../ask.js';
-import { BED, WALL, FLOOR, RACKS, ROOMS, SHIP_LAND, SPOTS, START, TUBS, domeAt, roomAt, seal, stuck } from './rooms.js';
+import { BED, BENCH, WALL, FLOOR, RACKS, ROOMS, SHIP_LAND, SPOTS, START, TUBS, domeAt, roomAt, seal, stuck } from './rooms.js';
 import { THINGS, dark, deep, glow, doorWriting, modelOf, shell, sign } from './parts.js';
 
 const { mat, add, group, box, cyl, span } = ERIS, PI = Math.PI, STANDBY = .22;
@@ -28,13 +29,14 @@ export const ENDING = { title: 'ERIS', text: 'Who is operating this unit? The qu
 export function makeShip({ space, grounds, how, onMap, onDome }) {
   return {
     id: 'ship', hub: true, scene: space.scene, entries: SHIP, land: SHIP_LAND, modelOf, treats: [], gauges: { names: {}, path: '', colour: '' }, portraits: { 'Ship part': '#c3d2de' },
-    reach: Object.fromEntries(SHIP.map(e => [e.id, 3.6])), size: { cradle: [.8, .9, 1], starmap: [1, .5, .9], archive: [.6, .4, .8], droppod: [1, 1.1, 1], sealed: [1, 1, 1.2], cockpit: [1, 1.2, 1.3], ...Object.fromEntries(PLANETS.map((_, i) => ['dome' + i, [.95, .7, .7]])) }, words: { complete: 'ERIS has scanned everything aboard that can be scanned.' },
+    reach: Object.fromEntries(SHIP.map(e => [e.id, 3.6])), size: { cradle: [.8, .9, 1], starmap: [1, .5, .9], archive: [.6, .4, .8], workshop: [1.2, 1.1, 1], droppod: [1, 1.1, 1], sealed: [1, 1, 1.2], cockpit: [1, 1.2, 1.3], ...Object.fromEntries(PLANETS.map((_, i) => ['dome' + i, [.95, .7, .7]])) }, words: { complete: 'ERIS has scanned everything aboard that can be scanned.' },
 
     async build({ scene, saved, file, breathe }) {
       const { root, lamps } = space.aboard, at = {}, made = {}; await breathe();
       for (const id in SPOTS) { const s = SPOTS[id], g = group(root, [s.x, FLOOR, s.z], id); g.rotation.y = FACE[id]; if (id !== 'droppod') made[id] = THINGS[id](g); if (!made[id]) bake(g);       // the drop pod is the one in space.js that flies
         at[id] = { id, x: s.x, y: FLOOR + HIGH[id], z: s.z, room: s.room }; }
       const name = sign('Cockpit', .7); name.position.set(SPOTS.cockpit.x, FLOOR + 3.24, SPOTS.cockpit.z + .02); root.add(name);
+      const shop = buildWorkshop(root, [BENCH.x, FLOOR, BENCH.z], -PI / 2), bench = { ...BENCH, y: FLOOR + 1.1 };
       const domes = PLANETS.map((p, i) => ({ ...domeAt(i), y: FLOOR + 1, room: 'dome' })), targets = Object.values(at);
       // --- Smaller things: racks in the archive, the shelf, planters
       const still = group(root);       // everything that never moves ends up in a few large meshes
@@ -61,7 +63,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       const rows = {}, shots = (p, id) => (rows[p] ||= makePortraits(here.gl, grounds[p].modelOf, grounds[p].portraits))(id, true), archive = makeArchive(document.querySelector('#station'), shots), state = ui => ({ ...file, ship: { log: [...ui.log] } });
       racks.forEach((r, i) => { const on = i < done; r.material.emissiveIntensity = on ? 1.1 : 0; r.material.color.set(on ? '#80c0ff' : '#46545a'); });
 
-      if (file.kit?.upgrades?.includes?.('light')) { doorWriting().color.set('#c9b2ff'); doorWriting().emissive.set('#a583ff'); doorWriting().emissiveIntensity = 1; }        // the light scanner brings it out
+      const reveal = () => { doorWriting().color.set('#c9b2ff'); doorWriting().emissive.set('#a583ff'); doorWriting().emissiveIntensity = 1; }; if (file.kit?.upgrades?.includes?.('light')) reveal();        // the light scanner brings it out
       // --- Past the sealed door: one bed with something from every world, a window, and a wall with a question on it
       const stoneDoor = root.getObjectByName('sealed'), wallAt = { x: WALL.x, y: FLOOR + 1.5, z: WALL.z }; {
         const g = group(root), stone = mat('#5d6b69', { rough: .9 }), pale = mat('#8c9a94', { rough: .9 }), cut = mat('#35d9b0', { glow: .9, id: 'lastwall' }); add(g, box(2.9, 2.5, .16, .05), stone, [WALL.x, FLOOR + 1.5, WALL.z + .06]); add(g, box(2.5, .5, .06, .02), pale, [WALL.x, FLOOR + .95, WALL.z + .15]); add(g, new T.TorusGeometry(.42, .035, 5, 30, PI * 1.6), cut, [WALL.x, FLOOR + 2.05, WALL.z + .17], [0, 0, .95]); for (const s of [-1, 1]) add(g, new T.SphereGeometry(.07, 8, 6), cut, [WALL.x + s * .15, FLOOR + 2.08, WALL.z + .17]); for (let i = 0; i < 11; i++) add(g, box(.09 + (i * 7 % 4) * .03, .05, .02, .004), cut, [WALL.x - 1 + i * .2, FLOOR + 1.42, WALL.z + .15]);
@@ -79,6 +81,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             { text: 'Use the star map', at: at.starmap, r: 2.1, on: () => true, run() { sound.play('confirm'); onMap(); } },
             { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { archive.show(state(ui), game.news, game.store); ui.toggle('station', true); } },
             { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
+            { text: 'Use the workshop', only: 'workshop', at: bench, r: 2.4, on: () => true, run: game.workshop },
             ...domes.map((d, i) => ({ text: 'Lean in for a closer look', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
             { text: 'Open the sealed door', at: at.sealed, r: 2, on: () => last && !beyond, run() { beyond = true; sound.play('welldoor', { at: at.sealed, pitch: 1.2 }); game.feel('surprised', 3, 1); ui.tell('All of them are well', 'The writing goes out, one stroke at a time. Then the stone starts to sink into the deck.', { sec: 9 }); game.store(); } },
             { text: 'Read the wall', at: wallAt, only: 'wall', r: 2.3, on: () => beyond, run() { sound.play('reveal'); game.feel('neutral', 6, 1.2); game.me.lock = null; title(ENDING.title, ENDING.text); } },
@@ -86,9 +89,11 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             door('cockpit', 'Locked'),
           ];
         },
-        goal({ ui, news }) {
+        craft(u) { shop.craft(); if (u === 'light') reveal(); },
+        goal({ ui, news, kit }) {
           if (!freed) return ui.log.has('cradle') ? ['The door is stuck halfway. Jump over it.', () => [stuck]] : ['Scan the charging cradle.', () => [at.cradle]];
           if (!landed(file)) return ['Choose a planet at the star map.', () => [at.starmap]]; if (last && !beyond) return ['The sealed door in the hall is ready to open.', () => [at.sealed]];
+          const [make] = kit.able(); if (make) return [`Ready to make in the workshop: ${UPGRADES[make].name.toLowerCase()}.`, () => [bench]];
           const fresh = news.records(state(ui)).length; if (fresh > 0) return [`New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`, () => [at.archive]];
           return now >= PLANETS.filter(p => p.open).length ? ['Every world in reach has recovered. Their ecodomes are in the observatory.', () => domes] : ['Choose where to go next at the star map.', () => [at.starmap]];
         },
@@ -101,7 +106,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
         },
         scenery(dt, { body, view, film }) {
           slid = clamp(slid + (beyond ? dt / 3.6 : 0)); seal.off = slid > .8; stoneDoor.position.y = FLOOR - smooth(0, 1, slid) * 3.05; stoneDoor.visible = slid < 1; at.sealed.on = !beyond || !here?.ui.log.has('sealed'); if (last && !beyond) doorWriting().emissiveIntensity = 1.2 + Math.sin(clock * 2) * .6;
-          clock += dt; sound.listen(body.x, body.z, view.yaw); if (!film) rise = Math.min(1, rise + dt * .8);
+          clock += dt; shop.update(dt, clock, !!here?.kit.able().length); sound.listen(body.x, body.z, view.yaw); if (!film) rise = Math.min(1, rise + dt * .8);
           for (const id in level) { const want = full(id) ? 1 : STANDBY; level[id] += (want - level[id]) * (1 - Math.exp(-dt * 1.4)); const l = lamps[id], k = level[id]; l.emissive.copy(tone.copy(warm).lerp(cool, smooth(STANDBY, .9, k))); l.color.copy(l.emissive); l.emissiveIntensity = (.25 + .95 * k) * rise; }
           const rooms = Object.entries(ROOMS).filter(([, r]) => !r.low).map(([id, r]) => { const x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2; return { id, x, z, far: Math.hypot(Math.max(0, Math.abs(body.x - x) - (r.x1 - r.x0) / 2), Math.max(0, Math.abs(body.z - z) - (r.z1 - r.z0) / 2)) }; }).sort((a, b) => a.far - b.far).slice(0, 3);
           for (const l of lights) { const i = rooms.findIndex(r => r.id === l.userData.room); if (i >= 0) rooms.splice(i, 1); else l.userData.room = ''; }       // a light stays where it is while its room is close
