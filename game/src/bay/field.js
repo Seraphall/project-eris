@@ -16,7 +16,7 @@ import { finds } from './rules.js';
 import { STUDIES, TOPICS } from './studies.js';
 
 const { mat, add, group } = ERIS, PI = Math.PI, SWIFT = ['skitter', 'tilecrab'];       // these two walk sideways
-const NEAR = 1.7, LOST = 13, SEEK = [45, 80], CALM = 9, WATCH = 2.6;      // metres: how close a partner follows, when it catches up out of sight, how far a tracker smells (and with a finished study), how far a calmer reaches. Seconds to watch
+const NEAR = 1.7, LOST = 13, SEEK = [45, 80], CALM = 9, WATCH = 2.6, PATIENCE = 12;      // metres: how close a partner follows, when it catches up out of sight, how far a tracker smells (and with a finished study), how far a calmer reaches. Seconds to watch for one line, and at most
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
 
 // at: the planet, for its water. modelOf: its models. shows(): is the base up?
@@ -79,16 +79,18 @@ export function makeField(scene, { bay, kit, at, modelOf, targets, animals, crop
   function lift(on) { carried = on; if (on) { lap.add(sick.g); sick.g.position.set(0, -.12, 0); sick.g.rotation.set(0, PI / 2, 0); sick.g.scale.setScalar(patient.size * .72); } else { scene.add(sick.g); sick.g.scale.setScalar(patient.size); } }
 
   // --- Studies: watch an animal that is in the log, from a little way off and without moving
-  let eyed = null, watch = 0; const notes = new Map();
+  let eyed = null, watch = 0; const notes = new Map(), spent = {};       // spent: seconds of watching each kind of animal since its last new line
   function doing(t) {      // which of the three topics it is showing right now
     const n = notes.get(t), b = t.a, near = animals.some(o => o !== b && o.on && Math.hypot(o.x - t.x, o.z - t.z) < 5) || a && dist(a, t) < 4 || Math.hypot(t.x - body.x, t.z - body.z) < 3.6, eats = b?.down || b?.treat === 'eat' || n.speed > .15, rests = !b?.down && n.speed < .1 || b?.sleep > .3 || b?.rest > .5;
     return [eats, rests, near].map((ok, i) => ok && !bay.seen(t.id, i));
   }
   const canStudy = t => !!t && t.on !== false && STUDIES[t.id] && ui.log.has(t.id) && !bay.studied(t.id) && Math.hypot(t.x - body.x, t.z - body.z) < Math.max(12, reach[t.id] || 0);
   function study(dt, me) {
-    const t = me.target, ok = canStudy(t) && !me.act && !ui.state.open && !ui.telling && body.grounded && Math.hypot(body.vx, body.vz) < .4; if (!ok || t !== eyed) { eyed = ok ? t : null; watch = 0; if (eyed) notes.set(t, { x: t.x, y: t.y, z: t.z, speed: 0 }); return; }
-    const n = notes.get(t), v = Math.hypot(t.x - n.x, t.y - n.y, t.z - n.z) / Math.max(dt, .001); n.speed += (Math.min(v, 6) - n.speed) * Math.min(1, dt * 2); Object.assign(n, { x: t.x, y: t.y, z: t.z }); const now = doing(t), i = now.findIndex(Boolean); watch = i < 0 ? Math.max(0, watch - dt) : watch + dt;
-    if (watch < WATCH) return; watch = 0; const r = bay.study(t.id, i); if (!r) return; sound.play(r === 'page' ? 'complete' : 'found'); feel(r === 'page' ? 'love' : 'happy', 2.4, .2); const lines = bay.lines(t.id), skill = bay.helpers.includes(t.id);
+    const t = me.target, ok = canStudy(t) && !me.act && !ui.state.open && !ui.telling && (body.grounded || body.swimming) && Math.hypot(body.vx, body.vz) < .4; if (!ok || t !== eyed) { eyed = ok ? t : null; watch = 0; if (eyed) notes.set(t, { x: t.x, y: t.y, z: t.z, speed: 0 }); return; }
+    const n = notes.get(t), v = Math.hypot(t.x - n.x, t.y - n.y, t.z - n.z) / Math.max(dt, .001); n.speed += (Math.min(v, 6) - n.speed) * Math.min(1, dt * 2); Object.assign(n, { x: t.x, y: t.y, z: t.z }); const seen = doing(t).findIndex(Boolean); spent[t.id] = (spent[t.id] || 0) + dt;
+    // Some animals never sit still, and some are always alone. Whoever keeps watching sees the rest of it too.
+    const i = seen < 0 && spent[t.id] > PATIENCE ? [0, 1, 2].find(k => !bay.seen(t.id, k)) : seen; watch = i < 0 ? Math.max(0, watch - dt) : watch + dt;
+    if (watch < WATCH) return; watch = 0; const r = bay.study(t.id, i); if (!r) return; spent[t.id] = 0; sound.play(r === 'page' ? 'complete' : 'found'); feel(r === 'page' ? 'love' : 'happy', 2.4, .2); const lines = bay.lines(t.id), skill = bay.helpers.includes(t.id);
     ui.tell(TOPICS[i], r === 'page' ? `${STUDIES[t.id][i]} That completes the study.${skill ? ' It is now better at its skill.' : ''}` : STUDIES[t.id][i], { kind: `${byId[t.id].name}, ${lines} of 3`, id: t.id, sec: r === 'page' ? 9 : 6 }); store();
   }
 

@@ -1,7 +1,7 @@
 // Where the field station's two buildings stand around the pod: the same on every planet, on the flat ground of the base.
 // `face` is the way the front looks. No rendering, so levels and tests can use it.
 export const PLACES = {
-  greenhouse: { x: -5, z: -1.3, face: .75, hx: 1.65, hz: .95, tall: 2.3 },
+  greenhouse: { x: -5, z: -1.3, face: .75, hx: 1.78, hz: 1.2, tall: 2.35 },
   bay: { x: -2.9, z: -5.7, face: .4, r: 2.3 },
 };
 // Solids for a planet's level. They stay off until the base has unfolded.
