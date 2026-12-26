@@ -75,7 +75,8 @@ function join(group, meshes, split = false) {
     const list = ids.map(i => all[i]), out = []; for (const o of list) { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); out.push(g.attributes.position.array); o.removeFromParent(); }
     const flat = new Float32Array(out.reduce((n, a) => n + a.length, 0)); let i = 0; for (const a of out) { flat.set(a, i); i += a.length; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(flat, 3)); g.computeVertexNormals();
-    if (m === mixed) { const color = new Float32Array(flat.length), look = new Float32Array(flat.length / 3 * 4); let v = 0; list.forEach((o, k) => { const c = o.material.color, l = o.material.userData.look; for (let e = v + out[k].length / 3; v < e; v++) { c.toArray(color, v * 3); look.set(l, v * 4); } }); g.setAttribute('color', new T.BufferAttribute(color, 3)); g.setAttribute('look', new T.BufferAttribute(look, 4)); }
+    if (m === mixed) { const color = new Float32Array(flat.length), look = new Float32Array(flat.length / 3 * 4); let v = 0; list.forEach((o, k) => { if (o.material === mixed) { const own = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; color.set(own.attributes.color.array, v * 3); look.set(own.attributes.look.array, v * 4); v += out[k].length / 3; return; }       // joined before, and keeps its looks
+      const c = o.material.color, l = o.material.userData.look; for (let e = v + out[k].length / 3; v < e; v++) { c.toArray(color, v * 3); look.set(l, v * 4); } }); g.setAttribute('color', new T.BufferAttribute(color, 3)); g.setAttribute('look', new T.BufferAttribute(look, 4)); }
     const q = new T.Mesh(g, m); q.castShadow = q.receiveShadow = true; group.add(q);
   }
 }
