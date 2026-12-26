@@ -86,6 +86,8 @@ export function makeRide({ store, calm }) {
     // Everything is loaded. Waits until there was time to read, or for skip(). quick: no waiting.
     async finish(quick) {
       const took = now() - since; store.set(`eris.ride.${way}`, String(Math.round(took))); const wait = quick ? 0 : LEAST - took; if (wait > 0) await new Promise(r => { ready = r; timer = setTimeout(r, wait); }); clearTimeout(timer); ready = null;
+      // While the page was busy its animation clock stood still, so until the next frame the pod on the scale would be read where it was seconds ago, and jump back up
+      if (!quick && !document.hidden) await new Promise(r => { const t = setTimeout(r, 2000); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
       const pin = box.querySelector('.pin'); if (!quick && pin?.animate) { pin.animate([{ transform: getComputedStyle(pin).transform }, { transform: way === 'up' ? 'translateY(0)' : 'translateY(100%)' }], { duration: 260, easing: 'ease-out', fill: 'forwards' }); await new Promise(r => setTimeout(r, 280)); }
     },
     skip() { ready?.(); },
