@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEDS, CROPS, HELPERS, ITEMS, UPGRADES, makeKit, makeStation } from '../src/station/rules.js';
+import { BEDS, CROPS, HELPERS, ITEMS, UPGRADES, cropsOf, makeKit, makeStation } from '../src/station/rules.js';
+import { CITY, COAST, FOREST, ICEWORLD, MEADOW, SKY } from '../src/entries.js';
+import { WORLDS } from '../src/nature/worlds.js';
 import { PLACES, stationSolids } from '../src/station/places.js';
 import { AUTO, makeSaves } from '../src/save.js';
 import { FOREST_LAND, SKYGLASS, TOWER, heightAt } from '../src/night/level.js';
@@ -20,6 +22,15 @@ test('every recipe, crop and helper uses things that exist, and every material c
 test('a crop takes its seeds, grows with time and is harvested once', () => {
   const c = clock(), kit = makeKit({ bag: { seeds: 3 } }), s = makeStation(kit, c.now); assert.ok(s.plant(0, 'threadgrass')); assert.equal(kit.bag.seeds, 1); assert.ok(!s.plant(1, 'threadgrass')); assert.ok(!s.plant(0, 'threadgrass'));
   c.t += 30; assert.equal(s.pick(0), null); assert.ok(!s.waiting('greenhouse')); c.t += 31; assert.ok(s.waiting('greenhouse')); assert.ok(s.pick(0)); assert.equal(kit.bag.fibre, 2); assert.equal(s.pick(0), null);
+});
+test('every crop grows in the greenhouse of exactly one planet, and that is where its patches and hints are', () => {
+  const logs = { meadow: MEADOW, forest: FOREST, coast: COAST, ice: ICEWORLD, sky: SKY, city: CITY }, names = { meadow: 'Sedgemere', forest: 'Gloamwold', coast: 'Stillsound', ice: 'Hoarfell', sky: 'Driftholm', city: 'Fathomstead' };
+  assert.deepEqual(Object.values(logs).flatMap(cropsOf).sort(), Object.keys(CROPS).sort());
+  for (const id in logs) { const own = cropsOf(logs[id]); assert.ok(own.length, id); for (const [, , crop] of WORLDS[id].plots) assert.ok(own.includes(crop), `${crop} on ${id}`); for (const k of own) assert.ok(!ITEMS[CROPS[k].gives].where || ITEMS[CROPS[k].gives].where.includes(names[id]), k); }
+});
+test('a crop from another planet cannot be planted, but one from an older save still grows and is harvested', () => {
+  const c = clock(), kit = makeKit({ bag: { seeds: 4, syrup: 4 } }), s = makeStation(kit, c.now, { beds: [{ crop: 'threadgrass', at: 90 }] }, cropsOf(COAST)); assert.ok(!s.canPlant('threadgrass')); assert.ok(!s.plant(1, 'threadgrass')); assert.equal(kit.bag.seeds, 4); assert.ok(s.plant(1, 'whisperreed'));
+  c.t += 60; assert.ok(s.pick(0)); assert.equal(kit.bag.fibre, 2); assert.ok(!s.plant(0, 'threadgrass'));
 });
 test('a helper is away for a while and hands its find over once', () => {
   const c = clock(), kit = makeKit({ bag: { juice: 1 } }), s = makeStation(kit, c.now); assert.ok(s.send('skitter')); assert.ok(!s.send('skitter')); assert.equal(kit.bag.juice, 0); assert.equal(s.welcome('skitter'), null);

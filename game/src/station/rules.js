@@ -4,24 +4,24 @@ export const ITEMS = {
   // Treats, gathered from plants
   seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0', where: 'Collect them from hushcaps in Gloamwold.' }, nectar: { name: 'Nectar', colour: '#b79bff' }, berries: { name: 'Berries', colour: '#e8574f' }, syrup: { name: 'Syrup', colour: '#f0c25a' }, fluff: { name: 'Fluff', colour: '#fff3da' }, plums: { name: 'Skyplums', colour: '#a566d6' }, kernels: { name: 'Warm kernels', colour: '#ff8a4e' }, sugar: { name: 'Frost sugar', colour: '#e4f1ff' }, brine: { name: 'Brineberries', colour: '#5f7ff0' }, pearls: { name: 'Kelp pearls', colour: '#ffd27a' },
   // Materials. where: how to get one, shown while the workshop is short of it
-  fibre: { name: 'Threadgrass fibre', colour: '#e0c27a', where: 'Grow threadgrass in a greenhouse. The seeds come from Sedgemere.' },
-  resin: { name: 'Bulb resin', colour: '#e58a5a', where: 'Grow thirstbulbs in a greenhouse. The juice comes from Sedgemere.' },
+  fibre: { name: 'Threadgrass fibre', colour: '#e0c27a', where: 'Grow threadgrass in the greenhouse in Sedgemere.' },
+  resin: { name: 'Bulb resin', colour: '#e58a5a', where: 'Grow thirstbulbs in the greenhouse in Sedgemere.' },
   spring: { name: 'Bronze spring', colour: '#b98a4e', where: 'Take one from a drain pump in Sedgemere once the pumps are still.' },
   claw: { name: 'Shed claw', colour: '#f1cf9f', where: 'Befriend a mud skitter in Sedgemere, then send it out from the wildlife bay.' },
-  cane: { name: 'Hollow cane', colour: '#d8c98a', where: 'Grow whisper reeds in a greenhouse. The syrup comes from Stillsound.' },
-  salt: { name: 'Salt crystal', colour: '#d9f0f2', where: 'Grow saltpillows in a greenhouse. The berries come from Stillsound.' },
+  cane: { name: 'Hollow cane', colour: '#d8c98a', where: 'Grow whisper reeds in the greenhouse in Stillsound.' },
+  salt: { name: 'Salt crystal', colour: '#d9f0f2', where: 'Grow saltpillows in the greenhouse in Stillsound.' },
   shell: { name: 'Echo shell', colour: '#f0b8a0', where: 'Befriend a knockshell in Stillsound, then send it out from the wildlife bay.' },
   tongue: { name: 'Bronze tongue', colour: '#5f9f93', where: 'Take one from a call horn in Stillsound once it has its answer.' },
-  silk: { name: 'Tether silk', colour: '#dfe9c8', where: 'Grow tetherblooms in a greenhouse. The fluff comes from Driftholm.' },
-  strut: { name: 'Plumwood', colour: '#a8785a', where: 'Grow skyplums in a greenhouse. The plums come from Driftholm.' },
+  silk: { name: 'Tether silk', colour: '#dfe9c8', where: 'Grow tetherblooms in the greenhouse in Driftholm.' },
+  strut: { name: 'Plumwood', colour: '#a8785a', where: 'Grow skyplums in the greenhouse in Driftholm.' },
   down: { name: 'Puffkit down', colour: '#f3dcc8', where: 'Befriend a puffkit in Driftholm, then send it out from the wildlife bay.' },
   lodestone: { name: 'Lodestone', colour: '#7f74a8', where: 'Take one from a gravity engine in Driftholm once it has its ballast back.' },
-  wax: { name: 'Ember wax', colour: '#f2a35e', where: 'Grow emberbuds in a greenhouse. The kernels come from Hoarfell.' },
-  lace: { name: 'Ice lace', colour: '#bfe0f5', where: 'Grow frostlace in a greenhouse. The sugar comes from Hoarfell.' },
+  wax: { name: 'Ember wax', colour: '#f2a35e', where: 'Grow emberbuds in the greenhouse in Hoarfell.' },
+  lace: { name: 'Ice lace', colour: '#bfe0f5', where: 'Grow frostlace in the greenhouse in Hoarfell.' },
   coil: { name: 'Cold coil', colour: '#7fb2d8', where: 'Take one from a chill stack in Hoarfell once its valley has thawed.' },
   cinder: { name: 'Live cinder', colour: '#ff6a3c', where: 'Befriend a pipfox in Hoarfell, then send it out from the wildlife bay.' },
-  rubber: { name: 'Kelp rubber', colour: '#7d8f3f', where: 'Grow lantern kelp in a greenhouse. The pearls come from Fathomstead.' },
-  lacquer: { name: 'Bloom lacquer', colour: '#f2b8cc', where: 'Grow sillblooms in a greenhouse. The brineberries come from Fathomstead.' },
+  rubber: { name: 'Kelp rubber', colour: '#7d8f3f', where: 'Grow lantern kelp in the greenhouse in Fathomstead.' },
+  lacquer: { name: 'Bloom lacquer', colour: '#f2b8cc', where: 'Grow sillblooms in the greenhouse in Fathomstead.' },
   glass: { name: 'Bell glass', colour: '#9fe0d8', where: 'Befriend a rillotter in Fathomstead, then send it out from the wildlife bay.' },
   gasket: { name: 'Old gasket', colour: '#c08a5a', where: 'Take one from a sluice in Fathomstead once it is open.' },
   // Seedlings, for planting cut ground. The key is start_ and the crop, see nature/plots.js
@@ -95,16 +95,18 @@ export function makeKit(saved) {
     craft(u) { if (!this.ready(u)) return false; for (const [k, n] of Object.entries(UPGRADES[u].needs)) bag[k] -= n; upgrades.add(u); return true; },
   };
 }
-// One planet's station. now() is the time played in seconds, so beds and helpers carry on while ERIS is on another planet.
-export function makeStation(kit, now, saved) {
+// What a planet's greenhouse can grow: the crops that are in that planet's own log. entries: the list from entries.js
+export const cropsOf = entries => Object.keys(CROPS).filter(k => entries.some(e => e.id === k));
+// One planet's station. crops: what can be planted there. Anything else that an older save has in a bed still grows and can be harvested. now() is the time played in seconds, so beds and helpers carry on while ERIS is on another planet.
+export function makeStation(kit, now, saved, crops = Object.keys(CROPS)) {
   const since = t => Number.isFinite(t) ? Math.min(t, now()) : now(), list = Array.isArray(saved?.beds) ? saved.beds : [];
   const beds = Array.from({ length: BEDS }, (_, i) => { const b = list[i]; return plain(b) && Object.hasOwn(CROPS, b.crop) ? { crop: b.crop, at: since(b.at) } : null; });
   const out = Object.fromEntries(Object.entries(plain(saved?.out) ? saved.out : {}).filter(([k]) => Object.hasOwn(HELPERS, k)).map(([k, t]) => [k, since(t)]));
   const share = (t, sec) => Math.min(1, (now() - t) / sec), pay = r => { if (r.uses) kit.bag[r.uses] -= r.n ?? 1; }, afford = r => !r.uses || kit.bag[r.uses] >= (r.n ?? 1);
   const s = {
-    beds, out, save: () => ({ beds: beds.map(b => b && { ...b }), out: { ...out } }),
+    beds, out, crops, save: () => ({ beds: beds.map(b => b && { ...b }), out: { ...out } }),
     grown: i => beds[i] ? share(beds[i].at, CROPS[beds[i].crop].sec) : 0,
-    canPlant: crop => afford(CROPS[crop]),
+    canPlant: crop => crops.includes(crop) && afford(CROPS[crop]),
     plant(i, crop) { if (beds[i] || !s.canPlant(crop)) return false; pay(CROPS[crop]); beds[i] = { crop, at: now() }; return true; },
     pick(i) { if (s.grown(i) < 1) return null; const c = CROPS[beds[i].crop]; beds[i] = null; kit.gain(c.gives, c.yields); return c; },
     lift(i) { if (s.grown(i) < 1) return null; const { crop } = beds[i]; beds[i] = null; kit.gain(`start_${crop}`, LIFTED); return crop; },       // the same bed, dug up young for planting somewhere else

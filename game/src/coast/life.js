@@ -7,6 +7,7 @@ import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
 import { COVES, SLAB, heightAt, shore, solids } from './level.js';
 import { PLANTS, quietAt } from './flora.js';
+import { leap } from './leap.js';
 
 import { MACHINES } from './works.js';
 
@@ -51,10 +52,10 @@ const BUILD = {
     const legs = [-1, 1].map(s => { const l = group(body, [s * .07, -.1, 0]), k = group(l, [0, -.48, 0]); add(l, cyl(.018, .024, .5, 5), leg, [0, -.24, 0]); add(k, cyl(.014, .018, .52, 5), leg, [0, -.26, 0]); add(k, merge([-1, 0, 1].map(i => [blade(.13, .014), [0, -.52, 0], [1.5, i * .5, 0]])), leg); return { l, k, s }; }); condense(g);
     return (t, v, s) => { const p = (s?.walked || 0) * 3.4, k = Math.min(1, v / .5), down_ = s?.down ? 1 : 0; for (const { l, k: q, s: d } of legs) { const a = Math.sin(p + (d > 0 ? 0 : PI)); l.rotation.x = -a * .42 * k; q.rotation.x = Math.max(0, Math.cos(p + (d > 0 ? 0 : PI))) * .75 * k; } body.position.y = 1.12 + Math.abs(Math.cos(p)) * .03 * k; neck.rotation.x = lerp(neck.rotation.x, down_ ? 2.1 : s?.alert ? -.15 : Math.sin(t * .8) * .08 + k * Math.sin(p * 2) * .06, .07); head.rotation.x = down_ ? -.75 + Math.max(0, Math.sin(t * 5)) * .25 : 0; plume.rotation.x = s?.alert ? .5 : Math.sin(t * 1.2) * .08; };
   },
-  silverskip(g) {       // a school that leaps in turn
+  silverskip(g) {       // a school that leaps in turn. Each is under water, and not drawn, until its next leap.
     const skin = mat('#bfe6f2', { rough: .15, metal: .5, rim: .7, glow: .12 }), fin = mat('#ff9fb8', { rough: .3, glow: .2, double: true }), rnd = random(9);
     const all = [...Array(6)].map((_, i) => { const f = group(g); add(f, loft([[-.2, .015, .05, .004], [-.08, .07, .12, .02], [.08, .08, .13, .025], [.2, .03, .05, .01]]), skin); add(f, merge([-1, 1].map(s => [blade(.24, .06), [s * .03, .02, .06], [-.6, 0, s * -1.15]])), fin); add(f, merge([-1, 1].map(s => [blade(.12, .035), [0, 0, -.18], [-1.57 + s * .5, 0, 0]])), fin); condense(f); return { f, x: rnd() * 1.6 - .8, z: rnd() * 1 - .5, a: i / 6 + rnd() * .08 }; });
-    return (t, v, s) => { for (const { f, x, z, a } of all) { const k = ((t * .42 + a) % 1) / .5, up = k < 1; f.visible = up || s?.log; const q = up ? k : .5; f.position.set(x + (q - .5) * 1.9, Math.sin(q * PI) * .8 - .12, z); f.rotation.set(-(.5 - q) * 1.9, PI / 2, 0); f.rotation.order = 'YXZ'; } };
+    return t => { for (const { f, x, z, a } of all) { const l = leap(t, a); f.visible = !!l; if (!l) continue; f.position.set(x + l.along, l.y, z); f.rotation.set(l.tilt, PI / 2, 0); f.rotation.order = 'YXZ'; } };
   },
 };
 // A stand-alone model of any log entry, with an optional pose function

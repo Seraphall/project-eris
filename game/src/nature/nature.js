@@ -36,7 +36,7 @@ export function buildNature(planet, at, { scene, saved, kit, played, few }) {
       get text() { return plots.ready(i, kit) && alive(i) ? `Plant ${name(crop)} seedlings` : 'Look at the ground'; }, only: 'plot' + i, at: { x, y: height(x, z) + .25, z }, r: cfg.wide + .6, on: () => !!me.deployed && plots.k[i] < 0,
       run() {
         if (plots.ready(i, kit) && alive(i)) { plots.plant(i, kit); sound.play('dig'); sound.play('sprout', { wait: .35 }); feel('happy', 3, .5); ui.tell('Planted', `Three ${name(crop)} seedlings. They will take about ${Math.round(GROW / 60 * 2) / 2} minutes to cover the patch, less if it rains.`, { sec: 7 }); store(); return; }
-        const have = kit.bag[seedling(crop)]; ui.tell('Cut ground', `${cfg.cut} ${!alive(i) ? cfg.sick : `${CROPS[crop].name} would hold this soil together. It takes ${NEED} seedlings${have ? `, and ERIS has ${have}` : ''}: grow some in a greenhouse, and lift them instead of harvesting.`}`, { sec: 11 }); feel(alive(i) ? 'neutral' : 'speechless', 2.2, .3);
+        const have = kit.bag[seedling(crop)]; ui.tell('Cut ground', `${cfg.cut} ${!alive(i) ? cfg.sick : `${CROPS[crop].name} would hold this soil together. It takes ${NEED} seedlings${have ? `, and ERIS has ${have}` : ''}: grow some in the greenhouse, and lift them instead of harvesting.`}`, { sec: 11 }); feel(alive(i) ? 'neutral' : 'speechless', 2.2, .3);
       },
     })),
     // game: what play.js gives a planet to work with

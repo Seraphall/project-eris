@@ -193,7 +193,7 @@ To compare the looks and the cost of a change, build and then run `node tools/lo
 
 Three buildings unfold beside the pod on every planet once the base is up. A gold marker floats over one that has something ready.
 
-- **Greenhouse:** three beds. Threadgrass grows into fibre and thirstbulbs into resin. Hushcaps and nightbells give back more spores and nectar than they take.
+- **Greenhouse:** three beds. They only take plants from the planet the greenhouse stands on. Threadgrass grows into fibre and thirstbulbs into resin. Hushcaps and nightbells give back more spores and nectar than they take.
 - **Wildlife bay:** animals befriended on that planet rest here and can be sent out. Each kind brings back something else, such as the claws that mud skitters dig up.
 - **Workshop:** turns materials and salvaged ancient parts into upgrades for ERIS.
 
