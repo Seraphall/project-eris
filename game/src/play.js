@@ -50,7 +50,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   let played = file.played; const news = makeNews(file);
   const nature = at.nature ? buildNature(planet, at, { scene, saved: saved.nature, kit, played: () => played, few: matchMedia('(pointer: coarse)').matches }) : null; if (nature) targets.push(...nature.targets); await breathe();
   onScene(scene);
-  let dived = false, gone = false, ready = false, arrival = null;
+  let dived = false, since = -9, gone = false, ready = false, arrival = null;
   let wings = null; const fit = () => { body.climber = kit.has('grips'); body.glider = kit.has('glider') && !hub; if (kit.has('glider')) wings = wearGlider(eris); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); if (kit.has('heat')) wearHeat(eris); body.diver = kit.has('dive') && !hub; if (kit.has('dive')) wearDive(eris); keep(eris.root); }; fit();
   const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, here, kit, progress: () => hub ? saves.read(slot) : { [here]: at.save() }, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { view.zoom = k; }, onToggle: () => input.release(), onReset: () => { if (arrival) return; gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), news: (news.forget(here), news.save()), [here]: {} }); onLeave(); }, onLeave: leave, portrait: picture, isNew: id => news.has(here, id), onOpen: id => { if (news.open(here, id)) store(); }, onClear: () => { news.forget(here); store(); }, onPoint: () => { if (!arrival && !at.hold?.()) me.ask = clock + 1.5; } });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : device.kind === 'pad' ? '{prev} and {next} pick a target.' : 'Click something to target it, or press {next}.', { sec: 3 }); },
@@ -98,12 +98,15 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     every: (...ids) => targets.filter(t => ids.includes(t.id) && t.on !== false), missing: () => targets.filter(t => t.on !== false && byId[t.id] && !ui.log.has(t.id)) };        // what the planet gets to work with
   // Things ERIS can interact with. Some can be scanned too, and share the scan target. `only` names the ones that can't.
   const uses = hub ? at.uses(game) : [
-    { text: 'Set up base', at: { ...BASE, y: BASE.y + 1.2 }, r: 3.9, on: () => !me.deployed, run() { me.deployed = 1; sound.play('unfold'); ui.tell('Base is ready', planet.words.base); feel('happy', 3, 3.5); } },
+    { text: 'Set up base', at: { ...BASE, y: BASE.y + 1.2 }, r: 3.9, on: () => !me.deployed, run() { me.deployed = 1; since = clock; sound.play('unfold'); ui.tell('Base is ready', planet.words.base); feel('happy', 3, 3.5); } },
+    // Not right after setting up, so a second press can't send ERIS straight home again
+    { text: 'Return to ship', only: 'pod', at: null, r: 2.7, on: () => !!me.deployed && clock > since + 5 && !gone, run: () => setTimeout(leave) },
     visit('greenhouse', 'Tend the greenhouse'), visit('bay', 'Visit the wildlife bay'),
     ...at.uses(game), ...(nature ? nature.uses(game) : []),
   ];
+  if (!hub) uses[1].at = uses[0].at;       // the pod is set up first, and is the way back after that
   const extras = uses.filter(u => u.only && !targets.includes(u.at)), [setUp] = uses;       // what is in `targets` can be scanned, so it has to stay one
-  if (!hub) Object.assign(setUp.at, { id: 'pod', only: setUp }); for (const u of extras) Object.assign(u.at, { id: u.only, only: u });
+  for (const u of extras) Object.assign(u.at, { id: u.only, only: u }); if (!hub) setUp.at.only = { on: () => uses[0].on() || uses[1].on() };
   // One thing can have several uses, such as a fallen mirror that has to stand before it turns. The one that is possible now counts.
   const useOf = t => t ? uses.find(u => u.at === t && u.on()) || uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && near(u.at, u.r) && Math.abs(u.at.y - body.y) < (u.tall || 2.6);
   // Domes, station buildings and stones stand close together, so what is nearest and what ERIS faces comes first. Uses of the same thing keep their order.
