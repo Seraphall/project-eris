@@ -129,7 +129,7 @@ export function buildDust(scene) {
     puff(x, y, z, n, power) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = power * (.5 + Math.random() * .6); Object.assign(P[next++ % N], { x, y: y + .04, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: power * .5 * Math.random(), life: 1, size: .035 + Math.random() * .04 * (1 + power * .4) }); } },
     update(dt) {
       P.forEach((p, i) => { if (p.life > 0) { p.life -= dt * 2.2; const k = Math.exp(-dt * 5); p.vx *= k; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } const s = p.life > 0 ? p.size * Math.sin(Math.min(1, p.life * 1.05) * Math.PI) * 1.4 : 0; M.makeScale(s, s, s).setPosition(p.x || 0, p.y || 0, p.z || 0); m.setMatrixAt(i, M); });
-     
+      m.instanceMatrix.needsUpdate = true;
     },
   };
 }

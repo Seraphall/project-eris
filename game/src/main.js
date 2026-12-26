@@ -30,6 +30,7 @@ import { makeShip } from './ship/ship.js';
 import { recovered } from './ship/records.js';
 import { makeRide } from './ride.js';
 import { brief } from './brief.js';
+import { END as FILM, dark, lineAt } from './intro.js';
 import { MODES, makeFrames, makeShadowClock, rateOf, speed, thriftyLamps } from './thrift.js';
 
 const GROUND = Object.fromEntries(Object.entries({ meadow, forest, coast, sky, ice, city }).map(([id, p]) => [id, extend(enliven(p))]));       // the planets that can be landed on
@@ -43,7 +44,7 @@ function start() {
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;       // draw says when
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves); binds.load(saves);
   const pad = makePad(), controls = makeControls({ pad }); startDevice(); pad.onAny = () => { if (navigator.userActivation?.isActive !== false) sound.wake(); };       // some browsers don't let a controller start the sound
-  const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); if (packed) sound.carry(RUMBLE.up); else sound.wake(); let trip = null, rushed = false, still = false;       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen
+  const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); if (packed) sound.carry(RUMBLE.up); else sound.wake(); let trip = null, rushed = false, still = false, opening = false, seen = null;       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen. opening: a new game's film is on, or about to be. seen: ends the film
   const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, hub = null, walking = false, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 
   const front = makeFront({
@@ -61,16 +62,25 @@ function start() {
 
   // --- On the ship. It is built the first time ERIS walks aboard, and waits while the star map is open or ERIS leans in to an ecodome.
   function look(name) { document.body.classList.remove('front', 'film'); if (name) document.body.classList.add(name); }       // which of the screens the page is showing
-  async function board(how) {
+  async function board(how) {       // how: see front.js. A new game's film runs once everything aboard is built, so that nothing holds up the way from it into ERIS waking up.
+    const fresh = how === 'new' && !calm; if (how === 'new') how = 'wake'; opening = fresh;
     if (busy) return; front.show(''); if (hub) { hub.resume(space.cam, space.beside()); space.go('walk'); walking = true; W = 0; ready(); return; }
     const came = trip; trip = null; busy = true; look('film'); flash.className = 'dark wait'; flash.style.opacity = 1; if (came && !ride.on) { ride.prepare('up', came.id, brief(saves.read(AUTO), came.id, 'up'), { gl, eris }); await ride.show('up'); } await frame();
     try {
       saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = i => { hub.pause(); front.open(i); };
       const made = await play(makeShip({ space, grounds: GROUND, how: came?.film && !calm ? 'dock' : how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, pad, saves, slot: AUTO, film: !calm && (how === 'wake' || !!came?.film), breathe: frame, onReady: ready, onLeave: () => location.reload(), onScene() {}, onMap: map });
-      space.go('walk'); hub = made; walking = true; W = 0; size(); step(1 / 60); await gl.compileAsync(space.scene, hub.cam); draw(); await frame(); await landing(!came?.film); last = performance.now(); busy = false;
+      hub = made; W = 0; size(); if (fresh) await film(); space.go('walk'); walking = true; step(1 / 60); await gl.compileAsync(space.scene, hub.cam); draw(); await frame(); await landing(!came?.film); last = performance.now(); busy = false;
       flash.className = 'dark clear'; flash.style.opacity = 0; if (document.body.classList.contains('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
     } catch (e) { fail(e); }
   }
+
+  // The film before a new game: from the worlds to the charging bay, where ERIS wakes up. Skip goes straight to the waking up, which has its own Skip.
+  const tale = $('#tale');
+  async function film() {
+    space.go('intro', { to: hub.cam }); await gl.compileAsync(space.scene, space.cam); flash.className = 'dark'; skip.hidden = false; skip.focus({ preventScroll: true });
+    await new Promise(r => { seen = r; }); seen = null; opening = false; tale.classList.remove('on'); skip.hidden = true;
+  }
+  function tell(t) { const words = lineAt(t); tale.classList.toggle('on', !!words); if (words && tale.textContent !== words) tale.textContent = words; flash.style.opacity = dark(t); if (t >= FILM) seen?.(); }
 
   // What the loading screen sounds like. Nothing steps the game while it is up, so this has a timer of its own. The way up already has the ship's music.
   const rumble = way => { for (const n of ['thrust', 'heat']) sound.loop(n, RUMBLE[way]?.[n] || 0); };
@@ -99,7 +109,7 @@ function start() {
     } catch (e) { fail(e); }
   }
   function ready() { look(''); skip.hidden = true; canvas.focus({ preventScroll: true }); }
-  skip.onclick = () => { if (ride.on) return ride.skip(); rushed = !!game; if (game || walking) (game || hub).skip(); else land(false); };
+  skip.onclick = () => { if (ride.on) return ride.skip(); if (seen) { flash.style.opacity = 1; return seen(); } rushed = !!game; if (game || walking) (game || hub).skip(); else land(false); };
   addEventListener('keydown', e => { if (e.code === 'Escape' && !skip.hidden) { e.stopImmediatePropagation(); skip.click(); } });
 
   // --- Swipe between planets, or tap one. ERIS reacts to a tap on the title screen.
@@ -136,12 +146,12 @@ function start() {
   // The music for the title and the ship, which gains a player for every world that has recovered. play.js does the planets.
   let told = -1, share = 0;
   function score(ms) {       // ms: see sound.music
-    const { mode } = space.state; if (mode === 'launch') return sound.music('');
+    const { mode } = space.state; if (mode === 'launch') return sound.music(''); if (opening) return sound.music(mode === 'intro' ? 'intro' : 'title', {}, ms);
     if ((told -= 1) < 0) { told = 60; const s = saves.read(AUTO), open = PLANETS.filter(p => p.open); share = s ? recovered(s) / open.length : 0; }
     sound.music(!walking && (front.screen === 'home' || front.screen === 'slots') ? 'title' : 'ship', { health: share }, ms);
   }
   function step(dt) {
-    if (game) { game.step(dt); const w = game.white(); if (w > 0) { flash.className = ''; flash.style.opacity = w; } return; } if (space.state.mode === 'gone') return; clock += dt; ERIS.uniforms.uTime.value = clock; size(); if (walking) hub.step(dt); if (walking) space.update(dt, clock, hub.cam); else space.update(dt, clock); sound.loop('ship', space.state.mode === 'launch' ? .4 : .8); score();
+    if (game) { game.step(dt); const w = game.white(); if (w > 0) { flash.className = ''; flash.style.opacity = w; } return; } if (space.state.mode === 'gone') return; clock += dt; ERIS.uniforms.uTime.value = clock; size(); if (walking) hub.step(dt); if (walking) space.update(dt, clock, hub.cam); else space.update(dt, clock); if (space.state.mode !== 'intro') sound.loop('ship', space.state.mode === 'launch' ? .4 : .8); score(); if (seen) tell(space.state.t);
     if (space.state.mode === 'launch') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
   }
   function loop(ms) {

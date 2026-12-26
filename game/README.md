@@ -119,7 +119,8 @@ ERIS can walk onto the bay's deck. Friends rest there, each in a place that suit
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
-- A new game starts on the ship. Continue and Load game start there too: ERIS wakes up on the charging cradle, wherever the game was left. The planets keep all their progress.
+- A new game opens with a film of about half a minute (`src/intro.js`): Sedgemere green and whole, the ancients' machines coming on, the land drying out, the other worlds, and the ship. The camera then flies in through the window of the charging bay and stops on the exact picture that ERIS's waking up starts from, so there is no cut. Skip goes to the waking up, which has its own Skip. The words are `LINES` in the same file.
+- After that a new game starts on the ship. Continue and Load game start there too, without the film: ERIS wakes up on the charging cradle, wherever the game was left. The planets keep all their progress.
 - Star map: swipe, tap a planet, or use the arrow buttons or keys. The planets go round, so the last leads on to the first and back. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell goes from grey ice to bright snow, open water and patches of moss as its hearths are lit, Driftholm loses its violet haze as its islands get their weight back, and Fathomstead's sea clears as it goes down. All six can be visited from the start, and each keeps its own progress in a save.
 - The title screen shows ERIS sitting on the roof of the ship, with only stars behind.
 - The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. On later trips the landing is shorter: ERIS walks out and the whole base unfolds again, ecodome included.
@@ -327,6 +328,7 @@ The music is made in code too. Each place has a score in `src/music/scores.js`, 
 - After about three rounds the music rests for a while and leaves room for the world's own sounds.
 - It steps aside for sounds with something to say, such as a new find (`MOMENTS` in `src/music/band.js`). On Stillsound there is no music within earshot of a horn that still calls, and no tune anywhere until the beacon has its answer, because the puzzle there is about listening.
 - The instruments are worked out as short samples when they are needed, a few milliseconds per frame. Playing them takes very little: about 1% of one core on a PC.
+- `intro` plays once under the film before a new game, in time with its cuts. The tune is whole while the first world is, and loses its answer as the machines come on.
 - `sound.score('question')` and `sound.score('ending')` play the two pieces for the end of the game over whatever else is on. The ending plays once and hands back by itself. `sound.score('')` stops either one.
 - `test/music.test.js` checks that bars are full, that long notes fit their chords and that hurt worlds never answer the tune.
 
@@ -471,6 +473,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/city/`: the sixth planet. `city.js` puts it together, with the ending, `level.js` is the streets, the sea floor and the well, `tide.js` the puzzle and the well's locks (both without rendering), `flora.js` the plants and the shader for wet and sunken things, `world.js` the look, sea and sky, `works.js` the machines, `life.js` the animals and `voices.js` the sounds
 - `src/dive.js`: diving, and what the world looks like under water, for any planet
 - `src/ask.js`: a question to the player, and the last title
+- `src/intro.js`: the film before a new game, its times, words and camera
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet
