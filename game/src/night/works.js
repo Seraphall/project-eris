@@ -36,9 +36,13 @@ function wellModel(g) {          // the head sends its beam along +z. The dish t
   add(g, box(.13, .13, LENS.z, .02), cap(), [0, LENS.y, LENS.z / 2]); const lens = group(g, [0, LENS.y, LENS.z], 'lens'), eye = mat('#a9d8ff', { rough: .1, glow: .35, rim: 1, id: 'lens' }); add(lens, cyl(.3, .16, .36, 10), cap(), [0, 0, -.02], [PI / 2, 0, 0]); add(lens, new T.TorusGeometry(.27, .05, 5, 14), bronze(), [0, 0, .17]); add(lens, new T.SphereGeometry(.24, 12, 8), eye, [0, 0, .16]).scale.z = .35; return { dish, petals, eye };
 }
 function prismModel(g, k = 1) { add(g, new T.OctahedronGeometry(.3 * k, 0), glass()).scale.y = 1.35; add(g, new T.OctahedronGeometry(.4 * k, 0), ERIS.glass('#e6f4ff')).scale.y = 1.35; return g; }
-function plateModel(g) {
+// A disc with rays, cut into stone. p: its middle
+const sun = (r, rays, p) => merge([[new T.CylinderGeometry(r, r, .02, 10), p, [PI / 2, 0, 0]], ...[...Array(rays)].map((_, i) => { const a = i / rays * PI * 2; return [new T.BoxGeometry(r * .8, .016, .02), [p[0] + Math.cos(a) * r * 1.9, p[1] + Math.sin(a) * r * 1.9, p[2]], [0, 0, a]]; })]);
+function plateModel(g) {       // the sun is on its way in, from the third world to this one
   add(g, box(.9, 1.15, .16, .05), stone(), [0, .75, 0], [-.25, 0, 0]); add(g, cyl(.5, .6, .3, 8), cap(), [0, .15, 0]); const q = glyph(), f = group(g, [0, .77, .1]); f.rotation.x = -.25;
-  for (const [x, y, r] of [[0, .25, .05], [-.22, .02, .08], [.2, -.05, .06], [-.05, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); for (const [x, y, l, a] of [[-.11, .13, .28, .8], [-.02, -.01, .32, -.16]]) add(f, box(l, .025, .02, .004), q, [x, y, 0], [0, 0, a]); add(f, new T.TorusGeometry(.13, .014, 4, 10, PI), q, [-.22, .02, 0], [0, 0, PI]);
+  for (const [x, y, r] of [[0, .25, .05], [-.22, .02, .08], [.2, -.05, .06], [-.05, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); add(f, new T.TorusGeometry(.13, .014, 4, 10, PI), q, [-.22, .02, 0], [0, 0, PI]);
+  const arrow = ([x1, y1], [x2, y2], cut) => { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), a = Math.atan2(dy, dx), at = t => [x1 + dx * t, y1 + dy * t, 0], bits = []; for (const [s, e] of cut) bits.push([new T.BoxGeometry(l * (e - s), .022, .02), at((s + e) / 2), [0, 0, a]]); const tip = at(1); for (const s of [-1, 1]) bits.push([new T.BoxGeometry(.085, .022, .02), [tip[0] - Math.cos(a + s * .6) * .036, tip[1] - Math.sin(a + s * .6) * .036, 0], [0, 0, a + s * .6]]); add(f, merge(bits), q); return at; };
+  arrow([-.035, .212], [-.135, .11], [[0, 1]]); const at = arrow([.135, -.04], [-.07, -.004], [[0, .2], [.76, 1]]); add(f, sun(.024, 8, at(.46)), mat('#ffe0a0', { glow: 1.1 }));
 }
 // A telescope on a turntable, pointing up and along +z. Returns the lens, which can be taken out.
 function skyModel(g) {
@@ -46,10 +50,10 @@ function skyModel(g) {
   const tube = group(g, [0, 1.3, 0], 'tube'); tube.rotation.x = -.62; add(tube, cyl(.31, .25, 1.5, 10, true), mat('#8a7fa8', { rough: .4, metal: .45, rim: .4, double: true }), [0, 0, .35], [PI / 2, 0, 0]); add(tube, cyl(.2, .2, .5, 10), stone(), [0, 0, -.55], [PI / 2, 0, 0]); add(tube, cyl(.1, .13, .2, 8), bronze(), [0, 0, -.88], [PI / 2, 0, 0]); for (const z of [-.3, .4, 1.08]) add(tube, new T.TorusGeometry(z > 1 ? .32 : .29, .04, 5, 14), bronze(), [0, 0, z]);
   for (let i = 0; i < 4; i++) add(g, box(.12, .1, .03, .005), glyph(), [Math.sin(i * PI / 2) * .7, .16, Math.cos(i * PI / 2) * .7], [0, i * PI / 2, 0]); const lens = add(tube, new T.SphereGeometry(.27, 12, 8), glass(), [0, 0, 1.02]); lens.scale.z = .3; return lens;
 }
-// A stand for something round and bright that isn't there any more
+// Made for a small sun, which never came: spotless, with its arms still open
 function standModel(g) {
-  add(g, cyl(.42, .52, .16, 8), stone(), [0, .08, 0]); add(g, cyl(.09, .14, .62, 6), bronze(), [0, .44, 0]); add(g, cyl(.4, .14, .2, 10), bronze(), [0, .82, 0]); add(g, cyl(.3, .3, .03, 10), mat('#17141c', { rough: 1, rim: 0 }), [0, .925, 0]); add(g, new T.TorusGeometry(.37, .035, 4, 16), cap(), [0, .93, 0], [PI / 2, 0, 0]);
-  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; add(g, loft([[0, .07, .05, .01], [.42, .03, .03, .01]]), bronze(), [Math.sin(a) * .38, .92, Math.cos(a) * .38], [-PI / 2 + Math.cos(a) * .35, 0, -Math.sin(a) * .35]); }
+  add(g, cyl(.42, .52, .16, 8), stone(), [0, .08, 0]); add(g, cyl(.09, .14, .62, 6), bronze(), [0, .44, 0]); add(g, cyl(.46, .14, .24, 12), bronze(), [0, .82, 0]); add(g, cyl(.4, .4, .03, 12), mat('#dfeaff', { rough: .12, metal: .6, rim: .8, glow: .12 }), [0, .945, 0]); add(g, new T.TorusGeometry(.44, .035, 4, 18), cap(), [0, .95, 0], [PI / 2, 0, 0]);
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, c = group(g, [Math.sin(a) * .46, .92, Math.cos(a) * .46]); c.rotation.y = a; add(c, loft([[0, .08, .06, .015], [.3, .06, .05, .012, -.1], [.62, .04, .035, .01, -.08]]), bronze(), [0, 0, 0], [-PI / 2, 0, 0]); add(c, box(.1, .1, .05, .015), cap(), [0, .62, .06]); }       // padded arms, still open
   for (let i = 0; i < 8; i++) { const a = i * PI / 4; add(g, box(.03, .02, .12, .004), glyph(), [Math.sin(a) * .47, .17, Math.cos(a) * .47], [0, a, 0]); }
 }
 export const MACHINES = {
@@ -104,7 +108,7 @@ export function buildWorks(scene, light) {
   const hole = group(scene, [HOLE.x, heightAt(HOLE.x, HOLE.z), HOLE.z], 'burrow'), soil = mat('#4d4658', { rough: 1, rim: .15 }); add(hole, new T.TorusGeometry(.95, .42, 5, 11), soil, [0, .05, 0], [PI / 2, 0, 0]); add(hole, cyl(.75, .75, .05, 10), mat('#0b0d14', { rough: 1, rim: 0 }), [0, .06, 0]); for (let i = 0; i < 9; i++) { const a = i * .72 + .4, r = 1.15 + (i % 3) * .28; add(hole, i % 2 ? new T.OctahedronGeometry(.08, 0) : box(.13, .05, .1, .01), i % 3 ? bronze() : glyph(), [Math.cos(a) * r, .22 - (i % 3) * .06, Math.sin(a) * r], [i, a, .3]); } bake(hole);
   const loot = prismModel(group(scene, [HOLE.x + 1.05, heightAt(HOLE.x, HOLE.z) + .72, HOLE.z + .55]), .8);
 
-  const niche = buildNiche(scene, NICHE, [stone(), cap(), '#b9a2ff'], standModel), stand = { id: 'cradled', x: NICHE.x + Math.sin(NICHE.yaw) * .1, y: NICHE.y + .95, z: NICHE.z + Math.cos(NICHE.yaw) * .1, on: false }; found.push(stand);
+  const niche = buildNiche(scene, NICHE, [stone(), cap(), '#b9a2ff'], g => standModel(group(g, [0, 0, .06]))), stand = { id: 'cradled', x: NICHE.x + Math.sin(NICHE.yaw) * .1, y: NICHE.y + .95, z: NICHE.z + Math.cos(NICHE.yaw) * .1, on: false }; found.push(stand);
   const sleepers = buildSleepers(scene, SEEDS, heightAt); found.push(sleepers.target);
 
   // --- Base

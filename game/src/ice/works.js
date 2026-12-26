@@ -45,9 +45,14 @@ function bowlModel(g) {       // a drum with a wide dish, and rays cut around it
   add(g, cyl(.95, 1.05, .45, 12), stone(), [0, .15, 0]); add(g, cyl(.95, .35, .4, 14, true), copperIn(), [0, .56, 0]); add(g, new T.TorusGeometry(.95, .055, 5, 24), copper(), [0, .76, 0], [PI / 2, 0, 0]); add(g, cyl(.4, .4, .08, 12), dark(), [0, .42, 0]);
   for (let i = 0; i < 12; i++) { const a = i * PI / 6; add(g, box(.05, .04, i % 2 ? .22 : .34, .008), glyph(), [Math.sin(a) * 1.13, .3, Math.cos(a) * 1.13], [0, a, 0]); }
 }
-function sledModel(g) {       // long runners and three round moulds
+function sledModel(g) {       // long runners and three round moulds. One has held a sun, the one marked with Gloamwold's closed eye; the other two still have their padding
   for (const s of [-1, 1]) { add(g, loft([[-2.2, .12, .14, .03], [1.6, .12, .14, .03], [2.4, .1, .12, .03, .5]]), copper(), [s * .8, .1, 0]); for (const z of [-1.5, 0, 1.4]) add(g, box(.1, .42, .1, .02), copper(), [s * .78, .34, z]); } add(g, box(1.8, .14, 4, .04), stone(), [0, .58, -.1]);
-  for (const z of [-1.4, 0, 1.4]) { add(g, cyl(.62, .42, .42, 12, true), copperIn(), [0, .84, z]); add(g, new T.TorusGeometry(.62, .06, 5, 16), copper(), [0, 1.05, z], [PI / 2, 0, 0]); add(g, cyl(.45, .45, .05, 12), mat('#1d1816', { rough: 1, rim: 0 }), [0, .68, z]); add(g, new T.OctahedronGeometry(.09, 0), glyph(), [.93, .62, z]); } add(g, box(1.6, .1, 1.1, .05), white(), [.05, .68, -.75]); add(g, loft([[0, .1, .1, .03], [1.6, .08, .08, .02, .3]]), copper(), [0, .5, 2.1]);
+  const felt = mat('#c9b48e', { rough: 1, rim: .1 }); for (const z of [-1.4, 0, 1.4]) {
+    const gone = z > 1; add(g, cyl(.62, .42, .42, 12, true), gone ? mat('#2a211e', { rough: 1, rim: 0, double: true }) : copperIn(), [0, .84, z]); add(g, new T.TorusGeometry(.62, .06, 5, 16), copper(), [0, 1.05, z], [PI / 2, 0, 0]); add(g, cyl(.46, .44, .05, 12), gone ? mat('#1d1816', { rough: 1, rim: 0 }) : felt, [0, .7, z]);
+    if (gone) { add(g, new T.CircleGeometry(.66, 9), mat('#1d1816', { rough: 1, rim: 0 }), [0, .656, 1.24], [-PI / 2, 0, .2]); } else for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(g, box(.24, .32, .07, .025), felt, [Math.sin(a) * .47, .88, z + Math.cos(a) * .47], [.44, a, 0]).rotation.order = 'YXZ'; }
+    for (const s of [-1, 1]) { const p = group(g, [s * .91, .6, z]); p.rotation.y = s * PI / 2; add(p, box(.5, .3, .05, .02), copper()); if (gone) { add(p, new T.TorusGeometry(.12, .018, 4, 12, PI), glyph(), [0, .05, .035], [0, 0, PI]); for (const a of [-.6, 0, .6]) add(p, box(.018, .07, .02, .004), glyph(), [Math.sin(a) * .17, .05 - Math.cos(a) * .15, .035], [0, 0, a]); } }
+  }
+  add(g, box(1.6, .06, .5, .025), white(), [.05, .67, -.72]); add(g, loft([[0, .1, .1, .03], [1.6, .08, .08, .02, .3]]), copper(), [0, .5, 2.1]);
 }
 function slateModel(g) {       // four worlds and their lines, and a fifth mark that was cut later
   add(g, box(1.05, 1.2, .16, .05), stone(), [0, .77, 0], [-.25, 0, 0]); add(g, cyl(.55, .65, .3, 8), cap(), [0, .15, 0]); const q = glyph(), f = group(g, [0, .79, .1]); f.rotation.x = -.25;
