@@ -205,6 +205,7 @@ ERIS.designs.eris = function () {
   // Gait. Walking always has a foot down. Running keeps each foot down for a shorter part of the cycle, so both leave the ground.
   const STEP = .62, reachOf = run => lerp(STEP, .66, run), down = run => lerp(1, .6, run);
   const pace = run => STEP * down(run) / reachOf(run);     // multiply distance travelled by this before adding it to `dist`, so feet don't slide
+  const turn = (t, n) => (t % n + n) % n;       // how far into a round of n seconds, also before 0, where the film before a new game runs
   function update(t, s) {     // s: { act, go, dist, dt, face, view }; `pose` is laid over what `act` stands for, with any of the keys of `base`, `steady` 0..1 keeps the arms from swinging with the steps, `shut` closes the eyes, `tool` brings the scanner out without its beam, and `aim` is how far up it points, in radians (see game/src/moves.js); `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres, `grip` is { at: [right, left], k, feet, step, wall, sway, up, side, leap }: it holds the wrists at points in robot space by a share k and the feet by a share step, wall says whether the feet stand on something, and the rest moves the body with them (see game/src/limbs.js)
     if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, run = s.run || 0, T = s.pose ? { ...full[act], ...s.pose } : full[act], loose = 1 - (s.steady || 0);
@@ -232,7 +233,7 @@ ERIS.designs.eris = function () {
 
     // Expression: explicit, or whatever suits the pose. Eyes squash shut for a moment on every change.
     const next = FACES[s.face] ? s.face : act === 'scan' && tr === 1 ? 'happy' : AUTO[act]; if (next !== mood) { mood = next; since = s.dt == null ? 9 : 0; } since += dt;
-    const F = FACES[mood], fresh = Math.min(1, since / .16), wink = t % 4.3 < .13 && !['happy', 'love', 'alert'].includes(mood) ? .08 : 1;
+    const F = FACES[mood], fresh = Math.min(1, since / .16), wink = turn(t, 4.3) < .13 && !['happy', 'love', 'alert'].includes(mood) ? .08 : 1;
     const o = Math.round(Math.min(fresh, s.shut ? 0 : wink) * 8) / 8, gl = Math.round(Math.sin(t * .5) * Math.sin(t * .23) * 6) / 6, busy = { alert: 12, angry: 20, confused: 14, speechless: 5 }[mood], tick = busy ? Math.floor(t * busy) / busy : 0, key = mood + o + gl + tick + skin.Eyes + skin.Alert;
     if (key !== drawn) { drawn = key; draw(ctx, mood, { open: o, look: gl, t: tick, eyes: skin.Eyes, alert: skin.Alert }); tex.needsUpdate = true; }
     roll = lerp(roll, F.tilt || 0, 1 - Math.exp(-dt * 8)); nod = lerp(nod, F.nod || 0, 1 - Math.exp(-dt * 8)); head.rotation.z += roll; head.rotation.x += nod;
@@ -250,8 +251,8 @@ ERIS.designs.eris = function () {
       vg.scale.setScalar(Math.max(.01, .85 * span(u, 0, .13) * (1 + .4 * Math.sin(span(u, .04, .3) * PI)) * (1 - span(u, HOP - .1, HOP))));
     }
 
-    // Ears follow the expression, turning like servos; now and then one flicks
-    const m = [F.ears, now.ear[1]]; twitch = t % 5.2 < .22 ? Math.sin(t % 5.2 / .22 * PI) : 0;
+    // Ears follow the expression, turning like servos; now and then one flicks, unless `still` is set
+    const m = [F.ears, now.ear[1]], flick = turn(t, 5.2); twitch = flick < .22 && !s.still ? Math.sin(flick / .22 * PI) : 0;
     ears.forEach((e, i) => { e.l = lerp(e.l ?? m[0], m[0], 1 - Math.exp(-dt * 13)); e.c = lerp(e.c ?? m[1], m[1], 1 - Math.exp(-dt * 6));
       poseEar(e, e.l + (i ? twitch * .22 : 0) - go * .1, e.c); });
 

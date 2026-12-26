@@ -168,7 +168,7 @@ export function buildSpace(eris, grounds) {
   let end = null, shown = null, wires = null;
   function open(t) {
     cue(t); const [first] = worlds, health = Math.round(intro.health(t) * 30) / 30; if (health !== shown) first.paint(shown = health); const p = intro.shot(t, { world: { at: first.at, r: first.r }, tall: tall(), to: end }); cut(p.eye, p.look); cam.fov = p.fov; wires.lit(intro.lit(t)); showShip(t >= intro.SHIP);
-    place(SPOTS.cradle.x, FLOOR + .18, SPOTS.cradle.z, 0); eris.root.visible = t >= intro.SHIP; act.act = 'sit'; act.face = 'speechless'; act.pose = undefined; act.crouch = 0; sound.loop('ship', intro.hum(t));
+    place(SPOTS.cradle.x, FLOOR + .18, SPOTS.cradle.z, 0); eris.root.visible = t >= intro.SHIP; act.act = 'sit'; act.face = 'speechless'; act.still = true; act.pose = undefined; act.crouch = 0; sound.loop('ship', intro.hum(t));
   }
   // Leaning in to an ecodome: ERIS walks round it, on the side of the room, to where it is out of the way, then bends down to the glass
   function lean(dt) {
@@ -190,7 +190,7 @@ export function buildSpace(eris, grounds) {
     lap(way) { looped = true; eye.x += way * LAP; look.x += way * LAP; line(); },
     // from: the camera that is in use now, when that is not this one. quick: leaves out the first half of the launch. to: the camera that the film before a new game ends on.
     go(mode, { from, quick, to } = {}) {
-      looped = false; line(); if (s.mode === 'intro') { worlds[0].paint(0); wires.end(); showShip(true); eris.root.visible = true; } trail.visible = mode !== 'intro';       // the film leaves out the lines between the worlds
+      looped = false; line(); if (s.mode === 'intro') { worlds[0].paint(0); wires.end(); act.still = false; showShip(true); eris.root.visible = true; } trail.visible = mode !== 'intro';       // the film leaves out the lines between the worlds
       if (mode === 'intro') { const e = to.position; to.getWorldDirection(look).multiplyScalar(e.distanceTo(DIR.set(...intro.FACE))).add(e); end = { eye: e.toArray(), look: look.toArray(), fov: to.fov }; shown = null; cue = makeCues(intro.CUES); const [first] = worlds; first.root.updateWorldMatrix(true, true); wires = first.wire(V(...intro.shot(8, { world: { at: first.at, r: first.r }, tall: tall(), to: end }).eye)); }
       const room = mode === 'dome'; inside.visible = mode !== 'title' && mode !== 'planets'; park(); if (mode === 'launch') { lamps.bay.color.copy(lamps.bay.emissive.set('#dcefff')); lamps.bay.emissiveIntensity = 1.1; } if (from) { eye.copy(from.position); from.getWorldDirection(look).multiplyScalar(room ? 3 : 6).add(eye); cam.position.copy(eye); cam.fov = from.fov; s.shift = [0, 0]; s.fresh = false; }
       if (room) { const r = eris.root, d = domeAt(s.pick), at = Math.atan2(r.position.x - d.x, r.position.z - d.z) - d.a - Math.PI; Object.assign(walk, { at: Math.atan2(Math.sin(at), Math.cos(at)), r: Math.hypot(r.position.x - d.x, r.position.z - d.z), yaw: r.rotation.y, go: 0, bend: 0 }); } else eris.root.rotation.x = 0;
