@@ -120,7 +120,7 @@ The first place in the game, and the way to all the others.
 
 ![The title screen, the walk up the ramp and the launch](docs/launch.jpg)
 
-- **Charging bay:** where ERIS wakes up. The way out teaches scanning and jumping.
+- **Charging bay:** where ERIS wakes up, with the workshop across from the cradle. The way out teaches scanning and jumping.
 - **Navigation:** the star map. It is also in ERIS's menu everywhere on the ship, where every planet is listed with how far it has healed.
 - **Observatory:** the ecodomes, to walk between and lean in to.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
@@ -191,11 +191,11 @@ To compare the looks and the cost of a change, build and then run `node tools/lo
 
 ## The field station
 
-Three buildings unfold beside the pod on every planet once the base is up. A gold marker floats over one that has something ready.
+Two buildings unfold beside the pod on every planet once the base is up, and the workshop is on the ship. A gold marker floats over one that has something ready.
 
 - **Greenhouse:** three beds. They only take plants from the planet the greenhouse stands on. Threadgrass grows into fibre and thirstbulbs into resin. Hushcaps and nightbells give back more spores and nectar than they take.
 - **Wildlife bay:** animals befriended on that planet rest here and can be sent out. Each kind brings back something else, such as the claws that mud skitters dig up.
-- **Workshop:** turns materials and salvaged ancient parts into upgrades for ERIS.
+- **Workshop:** in the ship's charging bay. It turns materials and salvaged ancient parts into upgrades for ERIS, and lists the ones that aren't made yet. The fitted ones are in ERIS's menu. On a planet, a message says when ERIS has everything for one.
 
 The satchel and upgrades go with ERIS to every planet. Beds and helpers belong to one planet's station and carry on, by time played, while ERIS is somewhere else.
 
@@ -465,7 +465,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
-- `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings stand (both without rendering), `models.js` the buildings and `panel.js` their screens
+- `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings at a base stand (both without rendering), `models.js` the buildings and the workshop and `panel.js` their screens
 - `src/areas/`: one more area on every planet, see [Areas past the hills](#areas-past-the-hills)
 - `src/nature/`: weather, visiting animals and replanting on any planet. `worlds.js` and `entries.js` are the data, `weather.js` and `plots.js` the rules (all without rendering), `weatherview.js` rain, snow, mist and rainbows, `air.js` what weather does to the light, `beasts.js` the animals' models, `wild.js` how they behave, `plotview.js` the patches, and `nature.js` puts it together
 - `src/dome.js`: what lives in an ecodome, at a base or in the observatory

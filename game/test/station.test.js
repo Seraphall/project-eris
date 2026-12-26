@@ -39,6 +39,9 @@ test('a helper is away for a while and hands its find over once', () => {
 test('the grips need every material, are made once, and use the materials up', () => {
   const kit = makeKit({ bag: { fibre: 4, resin: 2, spring: 2, claw: 1 } }); assert.ok(!kit.craft('grips')); kit.gain('claw', 1); assert.ok(kit.craft('grips')); assert.ok(kit.has('grips')); assert.deepEqual([kit.bag.fibre, kit.bag.claw], [0, 0]); assert.ok(!kit.craft('grips'));
 });
+test('the kit knows which upgrades can be made, and leaves out the ones that are fitted', () => {
+  const kit = makeKit({ bag: { fibre: 8, resin: 4, spring: 4, claw: 4 } }); assert.deepEqual(kit.able(), ['grips']); kit.craft('grips'); assert.deepEqual(kit.able(), []);
+});
 test('a saved station carries on, and a damaged one starts empty', () => {
   const c = clock(), kit = makeKit({ bag: { seeds: 2, juice: 2 } }), s = makeStation(kit, c.now); s.plant(1, 'threadgrass'); s.send('skitter'); c.t += 60; const copy = JSON.parse(JSON.stringify({ s: s.save(), k: kit.save() })), again = makeStation(makeKit(copy.k), c.now, copy.s); assert.equal(again.grown(1), 1); assert.equal(again.away('skitter'), 1);
   const bad = makeStation(makeKit({ bag: { seeds: -4, fibre: 'x', junk: 3 }, upgrades: ['wings', 7] }), c.now, { beds: [{ crop: 'constructor' }, 5], out: { toString: 1, skitter: 1e9 } }); assert.deepEqual(bad.beds, Array(BEDS).fill(null)); assert.deepEqual(Object.keys(bad.out), ['skitter']); assert.equal(bad.away('skitter'), 0);
@@ -57,7 +60,7 @@ test('the buildings stand clear of the pod, the dome and each other, with flat g
       for (const q of land.solids) if (q.kind !== 'station') assert.ok(!covers(q, x, z, .2), `${s.id} in ${q.kind}`);
     }
   }
-  assert.equal(Object.keys(PLACES).length, 3);
+  assert.equal(Object.keys(PLACES).length, 2);
 });
 
 // --- Climbing the notched tower in Gloamwold

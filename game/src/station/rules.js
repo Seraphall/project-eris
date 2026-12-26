@@ -88,11 +88,12 @@ export const cleanBag = bag => Object.fromEntries(Object.keys(ITEMS).map(k => [k
 // What ERIS carries everywhere
 export function makeKit(saved) {
   const bag = cleanBag(saved?.bag), upgrades = new Set((Array.isArray(saved?.upgrades) ? saved.upgrades : []).filter(u => Object.hasOwn(UPGRADES, u)));
+  const ready = u => !upgrades.has(u) && Object.entries(UPGRADES[u].needs).every(([k, n]) => bag[k] >= n);
   return {
     bag, upgrades, has: u => upgrades.has(u), save: () => ({ bag: { ...bag }, upgrades: [...upgrades] }),
     gain(item, n) { bag[item] = Math.min(MOST, bag[item] + n); },
-    ready: u => !upgrades.has(u) && Object.entries(UPGRADES[u].needs).every(([k, n]) => bag[k] >= n),
-    craft(u) { if (!this.ready(u)) return false; for (const [k, n] of Object.entries(UPGRADES[u].needs)) bag[k] -= n; upgrades.add(u); return true; },
+    ready, able: () => Object.keys(UPGRADES).filter(ready),       // able: everything the workshop can make now
+    craft(u) { if (!ready(u)) return false; for (const [k, n] of Object.entries(UPGRADES[u].needs)) bag[k] -= n; upgrades.add(u); return true; },
   };
 }
 // What a planet's greenhouse can grow: the crops that are in that planet's own log. entries: the list from entries.js
@@ -115,7 +116,7 @@ export function makeStation(kit, now, saved, crops = Object.keys(CROPS)) {
     send(k) { if (!s.canSend(k)) return false; pay(HELPERS[k]); out[k] = now(); return true; },
     welcome(k) { if (s.away(k) !== 1) return null; delete out[k]; const h = HELPERS[k]; kit.gain(h.gives, h.yields); return h; },
     // Is something waiting for ERIS there?
-    waiting: kind => kind === 'greenhouse' ? beds.some((_, i) => s.grown(i) >= 1) : kind === 'bay' ? Object.keys(out).some(k => s.away(k) >= 1) : Object.keys(UPGRADES).some(kit.ready),
+    waiting: kind => kind === 'greenhouse' ? beds.some((_, i) => s.grown(i) >= 1) : kind === 'bay' ? Object.keys(out).some(k => s.away(k) >= 1) : false,
   };
   return s;
 }

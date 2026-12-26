@@ -62,7 +62,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   function tools() {
     const row = (name, text) => el('li', {}, el('div', {}, el('b', { textContent: name }), el('p', { textContent: text }))), all = Object.keys(UPGRADES), left = all.filter(u => !kit.has(u)).length;
     $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
-    if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made in the workshop at a base.` }));
+    if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made in the workshop on the ship.` }));
   }
   // How far a planet has come: a bar, and with it what is repaired and scanned
   function healing(p, s) {

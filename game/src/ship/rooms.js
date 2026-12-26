@@ -36,6 +36,7 @@ export const SPOTS = {
   cradle: { room: 'charge', x: -1.7, z: -36.3 }, starmap: { room: 'nav', x: 0, z: MID }, archive: { room: 'archive', x: -11.2, z: MID }, droppod: { room: 'bay', x: 11.4, z: MID },
   sealed: { room: 'hall', x: 1.5, z: -28 }, cockpit: { room: 'charge', x: 1.75, z: -37.5 },
 };
+export const BENCH = { room: 'charge', x: 2.68, z: -34 };              // the workshop, against the wall across from the cradle
 export const START = { wake: { x: -1.7, z: -34, yaw: 0 }, pod: { x: 9, z: -19.4, yaw: -2.1 } };       // where ERIS stands after waking up, and after coming back from a planet
 export const HATCH = { x: SPOTS.droppod.x, z: SPOTS.droppod.z, half: 1.9 };       // the opening in the roof of the pod bay, straight above the drop pod
 export const TUBS = [[-4.8, -24.8], [4.8, -24.8], [-4.8, -17.7], [4.8, -17.7], [-3.3, -17.7], [3.3, -17.7]];       // planters along the walls of the navigation room, one for each world
@@ -59,6 +60,7 @@ for (const id in ROOMS) {
 const N = 28; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * Math.PI; if (Math.abs(a - Math.PI) < .24) continue; solids.push({ type: 'box', kind: 'rim', shell: true, x: DOME.x + Math.sin(a) * 5.12, z: DOME.z + Math.cos(a) * 5.12, yaw: a, hx: .62, hz: .22, y0: FLOOR - .5, y1: FLOOR + 3 }); }
 for (let i = 0; i < WORLDS; i++) { const p = domeAt(i); cyl('dome', p.x, p.z, 1.13, 1.7); }
 box('cradle', -2.7, -.7, -37.4, -36.85, -.5, 2.2); cyl('dais', SPOTS.cradle.x, SPOTS.cradle.z, .85, .16);
+box('workshop', BENCH.x - .8, 3.5, BENCH.z - 1.5, BENCH.z + 1.5, -.5, 2.38);
 cyl('starmap', SPOTS.starmap.x, SPOTS.starmap.z, 1.12, 1.85);       // as high as the hologram, so that the camera stays out of it
 box('archive', -11.65, -10.75, MID - .62, MID + .62, -.5, 1.05); for (const z of RACKS) box('racks', -14.6, -7, z - .35, z + .35, -.5, 2.6);
 cyl('pod', SPOTS.droppod.x, SPOTS.droppod.z, 1.32, 2.3); box('shelf', 8, 14.4, -25.5, -24.9, -.5, 1.1);

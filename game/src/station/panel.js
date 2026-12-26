@@ -8,7 +8,7 @@ const dot = k => { const i = el('i', { className: 'dot-item' }); i.style.backgro
 const cost = r => r.uses ? `${r.n ?? 1} ${ITEMS[r.uses].name.toLowerCase()}` : '';
 const NAMES = { greenhouse: 'Greenhouse', bay: 'Wildlife bay', workshop: 'Workshop' };
 
-// friends(): ids of the kinds befriended on this planet. seen(id): is it in the log? onCraft(upgrade) runs once something is made.
+// station and friends are left out on the ship, which only has the workshop. friends(): ids of the kinds befriended on this planet. seen(id): is it in the log? onCraft(upgrade) runs once something is made.
 export function makePanel(box, { kit, station, friends, seen, portrait, store, onCraft }) {
   let kind = '', drawn = '', bars = [];
   const body = box.querySelector('.body'), title = box.querySelector('h1');
@@ -34,15 +34,15 @@ export function makePanel(box, { kit, station, friends, seen, portrait, store, o
       })), ...carried([...TREATS, 'claw', 'spring', 'shell', 'tongue', 'down', 'lodestone', 'cinder', 'coil', 'glass', 'gasket', ...SEEDLINGS])];
     },
     workshop() {
-      return [el('ul', { className: 'rows' }, ...Object.entries(UPGRADES).map(([u, up]) => {
-        if (kit.has(u)) return row(null, up.name, `Fitted. ${up.made}`);
+      const left = Object.entries(UPGRADES).filter(([u]) => !kit.has(u));       // what is fitted already is in ERIS's menu
+      return [left.length ? el('ul', { className: 'rows' }, ...left.map(([u, up]) => {
         const needs = el('ul', { className: 'needs' }, ...Object.entries(up.needs).map(([k, n]) => { const ok = kit.bag[k] >= n, li = el('li', { className: ok ? 'ok' : '' }, el('span', {}, dot(k), ITEMS[k].name, el('b', { textContent: `${Math.min(kit.bag[k], n)} of ${n}` }))); if (!ok) li.append(el('small', { textContent: ITEMS[k].where })); return li; }));
         const make = button('Make and fit', () => { if (kit.craft(u)) onCraft(u); }, !kit.ready(u)); make.className = 'main'; return row(null, up.name, up.text, needs, make);
-      })), ...carried(MATERIALS)];
+      })) : el('p', { className: 'note', textContent: 'ERIS has every upgrade there is. What they do is in its menu.' }), ...carried(MATERIALS)];
     },
   };
   // Drawn again only when something other than a progress bar changes, so buttons keep their focus
-  const key = () => JSON.stringify([kind, kit.bag, [...kit.upgrades], station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends()]);
+  const key = () => JSON.stringify([kind, kit.bag, [...kit.upgrades], ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends()])]);
   function draw(force) {
     const now = key(); if (force || now !== drawn) { drawn = now; const at = box.contains(document.activeElement) && document.activeElement !== box.querySelector('.done') ? [...body.querySelectorAll('button')].indexOf(document.activeElement) : -1, top = box.scrollTop; bars = []; body.replaceChildren(...VIEWS[kind]()); box.scrollTop = top; if (at >= 0) { const all = [...body.querySelectorAll('button:not(:disabled)')]; (all[Math.min(at, all.length - 1)] || box.querySelector('.done')).focus({ preventScroll: true }); } }
     for (const [i, share] of bars) i.style.width = `${(share() * 100).toFixed(1)}%`;

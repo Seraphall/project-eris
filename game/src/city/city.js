@@ -70,7 +70,7 @@ export const city = {
         const { me, kit, ui, feel, store, body } = game, up = () => !!me.deployed, of = id => targets.find(t => t.id === id);
         return [
           ...SLUICES.map(id => { const s = works.sluices[id], spare = () => tide.open[id] && !gaskets.has(id); return { get text() { return spare() ? 'Take the old gasket' : tide.open[id] ? 'Close the sluice' : 'Open the sluice'; }, at: s.target, r: 2.7, on: () => up() && (!tide.healed || spare()), run() {
-            if (spare()) { gaskets.add(id); kit.gain('gasket', 1); sound.play('pop'); ui.tell('An old gasket', `It came loose when the wheel turned. The seal still holds after all this time. ERIS has ${kit.bag.gasket}. The workshop can use it.`, { sec: 7 }); return; }
+            if (spare()) { gaskets.add(id); kit.gain('gasket', 1); sound.play('pop'); ui.tell('An old gasket', `It came loose when the wheel turned. The seal still holds after all this time. ERIS has ${kit.bag.gasket}. The workshop on the ship can use it.`, { sec: 7 }); return; }
             const was = tide.step; if (!tide.turn(id)) return; works.spin(id); sound.play('sluice', { at: WHEELS[id] }); const n = tide.step; feel(n < was ? 'happy' : 'neutral', 2.6, .8);
             ui.tell(n < was ? 'The sluice is open' : 'The sluice is closed', n < was ? FELL[n] + (n ? '' : ' Something there is still letting the sea in.') : `The sea is coming back up.${tide.afloat ? ' The barge will rise with it.' : ''}`, { sec: 9 });
           } }; }),
