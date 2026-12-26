@@ -99,9 +99,13 @@ ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colo
 
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
-## The greenhouse design
+## The greenhouse, hybrids and rings
 
-`src/station/greenhouse.js` is a new greenhouse that the game doesn't use yet: three beds with a climate each, and a hybrid for every planet. `node tools/greenhouse/build.mjs` builds a page for trying it, in `tools/greenhouse/dist/`.
+- **Climates:** each of the three beds has light, water and warmth, in three steps. A wrong climate costs nothing, and a plant shows what is wrong. With all three right, a grown plant thrives: twice the harvest, and a remedy for the wildlife bay. The answers are `LIKES` in `src/station/climate.js`.
+- **Crossing:** the planet's two crops, thriving next to each other with the third bed empty, make that planet's hybrid. It can only be lifted, for three seedlings.
+- **Rings:** each planet has three rings of pale stones, `SPOTS` in `src/garden/spots.js`. A hybrid planted in one does its job there: springbulbs bounce ERIS onto pillars, moonbells bring out a shy animal, humpillows open buds, thawlace melts a drift, liftblooms lift the glider and tidelamps throw ERIS out of the water. Each leads to a seed pod with a rare seed or remedies.
+- **Rare plants:** a rare seed grows into an uncommon form of one of the planet's crops, with its own log entry.
+- `node tools/greenhouse/build.mjs` builds a page for trying the building, in `tools/greenhouse/dist/`.
 
 ## Before the landing
 
