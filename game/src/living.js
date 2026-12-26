@@ -75,13 +75,13 @@ function join(group, meshes, split = false) {
     const list = ids.map(i => all[i]), out = []; for (const o of list) { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); out.push(g.attributes.position.array); o.removeFromParent(); }
     const flat = new Float32Array(out.reduce((n, a) => n + a.length, 0)); let i = 0; for (const a of out) { flat.set(a, i); i += a.length; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(flat, 3)); g.computeVertexNormals();
-    if (m === mixed) { const color = new Float32Array(flat.length), look = new Float32Array(flat.length / 3 * 4); let v = 0; list.forEach((o, k) => { const c = o.material.color, l = o.material.userData.look; for (let e = v + out[k].length / 3; v < e; v++) { c.toArray(color, v * 3); look.set(l, v * 4); } }); g.setAttribute('color', new T.BufferAttribute(color, 3)); g.setAttribute('look', new T.BufferAttribute(look, 4)); }
+    if (m === mixed) { const color = new Float32Array(flat.length), look = new Float32Array(flat.length / 3 * 4); let v = 0; list.forEach((o, k) => { if (o.material === mixed) { const { color: c, look: l } = o.geometry.attributes; color.set(c.array, v * 3); look.set(l.array, v * 4); v += c.count; return; } const c = o.material.color, l = o.material.userData.look; for (let e = v + out[k].length / 3; v < e; v++) { c.toArray(color, v * 3); look.set(l, v * 4); } }); g.setAttribute('color', new T.BufferAttribute(color, 3)); g.setAttribute('look', new T.BufferAttribute(look, 4)); }
     const q = new T.Mesh(g, m); q.castShadow = q.receiveShadow = true; group.add(q);
   }
 }
 const plain = o => o.isMesh && !o.isInstancedMesh && !o.material.isShaderMaterial;
 // Join meshes that share a material, so detailed models cost a few draw calls instead of hundreds. Plain materials
-// count as one, because their looks go into each point (mixed in kit.js). bake flattens a whole
+// count as one, because their looks go into each point (mixed in kit.js). A mesh that was joined before can be joined again. bake flattens a whole
 // group that never moves; condense joins only the pieces of each limb, so the limbs can still be posed.
 export function bake(group) { group.updateMatrixWorld(true); const list = []; group.traverse(o => { if (plain(o)) list.push(o); }); join(group, list, true); }
 export function condense(group) { group.updateMatrixWorld(true); const limbs = []; group.traverse(o => { if (o.isGroup) limbs.push(o); }); for (const l of limbs) join(l, l.children.filter(plain)); }
