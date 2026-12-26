@@ -20,7 +20,7 @@ const WOKE = { west: 'The snow around the fire is gone, and flowers that were on
 export const ice = {
   id: 'ice', entries: ICEWORLD, land: ICE_LAND, modelOf,
   treats: ['kernels', 'sugar'],
-  gauges: { names: { west: 'Wood', east: 'Lake', north: 'Shelf', ember: 'Ember' }, path: 'M12.6 2.5C13.4 7 19.8 9.8 19.8 17A7.8 8 0 0 1 4.2 17C4.2 13.4 6 11.8 7 9.2C8.4 10.2 8.9 11.3 9 12.6C11.4 10.3 12.8 6.7 12.6 2.5Z', colour: '#ffab5e' },       // flames that fill as the valleys thaw, and one for what is in ERIS's hand
+  gauges: { names: { west: 'Wood', east: 'Lake', north: 'Shelf', ember: 'Ember' }, path: 'M12.6 2.5C13.4 7 19.8 9.8 19.8 17A7.8 8 0 0 1 4.2 17C4.2 13.4 6 11.8 7 9.2C8.4 10.2 8.9 11.3 9 12.6C11.4 10.3 12.8 6.7 12.6 2.5Z', colour: '#ffab5e' },       // flames that fill as the valleys thaw, and one for what is in ERIS's hand, until nothing is left to carry
   portraits: { Plant: '#cfe2ef', Animal: '#c6d8ea', 'Ancient machine': '#aebfd0', 'Ancient writing': '#46506a' },
   reach: { rimepine: 7, emberwell: 5, hearth: 5.5, chillstack: 9, engine: 8, sunbowl: 5, sunsled: 6, fifth: 5, liftarm: 6, mufflox: 6.5, cinderwing: 6, bellyskid: 8, slumberback: 7 },
   size: { rimepine: [1, 3.8, 1.4], emberwell: [1, .5, .8], hearth: [.95, 1, 1.1], chillstack: [1.4, 3.2, 2.5], engine: [2.8, 2.8, 2], sunbowl: [.9, .5, .7], sunsled: [1.3, .5, .7], fifth: [.6, .5, .8], liftarm: [1.1, 1.6, 1.3], thawed: [.8, 1, 1], 'old-ice': [.9, 1.2, .9], 'old-ice-shut': [.9, 1.2, .9], mufflox: [.85, .5, .9], pipfox: [.4, .25, .3], cinderwing: [.35, .2, .2], bellyskid: [.35, .3, .3], slumberback: [1.2, .5, .7], wakebloom: [.35, .5, .3] },
@@ -78,7 +78,7 @@ export const ice = {
       },
       // The first find, for a new player. What to do about it is theirs to work out.
       lead({ ui, body }) { if (['emberwell', 'hearth', 'chillstack', 'engine'].some(id => ui.log.has(id)) || heat.count || heat.ember) return null; return { at: first = closest(targets, 'emberwell', body, first), by: 'scan' }; },
-      meters: ({ ui }) => ui.log.has('hearth') || heat.count || heat.ember ? { ...(heat.healed ? { west: 1, east: 1, north: 1 } : heat.warm), ember: heat.sun === 'held' ? 1 : heat.ember } : null,
+      meters: ({ ui }) => ui.log.has('hearth') || heat.count || heat.ember ? heat.healed ? { west: 1, east: 1, north: 1 } : { ...heat.warm, ember: heat.sun === 'held' ? 1 : heat.ember } : null,
       step(dt, { ui, body, feel, kit }) {
         let wind = 0; for (const id of IDS) { const w = windOf(id, body.x, body.z) * heat.wind(id); if (w > wind) { wind = w; blew = VALLEYS[id].stack.dir; } } if (life.lee(body)) wind = 0; felt = wind;
         const fire = fires().some(f => Math.hypot(f.x - body.x, f.z - body.z) < 2.8), north = windOf('north', body.x, body.z) > 0;
