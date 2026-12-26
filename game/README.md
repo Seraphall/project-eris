@@ -291,7 +291,7 @@ A day on Sedgemere lasts 12 minutes: nearly 8 with the sun up and a little over 
 
 ## Sound
 
-Every sound is made in code with the Web Audio API, so there are no audio files. Browsers stay silent until the first tap or key press. Music and sound effects have their own volume in ERIS's menu, kept on the device. M and the speaker on the title turn both off and on.
+Every sound is made in code with the Web Audio API, so there are no audio files. Browsers stay silent until the first tap or key press. Music and sound effects have their own volume in ERIS's menu, kept on the device. M and the speaker on the title turn both off and on. The trip back to the ship reloads the page, so `sound.carry()` picks the sound up again there; browsers that don't allow it wait for the next press.
 
 - Sounds in the valley come from where they happen: they get louder as ERIS gets closer, and move left and right with the camera.
 - The pumps and the turbine run in time with their moving parts and fall silent when the water is turned away.

@@ -41,14 +41,14 @@ export function makeTrip({ how, packed, well, pod, works, post, garden, dust, bo
       return !a.over;
     },
     film(clock) {
-      if (a.over && back) return; const s = tall ? 1.1 : 1, p = pod.position;      let k = 0, shake = .005;
+      if (a.over && back) return; const s = tall ? 1.1 : 1, p = pod.position;      let k = 0, shake = 0;
       if (back) {
         k = smooth(S.OUT + .3, end, t);
         if (t < S.LID) { eye.set(x0 - 5.6 * s, heightAt(x0 - 5.6 * s, z0 + 8.2 * s) + .8, z0 + 8.2 * s); look.set(lerp(x0, p.x, .7), Math.max(y0 + 1.5, p.y + .9), lerp(z0, p.z, .7)); shake = t < S.TOUCH ? .02 + .02 * clamp((t - S.DOWN) / (S.TOUCH - S.DOWN)) : .12 * Math.exp(-(t - S.TOUCH) * 6); }
         else { const j = smooth(S.LID, S.OUT, t); eye.set(x0 - lerp(2.6, 1.4, j) * s, y0 + lerp(2.4, 3.6 * far, j), z0 + lerp(8.6 * s, 12.4 * far, j)); look.set(x0 - .5 * j, y0 + lerp(1.6, 1, j), z0 - j); }
       } else if (t < S.FOOT - .5) { const j = smooth(0, S.FOOT, t); eye.set(x0 - lerp(1.2, 2.4, j) * s, y0 + lerp(4, 2.7, j) * far, z0 + lerp(13.2, 10.2, j) * far); look.set(x0 - (tall && !packed ? .8 : 0), y0 + 1, z0); }
       else if (t < S.SHUT + .35) { const j = smooth(S.TURN, S.IN, t); eye.set(x0 - lerp(1.5, 2.3, j) * s, y0 + lerp(1.35, 1.7, j), z0 + lerp(6, 7, j) * s); look.set(x0, y0 + lerp(.95, 1.5, j), z0 + lerp(RAMP.foot, .4, j)); }
-      else { eye.set(x0 - 5.6 * s, heightAt(x0 - 5.6 * s, z0 + 8.2 * s) + .8, z0 + 8.2 * s); look.set(p.x, p.y + 1.5, p.z); shake = .035 * smooth(S.FIRE, S.LIFT, t) * (1 - smooth(S.LIFT, S.END, t)); }
+      else { eye.set(x0 - 5.6 * s, heightAt(x0 - 5.6 * s, z0 + 8.2 * s) + .8, z0 + 8.2 * s); look.set(p.x, p.y + 1.5, p.z); shake = .035 * smooth(S.LIFT - .15, S.LIFT + .25, t) * (1 - smooth(S.LIFT, S.END, t)); }
       eye.x += Math.sin(clock * 57) * shake; eye.y = Math.max(eye.y, heightAt(eye.x, eye.z) + .4) + Math.sin(clock * 71) * shake;
       q.setFromRotationMatrix(M.lookAt(eye, look, Y)); cam.position.lerpVectors(eye, cam.position, k); cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), k); cam.updateMatrixWorld();
     },
