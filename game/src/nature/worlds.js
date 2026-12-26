@@ -44,11 +44,11 @@ export const WORLDS = {
   },
   ice: {
     weather: {
-      snow: { when: w => w.health < .95 ? 1.1 : .35, layers: ['snow'], cloud: .7, fog: .5, far: 50, tone: '#c9d6e4', name: 'Fresh snow', text: 'Big, slow flakes, straight down. Something is having a wonderful time under it.' },
-      glitter: { when: w => w.health < .95 ? .4 + (1 - w.night) * .5 : 0, layers: ['glitter'], tone: '#e6eef8', name: 'Diamond dust', text: 'The air itself has frozen, into pieces too small to catch.' },
-      shower: { when: w => w.health > .95 ? 1.1 : 0, layers: ['rain'], cloud: .55, fog: .25, far: 70, tone: '#b4c4c6', splash: true, loops: { shower: .7 }, bow: true, wet: 1, name: 'Spring rain', text: 'It was going to be snow, and changed its mind on the way down.' },
+      snow: { when: w => w.health < .95 ? 1.1 : .8, layers: ['snow'], cloud: .7, fog: .5, far: 50, tone: '#c9d6e4', name: 'Fresh snow', text: 'Big, slow flakes, straight down. Something is having a wonderful time under it.' },
+      glitter: { when: w => .4 + (1 - w.night) * .5, layers: ['glitter'], tone: '#e6eef8', name: 'Diamond dust', text: 'The air itself has frozen, into pieces too small to catch.' },
+      shower: { when: w => w.health > .95 ? .8 : 0, layers: ['snow', 'glitter'], cloud: .12, fog: .1, far: 80, tone: '#dcebf8', bow: true, name: 'Sunlit snow', text: 'It is snowing out of a clear sky, and every flake has a small light of its own.' },
     },
-    wide: 3.1, plots: [[-24, -1.5, 'emberbud'], [16.5, -28, 'frostlace'], [18, 23, 'emberbud'], [-10.5, 14, 'frostlace']], mix: 'wakebloom', grass: '#86ba70', soil: ['#6a5a50', '#83b56c'], cut: CUT, sick: 'It is frozen as deep as the scanner can see. This will have to wait until the ground is warm.',
+    wide: 3.1, plots: [[-24, -1.5, 'emberbud'], [16.5, -28, 'frostlace'], [18, 23, 'emberbud'], [-10.5, 14, 'frostlace']], mix: 'wakebloom', grass: '#8fb7a2', soil: ['#6a5a50', '#86ab98'], cut: CUT, sick: 'It is frozen as deep as the scanner can see. This will have to wait until the ground is warm.',
     beasts: { flurrykin: { n: 3, way: 'leap', kind: 'snow', tall: .2 }, mosshare: { n: 2, way: 'nest', tall: .3, gait: 'hop' }, thawgoose: { n: 5, way: 'flock', from: .2, tall: .45 } },
     reach: { thawgoose: 9, flurrykin: 6 }, size: { flurrykin: [.4, .3, .25], mosshare: [.4, .4, .3], thawgoose: [.45, .5, .4] },
     dome: { flurrykin: [2.7, .85, .7], mosshare: [2.9, 1.36, .7], thawgoose: [2.4, .75, .45, { fly: 1.5 }] },

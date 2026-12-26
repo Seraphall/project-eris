@@ -6,7 +6,7 @@ import { clamp, lerp, random, smooth } from '../level.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
 import { EMBERS, ICE, LAKE, VALLEYS, heightAt, ice, solids, windOf } from './level.js';
-import { PLANTS, warmAt } from './flora.js';
+import { PLANTS, bareAt } from './flora.js';
 import { MACHINES } from './works.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI, IDS = Object.keys(VALLEYS), ball = (r, d = 1) => new T.IcosahedronGeometry(r, d);
@@ -97,7 +97,7 @@ export function buildLife(scene, heat, plants) {
     // Is a friendly mufflox standing between ERIS and the wind?
     lee: body => !!guard && !guard.call && Math.hypot(guard.x - body.x, guard.z - body.z) < SHIELD,
     update(dt, t, body, night) {
-      const noise = Math.hypot(body.vx, body.vz), snowy = (x, z) => warmAt(x, z, true) < .4;
+      const noise = Math.hypot(body.vx, body.vz), snowy = (x, z) => bareAt(x, z) < .4;
       // The closest mufflox that is a friend walks along with whatever is warm
       if (!warmHands()) guard = null; else if (!guard) guard = all.filter(a => a.id === 'mufflox' && a.friend).sort((a, b) => Math.hypot(a.x - body.x, a.z - body.z) - Math.hypot(b.x - body.x, b.z - body.z))[0] || null;
       for (const a of all) {

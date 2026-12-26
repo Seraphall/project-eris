@@ -6,16 +6,17 @@ import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { WATER, waterUniforms } from '../waterlook.js';
 import { EMBERS, ENGINE, ICE, LAKE, RUIN, VALLEYS, heightAt, open, solids, terrain, windOf } from './level.js';
+import { offLocks } from '../areas/locks.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
-import { PLANTS, WARM, frosted, tuft, warmAt, warmUniforms } from './flora.js';
+import { CRYSTAL, PLANTS, WARM, frosted, tuft, warmAt, warmUniforms } from './flora.js';
 
 const { mat, shader, add, group, box } = ERIS, IDS = Object.keys(VALLEYS);
 // [frozen, thawed]
 export const ICE_SKY = {
-  day: { top: ['#86a4c6', '#4aa2dc'], haze: ['#dde8f2', '#e9f4e6'], fog: ['#cfdeeb', '#d7ece2'], sky: '#e6f0ff', ground: '#8b96a6', fill: 1.5, rim: '#e2f0ff', tint: '#ffffff' },
-  gold: { top: ['#8499bb', '#76a0c2'], haze: ['#f3cfc0', '#ffd6a4'], fog: ['#dcc6cc', '#ecd0b2'], sky: '#f0dce4', ground: '#8f7f8f', fill: 1.35, rim: '#ffdccb', tint: '#f2d3c6' },
+  day: { top: ['#86a4c6', '#3b8fdd'], haze: ['#dde8f2', '#e4f2fc'], fog: ['#cfdeeb', '#cfe3f4'], sky: '#e6f0ff', ground: '#8b96a6', fill: 1.5, rim: '#e2f0ff', tint: '#ffffff' },
+  gold: { top: ['#8499bb', '#76a0c2'], haze: ['#f3cfc0', '#ffd2ba'], fog: ['#dcc6cc', '#eccdc8'], sky: '#f0dce4', ground: '#8f7f8f', fill: 1.35, rim: '#ffdccb', tint: '#f2d3c6' },
   dusk: { top: ['#3f4c80', '#40529a'], haze: ['#c79bb8', '#f3a0a4'], fog: ['#8d8fb4', '#a98eb0'], sky: '#b4ace8', ground: '#585474', fill: 1.2, rim: '#d2aadc', tint: '#8c86b4' },
   night: { top: ['#0b1734', '#0a1c40'], haze: ['#2a4a70', '#2c5c7c'], fog: ['#24405f', '#24495f'], sky: '#86aee6', ground: '#334a66', fill: 1.05, rim: '#74a6dc', tint: '#456c96' },
   seed: 33, birds: { colour: '#4a5568', seed: 8, count: 8 },
@@ -25,7 +26,7 @@ export const ICE_SKY = {
 export function buildWorld(scene) {
   const daylight = buildDaylight(scene, ICE_SKY), rnd = random(29), found = []; let ground;
   {   // Ground, one flat colour per triangle, as it looks without snow. `lie` says where snow can stay: not on steep rock.
-    const { lines, depths, grid } = terrain, v = [], c = [], lie = [], C = x => new T.Color(x), grass = ['#8fc07a', '#a2cd86', '#7db072'].map(C), rock = C('#7f8a9a'), dark = C('#67717f'), stone = C('#a3acb4'), silt = C('#8d8a74'), ash = C('#5d5350'), bloom = C('#d9b26a');
+    const { lines, depths, grid } = terrain, v = [], c = [], lie = [], C = x => new T.Color(x), grass = ['#86ab98', '#9bbaa4', '#74998c'].map(C), rock = C('#7f8a9a'), dark = C('#67717f'), stone = C('#a3acb4'), silt = C('#8d8a74'), ash = C('#5d5350'), bloom = C('#b98a72');
     const tri = (...p) => {
       const x = (p[0][0] + p[1][0] + p[2][0]) / 3, z = (p[0][2] + p[1][2] + p[2][2]) / 3, n = hash(x * 3.1, z * 2.3), i = n < .5 ? 0 : n < .8 ? 1 : 2, steep = smooth(.8, 1.35, Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) / 2);
       const k = grass[i].clone(); k.lerp(bloom, smooth(.62, .74, noise(x * .15 + 60, z * .15)) * .4); k.lerp(silt, smooth(LAKE.r + 1.5, LAKE.r - 1, Math.hypot(x - LAKE.x, z - LAKE.z) + n)); k.lerp(i ? rock : dark, steep);
@@ -45,10 +46,13 @@ export function buildWorld(scene) {
        vec2 cell(vec2 p,float t){vec2 i=floor(p),q=fract(p);float a=8.,b=8.;vec2 id=vec2(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=.5+.42*sin(t+6.28*h2(i+g));float e=length(g+o-q);if(e<a){b=a;a=e;id=i+g;}else if(e<b)b=e;}return vec2(b-a,h2(id).x);}
        void main(){float dx=distance(w.xz,vec2(${LAKE.x}.,${LAKE.z}.)),edge=smoothstep(${(LAKE.r - 1).toFixed(1)},${(LAKE.r + 1.6).toFixed(1)},dx);
          vec2 big=cell(w.xz*.33,1.),small=cell(w.xz*1.1+4.,2.);
+         vec2 raft=cell(w.xz*.62+vec2(uTime*.012,0.),uTime*.07);float near=1.-smoothstep(.7,1.5,distance(w.xz,uFeet.xz));
          vec3 ice=mix(vec3(.38,.62,.80),vec3(.55,.76,.90),big.y);ice=mix(ice,vec3(.93,.98,1.),smoothstep(.05,.0,big.x)*.75+smoothstep(.05,.0,small.x)*.22+edge*.7);ice+=smoothstep(.8,1.,sin(w.x*.35+w.z*.6+big.y*3.))*.07;
          float net=web(w.xz*.8,uTime)*smoothstep(50.,12.,fd);
          vec3 sea=mix(vec3(.10,.42,.52),vec3(.36,.74,.74),edge)+net*.16;float d=distance(w.xz,uFeet.xz);sea+=smoothstep(.07,.0,abs(fract(d*1.6-uTime*1.3)-.5))*smoothstep(1.7,.2,d)*wake*.45;
-         float melted=smoothstep(.35,.65,thaw*1.3-.15+(small.y-.5)*.5);vec3 c=mix(ice,sea,melted);float rim_=melted*(1.-melted)*4.;c+=rim_*.25;
+         float melted=smoothstep(.35,.65,thaw*1.3-.15+(small.y-.5)*.5);
+         float floe=step(.72-edge*.5-smoothstep(4.,11.,dx)*.22,raft.y)*smoothstep(.10,.17,raft.x)*(1.-near);ice=mix(ice,vec3(.90,.96,1.),floe*melted*.7);melted*=1.-floe;       // ice still drifts on the open water, and makes way for ERIS
+         vec3 c=mix(ice,sea,melted);float rim_=melted*(1.-melted)*4.;c+=rim_*.25;
          c*=uTint;c=mix(mix(c,shine(c,w,fd,1.),.35),shine(c,w,fd,.6),melted);c=mix(c,f,smoothstep(fogNear,fogFar,fd));gl_FragColor=vec4(c,mix(.93,.8,melted));
          #include <colorspace_fragment>
        }`, { ...warmUniforms, ...waterUniforms, uTint: tint, uFeet: feet, f: { value: scene.fog.color }, thaw, wake, ...fog }), [LAKE.x, ICE + .012, LAKE.z]); q.renderOrder = 1; q.receiveShadow = false; scene.userData.lake = q; }
@@ -85,14 +89,17 @@ export function buildWorld(scene) {
   some('frostlace', [...spots(70, .8, 1.4, .15, (x, z) => dry(x, z) && Math.hypot(x - EMBERS.x, z - EMBERS.z) > 9), ...spots(18, .9, 1.4, .15, dry, [{ x: LAKE.x, z: LAKE.z, r: LAKE.r + 5 }])], .3, { bend: true }, { from: 1 });
   some('wakebloom', [...spots(8, .9, 1.3, .15, dry, warm), ...spots(110, .9, 1.4, .15, dry, valleys), ...spots(110, .8, 1.4, .15, dry)], .3, { bend: true });
   some('hearthmoss', [...spots(16, .8, 1.5, .1, dry, warm), ...spots(36, .8, 1.5, .1, dry, valleys.map(v => ({ ...v, r: 8 })))], .1, { shadow: false });
-  plant([[tuft, '#98c87c', { lit: true, sway: .4, double: true, rim: 0, rough: .9 }, { wake: 1, rime: false }]], spots(1200, .7, 1.7, .2, dry), { shadow: false, bend: true });
+  plant([[tuft, '#8fb7a2', { lit: true, sway: .4, double: true, rim: 0, rough: .9 }, { wake: 1, rime: false, turf: true }]], spots(1200, .7, 1.7, .2, dry), { shadow: false, bend: true });
+  // Ice crystals that come up once the world is awake: small ones around the valleys, and tall ones up on the slopes, where nobody walks
+  plant(CRYSTAL, spots(46, .3, .6, .3, (x, z) => dry(x, z) && Math.hypot(x - EMBERS.x, z - EMBERS.z) > 10 && valleys.every(v => Math.hypot(x - v.x, z - v.z) > 9)));
+  plant(CRYSTAL, [...Array(70)].map((_, i) => { const a = i / 70 * 6.283 + rnd() * .06, r = 51 + rnd() * 8, x = Math.cos(a) * r, z = Math.sin(a) * r, k = 1.3 + rnd() * 1.9, low = Math.min(...[0, 1, 2, 3, 4, 5].map(q => heightAt(x + Math.sin(q) * k * .4, z + Math.cos(q) * k * .4))); return [x, low - .1, z, k, rnd() * 6.3, (rnd() - .5) * .5]; }).filter(([x, y, z, k]) => heightAt(x, z) - y < k * .7 && offLocks(x, z) && Object.values(VALLEYS).every(({ stack: s }) => Math.hypot(x - s.x, z - s.z) > 6)), { shadow: false });
   const free = (x, z) => dry(x, z) && open(x, z) && uncut('ice', x, z), carpet = buildCarpet(scene, [
-    { geo: five, step: .44, material: frosted('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { wake: 1, rime: false, bend: true }), grow: meadowGrass({ heightAt, tint: ground, ok: free, tip: '#dcef9a' }) },
-    { geo: bloom, step: .75, material: frosted('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { wake: 1, rime: false, bend: true }), grow: drifts({ heightAt, ok: free, colours: ['#ffffff', '#ffd46a', '#9fc4ff', '#ff9fb0'], share: .62 }) },
+    { geo: five, step: .44, material: frosted('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { wake: 1, rime: false, bend: true, turf: true }), grow: meadowGrass({ heightAt, tint: ground, ok: free, tip: '#e2f4ee' }) },
+    { geo: bloom, step: .75, material: frosted('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { wake: 1, rime: false, bend: true }), grow: drifts({ heightAt, ok: free, colours: ['#6f9dff', '#ffb84f', '#a98bff', '#ff86a4'], share: .5 }) },
   ]);
 
   // --- Snow in the air, thinner where it is warm
-  const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([...Array(420)].flatMap(() => [rnd() * 26, rnd() * 11, rnd() * 26]), 3)); const cold = { value: 1 }, blow = { value: new T.Vector2() }, flakes = new T.Points(pg, shader(`uniform float uTime,cold;uniform vec3 uFeet;uniform vec2 blow;varying float k;${WARM}void main(){vec3 p=position;float s=.6+fract(position.x*7.3)*.7;p.y=mod(p.y-uTime*s,11.);p.xz+=vec2(sin(uTime*.6+position.y),cos(uTime*.5+position.x))*.5+blow*(.6+s*.5);p.xz=mod(p.xz-uFeet.xz,26.)-13.+uFeet.xz;p.y+=uFeet.y-1.5;k=cold*(1.-warmAt(p.xz))*step(fract(position.z*3.1),cold);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(9.,(26.+20.*fract(position.z*5.))/-m.z);gl_Position=projectionMatrix*m;}`,
+  const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([...Array(420)].flatMap(() => [rnd() * 26, rnd() * 11, rnd() * 26]), 3)); const cold = { value: 1 }, blow = { value: new T.Vector2() }, flakes = new T.Points(pg, shader(`uniform float uTime,cold;uniform vec3 uFeet;uniform vec2 blow;varying float k;${WARM}void main(){vec3 p=position;float s=.6+fract(position.x*7.3)*.7;p.y=mod(p.y-uTime*s,11.);p.xz+=vec2(sin(uTime*.6+position.y),cos(uTime*.5+position.x))*.5+blow*(.6+s*.5);p.xz=mod(p.xz-uFeet.xz,26.)-13.+uFeet.xz;p.y+=uFeet.y-1.5;k=min(1.,cold*2.5)*(1.-bareAt(p.xz))*step(fract(position.z*3.1),cold);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(9.,(26.+20.*fract(position.z*5.))/-m.z);gl_Position=projectionMatrix*m;}`,
     'varying float k;uniform vec3 uTint;void main(){float r=length(gl_PointCoord-.5);if(r>.5||k<.02)discard;gl_FragColor=vec4(uTint,.85*k*smoothstep(.5,.3,r));\n#include <colorspace_fragment>\n}', { ...warmUniforms, uFeet: feet, cold, blow, uTint: tint })); flakes.frustumCulled = false; scene.add(flakes);
 
   // --- Wind, drawn as streaks that a stack blows across its valley. They stop where something stands in the way.
@@ -117,8 +124,8 @@ export function buildWorld(scene) {
     // health: how much of the world has thawed. force(id): how hard a stack is blowing. lake: how far the ice has melted
     update(dt, { time, body, camera, health, yaw, pixels, wake: w, force, lake }) {
       feet.value.set(body.x, body.y, body.z); carpet.update(body, camera); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 13 + 15 * health, 66 + 36 * health); fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far; thaw.value = lake; wake.value = w * smooth(.6, 1, lake); scene.userData.lake.position.y = ICE + .012 - .05 * lake;
-      const [dir, k] = gusts(dt, body, force); still += (k - still) * Math.min(1, dt * 4); drift.x += dir[0] * still * dt * 9; drift.y += dir[1] * still * dt * 9; blow.value.copy(drift); cold.value = 1 - health * .94; flakes.visible = cold.value > .1;
-      const { night } = daylight.state; veil.value = night; lights.visible = night > .02; lights.position.set(camera.position.x, 38, camera.position.z);
+      const [dir, k] = gusts(dt, body, force); still += (k - still) * Math.min(1, dt * 4); drift.x += dir[0] * still * dt * 9; drift.y += dir[1] * still * dt * 9; blow.value.copy(drift); cold.value = 1 - health * .72; flakes.visible = cold.value > .1;
+      const { night } = daylight.state; veil.value = night * (1 + .8 * health); lights.visible = night > .02; lights.position.set(camera.position.x, 38, camera.position.z);
       return still;
     },
   };

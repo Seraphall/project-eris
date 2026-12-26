@@ -274,7 +274,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
     sound.loop('scan', busy > 0 && busy < 1 ? 1 : 0, { tune: busy });
 
-    const n = Math.ceil(dt * 60 - .01) || 1, leapt = !!body.jumped, held = body.grip, open = body.gliding, carried = body.carry; let hit = 0;
+    const n = Math.ceil(dt * 60 - .01) || 1, leapt = !!body.jumped, held = body.grip, open = body.gliding, carried = body.carry; body.laden = !!at.holding?.(); let hit = 0;
     for (let k = 0; k < n; k++) {
       const y = body.y, was = body.grounded; stepBody(body, wish, dt / n); wish.jump = false; hit = Math.max(hit, body.landed);
       if (was && body.grounded && Math.abs(body.y - y) > .1) me.lag += y - body.y;      // glide over stairs
@@ -295,6 +295,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (grip?.lunge && !me.lunge) { sound.play('jump', { gain: .7 }); sound.play('grab', { wait: .24, gain: .8 }); } me.lunge = !!grip?.lunge;
     if (body.slipped) { body.slipped = false; sound.play('cancel'); feel('surprised', 1.6, .1); if (!saves.get('eris.slip')) { saves.set('eris.slip', 'seen'); ui.tell('No hold', planet.words.slip || 'The wall gives nothing to hold on to there. Something has to change first.', { sec: 7 }); } }
     if (grip?.wall && grip.t > 1.2 && grip.went > .8 && !saves.get('eris.wall')) { saves.set('eris.wall', 'seen'); ui.tell('On the wall', 'Jump while pushing up to reach for a higher hold. Jump while pushing sideways to leap along, even over a gap. Jump without a direction to let go.', { sec: 10 }); }
+    if (body.refused) { body.refused = false; if (!(clock < me.full)) { me.full = clock + 25; feel('speechless', 2, .2); ui.tell('Hands full', 'ERIS needs both hands to hold on to a ledge or a wall, and is carrying something.', { sec: 6 }); } }
     if (!body.climber && body.lean > .35 && !me.sheer) { me.sheer = true; feel('speechless', 2.5, .2); ui.tell('Too sheer to climb', 'The wall has rows of small notches, too shallow for ERIS\'s fingers. Hooks would hold. The workshop on the ship might be able to make some.', { sec: 9 }); }
     if (grip && !grip.wall && !grip.climb && grip.t > .7 && !saves.get('eris.hang')) { saves.set('eris.hang', 'seen'); ui.tell('Hanging on', 'Push toward the ledge to climb up, or sideways to move along it. Pull back to let go.', { sec: 7 }); }
 
