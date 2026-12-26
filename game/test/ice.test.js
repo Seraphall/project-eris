@@ -30,6 +30,7 @@ test('nobody carries an ember to the northern shelf alone, and a mufflox makes i
   for (let a = -1.6; a < 3.2; a += .1) { const t = VALLEYS.north, via = [t.x + Math.sin(a) * 19, t.z + Math.cos(a) * 19]; if (Math.hypot(...via) > 46) continue; assert.equal(carry('north', [W, via, to('north')]), 0, `came in from ${via}`); } assert.equal(carry('north', [to('east'), to('north')]), 0);
   assert.ok(carry('north', [W, [4, -14], to('north')], { lee: true }) > .3);
 });
+test('the wind finishes an ember in under a second and a half', () => { const w = fresh(); w.take(); let sec = 0; while (!w.step(DT, { wind: 1 }).length) sec += DT; assert.ok(sec > .9 && sec < 1.5, `${sec}`); });
 test('embers go cold, warm up again at a fire, and never cool with a heat core', () => {
   const w = fresh(); assert.ok(w.take()); assert.ok(!w.take()); let sec = 0; while (!w.step(.1).length) sec += .1; assert.ok(Math.abs(sec - LIFE) < .3); assert.equal(w.ember, 0); assert.ok(!w.light('west'));
   w.take(); w.step(10); const half = w.ember; w.step(.2, { fire: true }); assert.ok(w.ember > half); for (let i = 0; i < 99; i++) w.step(1, { wind: 1, keep: true }); assert.equal(w.ember, 1);
@@ -59,11 +60,11 @@ test('nobody walks round the back of a stack', () => {       // from the stack t
 
 const from = (p, lx, lz) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; }, still = b => { for (let i = 0; i < 40; i++) stepBody(b, { x: 0, z: 0 }, DT); return b; };
 function run(b, at, speed, sec, jump = () => false) { for (let t = 0; t < sec; t += DT) { const dx = at[0] - b.x, dz = at[1] - b.z, d = Math.hypot(dx, dz) || 1e-6, v = Math.min(speed, d * 8); if (d < .1 && b.grounded) break; stepBody(b, { x: dx / d * v, z: dz / d * v, jump: jump(b), hold: true }, DT); } return b; }
-test('the steps lead up to the sun bowl', () => {
-  enter(ICE_LAND); const b = still(makeBody(...from(RUIN, 3.2, 5.4))); STEPS.forEach(([x, z, h], i) => {
+test('the steps lead up to the sun bowl, also with the sun in both hands', () => {
+  enter(ICE_LAND); for (const laden of [false, true]) { const b = still(makeBody(...from(RUIN, 3.2, 5.4))); b.laden = laden; STEPS.forEach(([x, z, h], i) => {
     const at = from(RUIN, ...(i === 2 ? [1.2, .6] : [x, z])); run(b, at, 3.4, 4, q => { const d = Math.hypot(at[0] - q.x, at[1] - q.z), stand = solids.find(s => s.kind === 'block' && covers(s, q.x, q.z)); return q.grounded && (stand ? !covers(stand, q.x + (at[0] - q.x) / d * .2, q.z + (at[1] - q.z) / d * .2) : d < 2.2); });
     assert.ok(Math.abs(b.y - RUIN.y - h) < .05, `step ${i} wanted ${h}, got ${b.y - RUIN.y}`);
-  }); assert.ok(Math.hypot(b.x - BOWL.x, b.z - BOWL.z) < 3);
+  }); assert.ok(Math.hypot(b.x - BOWL.x, b.z - BOWL.z) < 3); }
 });
 test('the notched tower takes grips, and with them ERIS can reach the lifting arm', () => {
   enter(ICE_LAND); for (const climber of [false, true]) {

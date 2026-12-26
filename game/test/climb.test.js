@@ -88,3 +88,9 @@ test('climbing over starts with both hands on the edge', () => {
   field([box(0, -3, 6, 2, 5, { climb: true })]); const b = onWall(body(0, -.6), 1), limbs = makeLimbs(); let l, at = 0;
   go(b, IN, 4, q => { if (!q.grip) return true; l = limbs.step(q, q.y, DT); at = q.grip.climb; return at > .4; }); assert.ok(at > .4); for (const p of l.spots.slice(0, 2)) assert.ok(Math.abs(p.y - 5.045) < .02, `a hand at ${p.y}`);
 });
+test('with its hands full ERIS catches no edge and holds no wall, and says so', () => {
+  for (const laden of [false, true]) {
+    field([box(0, -3, 2, 2, 6, { climb: true })]); const wall = Object.assign(body(0, -.7), { laden }); go(wall, IN, 1); assert.equal(!!wall.grip, !laden); assert.equal(wall.refused, laden);
+    field([box(0, -3, 2, 2, 2.2)]); const edge = Object.assign(body(0, -.6, false), { laden }); press(edge, IN); go(edge, IN, 1, b => b.grip); assert.equal(!!edge.grip, !laden); assert.equal(edge.refused, laden);
+  }
+});

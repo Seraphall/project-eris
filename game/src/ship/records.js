@@ -22,7 +22,7 @@ export const RECORDS = [
   { id: 'cooled', title: 'Cooled to carry', on: has('ice', 'engine'), text: 'A small sun is too hot to move. Hoarfell cooled them until they could be lifted. One went to Gloamwold and on to Stillsound. One never left.' },
   { id: 'fifthmark', title: 'A late mark', on: has('ice', 'fifth'), text: 'Hoarfell is on its own tablet and on none of the others. It was added afterwards, without a line.' },
   { id: 'joints', title: 'The lifting arm', on: has('ice', 'liftarm'), text: 'The joints of the arm were measured, and so were ERIS\'s. The proportions agree to three decimal places.' },
-  { id: 'spring', title: 'Hoarfell, spring', on: well('ice'), text: 'The engine shut itself off once there was nothing left to cool. It could have done that at any time.' },
+  { id: 'spring', title: 'Hoarfell, engine stopped', on: well('ice'), text: 'The engine shut itself off once there was nothing left to cool. It could have done that at any time.' },
   { id: 'stones', title: 'Three stones', on: s => ['asked', 'given', 'quiet'].every(id => has('meadow', id)(s)), text: 'The valley, the forest, the shore. The writing follows the arrows on the tablets, so the third world has a coast.' },
   { id: 'afterwards', title: 'Under the ice', on: has('ice', 'thawed'), text: 'The writing asks for warmth when the work is done. The engine was never told that part.' },
   { id: 'corner', title: 'One corner', on: has('meadow', 'kept'), text: 'Part of Sedgemere was walled off and left untouched, to be copied from later. The mark on the wall is the mark on the cradle.' },

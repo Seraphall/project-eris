@@ -158,7 +158,7 @@ function stepGrip(b, wish, dt) {
 export function wallAhead(b, ux, uz, h, far = .8) {
   for (let d = 0; d < far; d += .02) { const x = b.x + ux * d, z = b.z + uz * d, y = b.y + h; if (b.solids.some(s => !s.off && s.y0 < y && covers(s, x, z, 0) && topAt(s, x, z) > y)) return d; } return far;
 }
-export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, glider: false, gliding: false, diver: false, swimming: false, safe: { x, z }, trap: null, carry: null, lean: 0, reach: null, slipped: false, solids: land.solids });
+export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, glider: false, gliding: false, diver: false, swimming: false, safe: { x, z }, trap: null, carry: null, lean: 0, reach: null, slipped: false, laden: false, refused: false, solids: land.solids });
 
 // Where the ground ends in nothing (land.fall), a body that has dropped far enough is carried back up to the last place it stood safely
 const CARRY = 1.9;
@@ -183,6 +183,7 @@ function bounds(b) {
   if (over > 0) { const d = Math.hypot(b.x - c.x, b.z - c.z); b.x = c.x + (b.x - c.x) * c.r / d; b.z = c.z + (b.z - c.z) * c.r / d; }
 }
 
+// `b.laden` says that its hands are full: then it can't hold on to anything, and `b.refused` says that it just tried to.
 // wish: { x, z } target velocity in m/s, jump: pressed this frame, hold: jump still held
 export function stepBody(b, wish, dt) {
   b.regrab -= dt; if (b.carry) { b.landed = 0; return stepCarry(b, dt); } if (b.grip) { b.gliding = false; b.landed = 0; return stepGrip(b, wish, dt); }
@@ -222,8 +223,8 @@ export function stepBody(b, wish, dt) {
   // Near the top of a jump, or falling: catch an edge in front
   if (b.reach && (b.grounded || (b.reach.t -= dt) < 0)) b.reach = null; const hands = b.reach || wish;       // after a leap along a wall, the hands reach for it
   const wall = b.regrab <= 0 ? findWall(b, hands) : null; b.lean = wall ? b.lean + dt : 0;       // without grips, `lean` says how long ERIS has been pushing at a wall it can't hold
-  if (!b.grounded && b.vy < (swim ? 3 : .8) && b.regrab <= 0 && under < 1.6) { const g = findLedge(b, hands, vx, vz); if (g) { b.reach = null; b.jumped = false; b.grip = { ...g, t: 0, climb: 0 }; b.vx = b.vy = b.vz = 0; return b; } }
-  if (wall && (b.climber || wall.s.climb === 'free') && b.vy < 2.5 && b.lean > (b.grounded ? LEAN : 0)) { b.reach = null; b.jumped = false; b.grip = { ...wall, t: 0, climb: 0 }; b.vx = b.vy = b.vz = b.lean = 0; b.grounded = false; return b; }
+  if (!b.grounded && b.vy < (swim ? 3 : .8) && b.regrab <= 0 && under < 1.6) { const g = findLedge(b, hands, vx, vz); if (g && b.laden) b.refused = true; else if (g) { b.reach = null; b.jumped = false; b.grip = { ...g, t: 0, climb: 0 }; b.vx = b.vy = b.vz = 0; return b; } }
+  if (wall && (b.climber || wall.s.climb === 'free') && b.vy < 2.5 && b.lean > (b.grounded ? LEAN : 0)) if (b.laden) b.refused = true; else { b.reach = null; b.jumped = false; b.grip = { ...wall, t: 0, climb: 0 }; b.vx = b.vy = b.vz = b.lean = 0; b.grounded = false; return b; }
 
   b.y += b.vy * dt;
   const floor = floorAt(b.x, b.z, b.grounded ? b.y : b.y - STEP_UP + .12 + Math.max(0, -b.vy * dt));

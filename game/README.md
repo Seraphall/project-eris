@@ -18,9 +18,9 @@ ERIS wakes up on a ship in orbit, which is the hub for every planet: walk around
 | --- | --- |
 | ![Grey dunes and shut flowers](docs/coast-hushed.jpg) | ![The same dunes with everything open](docs/coast-bloom.jpg) |
 
-| The frozen world | The same place in spring |
+| The frozen world | The same place with the engine off |
 | --- | --- |
-| ![Snow around a warm well](docs/ice-frozen.jpg) | ![Green ground and open flowers](docs/ice-spring.jpg) |
+| ![Snow around a warm well](docs/ice-frozen.jpg) | ![Flowers in the snow, and pines still white](docs/ice-spring.jpg) |
 
 | The islands adrift | The islands held |
 | --- | --- |
@@ -103,7 +103,7 @@ The face button shows the same expression as ERIS, blinks included, so you can s
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
 - A new game starts on the ship. Continue and Load game start there too: ERIS wakes up on the charging cradle, wherever the game was left. The planets keep all their progress.
-- Star map: swipe, tap a planet, or use the arrow buttons or keys. The planets go round, so the last leads on to the first and back. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell turns from white to green as its hearths are lit, Driftholm loses its violet haze as its islands get their weight back, and Fathomstead's sea clears as it goes down. All six can be visited from the start, and each keeps its own progress in a save.
+- Star map: swipe, tap a planet, or use the arrow buttons or keys. The planets go round, so the last leads on to the first and back. Sedgemere turns greener as its ponds fill. Gloamwold's lamps go out one line after another as its groves go dark. Stillsound turns green and pink as its coves go quiet, Hoarfell goes from grey ice to bright snow, open water and patches of moss as its hearths are lit, Driftholm loses its violet haze as its islands get their weight back, and Fathomstead's sea clears as it goes down. All six can be visited from the start, and each keeps its own progress in a save.
 - The title screen shows ERIS sitting on the roof of the ship, with only stars behind.
 - The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. On later trips the landing is shorter: ERIS walks out and the whole base unfolds again, ecodome included.
 - While a planet or the ship loads, ERIS sits in the shaking pod, beside a short briefing on the planet. The height scale is the progress bar. It stays for at least 3.4 seconds.
@@ -168,7 +168,7 @@ Every planet has weather, animals that come with it, and ground to replant. The 
 
 ![A cut patch, and the same patch grown over](docs/living-patch.jpg)
 
-- **Weather** comes and goes every few minutes, and depends on how well the planet is. Sedgemere has dry wind until it recovers, then rain and mist. Gloamwold has ground mist, sporefall and falling stars. Stillsound has sea fog, squalls and petal wind. Hoarfell has fresh snow, diamond dust and spring rain. On Driftholm the rain falls up wherever an island is loose. Fathomstead has rain, sea smoke and, once it is healed, lights that rise out of the water at night. It is the heaviest planet to draw, so its weather is kept light. None of it shows under water, and it clears while a scene plays. Fog never closes in further than about 40 metres, so machines and marks stay readable, and lightning is left out when the device asks for less motion.
+- **Weather** comes and goes every few minutes, and depends on how well the planet is. Sedgemere has dry wind until it recovers, then rain and mist. Gloamwold has ground mist, sporefall and falling stars. Stillsound has sea fog, squalls and petal wind. Hoarfell has fresh snow, diamond dust and, once it is healed, snow out of a clear sky. On Driftholm the rain falls up wherever an island is loose. Fathomstead has rain, sea smoke and, once it is healed, lights that rise out of the water at night. It is the heaviest planet to draw, so its weather is kept light. None of it shows under water, and it clears while a scene plays. Fog never closes in further than about 40 metres, so machines and marks stay readable, and lightning is left out when the device asks for less motion.
 - **Wildlife:** three new animals on each of them. One comes out for one kind of weather, one moves in on replanted ground and can become a friend, and the third is a flock that circles and lands every now and then. On Sedgemere the third is a heron that hunts in full ponds.
 - **Replanting:** each has four six-sided patches where the living ground was cut out. In Fathomstead two of them are kelp beds in shallow water. A grown greenhouse bed can be harvested, or lifted as three seedlings, which is enough for one patch. A patch can be planted once the land around it has recovered. It takes 100 seconds of play to grow over, half that in rain, and keeps growing while ERIS is away. New friends can bring seedlings too.
 - `src/nature/worlds.js` lists all of it for each planet. `buildWeather`'s `LOOKS` in `weatherview.js` says what falls.
@@ -277,6 +277,8 @@ Hands and feet hold on to real spots on the wall. The right hand and left foot l
 
 A jump that falls short of a platform catches its edge. Keep pushing toward it and ERIS climbs up. Let go of the controls and ERIS hangs there until you push, jump, or pull away to drop. From flat ground, ERIS can get up about 2.4 metres.
 
+ERIS needs both hands for this and for climbing, so neither works while it carries something. A planet says so with `holding()`, and `body.laden` is what the rules look at.
+
 Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the fallen slab. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress.
 
 ## Day and night
@@ -358,14 +360,16 @@ ERIS can wade, and the current carries it back when the water gets too deep.
 
 ## How the frozen world works
 
-Hoarfell has three valleys, each with a cold hearth and a chill stack that blows freezing wind over it. Take an ember from the well north of the base, or from a hearth that already burns, and carry it to the next hearth. An ember lasts 28 seconds in still air. Wind cools it far faster, and it warms up again beside a fire. The streaks of snow show where the wind blows.
+Hoarfell has three valleys, each with a cold hearth and a chill stack that blows freezing wind over it. Take an ember from the well north of the base, or from a hearth that already burns, and carry it to the next hearth. An ember lasts 28 seconds in still air. Full wind puts it out in just over a second, and it warms up again beside a fire. The streaks of snow show where the wind blows.
 
 1. **Pine wood, west:** the wind never stops, but an old wall keeps it off. Walk along the wall, not straight across.
 2. **Lake shore, east:** the wind comes in gusts, with a few seconds of calm between them. Run over the ice from one standing stone to the next. The ice is slippery.
 3. **High shelf, north:** nothing to hide behind. Befriend a mufflox with emberbud kernels first. While ERIS carries something warm, the closest friend walks beside it on the windy side.
 4. With all three hearths burning, the ice in front of the winter engine breaks. Lift out the last sun and carry it to the bowl on the stepped ruins.
 
-Each valley thaws by itself, and the lake turns back into water. The log has 19 entries: five plants, five animals, eight ancient machines and one piece of writing. Two need upgrades: the lifting arm on the notched tower (climbing grips) and the writing under old ice (heat core). None of that is needed to end the winter.
+Each valley wakes up by itself, and the lake opens, with some ice still adrift on it. Hoarfell stays a winter world when it is healed: the wind stops, flowers come up through the snow, ice crystals grow, and bare ground only shows near a fire, around the sun bowl and in thin patches. `warmAt` in `src/ice/flora.js` says what is awake, and `bareAt` where the snow is gone.
+
+The log has 19 entries: five plants, five animals, eight ancient machines and one piece of writing. Two need upgrades: the lifting arm on the notched tower (climbing grips) and the writing under old ice (heat core). None of that is needed to end the winter.
 
 ## How the sky islands work
 

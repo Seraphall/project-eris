@@ -2,7 +2,7 @@
 // It cools on the way, and far faster in the wind that the chill stacks blow. A hearth that catches fire warms its whole valley and
 // stops the stack there. With every hearth burning, the winter engine's door thaws, and what is inside has to go somewhere warm.
 // Pure logic, no rendering. Heat runs from 1, fresh from the fire, to 0.
-export const LIFE = 28, BITE = .45;                      // seconds an ember lasts out of the wind, and how much heat full wind takes every second
+export const LIFE = 28, BITE = .8;                      // seconds an ember lasts out of the wind, and how much heat full wind takes every second
 const CATCH = 2.4;                                      // seconds for a valley to warm up
 // The eastern stack blows in gusts: a pause that is long enough for a run, a breath in, then the wind
 export const GUST = { calm: 3.9, rise: .5, blow: 3.4, fall: .5 }, ROUND = GUST.calm + GUST.rise + GUST.blow + GUST.fall;
@@ -16,6 +16,7 @@ export function makeHeat(ids, gusty = []) {
     // How hard a valley's stack is blowing right now, 0 to 1
     wind: id => w.healed ? 0 : (1 - w.warm[id]) * (gusty.includes(id) ? gust(w.time) : 1),
     take() { if (w.ember || w.sun === 'held') return false; w.ember = 1; return true; },
+    drop() { w.ember = 0; },
     light(id) { if (!w.ember || w.lit[id]) return false; w.lit[id] = true; w.ember = 0; return true; },
     lift() { if (!w.open || w.sun !== 'in') return false; w.ember = 0; w.sun = 'held'; return true; },
     place() { if (w.sun !== 'held') return false; w.sun = 'set'; return true; },
