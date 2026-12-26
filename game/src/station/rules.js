@@ -1,7 +1,7 @@
 // The field station's rules: what ERIS carries, what grows, what animals bring back, and what the workshop makes. No rendering.
 // The climates and hybrids are in climate.js.
 // The satchel and upgrades belong to ERIS and go to every planet. Each planet's station has its own beds and its own helpers.
-import { DIALS, HYBRIDS, RARES, cleanDials, hybridOf, rareOf, thrives } from './climate.js';
+import { DIALS, HYBRIDS, RARES, cleanDials, growth, hybridOf, rareOf, thrives } from './climate.js';
 
 export const ITEMS = {
   // Treats, gathered from plants
@@ -109,27 +109,28 @@ export function makeKit(saved) {
 // What a planet's greenhouse can grow: the crops that are in that planet's own log. entries: the list from entries.js
 export const cropsOf = entries => Object.keys(CROPS).filter(k => entries.some(e => e.id === k));
 // One planet's station. crops: what can be planted there. Anything else that an older save has in a bed still grows and can be harvested. now() is the time played in seconds, so beds and helpers carry on while ERIS is on another planet.
-// Each bed has a climate that can be changed at any time. Where all three dials are right a grown plant thrives: it gives twice as much, and can be crossed with a thriving neighbour.
+// Each bed has a climate that can be changed at any time, and the climate decides how fast a plant grows, if at all. Where all three dials are right a grown plant thrives: it gives twice as much, and can be crossed with a thriving neighbour.
 export function makeStation(kit, now, saved, crops = Object.keys(CROPS), planet = 'meadow') {
   const since = t => Number.isFinite(t) ? Math.min(t, now()) : now(), list = Array.isArray(saved?.beds) ? saved.beds : [];
-  const beds = Array.from({ length: BEDS }, (_, i) => { const b = list[i]; return plain(b) && Object.hasOwn(GROWS, b.crop) ? { crop: b.crop, at: since(b.at) } : null; });
+  const beds = Array.from({ length: BEDS }, (_, i) => { const b = list[i]; return plain(b) && Object.hasOwn(GROWS, b.crop) ? { crop: b.crop, k: Number.isFinite(b.k) ? Math.min(1, Math.max(0, b.k)) : Math.min(1, (now() - since(b.at)) / GROWS[b.crop].sec), at: Number.isFinite(b.k) ? since(b.at) : now() } : null; });       // k: how far it had grown at `at`. A save from before the climates has no k, and what grew by then counts in full.
   const dials = beds.map((_, i) => cleanDials(Array.isArray(saved?.dials) ? saved.dials[i] : null, planet)), rare = rareOf(planet);
   const out = Object.fromEntries(Object.entries(plain(saved?.out) ? saved.out : {}).filter(([k]) => Object.hasOwn(HELPERS, k)).map(([k, t]) => [k, since(t)]));
   const share = (t, sec) => Math.min(1, (now() - t) / sec), pay = r => { if (r.uses) kit.bag[r.uses] -= r.n ?? 1; }, afford = r => !r.uses || kit.bag[r.uses] >= (r.n ?? 1);
   const s = {
     beds, dials, out, crops, rare, planet, save: () => ({ beds: beds.map(b => b && { ...b }), dials: dials.map(d => ({ ...d })), out: { ...out } }),
-    set(i, dial, v) { if (Object.hasOwn(DIALS, dial) && DIALS[dial][v]) dials[i][dial] = v; },
-    grown: i => beds[i] ? share(beds[i].at, GROWS[beds[i].crop].sec) : 0,
+    set(i, dial, v) { if (Object.hasOwn(DIALS, dial) && DIALS[dial][v]) { const b = beds[i]; if (b) { b.k = s.grown(i); b.at = now(); } dials[i][dial] = v; } },       // what has grown so far stays
+    grown: i => beds[i] ? Math.min(1, beds[i].k + (now() - beds[i].at) / GROWS[beds[i].crop].sec * s.growth(i).rate) : 0,
+    growth: i => beds[i] ? growth(beds[i].crop, dials[i]) : null,
     thriving: i => s.grown(i) >= 1 && thrives(beds[i].crop, dials[i]),
     canPlant: plant => (crops.includes(plant) || plant === rare) && afford(GROWS[plant]),
-    plant(i, plant) { if (beds[i] || !s.canPlant(plant)) return false; pay(GROWS[plant]); beds[i] = { crop: plant, at: now() }; return true; },
+    plant(i, plant) { if (beds[i] || !s.canPlant(plant)) return false; pay(GROWS[plant]); beds[i] = { crop: plant, k: 0, at: now() }; return true; },
     // What a bed would give right now: { gives, yields, remedy }
     worth(i) { const c = beds[i] && GROWS[beds[i].crop]; if (!c || c.hybrid) return null; const well = s.thriving(i); return { gives: c.gives, yields: c.yields * (well ? 2 : 1), remedy: well && !c.rare ? 1 : 0 }; },
     pick(i) { if (s.grown(i) < 1) return null; const w = s.worth(i); if (!w) return null; beds[i] = null; kit.gain(w.gives, w.yields); if (w.remedy) kit.gain(`remedy_${planet}`, w.remedy); return w; },
     lift(i) { if (s.grown(i) < 1 || GROWS[beds[i].crop].rare) return null; const { crop } = beds[i]; beds[i] = null; kit.gain(`start_${crop}`, LIFTED); return crop; },       // the same bed, dug up young for planting somewhere else
     // Two different crops that thrive next to each other, and the third bed: { a, b, room, makes, free: is that bed empty }
     get pair() { for (const [a, b, room] of [[0, 1, 2], [1, 2, 0]]) { const makes = hybridOf(planet), from = HYBRIDS[makes]?.from; if (from && s.thriving(a) && s.thriving(b) && beds[a].crop !== beds[b].crop && from.includes(beds[a].crop) && from.includes(beds[b].crop)) return { a, b, room, makes, free: !beds[room] }; } return null; },
-    cross() { const p = s.pair; if (!p?.free) return null; beds[p.room] = { crop: p.makes, at: now() }; return p; },       // both parents stay where they are
+    cross() { const p = s.pair; if (!p?.free) return null; beds[p.room] = { crop: p.makes, k: 0, at: now() }; return p; },       // both parents stay where they are
     away: k => Object.hasOwn(out, k) ? share(out[k], HELPERS[k].sec) : null,        // null: at home. 1: back, with something to hand over
     canSend: k => s.away(k) === null && afford(HELPERS[k]),
     send(k) { if (!s.canSend(k)) return false; pay(HELPERS[k]); out[k] = now(); return true; },

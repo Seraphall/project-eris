@@ -29,10 +29,19 @@ test('every crop likes a climate that the planet did not start with in at least 
   for (const k in CROPS) assert.deepEqual(Object.keys(LIKES[k]), Object.keys(DIALS)); for (const h of Object.values(HYBRIDS)) assert.ok(h.from.some(k => !thrives(k, FOUND[h.planet])), h.planet);
   assert.deepEqual(signs('threadgrass', LIKES.threadgrass), []); assert.equal(signs('threadgrass', { light: 0, water: 2, warmth: 1 }).length, 2); assert.equal(right('springbulb', { light: 0, water: 0, warmth: 0 }).length, 3);
 });
-test('a wrong climate costs nothing, and the right one doubles the harvest and gives a remedy', () => {
-  const c = clock(), kit = makeKit({ bag: { seeds: 4 } }), s = makeStation(kit, c.now, null, ['threadgrass', 'thirstbulb'], 'meadow'); s.plant(0, 'threadgrass'); c.t += 61; assert.ok(!s.thriving(0)); assert.deepEqual(s.pick(0), { gives: 'fibre', yields: 2, remedy: 0 }); assert.equal(kit.bag.fibre, 2);
+test('the right climate doubles the harvest and gives a remedy', () => {
+  const c = clock(), kit = makeKit({ bag: { seeds: 4 } }), s = makeStation(kit, c.now, null, ['threadgrass', 'thirstbulb'], 'meadow'); s.set(0, 'warmth', 1); s.plant(0, 'threadgrass'); c.t += 61; assert.ok(!s.thriving(0)); assert.deepEqual(s.pick(0), { gives: 'fibre', yields: 2, remedy: 0 }); assert.equal(kit.bag.fibre, 2);
   s.plant(0, 'threadgrass'); for (const d in DIALS) s.set(0, d, LIKES.threadgrass[d]); assert.ok(!s.thriving(0), 'not before it is grown'); c.t += 61; assert.ok(s.thriving(0)); s.pick(0); assert.equal(kit.bag.fibre, 6); assert.equal(kit.bag.remedy_meadow, 1);
   s.set(0, 'light', 7); s.set(0, 'smell', 1); assert.deepEqual(s.dials[0], LIKES.threadgrass);
+});
+test('a plant grows fast, average, slow or not at all, by how many dials are right', () => {
+  const c = clock(), s = makeStation(makeKit({ bag: full }), c.now, null, ['threadgrass', 'thirstbulb'], 'meadow'); s.plant(0, 'threadgrass'); const like = LIKES.threadgrass, off = { light: 0, water: 0, warmth: 0 };
+  for (const [n, name, share] of [[0, 'Won\'t grow', 0], [1, 'Slow growth', .125], [2, 'Average growth', .25], [3, 'Fast growth', .5]]) { Object.keys(DIALS).forEach((d, i) => s.set(0, d, i < n ? like[d] : off[d])); assert.equal(s.growth(0).name, name); const was = s.grown(0); c.t += 15; assert.ok(Math.abs(s.grown(0) - was - share) < 1e-9 || s.grown(0) === 1, name); }
+});
+test('changing the climate keeps what has grown, also when saved, and a grown plant stays grown', () => {
+  const c = clock(), kit = makeKit({ bag: full }), s = makeStation(kit, c.now, null, ['threadgrass', 'thirstbulb'], 'meadow'); s.plant(0, 'thirstbulb'); c.t += 15; s.set(0, 'light', 0); s.set(0, 'water', 2); s.set(0, 'warmth', 0); assert.equal(s.grown(0), .5); c.t += 500; assert.equal(s.grown(0), .5);
+  const t = makeStation(kit, c.now, JSON.parse(JSON.stringify(s.save())), ['thirstbulb'], 'meadow'); assert.equal(t.grown(0), .5); for (const d in DIALS) t.set(0, d, LIKES.thirstbulb[d]); c.t += 16; assert.equal(t.grown(0), 1); t.set(0, 'light', 0); t.set(0, 'water', 2); t.set(0, 'warmth', 0); assert.equal(t.grown(0), 1); assert.ok(t.pick(0));
+  const old = makeStation(kit, c.now, { beds: [{ crop: 'skyplum', at: c.t - 30 }, { crop: 'skyplum', at: 0 }] }, ['skyplum'], 'sky'); assert.equal(old.grown(0), .5); assert.equal(old.grown(1), 1);
 });
 test('two thriving neighbours cross into the empty third bed, on every planet', () => {
   for (const id of IDS) for (const [a, b, room] of [[0, 1, 2], [1, 2, 0]]) {
