@@ -19,9 +19,9 @@ function nest(g, [x, , z], r, [outer, inner, tuft]) {
 
 export function buildBay(g, planet = 'meadow') {
   const lined = LINED[planet] || LINED.meadow, wood = mat(lined[3], { rough: .9 });
-  // Deck and ramp
+  // Deck and ramp. The top of the ramp lies over the edge of the dark floor, so neither cuts through the other.
   add(g, cyl(R, R + .1, .5, 16), deep, [0, -.12, 0]); add(g, cyl(R - .1, R - .1, .06, 16), dark, [0, .14, 0]); add(g, new T.TorusGeometry(R + .03, .022, 4, 28, PI * .8), glow, [0, .07, 0], [PI / 2, 0, PI * .1]);
-  const ramp = group(g, [.36, .105, R]); ramp.rotation.x = .2; add(ramp, box(1.15, .07, .75, .02), shell); for (const z of [-.04, .12, .28]) add(ramp, box(.85, .02, .05, .005), dark, [0, .04, z]);
+  const ramp = group(g, [.36, .089, R + .15]); ramp.rotation.x = .22; add(ramp, box(1.15, .07, .8, .02), shell); for (const z of [-.06, .1, .26]) add(ramp, box(.85, .02, .05, .005), dark, [0, .04, z]);
   // A wall that is high at the back and low at the sides, so that big animals can look out
   for (let i = -2; i <= 2; i++) {
     const a = i * .64, h = [1.85, 1.35, .72][Math.abs(i)], w = 1.3, p = group(g, [-Math.sin(a) * (R - .16), FLOOR, -Math.cos(a) * (R - .16)]); p.rotation.y = a;
