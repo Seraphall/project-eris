@@ -88,17 +88,17 @@ export function buildHollow(scene, hollow, found, words) {
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
   function plant(parent, id, spots) { for (const [geo, c, o] of PLANTS[id]) { const m = new T.InstancedMesh(geo, mat(c, o), spots.length); spots.forEach(([x, h, z, k], i) => m.setMatrixAt(i, M.compose(V.set(x, h, z), Q.setFromEuler(E.set(0, x * 7 + z * 3, 0)), S.setScalar(k)))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; parent.add(m); } }
   const bed = (n, r0, r1, k0, k1) => { const list = []; for (let tries = 0; list.length < n && tries < n * 20; tries++) { const a = rnd() * 2 * PI, r = r0 + (r1 - r0) * rnd(), p = out(Math.sin(a) * r, Math.cos(a) * r), { lx, lz } = into(p.x, p.z); if (lz > 0 && Math.abs(lx) < 1.1 || Math.hypot(p.x - KEPT.x, p.z - KEPT.z) < 1.25) continue; list.push([p.x, y, p.z, k0 + rnd() * (k1 - k0)]); } return list; };
-  const inner = group(scene, [0, 0, 0], 'garden'), sedge = bed(26, BASIN + .25, BASIN + 1, .75, 1.15); plant(inner, 'sedge', sedge); plant(inner, 'bellfern', bed(22, 3.6, 6.1, .6, 1.25)); plant(inner, 'threadgrass', bed(9, 3.6, 6, .8, 1.1)); plant(inner, 'reed', bed(8, BASIN + .1, BASIN + .4, .6, .9));
-  targets.sedge = sedge.filter((_, i) => i % 5 === 0).map(([x, h, z]) => ({ id: 'sedge', x, y: h + .5, z }));
+  const inner = group(scene, [0, 0, 0], 'garden'), sedge = bed(26, BASIN + .25, BASIN + 1, .75, 1.15); plant(inner, 'sedge', sedge); plant(inner, 'bellfern', bed(22, 3.6, 6.1, .6, 1.25)); plant(inner, 'threadgrass', bed(9, 3.6, 6, .8, 1.1)); const reeds = bed(8, BASIN + .1, BASIN + .4, .6, .9); plant(inner, 'reed', reeds);
+  const scans = (id, list, up) => list.map(([x, h, z, k]) => ({ id, x, y: h + up * k, z })); targets.sedge = scans('sedge', sedge, .6); targets.reed = scans('reed', reeds, .7);
   // --- Sedge that ERIS has planted around the ponds. It rises when it is new.
   const banks = Object.fromEntries(PONDS.map(p => {
     const g = group(scene, [0, p.y - .3, 0], 'sedge'), list = [], more = random(p.x * 31 | 0); for (let i = 0; i < 90 && list.length < 34; i++) { const a = more() * 2 * PI, r = p.r - .9 + more() * 1.8, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (nearChannel(x, z)[0] > 1.2 && Math.hypot(x - p.pump[0], z - p.pump[1]) > 1.6) list.push([x, Math.max(heightAt(x, z), pondLevel(p, 1) - .25) - .05 - (p.y - .3), z, .8 + more() * .5]); }
-    plant(g, 'sedge', list); g.visible = hollow.sown.has(p.id); return [p.id, { g, k: g.visible ? 1 : 0 }];
+    plant(g, 'sedge', list); g.visible = hollow.sown.has(p.id); const spots = scans('sedge', list.map(([x, h, z, k]) => [x, h + p.y - .3, z, k]), .6); for (const s of spots) s.on = g.visible; return [p.id, { g, spots, k: g.visible ? 1 : 0 }];
   }));
 
   let gone = hollow.open ? 1 : 0, shown = false, clock = 0, was = 0; door.off = hollow.open;
   return {
-    targets, turners: turners.map(t => t.at), found: [...Object.values(targets).flat()],
+    targets, turners: turners.map(t => t.at), found: [...Object.values(targets).flat(), ...Object.values(banks).flatMap(b => b.spots)],
     waterAt: (x, z) => Math.hypot(x - KEEPER.x, z - KEEPER.z) < BASIN - .1 ? y + .14 : -99,
     update(dt, { body, on, log, wake }) {        // on: does ERIS have the light scanner? log: what has been scanned
       clock += dt; lit.value += ((on ? 1 : 0) - lit.value) * (1 - Math.exp(-dt * 2)); const near = p => Math.hypot(p.x - body.x, p.z - body.z);
@@ -108,7 +108,7 @@ export function buildHollow(scene, hollow, found, words) {
       gone = clamp(gone + (hollow.open ? dt / 2.4 : -1)); door.off = gone > .75; slide.position.y = y - smooth(.1, 1, gone) * (HOLLOW.tall + .25); slide.visible = gone < 1;
       for (const t of turners) { const k = smooth(.2, 1, gone); t.g.position.y = t.h - k * 1.5; t.solid.y1 = t.h + 1.55 - k * 1.28; }        // out of the way once they have done their work
       const d = near(HOLLOW), here = d < 40; pool.visible = mill.visible = inner.visible = here && gone > 0; if (here) { const k = tip(clock); if (k > .5 && was <= .5 && d < 14 && gone > 0) sound.play('trickle', { at: KEEPER }); was = k; pool.material.uniforms.wake.value = wake; }
-      for (const id in banks) { const b = banks[id], want = hollow.sown.has(id) ? 1 : 0; b.k = clamp(b.k + (want ? dt / 2.6 : 0)); b.g.visible = b.k > 0; b.g.scale.y = Math.max(.01, smooth(0, 1, b.k)); }
+      for (const id in banks) { const b = banks[id], want = hollow.sown.has(id) ? 1 : 0; b.k = clamp(b.k + (want ? dt / 2.6 : 0)); b.g.visible = b.k > 0; for (const s of b.spots) s.on = b.k > .6; b.g.scale.y = Math.max(.01, smooth(0, 1, b.k)); }
     },
   };
 }

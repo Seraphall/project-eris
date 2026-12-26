@@ -19,9 +19,9 @@ export const meadow = {
   treats: ['seeds', 'juice'],
   gauges: { names: { east: 'East', west: 'West', south: 'South' }, path: 'M12 2C8 8 4 12.5 4 18a8 8 0 0 0 16 0C20 12.5 16 8 12 2Z', colour: '#6fd8e0' },
   reach: { keeper: 5.5, belltree: 7, turbine: 9, pump: 7, gate: 5.5, dewback: 6.5, petalwing: 6 },       // how far the scanner reaches, 4.8 m for the rest
-  size: { asked: [.6, .7, .9], given: [.6, .7, .9], quiet: [.6, .7, .9], kept: [.6, .7, .9], keeper: [.6, .6, 1], turner0: [.5, .6, .8], turner1: [.5, .6, .8], turner2: [.5, .6, .8], slab: [1.1, .4, .5], belltree: [1, 3.8, 1.5], turbine: [2.2, 2.4, 1.6], pump: [.9, 1.4, 1.4], gate: [1, .5, .8], dewback: [.7, .5, .5], threadgrass: [.4, .5, .4], lily: [.6, .15, .05] },       // tap area in metres: radius, up, down
+  size: { asked: [.6, .7, .9], given: [.6, .7, .9], quiet: [.6, .7, .9], kept: [.6, .7, .9], keeper: [.6, .6, 1], turner0: [.5, .6, .8], turner1: [.5, .6, .8], turner2: [.5, .6, .8], slab: [1.1, .4, .5], belltree: [1, 3.8, 1.5], turbine: [2.2, 2.4, 1.6], pump: [.9, 1.4, 1.4], gate: [1, .5, .8], dewback: [.7, .5, .5], threadgrass: [.4, .5, .4], lily: [.6, .15, .05], reed: [.35, .5, .6], sedge: [.35, .4, .5] },       // tap area in metres: radius, up, down
   dome: { places: {
-    belltree: [0, 0, .33], bellfern: [.5, .95, .72], threadgrass: [2.2, .95, .62], thirstbulb: [3.5, 1, .85], lily: [5, 1.05, .62],
+    belltree: [0, 0, .33], bellfern: [.5, .95, .72], threadgrass: [2.2, .95, .62], thirstbulb: [3.5, 1, .85], lily: [5, 1.05, .62], reed: [5.6, .9, .55],
     gate: [1.3, 1.75, .2], pump: [2.85, 1.75, .19], turbine: [4.15, 1.72, .14], tablet: [6.05, 1.8, .42],
     sedge: [2.75, .75, .6], keeper: [.55, 1.85, .3], asked: [2.1, 1.95, .3], given: [3.5, 1.95, .3], quiet: [4.8, 1.95, .3], kept: [5.45, 1.95, .3],
     dewback: [0, 1.42, .36, { walk: .2 }], skitter: [0, .62, .75, { walk: .32, side: true }], hopper: [5.45, 1.5, .8, { hop: true }], petalwing: [0, .7, .8, { fly: 1.25 }],

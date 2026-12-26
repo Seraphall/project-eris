@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from './eris.js';
 import { BASE, COURT, PONDS, TURBINE, dome, hash, heightAt, nearChannel, noise, random, smooth, solids, terrain } from './level.js';
-import { PLANTS, WET, bake, feet, living, reach, scatter } from './living.js';
+import { PLANTS, WET, bake, feet, living, reach, scatter, wetness } from './living.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from './carpet.js';
 import { buildDaylight, dark } from './daylight.js';
 import { offStation } from './station/places.js';
@@ -104,6 +104,7 @@ export function buildWorld(scene) {
   // Reeds and flowers that only stand where there is water
   const bank = PONDS.flatMap(p => [...Array(46)].map(() => { const a = rnd() * 6.283, r = p.r + (rnd() - .35) * 1.3, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; return nearChannel(x, z)[0] > 1 && Math.hypot(x - p.pump[0], z - p.pump[1]) > 1.4 ? [x, heightAt(x, z) - .05, z, .7 + rnd() * .6, rnd() * 6.3, (rnd() - .5) * .15] : null; }).filter(Boolean));
   plant(PLANTS.reed, bank, { alive: { shrink: 1, bend: true } });
+  for (const [x, y, z, k] of bank) found.push({ id: 'reed', x, y: y + .7 * k, z, get on() { return wetness(x, z) > .6; } });       // only once they are tall enough to see
 
   // --- Motes by day. After dark they are fireflies, and most of them keep to land that has recovered.
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([...Array(80)].flatMap(() => [rnd() * 20, rnd() * 5, rnd() * 20]), 3));
