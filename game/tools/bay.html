@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wildlife bay model</title>
+<meta name="claude:search" content="An interactive 3D model of the wildlife bay for Project ERIS, a low-poly game about a small robot that restores damaged planets. Turn the bay around, switch between six planets, and tap a part to see what it is for.">
+<style>
+:root{color-scheme:light;--ink:#17211f;--panel:#fbfcf9;--line:#c5d0c8;--hot:#c8442c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font:16px/1.45 Oxanium,system-ui,sans-serif;color:var(--ink);background:#cfe3d8;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#stage{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+h1{position:absolute;left:18px;top:14px;margin:0;font-size:clamp(24px,4vw,36px);line-height:1.05;font-weight:600;pointer-events:none}
+.night h1{color:#eaf4ff}
+footer{background:var(--panel);padding:12px 16px 14px;display:grid;gap:10px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#parts button[aria-pressed=true]{background:var(--hot);border-color:var(--hot)}
+button:focus-visible{outline:3px solid #2f7fd0;outline-offset:2px}
+#say{margin:0;min-height:4.4em;max-width:68ch}
+@media(min-width:760px){#say{min-height:2.9em}}
+</style>
+</head>
+<body>
+<div id="stage"><h1>Wildlife bay</h1></div>
+<footer><div class="row" id="planets" role="group" aria-label="Planet"></div><div class="row" id="parts" role="group" aria-label="Part of the bay"></div><p id="say" aria-live="polite"></p></footer>
+<script type="module">
+// A page for looking at the wildlife bay's model on every planet, with friends, a partner and a patient in it. Run it with `npx vite`, at /tools/bay.html.
+import '@fontsource/oxanium/400.css'; import '@fontsource/oxanium/600.css';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import ERIS from '../src/eris.js';
+import { FLIES, SEATS, buildBay, seat } from '../src/station/bay.js';
+import { modelOf as meadow } from '../src/life.js';
+import { modelOf as forest } from '../src/night/life.js';
+import { modelOf as coast } from '../src/coast/life.js';
+import { modelOf as sky } from '../src/sky/life.js';
+import { modelOf as ice } from '../src/ice/life.js';
+import { modelOf as city } from '../src/city/life.js';
+import { BEASTS, beastOf } from '../src/nature/beasts.js';
+
+// who: friends at home, with sizes. partner and patient: one each.
+const PLANETS = {
+  meadow: { name: 'Sedgemere', of: meadow, air: '#cfe3d8', ground: '#8fb566', who: { dewback: .72, skitter: 1.2, petalwing: 1.5 }, partner: ['tuftling', 1.3], patient: ['hopper', 1.2, 'A pond hopper that dried out. It wants water.'] },
+  forest: { name: 'Gloamwold', of: forest, air: '#1d3a4a', ground: '#2f5f5c', night: true, who: { moonhart: .62, duskwing: 1.5, capling: 1.2 }, partner: ['glintmole', 1.2], patient: ['hushowl', .85, 'A hushowl that was dazzled by the lamps. It wants the dark.'] },
+  coast: { name: 'Stillsound', of: coast, air: '#d5e3e4', ground: '#d8c9a0', who: { lullseal: .62, thrumble: 1.6, knockshell: 1.5 }, partner: ['dunepip', 1.3], patient: ['foamgull', .95, 'A foamgull that was deafened by the horns. It wants quiet.'] },
+  ice: { name: 'Hoarfell', of: ice, air: '#d3e0ee', ground: '#e8eff6', who: { mufflox: .5, cinderwing: 1.6, mosshare: 1 }, partner: ['pipfox', 1.15], patient: ['thawgoose', .6, 'A thaw goose with frozen wings. It wants warmth.'] },
+  sky: { name: 'Driftholm', of: sky, air: '#d9def0', ground: '#86bd78', who: { anchorback: .52, ribbonray: 1.5, puffkit: 1.3 }, partner: ['rootpup', 1.1], patient: ['kitefinch', 1.1, 'A kitefinch worn out from never landing. It wants quiet.'] },
+  city: { name: 'Fathomstead', of: city, air: '#c9dcdc', ground: '#a9a894', who: { rillotter: .8, lamplet: 1.5, tilecrab: 1.2 }, partner: ['sillmarten', 1.1], patient: ['rooftern', 1, 'A rooftern with clogged feathers. It wants water.'] },
+};
+const PARTS = {
+  whole: ['Whole bay', null, () => 'Every friend that is home rests here at once, each in the kind of place it likes. ERIS can walk up the ramp and in between them.'],
+  nest: ['Nest', 'nest', () => 'For the big ones. The two small mats beside it are for small ones. All three are lined with whatever grows on this planet.'],
+  pool: ['Pool', 'pool', () => 'For swimmers, with stones to climb out on.'],
+  perch: ['Perch', 'perch', () => 'A branch from this planet, for whatever flies.'],
+  table: ['Care table', 'table', p => `${p.patient[2]} The ring scans the patient, and the four lamps are the ways it can rest: water, warmth, darkness or quiet.`],
+  pad: ['Partner\'s pad', 'pad', () => 'The animal that is coming along with ERIS waits here, beside the ramp. The post has a light for each friend, and the partner\'s scarf.'],
+};
+const stage = document.querySelector('#stage'), $ = id => document.getElementById(id), gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.shadowMap.enabled = true; stage.prepend(gl.domElement); gl.domElement.setAttribute('aria-label', 'The wildlife bay. Drag to turn it.');
+const S = new THREE.Scene(), hemi = new THREE.HemisphereLight('#eef3ff', '#7b8580', 1.7), sun = new THREE.DirectionalLight('#fff4e0', 2.4); sun.position.set(-5, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); sun.shadow.bias = -.001; sun.shadow.normalBias = .03; S.add(hemi, sun);
+const soil = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ roughness: 1 })); soil.rotation.x = -Math.PI / 2; soil.receiveShadow = true; S.add(soil);
+const eris = ERIS.designs.eris(); eris.setSkin('silver'); eris.root.position.set(3.25, 0, 1.5); eris.root.rotation.y = -1.9; eris.root.traverse(o => { o.castShadow = o.isMesh; }); S.add(eris.root);
+const cam = new THREE.PerspectiveCamera(34, 1, .1, 150), orbit = new OrbitControls(cam, gl.domElement); Object.assign(orbit, { enableDamping: true, enablePan: false, minDistance: 2.2, maxDistance: 17, maxPolarAngle: 1.5 });
+let bay = null, holder = null, beasts = [], planet = 'meadow', part = 'whole', goal = null;
+
+function show(id) {
+  planet = id; const p = PLANETS[id]; holder?.removeFromParent(); holder = new THREE.Group(); S.add(holder); bay = buildBay(holder, id); beasts = [];
+  const put = (who, k, size) => { const q = BEASTS[who] ? beastOf(who) : p.of(who); q.g.scale.setScalar(size); bay.seats[k].add(q.g); beasts.push({ ...q, fly: FLIES.includes(who) }); };
+  for (const [who, k] of Object.entries(seat(Object.keys(p.who)))) put(who, k, p.who[who]); put(p.partner[0], 'pad', p.partner[1]); put(p.patient[0], 'table', p.patient[1]);
+  holder.traverse(o => { if (o.isMesh && !o.material.isShaderMaterial) o.castShadow = o.receiveShadow = true; });
+  S.background = new THREE.Color(p.air); S.fog = new THREE.Fog(p.air, 16, 48); soil.material.color.set(p.ground); hemi.intensity = p.night ? 1.1 : 1.7; hemi.color.set(p.night ? '#8fb4e0' : '#eef3ff'); sun.color.set(p.night ? '#a9cdff' : '#fff4e0'); sun.intensity = p.night ? 1.3 : 2.4; stage.classList.toggle('night', !!p.night); mark();
+}
+function view(id, now) {
+  part = id; const s = SEATS[PARTS[id][1]], far = Math.max(1, 1.25 / cam.aspect), to = s ? new THREE.Vector3(s[0], s[1] + .45, s[2]) : new THREE.Vector3(.15, 1.05, .1), from = s ? to.clone().add(new THREE.Vector3(s[0] * .15 + .5, 1.2, 3.3).multiplyScalar(far ** .5)) : to.clone().add(new THREE.Vector3(3.6, 2.3, 7.6).multiplyScalar(far));
+  goal = { to, from }; if (now) { orbit.target.copy(to); cam.position.copy(from); goal = null; } mark();
+}
+function mark() { for (const b of document.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.id === (b.parentNode.id === 'planets' ? planet : part)); $('say').textContent = PARTS[part][2](PLANETS[planet]); }
+const chip = (box, id, text, run) => { const b = document.createElement('button'); b.textContent = text; b.dataset.id = id; b.onclick = () => { run(id); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }; $(box).append(b); };
+for (const id in PLANETS) chip('planets', id, PLANETS[id].name, show); for (const id in PARTS) chip('parts', id, PARTS[id][0], id => view(id));
+orbit.addEventListener('start', () => { goal = null; });
+const fit = () => { const { clientWidth: w, clientHeight: h } = stage; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }, sized = new ResizeObserver(fit); sized.observe(stage); fit();
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, clock = new THREE.Clock(); let t = 1.2;
+function frame() {
+  const dt = Math.min(.05, clock.getDelta()); if (!still) t += dt; ERIS.uniforms.uTime.value = t;
+  if (goal) { const k = still ? 1 : 1 - Math.exp(-dt * 5); orbit.target.lerp(goal.to, k); cam.position.lerp(goal.from, k); if (cam.position.distanceTo(goal.from) < .01) goal = null; } orbit.update();
+  bay.update(t, 3, true); beasts.forEach((b, i) => { const s = t + i * 2.7; if (b.fly) b.g.position.y = .14 + Math.sin(s * 1.4) * .05; b.g.rotation.y = Math.sin(s * .23) * .35; b.pose?.(s, 0, { walked: 0, treat: '' }); });
+  eris.update(still ? 0 : dt, { act: 'rest', dist: 0, face: 'happy' }); gl.render(S, cam);
+}
+show('meadow'); view('whole', true); gl.setAnimationLoop(frame); globalThis.bayPage = { show, view: id => view(id, true), frame, stop: () => gl.setAnimationLoop(null) };
+</script>
+</body>
+</html>

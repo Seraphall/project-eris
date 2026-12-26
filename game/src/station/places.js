@@ -2,10 +2,16 @@
 // `face` is the way the front looks. No rendering, so levels and tests can use it.
 export const PLACES = {
   greenhouse: { x: -5, z: -1.3, face: .75, hx: 1.65, hz: .95, tall: 2.3 },
-  bay: { x: -2.9, z: -5.7, face: .4, hx: 1.65, hz: 1.05, tall: 2.2 },
+  bay: { x: -2.9, z: -5.7, face: .4, r: 2.3 },
 };
 // Solids for a planet's level. They stay off until the base has unfolded.
-export const stationSolids = base => Object.entries(PLACES).map(([id, p]) => ({ type: 'box', kind: 'station', id, x: base.x + p.x, z: base.z + p.z, yaw: p.face, hx: p.hx, hz: p.hz, y0: base.y - 1, y1: base.y + p.tall, off: true }));
+const DECK = .17;       // ERIS can step up onto the bay's deck and walk between the animals
+export function stationSolids(base) {
+  const one = (id, p, o) => { const c = Math.cos(p.face), n = Math.sin(p.face), { x = 0, z = 0, yaw = 0, tall, ...rest } = o; return { kind: 'station', id, x: base.x + p.x + x * c + z * n, z: base.z + p.z - x * n + z * c, yaw: p.face + yaw, y0: base.y - 1, y1: base.y + tall, off: true, ...rest }; };
+  const { greenhouse: g, bay: b } = PLACES, wall = i => { const a = i * .64; return one('bay', b, { type: 'box', x: -Math.sin(a) * 2.14, z: -Math.cos(a) * 2.14, yaw: a, hx: .66, hz: .08, tall: DECK + [1.85, 1.35, .72][Math.abs(i)] }); };
+  return [one('greenhouse', g, { type: 'box', hx: g.hx, hz: g.hz, tall: g.tall }), one('bay', b, { type: 'cyl', r: b.r, tall: DECK }), ...[-2, -1, 0, 1, 2].map(wall),
+    one('bay', b, { type: 'cyl', x: -1.02, z: -.5, r: .9, tall: DECK + .9 }), one('bay', b, { type: 'cyl', x: 1.25, z: -.42, r: .74, tall: DECK + .5 }), one('bay', b, { type: 'box', x: .16, z: -1.12, hx: .5, hz: .3, tall: DECK + .7 }), one('bay', b, { type: 'cyl', x: 1.86, z: .78, r: .12, tall: DECK + 1.4 })];
+}
 // Is a spot clear of the buildings and the ground in front of them? For keeping plants out. The workshop stood on the last spot before it moved to the ship.
 // That stays open, because plants are strewn by chance in a fixed order, and filling it would move everything else on every planet.
 const CLEAR = [...Object.values(PLACES), { x: 2, z: -5.5 }];

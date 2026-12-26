@@ -55,8 +55,8 @@ test('the buildings stand clear of the pod, the dome and each other, with flat g
   for (const land of [VALLEY, FOREST_LAND, COAST_LAND, ICE_LAND, SKY_LAND]) {
     const all = stationSolids(land.base), { base } = land;
     for (const s of all) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1]]) {
-      const c = Math.cos(s.yaw), n = Math.sin(s.yaw), x = s.x + a * s.hx * c + b * s.hz * n, z = s.z - a * s.hx * n + b * s.hz * c; assert.ok(Math.abs(land.heightAt(x, z) - base.y) < .3, `${s.id} on a slope: ${land.heightAt(x, z) - base.y}`);
-      assert.ok(Math.hypot(x - base.x, z - base.z) > 2.2); assert.ok(Math.hypot(x - land.dome.x, z - land.dome.z) > land.dome.r + .3, `${s.id} in the dome`); for (const q of all) if (q !== s) assert.ok(!covers({ ...q, off: false }, x, z, .5), `${s.id} in ${q.id}`);
+      const c = Math.cos(s.yaw), n = Math.sin(s.yaw), hx = s.hx ?? s.r * .71, hz = s.hz ?? s.r * .71, x = s.x + a * hx * c + b * hz * n, z = s.z - a * hx * n + b * hz * c; assert.ok(Math.abs(land.heightAt(x, z) - base.y) < .3, `${s.id} on a slope: ${land.heightAt(x, z) - base.y}`);
+      assert.ok(Math.hypot(x - base.x, z - base.z) > 2.2); assert.ok(Math.hypot(x - land.dome.x, z - land.dome.z) > land.dome.r + .3, `${s.id} in the dome`); for (const q of all) if (q.id !== s.id) assert.ok(!covers({ ...q, off: false }, x, z, .5), `${s.id} in ${q.id}`);
       for (const q of land.solids) if (q.kind !== 'station') assert.ok(!covers(q, x, z, .2), `${s.id} in ${q.kind}`);
     }
   }
