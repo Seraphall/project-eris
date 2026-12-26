@@ -5,9 +5,10 @@ import ERIS from '../eris.js';
 import { DEEP, PONDS, clamp, hash, heightAt, nearChannel, pondLevel, random, smooth } from '../level.js';
 import { land } from '../land.js';
 import { PLANTS, bake, feet, merge } from '../living.js';
-import { pondShader } from '../waterworks.js';
+import { fallShader, pondShader, ringShader } from '../waterworks.js';
 import { sound } from '../sound.js';
 import { ANSWER, BASIN, HOLLOW, KEEPER, KEPT, ROCKS, SIDES, STONES, SYMBOLS, TURNERS, door, into, out } from './rules.js';
+import { ALONG, BACK, FEED, LIP, N, PIVOT, POOL, TIP, airtime, aloft, angle, fallen, fed, floor, flow, half, place, rim, share, surface, thick } from './pour.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const stone = () => mat('#5d6b69', { rough: .9, rim: .15, pulse: true }), cap = () => mat('#93a39c', { rough: .9, rim: .15, pulse: true }), rock = () => mat('#9aa58c', { rough: .95, rim: .15 }), bronze = () => mat('#b98a4e', { rough: .45, metal: .35, rim: .3 });
@@ -46,19 +47,59 @@ export function stele(g, id) { const tall = id === 'kept' ? 1.9 : 1.75; add(g, l
 const FRONT = [.96, -.03];        // where the writing lies on a stone: height, and how far it leans back
 const write = (g, id, keep) => { const m = add(g, WRITING[id](), ink(keep), [0, FRONT[0], .235], [FRONT[1] * 1.2, 0, 0]); m.castShadow = false; m.renderOrder = 2; return m; };
 
+// An open channel along z. Each step: [z, half the width inside, height of the floor, height of the rim]. A step whose floor is as high as its rim is solid.
+function gutter(steps, wall = .028) {
+  const v = [], tri = (...p) => v.push(...p.flat()), R = steps.map(([z, w, f, r, under = f - .04]) => [[w + wall * .4, under], [w + wall, r], [w, r], [w - .01, f], [.01 - w, f], [-w, r], [-w - wall, r], [-w - wall * .4, under]].map(p => [...p, z]));
+  for (let i = 1; i < R.length; i++) for (let j = 0; j < 8; j++) { const k = (j + 1) % 8, A = R[i - 1], B = R[i]; tri(A[j], A[k], B[k]); tri(A[j], B[k], B[j]); }
+  const f = R.at(-1), b = R[0]; for (const [i, j, k] of [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 7], [7, 4, 5], [7, 5, 6]]) { tri(f[i], f[j], f[k]); tri(b[i], b[k], b[j]); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
+}
+// The water of the tipping cup, one mesh whose points are set every frame: what lies in the trough, what falls from its mouth, what feeds it, and drops
+const SIDE = 8, STEPS = 18, FEEDS = 6, DROPS = 14, REACH = .9;
+function cupWater(g) {
+  const count = N * 2 + 2 + (STEPS + 1 + FEEDS + 1) * SIDE + 4 + DROPS * 6, pos = new Float32Array(count * 3), run = new Float32Array(count * 2), foam = new Float32Array(count), index = []; let n = 0;
+  const strip = m => { for (let i = 0; i < m - 1; i++) { const a = n + i * 2; index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } n += m * 2; };
+  strip(N + 1); for (const m of [STEPS, FEEDS]) { for (let i = 0; i < m; i++) for (let j = 0; j < SIDE; j++) { const a = n + i * SIDE + j, b = n + i * SIDE + (j + 1) % SIDE; index.push(a, b, b + SIDE, a, b + SIDE, a + SIDE); } n += (m + 1) * SIDE; }
+  strip(2); for (let i = 0; i < DROPS; i++, n += 6) for (const s of [0, 1]) for (let j = 0; j < 4; j++) index.push(n + s, n + 2 + j, n + 2 + (j + 1) % 4);
+  const geo = new T.BufferGeometry(); geo.setIndex(index); for (const [k, a, size] of [['position', pos, 3], ['flow', run, 2], ['foam', foam, 1]]) geo.setAttribute(k, new T.BufferAttribute(a, size).setUsage(T.DynamicDrawUsage));
+  geo.boundingSphere = new T.Sphere(new T.Vector3(0, 1, .3), 1.6); add(g, geo, fallShader());
+  const rings = add(g, new T.RingGeometry(.001, REACH, 24, 7).rotateX(-PI / 2), ringShader(REACH), [0, POOL + .012, 0]); rings.renderOrder = 1;
+  const put = (x, y, z, u, v, f) => { pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z; run[n * 2] = u; run[n * 2 + 1] = v; foam[n++] = f; };
+  // One ring of a stream around p, square to the way it moves: half as wide as w, half as thick as h
+  const hoop = (p, w, h, v, f) => { const l = Math.hypot(p.vz, p.vy) || 1, ny = p.vz / l, nz = -p.vy / l; for (let j = 0; j < SIDE; j++) { const a = (j + .5) / SIDE * 2 * PI, s = Math.sin(a) * h; put(Math.cos(a) * w, p.y + s * ny, p.z + s * nz, Math.cos(a) * 1.3, v, f); } };
+  return t => {
+    const a = angle(t), tops = surface(t), q = flow(t), world = ALONG.map((z, i) => place(z, tops[i], a)); n = 0;
+    // The feed lands on the water, or on the metal when the trough is empty
+    let end = .3; for (let i = 0; i < 12; i++) { const p = fed(end); let k = 1; while (k < N - 1 && world[k][0] < p.z) k++; const [z0, y0] = world[k - 1], [z1, y1] = world[k], y = y0 + (y1 - y0) * clamp((p.z - z0) / (z1 - z0)); end = Math.max(.02, end + (p.y - y) / -p.vy * .7); }
+    const hit = fed(end).z, slid = t % TIP * .4 + (1 - share(t)) * 2.4;
+    world.forEach(([z, y], i) => { const w = half(ALONG[i]) - .006, near = Math.max(0, 1 - Math.abs(z - hit) / .16), wave = near * .006 * Math.sin(t * 19 + i * 2.1) + (tops[i] > floor(ALONG[i]) ? .002 * Math.sin(t * 7 - i) : 0); for (const s of [-1, 1]) put(s * w, y + wave * s, z, s * .5, ALONG[i] * 5 - slid * 5, near * .7 + q * .35 * i / N); });
+    { const [z, y] = place(LIP, floor(LIP) - .012, a); for (const s of [-1, 1]) put(s * (half(LIP) - .006), y, z, s * .5, 0, q * .4); }        // the front of the water, at the mouth
+    const land = aloft(t); for (let i = 0; i <= STEPS; i++) {
+      const s = i / STEPS * land, born = t - s, p = fallen(born, s), m = thick(born), k = s / land, rough = 1 + k * (.16 * Math.sin(born * 41) + .12 * Math.sin(born * 67 + 1)); p.y = Math.max(p.y, POOL - .01);
+      hoop(p, m * rough * (half(LIP) - .008 + (.05 - half(LIP)) * smooth(0, .8, k)), m * rough * (.022 + .02 * smooth(0, .7, k)), -born * 7, .15 + k * .6);
+    }
+    for (let i = 0; i <= FEEDS; i++) { const s = i / FEEDS * end, r = .024 - .009 * i / FEEDS + .003 * Math.sin((t - s) * 31); hoop(fed(s), r * 1.25, r, -(t - s) * 5, .25); }
+    for (const z of [-.62, FEED.z]) for (const s of [-1, 1]) put(s * .034, FEED.y + .012, z, s * .3, z * 4 - t * 2, .1);
+    for (let i = 0; i < DROPS; i++) {        // thrown up where the stream lands
+      const T0 = .5, c = Math.floor(t / T0 - i / DROPS), at = (c + i / DROPS) * T0, age = t - at, born = at - aloft(at), r = hash(i * 7.3 + c, i), b = hash(c, i * 3.1), dir = (i + r) * 2.4, v = .25 + b * .45, y = POOL + (1 + r * .7) * age - 3.2 * age * age;
+      const from = fallen(born, airtime(born)), size = y > POOL ? (.012 + b * .014) * thick(born) : 0, x = Math.cos(dir) * v * age, z = from.z + Math.sin(dir) * v * age;
+      for (const s of [1, -1]) put(x, y + s * size * 1.3, z, 0, 0, .8); for (let j = 0; j < 4; j++) put(x + [1, 0, -1, 0][j] * size, y, z + [0, 1, 0, -1][j] * size, 0, 0, .8);
+    }
+    for (const k in geo.attributes) geo.attributes[k].needsUpdate = true;
+    const late = t - aloft(t); rings.position.z = fallen(late, airtime(late)).z; let any = 0; rings.material.uniforms.q.value.forEach((_, i, list) => { any += list[i] = thick(late - i / 7 * REACH / .5); }); rings.visible = any > .01; return thick(late);       // how much is landing
+  };
+}
 // A post with a bronze trough that fills, tips over and swings back
-const TIP = 6;
 function cup(g) {
   add(g, cyl(.42, .55, .5, 8), stone(), [0, .1, 0]); add(g, cyl(.46, .46, .1, 8), cap(), [0, .38, 0]); for (const s of [-1, 1]) add(g, loft([[.3, .1, .22, .03], [1.45, .08, .14, .03]]), stone(), [s * .3, 0, 0], [-PI / 2, 0, 0]);
-  add(g, cyl(.05, .05, .74, 6), bronze(), [0, 1.3, 0], [0, 0, PI / 2]); add(g, cyl(.05, .06, 1.5, 6), bronze(), [0, 1, -.42]); add(g, box(.09, .06, .5, .02), bronze(), [0, 1.76, -.2]); bake(g);
-  const arm = group(g, [0, 1.3, 0], 'trough'); add(arm, loft([[-.6, .24, .2, .05], [.2, .3, .24, .06], [.72, .22, .12, .04]]), bronze()); add(arm, box(.2, .02, .8, .005), mat('#6fd0cc', { rough: .2, glow: .25 }), [0, .115, .12]); bake(arm);
-  const pour = add(g, new T.PlaneGeometry(.16, 1.1, 1, 1), mat('#a9e2dc', { rough: .2, glow: .3, double: true }), [0, .75, .78]); pour.castShadow = false;
-  return t => { const u = (t % TIP) / TIP, k = smooth(.6, .7, u) * (1 - smooth(.86, .96, u)); arm.rotation.x = -.16 + k * .85; pour.visible = k > .5; pour.scale.y = Math.max(.05, k * k); return k; };
+  for (const s of [-1, 1]) add(g, cyl(.05, .05, .24, 6), bronze(), [s * .26, PIVOT, 0], [0, 0, PI / 2]); add(g, cyl(.05, .06, 1.9, 6), bronze(), [0, .9, -.66]); add(g, gutter([[-.74, .036, FEED.y + .04, FEED.y + .04, FEED.y - .06], [-.64, .036, FEED.y + .04, FEED.y + .04, FEED.y - .06], [-.635, .036, FEED.y - .02, FEED.y + .04], [FEED.z, .036, FEED.y - .02, FEED.y + .03]], .02), bronze()); bake(g);
+  const arm = group(g, [0, PIVOT, 0], 'trough'), step = z => [z, half(z), floor(z), rim(z)]; add(arm, gutter([[-.5, half(-.5) - .02, rim(-.5) - .02, rim(-.5) - .02, floor(-.5)], [BACK - .005, half(BACK), rim(BACK), rim(BACK), floor(BACK) - .04], ...[BACK, .12, .15, LIP].map(step)]), bronze());
+  const pour = cupWater(g); return t => { arm.rotation.x = angle(t); return pour(t); };
 }
 // Models for the log and the ecodome
 export const HIDDEN = {
   ...Object.fromEntries([...STONES, KEPT].map(s => [s.id, g => { stele(g, s.id); add(g, WRITING[s.id](), mat('#c9b2ff', { glow: 1, double: true }), [0, FRONT[0], .245], [FRONT[1] * 1.2, 0, 0]); }])),
-  keeper(g) { cup(g)(0); },
+  keeper(g) { cup(g)(TIP * .45); },
 };
 
 export function buildHollow(scene, hollow, found, words) {
@@ -82,7 +123,7 @@ export function buildHollow(scene, hollow, found, words) {
   });
   // --- The garden: grass that never dried, a pool, and the machine that keeps it
   add(still, new T.CircleGeometry(7.1, 28), mat('#6fa956', { rough: .95, rim: .06 }), [HOLLOW.x, y + .035, HOLLOW.z], [-PI / 2, 0, 0]); add(still, new T.TorusGeometry(BASIN, .2, 5, 18), cap(), [KEEPER.x, y + .05, KEEPER.z], [PI / 2, 0, 0]); add(still, cyl(BASIN, BASIN, .04, 18), mat('#3f5d50', { rough: 1 }), [KEEPER.x, y + .03, KEEPER.z]);
-  const pool = add(scene, new T.CircleGeometry(BASIN - .1, 28).rotateX(-PI / 2), pondShader(), [KEEPER.x, y + .14, KEEPER.z]); const mill = group(scene, [KEEPER.x, y, KEEPER.z], 'keeper'); mill.rotation.y = HOLLOW.yaw; const tip = cup(mill); targets.keeper = { id: 'keeper', x: KEEPER.x, y: y + 1.2, z: KEEPER.z };
+  const pool = add(scene, new T.CircleGeometry(BASIN - .1, 28).rotateX(-PI / 2), pondShader(), [KEEPER.x, y + POOL, KEEPER.z]); const mill = group(scene, [KEEPER.x, y, KEEPER.z], 'keeper'); mill.rotation.y = HOLLOW.yaw; const tip = cup(mill); targets.keeper = { id: 'keeper', x: KEEPER.x, y: y + 1.2, z: KEEPER.z };
   bake(still);
   // Plants keep out of the way in, and leave the middle to the pool
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
@@ -99,7 +140,7 @@ export function buildHollow(scene, hollow, found, words) {
   let gone = hollow.open ? 1 : 0, shown = false, clock = 0, was = 0; door.off = hollow.open;
   return {
     targets, turners: turners.map(t => t.at), found: [...Object.values(targets).flat(), ...Object.values(banks).flatMap(b => b.spots)],
-    waterAt: (x, z) => Math.hypot(x - KEEPER.x, z - KEEPER.z) < BASIN - .1 ? y + .14 : -99,
+    waterAt: (x, z) => Math.hypot(x - KEEPER.x, z - KEEPER.z) < BASIN - .1 ? y + POOL : -99,
     update(dt, { body, on, log, wake }) {        // on: does ERIS have the light scanner? log: what has been scanned
       clock += dt; lit.value += ((on ? 1 : 0) - lit.value) * (1 - Math.exp(-dt * 2)); const near = p => Math.hypot(p.x - body.x, p.z - body.z);
       for (const s of [...STONES, KEPT]) { targets[s.id].on = on; kept[s.id].value += ((log.has(s.id) ? 1 : 0) - kept[s.id].value) * Math.min(1, dt * 1.5); }
@@ -107,7 +148,7 @@ export function buildHollow(scene, hollow, found, words) {
       turners.forEach((t, i) => { const d = -hollow.turns[i] * PI / 2 - t.a; t.a += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 5)); t.spin.rotation.y = t.a; t.keep.value += ((hollow.open ? 1 : 0) - t.keep.value) * Math.min(1, dt * 2); });
       gone = clamp(gone + (hollow.open ? dt / 2.4 : -1)); door.off = gone > .75; slide.position.y = y - smooth(.1, 1, gone) * (HOLLOW.tall + .25); slide.visible = gone < 1;
       for (const t of turners) { const k = smooth(.2, 1, gone); t.g.position.y = t.h - k * 1.5; t.solid.y1 = t.h + 1.55 - k * 1.28; }        // out of the way once they have done their work
-      const d = near(HOLLOW), here = d < 40; pool.visible = mill.visible = inner.visible = here && gone > 0; if (here) { const k = tip(clock); if (k > .5 && was <= .5 && d < 14 && gone > 0) sound.play('trickle', { at: KEEPER }); was = k; pool.material.uniforms.wake.value = wake; }
+      const d = near(HOLLOW), here = d < 40; pool.visible = mill.visible = inner.visible = here && gone > 0; if (here) { const k = tip(clock); if (k > .3 && was <= .3 && d < 14 && gone > 0) sound.play('trickle', { at: KEEPER }); was = k; pool.material.uniforms.wake.value = wake; }
       for (const id in banks) { const b = banks[id], want = hollow.sown.has(id) ? 1 : 0; b.k = clamp(b.k + (want ? dt / 2.6 : 0)); b.g.visible = b.k > 0; for (const s of b.spots) s.on = b.k > .6; b.g.scale.y = Math.max(.01, smooth(0, 1, b.k)); }
     },
   };

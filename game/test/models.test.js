@@ -13,6 +13,6 @@ for (const p of PLANETS.filter(p => p.open)) test(`${p.name}'s ecodome opens wit
   for (const { id } of p.entries) assert.doesNotThrow(() => garden.settle([id]), id); assert.equal(garden.here.length, p.entries.length);
 });
 test('joining twice keeps the colours', () => {
-  const g = GROUND.meadow.modelOf('keeper').g, colours = () => { const all = new Set(); g.traverse(o => { const c = o.geometry?.attributes.color; if (c) for (let i = 0; i < c.count; i++) all.add([c.getX(i), c.getY(i), c.getZ(i)].map(v => v.toFixed(3)).join()); }); return [...all].sort(); };
+  const { g } = GROUND.meadow.modelOf('turbine'); bake(g); const colours = () => { const all = new Set(); g.traverse(o => { const c = o.geometry?.attributes.color; if (c) for (let i = 0; i < c.count; i++) all.add([c.getX(i), c.getY(i), c.getZ(i)].map(v => v.toFixed(3)).join()); }); return [...all].sort(); };
   const before = colours(); assert.ok(before.length > 1); bake(g); for (const c of before) assert.ok(colours().includes(c), c);
 });

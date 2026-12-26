@@ -453,7 +453,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet
-- `src/hollow/`: the hidden corner of the meadow. `rules.js` is the layout, the puzzle and what is saved (without rendering), and `view.js` the stones, the glowing writing, the garden and the lens ERIS wears
+- `src/hollow/`: the hidden corner of the meadow. `rules.js` is the layout, the puzzle and what is saved, `pour.js` how the water of the tipping cup moves (both without rendering), and `view.js` the stones, the glowing writing, the garden and the lens ERIS wears
 - `src/level.js`: the meadow's ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping, ledges and collisions, with no rendering
 - `src/water.js`: the water puzzle, with no rendering

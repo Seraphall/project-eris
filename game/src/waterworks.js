@@ -28,6 +28,21 @@ export const pondShader = () => shader(`varying vec3 w,v;varying float fd;void m
          gl_FragColor=vec4(c,min(1.,.5+fr*.4+foam*.15+ring*.4));
          #include <colorspace_fragment>
        }`, { ...COLOURS, f: fog, uFeet: feet, wake: { value: 0 } });
+// Water in the air or in a trough, from any side: solid facets with light on them. flow.x crosses the water, flow.y moves along with it, foam runs from 0 to 1.
+export const fallShader = () => shader('attribute vec2 flow;attribute float foam;varying vec2 u;varying vec3 w;varying float k,fd;void main(){u=flow;k=foam;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}',
+  `varying vec2 u;varying vec3 w;varying float k,fd;uniform vec3 a,b,f,uTint;${WATER.replace('uniform vec3', 'uniform float uTime;uniform vec3')}
+  void main(){vec3 v=normalize(cameraPosition-w),n=normalize(cross(dFdx(w),dFdy(w)));if(dot(n,v)<0.)n=-n;
+    float face=1.-max(dot(n,v),0.),foam=web(u,uTime*.8);vec3 c=mix(a,b,clamp(.12+foam*.4+k*.6,0.,1.))*(.8+.2*n.y+.2*max(dot(n,uSunAt),0.))*uTint;
+    c=mix(c,mix(uLow,uTop,smoothstep(-.2,.5,reflect(-v,n).y)),.05+.4*face*face*face);float s=max(dot(reflect(-v,n),uSunAt),0.);s*=s;s*=s;s*=s;c+=uLit*s*s*.5;
+    gl_FragColor=vec4(mix(c,f,smoothstep(24.,92.,fd)),1.);
+    #include <colorspace_fragment>
+  }`, { ...COLOURS, f: fog }, { side: T.DoubleSide, transparent: false, depthWrite: true });
+// Rings running out from where water lands. q: how much landed there, for eight distances from the middle, so the rings outlive the stream.
+export const ringShader = r => shader(`uniform float q[8];varying float d,k,fd;void main(){d=length(position.xz);k=q[int(d/${r.toFixed(2)}*7.+.5)];vec4 m=modelViewMatrix*vec4(position,1.);fd=-m.z;gl_Position=projectionMatrix*m;}`,
+  `varying float d,k,fd;uniform vec3 b,f,uTint;uniform float uTime;void main(){float x=d/${r.toFixed(2)},ring=smoothstep(.45,.95,sin(d*34.-uTime*17.))*(1.-x),core=smoothstep(.2,.04,d+.02*sin(uTime*23.));
+    gl_FragColor=vec4(mix((b*.6+.4)*uTint,f,smoothstep(24.,92.,fd)),clamp(k*(ring*.6+core*.75),0.,1.));
+    #include <colorspace_fragment>
+  }`, { b: COLOURS.b, f: fog, uTint: tint, q: { value: new Float32Array(8) } });
 
 export function buildWaterworks(scene, water) {
   fog.value = scene.fog.color;
