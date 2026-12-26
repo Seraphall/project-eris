@@ -104,7 +104,7 @@ const SPREAD = { hip: [0, .62, -.04], tilt: [-.06, 0, 0], bend: [-.12, 0, 0], lo
 // Which move goes with what the interact button says: the whole text, or else its first word. A use can also name its own as `move`.
 const DO = {
   Push: 'push', Tune: 'push', Send: 'push', Stand: 'push', Turn: 'turn', Close: 'turn', Take: 'pull', Collect: 'pick', Gather: 'pick', Plant: 'plant', Fit: 'place', Place: 'place', Light: 'place', Lift: 'lift', Melt: 'heat', Warm: 'heat',
-  Sound: 'note', Call: 'note', Answer: 'note', Ring: 'knock', Try: 'attempt', Look: 'look', Listen: 'look', Set: 'setup', Use: 'press', Read: 'press', Visit: 'press', Tend: 'press', Touch: 'press', Slow: 'press', Wake: 'press', Open: 'press', Climb: 'press', Lean: 'look',
+  Sound: 'note', Call: 'note', Answer: 'note', Ring: 'knock', Try: 'attempt', Look: 'look', Listen: 'look', Set: 'setup', Use: 'press', Read: 'press', Return: 'press', Visit: 'press', Tend: 'press', Touch: 'press', Slow: 'press', Wake: 'press', Open: 'press', Climb: 'press', Lean: 'look',
   'Call it back': 'push', 'Open the sluice': 'turn', 'Open the headgate': 'turn', 'Take an ember': 'lift', 'Take the lens': 'lift', 'Take its hand': 'shake', 'Look at the mirror': 'attempt',
 };
 export const moveOf = (text, own) => own || DO[text] || DO[text.split(' ')[0]] || 'press';

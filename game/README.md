@@ -107,7 +107,7 @@ The face button shows the same expression as ERIS, blinks included, so you can s
 - The title screen shows ERIS sitting on the roof of the ship, with only stars behind.
 - The first trip to a planet plays the whole launch and landing. The drop pod in the pod bay lets one of its panels down as a ramp, ERIS walks up and sits down inside, the roof of the bay slides open and the pod leaves through it. After the landing ERIS walks down the same ramp. On later trips the landing is shorter: ERIS walks out and the whole base unfolds again, ecodome included.
 - While a planet or the ship loads, ERIS sits in the shaking pod, beside a short briefing on the planet. The height scale is the progress bar. It stays for at least 3.4 seconds.
-- "Return to ship" in ERIS's menu, under Trip, works from anywhere on a planet. The scene cuts to ERIS at the base, which folds up the same way it unfolded, ecodome included. ERIS climbs in, the pod flies back and docks in the pod bay. Replanted plants stay on the planet.
+- "Return to ship" in ERIS's menu, under Trip, works from anywhere on a planet. Using the drop pod does the same once the base is set up. The scene cuts to ERIS at the base, which folds up the same way it unfolded, ecodome included. ERIS climbs in, the pod flies back and docks in the pod bay. Replanted plants stay on the planet.
 - Skip or Escape ends any of these scenes, and the loading screen once loading is done. Devices set to reduce motion get the loading screen without the shaking, and no scenes.
 
 ![Loading, landing, packing up, taking off and docking](docs/trips.jpg)

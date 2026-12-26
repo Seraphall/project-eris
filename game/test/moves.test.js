@@ -33,7 +33,7 @@ test('everything the interact button can say has a movement of its own', () => {
   const files = d => readdirSync(d).flatMap(f => statSync(`${d}/${f}`).isDirectory() ? files(`${d}/${f}`) : f.endsWith('.js') ? [`${d}/${f}`] : []), found = new Set();
   for (const f of files(new URL('../src', import.meta.url).pathname)) for (const line of readFileSync(f, 'utf8').split('\n')) if (/\brun(\(|:)/.test(line) || /get text\(\)/.test(line) || /^  \w+: \{ item:/.test(line)) for (const m of line.matchAll(/(?:\btext: |get text\(\) \{ return )([^,}]+(?:\][^,}]*)?)/g)) for (const s of m[1].matchAll(/['`]([A-Z][a-z]+(?: [^'`$]*)?)/g)) found.add(s[1].trim());
   assert.ok(found.size > 40, `only ${found.size} found`); const verbs = new Set(['press', ...Object.keys(MOVES)]);
-  const plain = /^(Use|Read|Visit|Tend|Touch|Slow|Wake|Open|Climb)\b/; for (const t of found) { const m = moveOf(t); assert.ok(verbs.has(m)); if (m === 'press') assert.match(t, plain, `"${t}" has no movement`); }
+  const plain = /^(Use|Read|Return|Visit|Tend|Touch|Slow|Wake|Open|Climb)\b/; for (const t of found) { const m = moveOf(t); assert.ok(verbs.has(m)); if (m === 'press') assert.match(t, plain, `"${t}" has no movement`); }
   assert.equal(moveOf('Take an ember'), 'lift'); assert.equal(moveOf('Take a spring'), 'pull'); assert.equal(moveOf('Open the sluice'), 'turn'); assert.equal(moveOf('Warm the seeds', 'look'), 'look');
 });
 test('idles suit the moment and do not repeat', () => {
