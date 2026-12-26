@@ -60,13 +60,16 @@ export const sound = (() => {
       for (const n of ['mousedown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, wake, true); document.addEventListener('visibilitychange', rest);
     },
     wake, get on() { return any(); }, get band() { return band; }, volume: kind => volume[kind], setVolume, onVolume(f) { watch.push(f); f(volume); },
+    // ms: how much of this frame may go into getting instruments ready
     // Everything off, or back to how it was
     mute() { const off = any(); for (const k in volume) volume[k] = off ? 0 : before[k]; apply(); },
-    music(id, state) { if (!band || !volume.music) { if (band?.playing) band.stop(); return; } band.set(piece || id, piece ? {} : state); band.prepare(3); },
+    music(id, state, ms = 3) { if (!band || !volume.music) { if (band?.playing) band.stop(); return; } band.set(piece || id, piece ? {} : state); band.prepare(ms); },
     score(name = '') { piece = name; },
     listen(x, z, yaw) { desk?.listen(x, z, yaw); }, under(k) { desk?.under(k); },       // under: how far the ears are under water, 0 to 1
     play(name, o) { if (live() && desk.play(name, o)) band.moment(name, o?.wait); },
-    loop(name, level, o) { if (desk && ctx.state === 'running') desk.loop(name, volume.effects ? level : 0, o); },
+    // The page has just reloaded itself, halfway through a trip. Browsers that let the sound go on do so because the player pressed something on the page before; the others wait for the next press.
+    carry(loops) { wake(); if (desk) for (const n in loops) desk.loop(n, volume.effects ? loops[n] : 0); },
+    loop(name, level, o) { if (desk && (ctx.state === 'running' || !level)) desk.loop(name, volume.effects ? level : 0, o); },
     chirp(mood, wait = 0) { this.play('chirp', { mood: mood || 'neutral', wait }); },
     hush() { if (desk) for (const n of Object.keys(desk.loops)) desk.loop(n, 0); },
   };
