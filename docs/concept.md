@@ -34,7 +34,7 @@ Three.js, running in the browser on mobile and PC. It can be wrapped as an app l
 
 The ship is the first place in the game and the hub for the rest. ERIS wakes up there, walks to the star map, and comes back between planets. It wakes up room by room as worlds recover. The cockpit is a locked room that even ERIS can't enter.
 
-Planets are open. Most can be visited very early, and every planet has areas that need things made on other planets. The base is a working field station with a greenhouse, a wildlife bay and a workshop. Puzzles and lore link the planets through the ancient civilization that ruined them.
+Planets are open. Most can be visited very early, and every planet has areas that need things made on other planets. The base is a working field station with a greenhouse and a wildlife bay, and the workshop that upgrades ERIS is on the ship. Puzzles and lore link the planets through the ancient civilization that ruined them.
 
 ## Still to decide
 
