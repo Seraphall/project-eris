@@ -62,7 +62,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // Open on ERIS's face, with the planet's best view behind
   const me = { yaw: at.start?.yaw ?? .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, wings: 0, bank: 0, swim: 0, stroke: 0, mood: '', moodFor: 0, deployed: hub || saved.deployed ? 1 : 0, act: null, target: null, lock: null, poke: false, pulse: -1, health: 0, tour: 0, emote: null, next: null, fidget: 7, last: '', high: 0, turn: 0 };
   let clock = 0, W = 0, H = 0, sinceSave = 0, glide = null, done = null;
-  view.yaw = hub ? me.yaw + Math.PI : innerWidth < innerHeight ? -.26 : -.06; if (hub) { view.usual = at.zoom; view.cam.far = at.far; } else if (me.deployed) { works.settle(); garden.settle(ui.log); } at.settle();
+  view.yaw = hub ? at.start.aim ?? me.yaw + Math.PI : innerWidth < innerHeight ? -.26 : -.06; if (hub) { view.usual = at.zoom; view.cam.far = at.far; } else if (me.deployed) { works.settle(); garden.settle(ui.log); } at.settle();
 
   function size(w, h) { W = w; H = h; view.size(w, h); }
   const ground = (x, z) => {      // ground height under a foot, in ERIS's own space
