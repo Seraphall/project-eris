@@ -34,7 +34,7 @@ export function saveInto(list, saves, run, off) {
 }
 
 // onScreen(name) and onPick(index) move the camera, onSlot(n) shows a save's colour and planet, onGo(planet) starts the trip down,
-// onDomes(logs) fills the ecodomes and onLook(id) turns to something in one. onBoard(how) puts ERIS on the ship: 'wake' on the charging cradle when a game starts or is taken up again, 'pod' after a planet.
+// onDomes(logs) fills the ecodomes and onLook(id) turns to something in one. onBoard(how) puts ERIS on the ship: 'new' for a new game, which has a film first, 'wake' on the charging cradle when a game is taken up again, 'pod' after a planet.
 export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLook, onBoard }) {
   const home = $('#home'), slots = $('#slots'), planets = $('#planets'), dome = $('#dome'), backup = $('#backup'), getting = $('#getting'), all = { home, slots, planets, dome, backup, getting }; let seen = '';      // seen: what is being looked at in the ecodome
   let now = '', pick = 0, after = null;      // after: what to do once the last game is kept or let go
@@ -96,7 +96,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   planets.querySelector('.prev').onclick = () => move(pick - 1); planets.querySelector('.next').onclick = () => move(pick + 1);
 
   $('#resume').onclick = () => load(saves.latest());
-  $('#fresh').onclick = () => keep(() => { saves.create(AUTO); board('wake'); });
+  $('#fresh').onclick = () => keep(() => { saves.create(AUTO); board('new'); });
   $('#load').onclick = () => { after = null; show('slots'); };
   $('#drop').onclick = () => after(); $('#copies').onclick = () => show('backup');
   const copies = makeBackup({ saves, twice, onDone: () => { after = null; show('slots'); } });

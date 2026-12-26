@@ -8,10 +8,11 @@ import { makeFlight } from './flight.js';
 import { condense } from './living.js';
 import { buildObservatory } from './observatory.js';
 import { leaning } from './moves.js';
-import { FLOOR, SPOTS, domeAt, leanAt } from './ship/rooms.js';
+import { FLOOR, SPOTS, START, domeAt, leanAt } from './ship/rooms.js';
 import { buildRooms } from './ship/parts.js';
 import { buildHatch } from './ship/hull.js';
 import { makeCues, sound } from './sound.js';
+import * as intro from './intro.js';
 
 const { mat, shader, add, group, loft, box, cyl, span } = ERIS, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -78,7 +79,13 @@ function buildWorld(scene, w) {
     const ring = new T.RingGeometry(23, 31, 40, 1); add(b, ring, new T.MeshBasicMaterial({ color: '#d7dcc4', side: T.DoubleSide, transparent: true, opacity: .62 }), [0, 0, 0], [Math.PI / 2, 0, 0]).castShadow = false;
   }
   paint(0);
-  return { ...w, root, paint, pos: V(...w.at), update(t) { spin.rotation.y = w.seed + t * .012; sky.rotation.y = t * .021; if (moon) moon.rotation.y = 2.62 + t * .01; } };
+  return { ...w, root, paint,
+    // For the film before a new game: many more lines of lamps on the side that is turned toward `from`, all of them off. Returns { lit(k), end() }.
+    wire(from) {
+      const N = 14, M = 13, more = new T.InstancedMesh(lamps.geometry, lamps.material, N * M), r = random(5), c = spin.worldToLocal(from.clone()).normalize(), side = V(0, 1, 0).cross(c).normalize(), top = c.clone().cross(side), q = V(), way = V(); more.frustumCulled = lamps.visible = false; more.count = 0; spin.add(more);
+      for (let i = 0; i < N; i++) { const a = i * 2.4, far = .16 + .7 * Math.sqrt((i + .5) / N), b = a + 1.2 + r() * 1.4; q.copy(c).addScaledVector(side, Math.cos(a) * far).addScaledVector(top, Math.sin(a) * far).normalize(); way.copy(side).multiplyScalar(Math.cos(b)).addScaledVector(top, Math.sin(b)).multiplyScalar(.036); for (let k = 0; k < M; k++) { q.add(way).normalize(); o.position.set(0, 0, 0); o.lookAt(q); o.position.copy(q).multiplyScalar(w.r * (1 + Math.max(0, rise(q) - .43) * .2 * w.rough) + .5); o.scale.setScalar(w.r * .014); o.updateMatrix(); more.setMatrixAt(i * M + k, o.matrix); } }
+      return { lit(k) { more.count = Math.round(N * M * k); }, end() { more.removeFromParent(); more.dispose(); lamps.visible = true; } };
+    }, pos: V(...w.at), update(t) { spin.rotation.y = w.seed + t * .012; sky.rotation.y = t * .021; if (moon) moon.rotation.y = 2.62 + t * .01; } };
 }
 
 // grounds: the planets that can be landed on, by id. Their ecodomes are shown in the observatory.
@@ -155,6 +162,14 @@ export function buildSpace(eris, grounds) {
   // Docking, in seconds: until when it is seen from outside, touching down, the ramp, and everything shut again
   const DOCK = { SEEN: 1.9, TOUCH: 3.7, OPEN: 3.9, DONE: 7.6 };
 
+  // The film before a new game, see intro.js. to: the camera that takes over at the end, already where it starts.
+  // The ship is out of the picture until its turn. Its rooms are moved away rather than hidden, so that their lamps count from the start: more lamps later would mean new shaders, and a hitch.
+  const showShip = on => { deck.visible = hull.visible = pod.visible = on; inside.position.y = on ? 0 : -9000; };
+  let end = null, shown = null, wires = null;
+  function open(t) {
+    cue(t); const [first] = worlds, health = Math.round(intro.health(t) * 30) / 30; if (health !== shown) first.paint(shown = health); const p = intro.shot(t, { world: { at: first.at, r: first.r }, tall: tall(), to: end }); cut(p.eye, p.look); cam.fov = p.fov; wires.lit(intro.lit(t)); showShip(t >= intro.SHIP);
+    place(SPOTS.cradle.x, FLOOR + .18, SPOTS.cradle.z, 0); eris.root.visible = t >= intro.SHIP; act.act = 'sit'; act.face = 'speechless'; act.still = true; act.pose = undefined; act.crouch = 0; sound.loop('ship', intro.hum(t));
+  }
   // Leaning in to an ecodome: ERIS walks round it, on the side of the room, to where it is out of the way, then bends down to the glass
   function lean(dt) {
     const { x, z } = domeAt(s.pick), to = leanAt(s.pick), a = domeAt(s.pick).a + Math.PI, d = to.turn - walk.at, step = s.calm ? Math.abs(d) : Math.min(Math.abs(d), Math.min(1.5, Math.abs(d) * 4 + .1) / walk.r * dt), far = Math.abs(d) > .03;
@@ -173,12 +188,13 @@ export function buildSpace(eris, grounds) {
     aboard: { root: inside, lamps },
     // Past the last world (1) or the first (-1): the camera moves a whole lap along the row, which looks the same, so that it flies on in the same direction
     lap(way) { looped = true; eye.x += way * LAP; look.x += way * LAP; line(); },
-    // from: the camera that is in use now, when that is not this one. quick: leaves out the first half of the launch.
-    go(mode, { from, quick } = {}) {
-      looped = false; line();
-      const room = mode === 'dome'; inside.visible = mode === 'walk' || mode === 'launch' || room; park(); if (mode === 'launch') { lamps.bay.color.copy(lamps.bay.emissive.set('#dcefff')); lamps.bay.emissiveIntensity = 1.1; } if (from) { eye.copy(from.position); from.getWorldDirection(look).multiplyScalar(room ? 3 : 6).add(eye); cam.position.copy(eye); cam.fov = from.fov; s.shift = [0, 0]; s.fresh = false; }
+    // from: the camera that is in use now, when that is not this one. quick: leaves out the first half of the launch. to: the camera that the film before a new game ends on.
+    go(mode, { from, quick, to } = {}) {
+      looped = false; line(); if (s.mode === 'intro') { worlds[0].paint(0); wires.end(); act.still = false; showShip(true); eris.root.visible = true; } trail.visible = mode !== 'intro';       // the film leaves out the lines between the worlds
+      if (mode === 'intro') { const e = to.position; to.getWorldDirection(look).multiplyScalar(e.distanceTo(DIR.set(...intro.FACE))).add(e); end = { eye: e.toArray(), look: look.toArray(), fov: to.fov }; shown = null; cue = makeCues(intro.CUES); const [first] = worlds; first.root.updateWorldMatrix(true, true); wires = first.wire(V(...intro.shot(8, { world: { at: first.at, r: first.r }, tall: tall(), to: end }).eye)); }
+      const room = mode === 'dome'; inside.visible = mode !== 'title' && mode !== 'planets'; park(); if (mode === 'launch') { lamps.bay.color.copy(lamps.bay.emissive.set('#dcefff')); lamps.bay.emissiveIntensity = 1.1; } if (from) { eye.copy(from.position); from.getWorldDirection(look).multiplyScalar(room ? 3 : 6).add(eye); cam.position.copy(eye); cam.fov = from.fov; s.shift = [0, 0]; s.fresh = false; }
       if (room) { const r = eris.root, d = domeAt(s.pick), at = Math.atan2(r.position.x - d.x, r.position.z - d.z) - d.a - Math.PI; Object.assign(walk, { at: Math.atan2(Math.sin(at), Math.cos(at)), r: Math.hypot(r.position.x - d.x, r.position.z - d.z), yaw: r.rotation.y, go: 0, bend: 0 }); } else eris.root.rotation.x = 0;
-      if (mode !== 'walk' && !room) shine(mode === 'title' || mode === 'planets' ? SEAT : ZERO); s.mode = mode; s.t = quick ? FALL : 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(quick);
+      if (mode !== 'walk' && !room) shine(mode === 'title' || mode === 'planets' ? SEAT : ZERO); s.mode = mode; s.t = quick ? FALL : 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(quick); if (mode === 'intro') shine(V(START.wake.x, FLOOR, START.wake.z));
     },
     // Where ERIS stands beside the ecodome, and the way the camera looks at it, for when it steps back
     beside: () => s.mode === 'dome' ? { x: walk.x, z: walk.z, yaw: walk.yaw, aim: leanAt(s.pick).aim } : null,
@@ -202,11 +218,12 @@ export function buildSpace(eris, grounds) {
       } else if (s.mode === 'dome') {
         const upright = s.h >= s.w, fov = upright ? 54 : 40, f = still ? 1 : 1 - Math.exp(-dt * 4); lean(dt); rooms.update(dt, clock, { pick: s.pick, tall: upright, aspect: s.w / s.h, fov, eye: wantEye, look: wantLook });
         if (upright) sy = s.h < 700 ? .235 : lerp(.2, .16, clamp((s.h - 740) / 110)); else sx = -.13 * wide() - .02; cam.fov += (fov - cam.fov) * f; eye.lerp(wantEye, f); look.lerp(wantLook, f); s.shift[0] += (sx - s.shift[0]) * f; s.shift[1] += (sy - s.shift[1]) * f;
-      } else { s.shift = [0, 0]; launch(Math.min(s.t, END), clock); }
+      } else if (s.mode === 'intro') { s.shift = [0, 0]; open(Math.min(s.t, intro.END)); }
+      else { s.shift = [0, 0]; launch(Math.min(s.t, END), clock); }
       cam.position.copy(eye); cam.up.copy(up); cam.lookAt(look); cam.setViewOffset(s.w, s.h, s.shift[0] * s.w, s.shift[1] * s.h, s.w, s.h); cam.updateMatrixWorld();
       sky.position.copy(eye); stars.position.copy(eye); act.view = s.mode === 'dome' && !(s.faceFor > 0) ? wantLook : eye;
       worlds.forEach(w => w.update(clock));
-      eris.root.updateMatrixWorld(); eris.update(clock, { ...act, dt, rate: 9, go: s.mode === 'dome' || s.mode === 'launch' ? walk.go : 0, dist: walk.dist }); if (act.act === 'sit') head.rotation.x -= .42;       // looks up at the player instead of at its feet
+      eris.root.updateMatrixWorld(); eris.update(s.mode === 'intro' ? s.t - intro.END : clock, { ...act, dt, rate: 9, go: s.mode === 'dome' || s.mode === 'launch' ? walk.go : 0, dist: walk.dist }); if (act.act === 'sit' && s.mode !== 'intro') head.rotation.x -= .42;       // looks up at the player instead of at its feet. The film runs ERIS's clock up to 0, where play.js starts it.
     },
     // Coming home, t seconds after the pod has come into view. view: whether to move the camera, which is then the one in use. who: ERIS, for the camera to follow.
     DOCK, dock(t, clock, view, who) {

@@ -36,6 +36,19 @@ export const SCORES = {
       ],
     },
   },
+  // The film before a new game (intro.js), in time with it. The tune is whole while the first world is. Once the machines are on, only its three notes are left,
+  // and the last of them wait for the ship's music, which starts as ERIS wakes up.
+  intro: {
+    bpm: 72, beats: 4, once: true, level: 1.05,
+    well: {
+      chords: 'Dadd9 | Gmaj7 | Bm7 | Em7 | Gmaj7 | Em7 | D5 | D5 | Asus4 | Asus4',
+      lines: { whole: `A4:1 D5:1 E5:2 | A5:3 F#5:1 | ${rests(8)}`, three: `${rests(2)} | E4:1 A4:1 B4:2 | ${rests(1)} | A4:1 D5:1 E5:2 | ${rests(1)} | A4:1 D5:1 E5:2 | ${rests(3)}` }, passes: 1, rest: 0,
+      parts: [
+        { play: 'pad', on: 'warm', gain: .8, at: 57 }, { play: 'line', on: 'flute', line: 'whole', gain: .65 }, { play: 'arp', on: 'harp', gain: .42, at: 50, every: 1, steps: '0 2 4 5', bars: [0, 2], pan: .25 },
+        { play: 'bass', on: 'deep', gain: .7, bars: [2, 8] }, { play: 'line', on: 'piano', line: 'three', gain: .8 }, { play: 'pad', on: 'choir', gain: .4, at: 62, bars: [4, 6] },
+      ],
+    },
+  },
   // Aboard. health is the share of worlds that have recovered, so every healed world adds a player.
   ship: {
     bpm: 69, beats: 4, kin: 'home', level: .85,

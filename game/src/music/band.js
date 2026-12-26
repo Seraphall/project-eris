@@ -76,7 +76,7 @@ export function makeBand(ctx, to) {
       const kin = id && now.score.kin && now.score.kin === SCORES[id].kin, wait = kin && (now.bar % 4 || now.pass + now.bar === 0) && !(now.t > t + 6);       // finish the phrase, unless it is resting
       if (!wait) { const healed = now.id === id && how === 'well'; if (kin && now.t < t + 6) { clear = now.t; end(now, now.t, 2.5); } else { end(now, t, healed ? 1 : 2.4); clear = t + (healed ? 6.4 : !id || SCORES[id].once ? .2 : 1.6); } now = null; if (id) want.pass = healed ? 1 : 0; }       // a world that has just healed starts with its tune
     }
-    if (!now && id) { const s = SCORES[id]; if (!order(s[how], s.beats, true)) return; now = begin(id, how, Math.max(t + .12, clear), want.pass || 0); want.pass = 0; if (s.hurt && how === 'hurt') order(s.well, s.beats); const then = id === 'question' ? 'ending' : id === 'title' ? 'ship' : ''; if (then) order(SCORES[then].well, SCORES[then].beats); }       // what comes next gets ready early
+    if (!now && id) { const s = SCORES[id]; if (!order(s[how], s.beats, true)) return; now = begin(id, how, Math.max(t + .12, clear), want.pass || 0); want.pass = 0; if (s.hurt && how === 'hurt') order(s.well, s.beats); for (const then of { question: ['ending'], title: ['ship', 'intro'], intro: ['ship'] }[id] || []) order(SCORES[then].well, SCORES[then].beats); }       // what comes next gets ready early
     if (!now) return;
     if (now.t < t - .05) now.t = t + .05;       // the page was busy: pick the music up from here
     for (const q of now.parts) { const w = weight(q.p, want.health, want.night); if (Math.abs(w - q.w) > .01 || !w !== !q.w) q.g.gain.setTargetAtTime(q.w = w, t, 1.4); }

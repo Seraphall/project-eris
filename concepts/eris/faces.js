@@ -32,7 +32,7 @@
     }
     if (name === 'speechless') {
       c.shadowBlur = 8; for (const s of [-1, 1]) path(s * .063 + look * .012, .225, 1, () => oval(.0065, .0065 * Math.max(.2, open)));
-      if (t % 1.6 < 1.15) for (const x of [.099, .121]) c.fillRect(X(x) - 13, Y(.275), 26, 54);
+      if ((t % 1.6 + 1.6) % 1.6 < 1.15) for (const x of [.099, .121]) c.fillRect(X(x) - 13, Y(.275), 26, 54);
     }
     if (name === 'angry') {
       ink(RED); eyes(s => { c.moveTo(s * -.032, .022); c.quadraticCurveTo(s * .008, .026, s * .033, .054); c.bezierCurveTo(s * .042, -.01, s * .026, -.054, s * .002, -.054); c.bezierCurveTo(s * -.022, -.054, s * -.034, -.014, s * -.032, .022); });
