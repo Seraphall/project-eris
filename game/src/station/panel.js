@@ -56,5 +56,5 @@ export function makePanel(box, { kit, station, friends, seen, portrait, store, o
     const now = key(); if (force || now !== drawn) { drawn = now; const at = box.contains(document.activeElement) && document.activeElement !== box.querySelector('.done') ? [...body.querySelectorAll('button')].indexOf(document.activeElement) : -1, top = box.scrollTop; bars = []; body.replaceChildren(...VIEWS[kind]()); box.scrollTop = top; if (at >= 0) { const all = [...body.querySelectorAll('button:not(:disabled)')]; (all[Math.min(at, all.length - 1)] || box.querySelector('.done')).focus({ preventScroll: true }); } }
     for (const [i, share] of bars) i.style.width = `${(share() * 100).toFixed(1)}%`;
   }
-  return { show(k) { kind = k; title.textContent = NAMES[k]; box.setAttribute('aria-label', NAMES[k]); draw(true); box.scrollTop = 0; }, update() { if (kind) draw(false); } };
+  return { get kind() { return kind; }, show(k) { kind = k; title.textContent = NAMES[k]; box.setAttribute('aria-label', NAMES[k]); draw(true); box.scrollTop = 0; }, update() { if (kind) draw(false); } };
 }
