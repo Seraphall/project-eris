@@ -176,7 +176,17 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 - Dewbacks come over for seeds and mud skitters for juice. After that they are friends: dewbacks can be petted and skitters wave back.
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
 - In the forest, hushcaps give spores and nightbells give nectar. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
+- Friends carry a small heart over their heads. A wild animal has none, and the words under a target say which it is. In the log, each kind that can be befriended has a row of hearts, one for each animal.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
+
+## What 100% means
+
+A planet is at 100% when it is healed, everything in its log is scanned, and every animal that can be befriended is a friend: each one of them, not one of each kind. Healing a planet and the ending don't ask for any of it.
+
+- The rule is in `src/complete.js` and works from a save alone: `complete(save, id)` for one planet, `allComplete(save)` for all six and `progressOf(save, id)` for the numbers. ERIS's menu and the star map show them.
+- How many animals can be befriended is in `src/herds.js`, which the planets read when they put them out. The other kinds, such as flocks, fish and what comes with the weather, stay wild, and a scan is enough for them.
+- Behaviour studies, the hurt animal and the ship's own log don't count. Hybrids, rare plants and visiting animals do, because they are in the log.
+- Once a log is complete, the goal counts the animals that are left and points at them. A tracker from the wildlife bay finds wild animals too, when there is nothing left to scan nearby.
 
 ## Living planets
 
@@ -459,6 +469,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/ride.js`: the loading screen. The pod is drawn once as pictures that only CSS moves, because building a planet keeps the page busy. Leaving a planet reloads the page, so the screen is handed to the new page
 - `src/brief.js`: the loading screen's words, with no rendering
 - `src/save.js`: the autosave, three manual saves and reading and writing backups, with no rendering
+- `src/complete.js`, `src/herds.js`: what counts toward 100%, with no rendering
 - `src/backup.js`: the backup screen
 - `src/news.js`: which log entries and records carry a "New" tag, with no rendering
 - `src/play.js`: the game loop on any planet and on the ship: controls, scanning, interacting, saving, and how movement drives ERIS's animation

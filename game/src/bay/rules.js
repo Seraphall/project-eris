@@ -4,7 +4,7 @@ import { CROPS, HELPERS, ITEMS } from '../station/rules.js';
 
 // The four skills. Every planet has one animal for each.
 export const SKILLS = {
-  track: { name: 'Tracker', text: 'Leads ERIS to the nearest thing that is missing from the log.', how: 'Target it and ask it to search.' },
+  track: { name: 'Tracker', text: 'Leads ERIS to the nearest thing that is missing from the log, or else to an animal that is still wild.', how: 'Target it and ask it to search.' },
   dig: { name: 'Digger', text: 'Smells what is buried, and digs it up.', how: 'Look for small mounds of loose earth.' },
   fetch: { name: 'Fetcher', text: 'Brings back what ERIS can see but not reach.', how: 'Look for bundles with a light over them, on top of high things.' },
   calm: { name: 'Calmer', text: 'Shy animals stay put while it is around.', how: 'It works by itself, as long as it is close to ERIS.' },

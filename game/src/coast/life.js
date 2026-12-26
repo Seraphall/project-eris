@@ -3,6 +3,7 @@ import * as T from 'three';
 import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
+import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
 import { COVES, SLAB, heightAt, shore, solids } from './level.js';
@@ -68,10 +69,10 @@ export function modelOf(id) {
 export function buildLife(scene, calls, plants) {
   const rnd = random(47), all = [], found = [], blooms = plants.filter(p => p.id === 'tidebloom'), tall = { lullseal: .6, knockshell: .2, thrumble: 0, tidestilt: 1.15, silverskip: .4 };
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, tx: 0, tz: 0, on: true, show: 1, x: 0, z: 0, y: 0, ...make(i) }; a.home = { x: a.x, z: a.z }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: a.on, live: true }; all.push(a); found.push(a.target); } }
-  spawn('lullseal', 3, i => ({ x: [31.4, 34.3, 25.2][i], z: [-18.4, -16.6, -17][i], yaw: 2.6 + i * .7, size: [1.08, .95, .72][i], hush: 1 }));
+  spawn('lullseal', HERDS.coast.lullseal, i => ({ x: [31.4, 34.3, 25.2][i], z: [-18.4, -16.6, -17][i], yaw: 2.6 + i * .7, size: [1.08, .95, .72][i], hush: 1 }));
   for (const a of all) if (a.key === calls.singer) Object.assign(a, { x: SLAB.x, z: SLAB.z, there: true, hush: 0 });
-  spawn('knockshell', 5, i => ({ x: COVES.flats.x + Math.cos(i * 1.3) * 6.5, z: COVES.flats.z + 2 + Math.sin(i * 1.3) * 5, size: .9 + rnd() * .5 }));
-  const ids = Object.keys(COVES); spawn('thrumble', 12, i => { const c = COVES[ids[i % 3]], mine = blooms.filter(b => Math.hypot(b.x - c.x, b.z - c.z) < c.r); return { cove: ids[i % 3], blooms: mine, x: c.x, z: c.z, y: 3, on: false, show: 0, size: 1 + rnd() * .35 }; });
+  spawn('knockshell', HERDS.coast.knockshell, i => ({ x: COVES.flats.x + Math.cos(i * 1.3) * 6.5, z: COVES.flats.z + 2 + Math.sin(i * 1.3) * 5, size: .9 + rnd() * .5 }));
+  const ids = Object.keys(COVES); spawn('thrumble', HERDS.coast.thrumble, i => { const c = COVES[ids[i % 3]], mine = blooms.filter(b => Math.hypot(b.x - c.x, b.z - c.z) < c.r); return { cove: ids[i % 3], blooms: mine, x: c.x, z: c.z, y: 3, on: false, show: 0, size: 1 + rnd() * .35 }; });
   spawn('tidestilt', 3, i => ({ x: [-41, -20, -38][i], z: [-15, -19.5, -22][i], size: [1, .92, .7][i] }));
   spawn('silverskip', 3, i => { const [x, z] = [[1.5, -25], [16.5, -30], [-16, -26]][i]; return { x, z, y: 0, on: false, show: 0, yaw: i * 2 }; });
 

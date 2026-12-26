@@ -3,6 +3,7 @@ import * as T from 'three';
 import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
+import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
 import { BOARDS, ISLES, POND, cellAt, heightAt, isleAt, looseAt, rimGap, solids } from './level.js';
@@ -61,10 +62,10 @@ export function buildLife(scene, ballast, world) {
   const rnd = random(61), all = [], found = [], tall = { anchorback: .85, puffkit: .25, ribbonray: 0, cloudwhale: 0, dripnewt: 0 }, blooms = world.found.filter(p => p.id === 'tetherbloom' || p.id === 'driftpine'), B = BOARDS.harbour, beside = cellAt(B, B.stones[B.held][0], B.stones[B.held][1] + 1);
   const here = (id, x, z) => ({ isle: id, x: ISLES[id].x + x, z: ISLES[id].z + z });
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, on: true, show: 1, y: 0, up: 0, ...make(i) }; a.home = { x: a.x, z: a.z }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: a.on, live: true }; all.push(a); found.push(a.target); } }
-  spawn('anchorback', 3, i => ({ ...(i ? here(['', 'home', 'orchard'][i], [0, -9, 5][i], [0, 2, 7][i]) : { isle: 'harbour', x: beside.x, z: beside.z + .32, yaw: PI, hold: ballast.held.harbour ? 1 : 0 }), size: [1.05, .72, .95][i] }));
+  spawn('anchorback', HERDS.sky.anchorback, i => ({ ...(i ? here(['', 'home', 'orchard'][i], [0, -9, 5][i], [0, 2, 7][i]) : { isle: 'harbour', x: beside.x, z: beside.z + .32, yaw: PI, hold: ballast.held.harbour ? 1 : 0 }), size: [1.05, .72, .95][i] }));
   if (!ballast.held.harbour) Object.assign(all[0], here('harbour', 5, 11), { home: { ...here('harbour', 5, 11) } }), all[0].tx = all[0].x, all[0].tz = all[0].z;
-  spawn('puffkit', 6, i => ({ ...here(...[['home', 7, 9], ['home', -10, 0], ['home', 2, -11], ['orchard', -7, 3], ['orchard', 3, 8], ['basin', -3, 9]][i]), size: .95 + rnd() * .4, hop: 0 }));
-  spawn('ribbonray', 7, i => { const isle = ['home', 'home', 'orchard', 'orchard', 'orchard', 'basin', 'harbour'][i]; return { isle, ...here(isle, 0, 0), y: ISLES[isle].y + 4, blooms: blooms.filter(b => isleAt(b.x, b.z) === isle), size: 1.3 + rnd() * .5 }; });
+  spawn('puffkit', HERDS.sky.puffkit, i => ({ ...here(...[['home', 7, 9], ['home', -10, 0], ['home', 2, -11], ['orchard', -7, 3], ['orchard', 3, 8], ['basin', -3, 9]][i]), size: .95 + rnd() * .4, hop: 0 }));
+  spawn('ribbonray', HERDS.sky.ribbonray, i => { const isle = ['home', 'home', 'orchard', 'orchard', 'orchard', 'basin', 'harbour'][i]; return { isle, ...here(isle, 0, 0), y: ISLES[isle].y + 4, blooms: blooms.filter(b => isleAt(b.x, b.z) === isle), size: 1.3 + rnd() * .5 }; });
   spawn('cloudwhale', 1, () => ({ x: 67, z: 0, y: 3, on: false, show: 0, size: 1.25, w: 2.4 }));
   spawn('dripnewt', 4, i => ({ x: POND.x, z: POND.z, y: 3, drop: i % 3, size: 1.25 + rnd() * .4 }));
 

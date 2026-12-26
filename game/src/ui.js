@@ -3,7 +3,8 @@ import ERIS from './eris.js';
 import { PLANETS, byId } from './entries.js';
 import { BAG } from './pals.js';
 import { saveInto } from './front.js';
-import { health, landed, nameOf } from './save.js';
+import { percent, progressOf } from './complete.js';
+import { landed, nameOf } from './save.js';
 import { device, rich } from './device.js';
 import { makeSettings } from './settings.js';
 import { sound } from './sound.js';
@@ -69,14 +70,14 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
     if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made in the workshop on the ship.` }));
   }
-  // How far a planet has come: a bar, and with it what is repaired and scanned
+  // How far a planet has come: a bar, and with it what is repaired, scanned and befriended
   function healing(p, s) {
-    const k = p.healed(s[p.id]) ? 1 : Math.min(.99, health(s, p.id)), fill = el('i'); fill.style.width = `${k * 100}%`; return [el('span', { className: 'share', textContent: k === 1 ? 'Healed' : `${Math.round(k * 100)}% healed` }), el('div', { className: 'bar' }, fill)];
+    const { healed, done, share } = progressOf(s, p.id), fill = el('i'); fill.style.width = percent(share); return [el('span', { className: 'share', textContent: done ? '100% complete' : `${healed ? 'Healed, ' : ''}${percent(share)} complete` }), el('div', { className: `bar${done ? ' whole' : ''}` }, fill)];
   }
   function trip() {
     const s = progress() || {}, box = $('#world');
     if (world) {
-      const [what, n, all] = world.repaired(s[here]), facts = [[what, `${n} of ${all}`], ['Scanned', `${log.size} of ${ENTRIES.length}`]];
+      const [what, n, all] = world.repaired(s[here]), facts = [[what, `${n} of ${all}`], ['Scanned', `${log.size} of ${ENTRIES.length}`], ['Animal friends', progressOf(s, here).friends.join(' of ')]];
       return box.replaceChildren(el('p', { textContent: world.healed(s[here]) ? world.done : world.text }), ...healing(world, s), el('dl', {}, ...facts.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })])));
     }
     box.replaceChildren(...PLANETS.map((p, i) => { const b = el('button', { className: 'to' }, el('b', { textContent: p.name }), ...(landed(s, p.id) ? healing(p, s) : [el('span', { className: 'share', textContent: p.open ? 'Not visited yet' : 'Out of reach' })])); b.onclick = () => chart(i); return b; }));
@@ -109,9 +110,12 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   // --- Collection log
   let studies = () => null;       // studies(id) returns [topic, what was seen or ''] three times, for an animal that can be studied
   let friends = () => null;       // friends(id) returns [how many are friends, how many there are]
+  const heart = on => { const s = el('i', { className: on ? 'heart on' : 'heart' }); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART}"/></svg>`; return s; };
+  // One heart for each animal of a kind: filled for a friend, and only an outline while it is wild
+  function bonds([n, all]) { const p = el('p', { className: 'friends' }, ...Array.from({ length: all }, (_, i) => heart(i < n)), el('span', { textContent: n === all ? all === 1 ? 'A friend' : `All ${all} are friends` : `${n} ${n === 1 ? 'friend' : 'friends'}, ${all - n} still wild` })); return p; }
   function show(id) {
     const e = byId[id], known = log.has(id), box = $('#entry'); box.hidden = false;
-    box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })); const f = known && friends(id); if (f) box.append(el('p', { className: 'friends', textContent: `Friends with ERIS: ${f[0]} of ${f[1]}` }));
+    box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })); const f = known && friends(id); if (f) box.append(bonds(f)); else if (known && e.kind === 'Animal') box.append(el('p', { className: 'note', textContent: 'It stays wild. Scanning it is enough.' }));
     const s = known && studies(id); if (s) box.append(el('dl', { className: 'study' }, ...s.flatMap(([topic, seen]) => [el('dt', { textContent: topic }), el('dd', { className: seen ? '' : 'none', textContent: seen || 'Not seen yet. Stand still nearby and watch.' })])));
     panels.log.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -120,7 +124,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     const wipe = el('button', { className: 'wipe', textContent: 'Clear all "New" tags', hidden: !ENTRIES.some(e => log.has(e.id) && isNew(e.id)) }); wipe.onclick = () => { onClear(); sound.play('tap'); wipe.hidden = true; $('#entries').querySelectorAll('.tag').forEach(t => t.remove()); panels.log.querySelector('.done').focus({ preventScroll: true }); };
     $('#entries').replaceChildren(wipe, ...kinds.flatMap(k => { const list = ENTRIES.filter(e => e.kind === k); return [
       el('h2', {}, plural(k), el('span', { textContent: `${list.filter(e => log.has(e.id)).length} of ${list.length}` })),
-      el('div', { className: 'grid' }, ...list.map(e => { const known = log.has(e.id), b = el('button', { className: known ? '' : 'unknown' }, portrait(e.id, known), known ? e.name : 'Unknown'); if (known && isNew(e.id)) b.append(el('span', { className: 'tag', textContent: 'New' })); b.onclick = () => { b.querySelector('.tag')?.remove(); wipe.hidden = !$('#entries .tag'); if (known) onOpen(e.id); show(e.id); }; return b; }))]; }));
+      el('div', { className: 'grid' }, ...list.map(e => { const known = log.has(e.id), b = el('button', { className: known ? '' : 'unknown' }, portrait(e.id, known), known ? e.name : 'Unknown'), f = known && friends(e.id); if (f) b.append(el('span', { className: f[0] === f[1] ? 'bond all' : 'bond' }, heart(f[0] > 0), `${f[0]} of ${f[1]}`)); if (known && isNew(e.id)) b.append(el('span', { className: 'tag', textContent: 'New' })); b.onclick = () => { b.querySelector('.tag')?.remove(); wipe.hidden = !$('#entries .tag'); if (known) onOpen(e.id); show(e.id); }; return b; }))]; }));
   }
   $('#book').classList.remove('new'); const count = () => { $('#book b').textContent = `${log.size}/${ENTRIES.length}`; };
   function learn(id, quiet) { const fresh = !log.has(id); log.add(id); count(); if (fresh && !quiet) $('#book').classList.add('new'); return fresh; }
