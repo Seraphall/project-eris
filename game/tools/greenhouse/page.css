@@ -1,0 +1,23 @@
+@font-face { font-family: Oxanium; font-weight: 500; src: url('@fontsource/oxanium/files/oxanium-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: Oxanium; font-weight: 600; src: url('@fontsource/oxanium/files/oxanium-latin-600-normal.woff2') format('woff2'); }
+/* The game's own panel: black glass with light in ERIS's eye colour, the same in both themes */
+:root { color-scheme: dark; --eye: #80c0ff; --desk: #101317; --line: rgba(255, 255, 255, .14); --soft: #b4bec9; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--desk); color: #eef2f7; font: 500 16px/1.45 Oxanium, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+main { min-height: 100%; display: grid; grid-template-rows: minmax(300px, 46vh) auto; }
+#stage { position: relative; } #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+#planets { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto; scrollbar-width: none; }
+button { font: inherit; color: inherit; border: 0; background: rgba(255, 255, 255, .09); min-height: 44px; padding: 6px 14px; border-radius: 14px; cursor: pointer; }
+button[aria-pressed=true] { background: var(--eye); color: #0c0e11; font-weight: 600; } button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--eye); outline-offset: 2px; }
+#planets button { flex: none; border-radius: 22px; background: rgba(12, 14, 17, .74); } #planets button[aria-pressed=true] { background: var(--eye); }
+#desk { padding: 16px 16px 28px; display: grid; gap: 12px; align-content: start; }
+h1 { font-size: 30px; font-weight: 600; line-height: 1; margin: 0 0 6px; } p, blockquote { margin: 0; } #found, #clue { color: var(--soft); }
+#beds, #plants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #beds button { text-align: left; padding: 6px 8px; font-size: 15px; line-height: 1.25; min-height: 58px; } #beds small { display: block; font-size: 14px; }
+#plants button { font-size: 15px; padding: 6px; }
+#dials { display: grid; gap: 8px; } .dial { display: grid; grid-template-columns: 72px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; } .dial button { padding: 6px 4px; font-size: 15px; }
+.dial button[aria-pressed=true] { background: var(--mark); }
+#clue { border-top: 1px solid var(--line); padding-top: 12px; } #state { min-height: 3em; }
+#cross { background: var(--eye); color: #0c0e11; font-weight: 600; min-height: 50px; } #cross:disabled { background: rgba(255, 255, 255, .09); color: var(--soft); opacity: 1; }
+@media (min-width: 860px) { main { height: 100%; grid: minmax(0, 1fr) / minmax(0, 1fr) 380px; } #desk { overflow-y: auto; padding: 24px 22px; } }

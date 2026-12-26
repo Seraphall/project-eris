@@ -99,6 +99,10 @@ ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colo
 
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
+## The greenhouse design
+
+`src/station/greenhouse.js` is a new greenhouse that the game doesn't use yet: three beds with a climate each, and a hybrid for every planet. `node tools/greenhouse/build.mjs` builds a page for trying it, in `tools/greenhouse/dist/`.
+
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
