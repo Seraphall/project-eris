@@ -201,7 +201,7 @@ ERIS.designs.eris = function () {
   const goal = new THREE.Color();
   function setSkin(v) { skin = typeof v === 'string' ? ERIS.skins[v] : v; fade = 0; drawn = ''; }
   const clampTo = (v, m) => Math.min(m, Math.max(-m, v));
-  let mood = null, since = 9, drawn = '', faced = 0, spin = 0, shuffle = 0, pitch = -.32, roll = 0, nod = 0, tr = 0, twitch = 0;
+  let mood = null, since = 9, drawn = '', faced = 0, spin = 0, shuffle = 0, pitch = -.32, roll = 0, nod = 0, tr = 0, dark = false, twitch = 0;
   // Gait. Walking always has a foot down. Running keeps each foot down for a shorter part of the cycle, so both leave the ground.
   const STEP = .62, reachOf = run => lerp(STEP, .66, run), down = run => lerp(1, .6, run);
   const pace = run => STEP * down(run) / reachOf(run);     // multiply distance travelled by this before adding it to `dist`, so feet don't slide
@@ -209,7 +209,8 @@ ERIS.designs.eris = function () {
     if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, run = s.run || 0, T = s.pose ? { ...full[act], ...s.pose } : full[act], loose = 1 - (s.steady || 0);
     for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * (s.rate || 7)));
-    const want = act === 'scan' || s.tool ? 1 : 0; tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / (s.swap || 1.5));
+    const want = act === 'scan' || s.tool ? 1 : 0; if (want) dark = act !== 'scan';     // out as a tool: no beam, nor while it folds away again
+    tr += Math.sign(want - tr) * Math.min(Math.abs(want - tr), dt / (s.swap || 1.5));
     const ph = s.dist / STEP * PI, sw = -Math.cos(ph) * go * (1 + run * .5), breathe = Math.sin(t * 1.7);
     // Turning on the spot takes small steps
     const yaw = root.rotation.y, spun = Math.abs(Math.atan2(Math.sin(yaw - faced), Math.cos(yaw - faced))); faced = yaw; const turning = s.dt && spun < .5 && !AIR.includes(act) && !s.grip ? spun / dt : 0; spin = lerp(spin, Math.min(1, Math.max(0, turning - .5) / 1.6), 1 - Math.exp(-dt * 10)); if (turning) shuffle += Math.min(spun * 5.5, dt * 16);
@@ -304,7 +305,7 @@ ERIS.designs.eris = function () {
         f.b.quaternion.copy(q1).slerp(q2, lock);
       });
     }
-    const outK = span(tr, .35, .75), lit = span(tr, .9, 1), seen = s.tool ? 0 : lit;
+    const outK = span(tr, .35, .75), lit = span(tr, .9, 1), seen = dark ? 0 : lit;
     gun.visible = outK > .01; gun.scale.setScalar(Math.max(.01, lerp(.55, 1.08, outK))); gun.position.z = lerp(-.06, 0, outK);
     collar.rotation.z = t * 2.4 * lit + outK * 3; iris.scale.setScalar(.7 + lit * .35 + Math.sin(t * 5) * .05 * lit);
     ray.visible = seen > .02; ray.scale.set(1, s.beam || 1, 1); ray.position.z = .11 + (s.beam || 1) / 2; bm.uniforms.k.value = seen; ray.rotation.y = t;
