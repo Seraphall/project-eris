@@ -8,6 +8,7 @@ import { buildNiche } from '../listening.js';
 import { drawGust } from '../gustview.js';
 import { BARGE, BASE, BEACON, BLOWHOLES, COVES, EAR, MIRROR, RING, RUIN, SLAB, SLATE, STONES, SUNK, TALLY, dome, heightAt } from './level.js';
 import { BEAT, DEEP } from './calls.js';
+import { bargeModel, sunkModel } from './barges.js';
 import { NOTE, holdRing, sendRing, stepRings } from './flora.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
@@ -31,29 +32,18 @@ function mirrorModel(g) {       // a round plate of sand on a drum. Returns the 
     'varying vec2 p;uniform float uTime,r,wide,k;uniform vec3 c;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}void main(){float d=length(p)+sin(atan(p.y,p.x)*24.+uTime*30.)*.008,g=h(floor(p*70.)+floor(uTime*18.)*k*.13),e=smoothstep(wide,wide*.45,abs(d-r));vec3 s=mix(vec3(.72,.6,.42),vec3(.3,.23,.17),e*k)*(.86+g*.28);s=mix(s,c*1.05,e*k*(.55+.45*g));gl_FragColor=vec4(s,1.);\n#include <colorspace_fragment>\n}', u, { transparent: false, depthWrite: true }), [0, .5, 0], [-PI / 2, 0, 0]);
   const marks = [0, 1, 2, 3].map(i => { const m = mat('#ffd08a', { glow: .1, id: 'sandmark' + i }); add(g, box(.12 + i * .1, .1, .1, .02), m, [Math.sin((i - 1.5) * .55) * 1.02, .4, Math.cos((i - 1.5) * .55) * 1.02], [0, (i - 1.5) * .55, 0]); return m; }); return { u, plate, marks };
 }
-function beaconModel(g, lamp, sunny) {       // 15 metres tall, with a ring of six horns under the light
+function beaconModel(g, lamp, sunny) {       // 15 metres tall, with a ring of six horns under the light. Its small sun is as wide as the stand in Gloamwold that was made for it (night/works.js)
   add(g, cyl(2.3, 2.9, 1.2, 8), stone(), [0, .2, 0]); add(g, cyl(2.05, 2.25, .3, 8), cap(), [0, .95, 0]); add(g, cyl(1.05, 1.75, 9.4, 8), stone(), [0, 5.7, 0]); for (const y of [3.2, 5.8, 8.2]) add(g, cyl(1.68 - y * .058, 1.72 - y * .058, .22, 8), cap(), [0, y, 0]);
   for (let i = 0; i < 26; i++) { const a = i * .5, y = 1.7 + i * .29, r = 1.82 - y * .072; add(g, box(.3, .09, .08, .01), glyph(), [Math.sin(a) * r, y, Math.cos(a) * r], [0, a, .35]); }
   add(g, cyl(1.9, 1.15, .7, 8), cap(), [0, 10.6, 0]); add(g, cyl(1.95, 1.95, .14, 8), green(), [0, 11, 0]);
   const horns = [0, 1, 2, 3, 4, 5].map(i => { const a = i * PI / 3 + PI / 6, h = group(g, [Math.sin(a) * 1.25, 9.7, Math.cos(a) * 1.25], 'mouth'); h.rotation.y = a; add(h, cyl(.72, .22, 1.3, 10, true), greenIn(), [0, 0, .5], [PI / 2, 0, 0]); add(h, new T.TorusGeometry(.72, .06, 5, 16), green(), [0, 0, 1.15]); add(h, cyl(.5, .5, .04, 12), lamp, [0, 0, .62], [PI / 2, 0, 0]).castShadow = false; return h; });
   for (let i = 0; i < 8; i++) { const a = i * PI / 4; add(g, box(.12, 2.5, .12, .02), green(), [Math.sin(a) * 1.25, 12.3, Math.cos(a) * 1.25]); } add(g, cyl(.25, 1.6, 1, 8), green(), [0, 14.1, 0]); add(g, new T.OctahedronGeometry(.2, 0), glyph(), [0, 14.8, 0]);
-  add(g, new T.IcosahedronGeometry(.72, 1), sunny, [0, 12.3, 0]).castShadow = false; return horns;
+  add(g, new T.IcosahedronGeometry(.42, 1), sunny, [0, 12.3, 0]).castShadow = false; return horns;
 }
 function slateModel(g) {
   add(g, box(.9, 1.15, .16, .05), stone(), [0, .75, 0], [-.25, 0, 0]); add(g, cyl(.5, .6, .3, 8), cap(), [0, .15, 0]); const q = glyph(), f = group(g, [0, .77, .1]); f.rotation.x = -.25;
   for (const [x, y, r] of [[0, .25, .045], [-.22, .02, .05], [.2, -.05, .085], [-.05, -.28, .05]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); add(f, box(.4, .025, .02, .004), q, [-.01, -.015, 0], [0, 0, -.16]); add(f, box(.26, .025, .02, .004), q, [.08, -.17, 0], [0, 0, .75]);
   for (const r of [.13, .18]) add(f, new T.TorusGeometry(r, .012, 4, 12), q, [.2, -.05, 0]); for (const y of [-.37, -.42]) for (let i = -1; i < 2; i++) add(f, new T.TorusGeometry(.055, .01, 4, 6, PI), q, [-.05 + i * .11, y, 0]);       // two rings around the third world, waves under the fourth
-}
-function bargeModel(g) {
-  const hull = mat('#7d7468', { rough: .9, rim: .15, pulse: true }), h = group(g, [0, .55, 0]); h.rotation.set(.1, 0, .06); h.rotation.order = 'YXZ'; add(h, loft([[-3.6, 1.5, .9, .3, .25], [-2.4, 2.5, 1.3, .35, 0], [2, 2.6, 1.3, .35, 0], [3.7, 1.1, 1, .3, .35]]), hull, [0, 0, 0], [0, PI / 2, 0]); add(h, box(6.2, .12, 2.75, .03), green(), [-.1, .66, 0]);
-  for (const x of [-2, 0, 2]) { add(h, cyl(.85, .85, .8, 12, true), greenIn(), [x, .98, 0]); add(h, new T.TorusGeometry(.85, .07, 5, 18), green(), [x, 1.38, 0], [PI / 2, 0, 0]); add(h, cyl(.8, .8, .04, 12), dark(), [x, .74, 0]); add(h, new T.OctahedronGeometry(.13, 0), glyph(), [x, 1, .86], [0, 0, 0]).scale.set(1, 1.6, .4); }
-  add(h, cyl(.07, .1, 2.1, 6), hull, [-3, 1.5, .3], [0, 0, .5]); for (let i = 0; i < 5; i++) add(h, box(.5, .1, .06, .01), dark(), [-2.2 + i * 1.1, -.05, 1.32]);
-}
-// A barge that never got there: down by the bow, with its load of glass bells spilled over the sand
-function sunkModel(g) {
-  const hull = mat('#5d6f6c', { rough: .95, rim: .2, pulse: true }), weed = mat('#6d9a5c', { rough: .9, rim: .3 }), bell = mat('#9fe0d8', { rough: .1, glow: .35, rim: .8 }), h = group(g, [0, .35, 0]); h.rotation.set(.16, 0, -.12); add(h, loft([[-2.7, 1.3, .8, .25, .2], [-1.8, 2.2, 1.1, .3], [1.6, 2.2, 1.1, .3], [2.7, .9, .8, .25, .3]]), hull, [0, 0, 0], [0, PI / 2, 0]); add(h, box(3.6, .06, 1.7, .02), dark(), [0, .56, 0]);
-  for (const [x, z, k] of [[-1.1, -.3, 1], [-.1, .35, .8], [.9, -.2, 1.1]]) { add(h, new T.SphereGeometry(.4 * k, 9, 6, 0, PI * 2, 0, PI * .55), bell, [x, .62, z]); add(h, new T.TorusGeometry(.4 * k, .04, 4, 14), green(), [x, .6, z], [PI / 2, 0, 0]); } for (const [x, z, a] of [[1.9, 1.7, .9], [-.6, 1.9, 2]]) add(g, new T.SphereGeometry(.38, 9, 6, 0, PI * 2, 0, PI * .55), bell, [x, .25, z], [1.2, a, 0]);
-  for (let i = 0; i < 9; i++) add(h, new T.IcosahedronGeometry(.13 + (i % 3) * .05, 0), weed, [-2 + i * .5, .45 - (i % 2) * .5, i % 2 ? 1.12 : -1.05]); const m = group(h, [0, .1, 1.14]); add(m, new T.TorusGeometry(.26, .035, 4, 22, PI * 1.6), glyph(), [0, 0, 0], [0, 0, .95]); for (const s of [-1, 1]) add(m, new T.SphereGeometry(.06, 7, 5), glyph(), [s * .1, .02, 0]);
 }
 function earModel(g) {       // a dish that only listens. Returns what turns toward the sky.
   add(g, cyl(.6, .8, .35, 8), stone(), [0, .15, 0]); add(g, cyl(.16, .24, 1.1, 6), cap(), [0, .8, 0]); add(g, new T.IcosahedronGeometry(.2, 1), green(), [0, 1.4, 0]); const d = group(g, [0, 1.45, 0], 'dish'); d.rotation.x = -.75;

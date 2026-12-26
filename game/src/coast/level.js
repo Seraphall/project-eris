@@ -41,7 +41,7 @@ function shape(x, z) {
   flat({ x: -31, z: -12 }, 9.5, 7, -.1 + (noise(x * .28, z * .28) - .5) * .42);       // tidal flats, half of them under a hand of water
   flat(COVES.dunes.horn, 3, 5); flat(COVES.cliffs.horn, 6.5, 5, .5); for (const s of STONES) flat(s, .9, 2, s.cove === 'flats' ? -.05 : s.cove === 'cliffs' ? .55 : .75);
   const [far, y] = nearSpit(x, z); const spit = y + rough - .66 * Math.max(0, far - 2.4), foot = BEACON.y - .66 * Math.max(0, Math.hypot(x - BEACON.x, z - BEACON.z) - BEACON.r); h = Math.max(h, spit, foot);       // sides gentle enough to wade back up
-  flat(SLAB, 1.4, 2.4, -.28); flat(RUIN, RUIN.r, 4); flat(TALLY, 3.2, 3); flat(STACK, STACK.r, 3.5); flat(BASE, 7.6, 5); flat(BARGE, 2, 3, .1);
+  flat(SLAB, 1.4, 2.4, -.28); flat(RUIN, RUIN.r, 4); flat(TALLY, 3.2, 3); flat(STACK, STACK.r, 3.5); flat(BASE, 7.6, 5); flat(BARGE, 2, 3, .1); flat(SUNK, 3.2, 3, -3.45);
   const land = smooth(-3.5, 1, d); const out = SKERRY.y + rough * .4 - 1.15 * Math.max(0, Math.hypot(x - SKERRY.x, z - SKERRY.z) - SKERRY.r); return shapeCove(Math.max(out < -4 ? -99 : out, h - smooth(42, 52, r) * 3 * (1 - land) + (smooth(46, 56, r) * (8.5 + 9 * noise(x * .07 + 27, z * .07 + 4)) + smooth(66, 110, r) * 24 * noise(x * .05 + 9, z * .05)) * land), x, z);
 }
 export const { terrain, heightAt } = makeGround(shape, LINES);
@@ -60,8 +60,8 @@ for (const id in COVES) { const { horn: h } = COVES[id]; cyl('horn', h, .85, h.y
 for (const s of STONES) { s.y = heightAt(s.x, s.z); cyl('stone', s, .42, s.y - .6, s.y + 2.2); }
 cyl('slab', SLAB, SLAB.r, SLAB.y - 1, SLAB.y);
 cyl('beacon', BEACON, 2, BEACON.y - 1, BEACON.y + 16); cyl('tablet', SLATE, .45, BEACON.y - .5, BEACON.y + 1.4); SLATE.y = BEACON.y;
-solids.push({ type: 'box', kind: 'barge', x: BARGE.x, z: BARGE.z, yaw: BARGE.yaw, hx: 3.5, hz: 1.35, y0: -1, y1: 1.7 }); BARGE.y = heightAt(BARGE.x, BARGE.z);
-SUNK.y = heightAt(SUNK.x, SUNK.z); solids.push({ type: 'box', kind: 'sunk', x: SUNK.x, z: SUNK.z, yaw: SUNK.yaw, hx: 2.6, hz: 1.2, y0: SUNK.y - 1, y1: SUNK.y + 1 });
+{ const [x, z] = from(BARGE, -.25, 0), at = { type: 'box', yaw: BARGE.yaw, y0: -1 }; solids.push({ ...at, kind: 'barge', x, z, hx: 3.95, hz: 1.35, y1: 2.2 }, { ...at, kind: 'floats', x: BARGE.x, z: BARGE.z, hx: 2.4, hz: 1.95, y1: .8 }); } BARGE.y = heightAt(BARGE.x, BARGE.z);
+SUNK.y = heightAt(SUNK.x, SUNK.z); { const [x, z] = from(SUNK, -.3, 0); solids.push({ type: 'box', kind: 'sunk', x, z, yaw: SUNK.yaw, hx: 3.2, hz: 1.35, y0: SUNK.y - 1, y1: SUNK.y + 2 }); }
 solids.push(nicheSolid(TALLY)); for (const b of BLOWHOLES) b.y = heightAt(b.x, b.z); cyl('catchring', RING, .95, RING.y - .5, RING.y + 2.6);
 export const dome = { type: 'cyl', kind: 'dome', x: BASE.x + 4.9, z: BASE.z - 1.4, r: 2.45, y0: BASE.y - 1, y1: BASE.y + 2.6, off: true };
 solids.push({ type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.y - 1, y1: BASE.y + 2.5 }, dome, ...stationSolids(BASE));
