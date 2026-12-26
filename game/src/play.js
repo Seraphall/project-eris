@@ -37,6 +37,9 @@ import { UPGRADES, cropsOf, makeKit, makeStation } from './station/rules.js';
 import { buildStation, wearEmitter, wearDive, wearGlider, wearGrips, wearHeat } from './station/models.js';
 import { wearLight } from './hollow/view.js';
 import { makePanel } from './station/panel.js';
+import { makeField } from './bay/field.js';
+import { SKILL, makeBay } from './bay/rules.js';
+import { STUDIES, TOPICS } from './bay/studies.js';
 import { buildNature } from './nature/nature.js';
 import { buildSpots } from './garden/view.js';
 
@@ -81,7 +84,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     return { at: [right, left], k: g.climb ? 1 - smooth(.6, .9, g.climb) : smooth(0, .09, g.t), feet: [footR, footL], step: smooth(0, .2, g.t) * (1 - smooth(0, .4, g.climb)), wall: l.feet, sway: l.sway, up: l.up, side: l.side, leap: l.leap };
   }
   const steady = () => body.carry ? body.carry.to : planet.land.fall && !body.grounded ? body.safe : body;       // never save a spot in mid-air
-  const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, at: hub ? file.at : here, aboard: !!hub, kit: kit.save(), news: news.save(), [here]: hub ? { ...at.save(), log: [...ui.log] } : { ...at.save(), nature: nature?.save(), rings: rings?.save(), station: station.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: steady().x, z: steady().z } }); };
+  const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, at: hub ? file.at : here, aboard: !!hub, kit: kit.save(), news: news.save(), [here]: hub ? { ...at.save(), log: [...ui.log] } : { ...at.save(), nature: nature?.save(), rings: rings?.save(), station: station.save(), bay: bay.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: steady().x, z: steady().z } }); };
   const feel = (mood, sec, wait = .3) => { me.mood = mood; me.moodFor = sec; sound.chirp(mood, wait); };       // wait: seconds before ERIS says something about it
   // Something ERIS does with its whole body, once it stands still and has its hands free: see EMOTES in moves.js
   function emote(name, wait = 0) { me.next = { name, from: clock + wait, until: clock + wait + 4 }; }
@@ -91,8 +94,11 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
   const pals = hub ? { useOf: () => null, update() {} } : makePals({ life: nature ? { all: [...life.all, ...nature.animals] } : life, eris, ui, scene, saved, kit, body, onFriend: at.onFriend });       // no animals aboard
   // --- The field station
-  const station = hub ? null : makeStation(kit, () => played, saved.station, cropsOf(ENTRIES), here), post = hub ? null : buildStation(scene, { modelOf: planet.modelOf, station, friends: pals.kinds }); if (me.deployed) post?.settle(); if (post) targets.push(...post.targets);
-  const panel = makePanel($('#station'), { kit, station, friends: pals.kinds, seen: id => ui.log.has(id), portrait: picture, store: () => store(), onCraft(u) { fit(); at.craft?.(u); ui.toggle('station', false); sound.play('complete'); feel('love', 4, 1.6); emote('fitted', .3); ui.tell(UPGRADES[u].name, UPGRADES[u].made, { kind: 'New upgrade', sec: 10 }); },
+  const station = hub ? null : makeStation(kit, () => played, saved.station, cropsOf(ENTRIES), here), crops = cropsOf(ENTRIES), bay = hub ? null : makeBay({ here, kit, now: () => played, helpers: ENTRIES.map(e => e.id).filter(id => SKILL[id]), saved: saved.bay }), post = hub ? null : buildStation(scene, { modelOf: planet.modelOf, station, friends: pals.kinds, planet: here, den: bay, body }); if (me.deployed) post?.settle(); if (post) targets.push(...post.targets);
+  // The partner, what it finds, and the patient
+  const field = hub ? null : makeField(scene, { bay, kit, at, modelOf: planet.modelOf, targets, animals: [...life.all, ...(nature?.animals || [])], crops, body, eris, reach: REACH, shows: () => !!me.deployed && post.open(), dust }), holding = () => !!at.holding?.() || !!field?.holding();
+  if (bay) ui.setStudies(id => STUDIES[id] ? TOPICS.map((t, i) => [t, bay.seen(id, i) ? STUDIES[id][i] : '']) : null);
+  const panel = makePanel($('#station'), { kit, station, bay, friends: pals.kinds, seen: id => ui.log.has(id), portrait: picture, store: () => store(), onFree(p) { ui.toggle('station', false); feel('love', 4, .3); emote('cheer', .6); ui.tell(`The ${p.name.toLowerCase()} is free`, `${p.free} It wears a small coral band now, and stays around the place where ERIS found it.`, { id: p.id, sec: 10 }); }, onCraft(u) { fit(); at.craft?.(u); ui.toggle('station', false); sound.play('complete'); feel('love', 4, 1.6); emote('fitted', .3); ui.tell(UPGRADES[u].name, UPGRADES[u].made, { kind: 'New upgrade', sec: 10 }); },
     // Two plants are crossed: the screen makes way, so that the carriage can be seen at work
     onCross({ a, b, makes }) { ui.toggle('station', false); sound.play('servo'); post.green.cross(a, b, () => { sound.play('sprout'); sound.play('goal', { wait: .3 }); feel('love', 3, .5); ui.tell('Something new', `A ${HYBRIDS[makes].name.toLowerCase()} is coming up in the empty bed. It ${HYBRIDS[makes].job[0].toLowerCase()}${HYBRIDS[makes].job.slice(1)}`, { sec: 10 }); }); },
     // A rare plant is only there once, so it goes in the log even when nobody scanned it
@@ -100,9 +106,9 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
       if (!RARES[plant] && !HYBRIDS[plant]) return; const e = byId[plant], fresh = ui.learn(plant), kind = `${e.kind}${fresh ? ', new' : ''}`; if (fresh) news.add(here, plant);
       if (HYBRIDS[plant]) ui.tell(`${e.name} seedlings`, `${HYBRIDS[plant].job} One is enough for a ring of pale stones, and this planet has three of those.`, { kind, id: plant, sec: 10 }); else if (fresh) ui.tell(e.name, e.text, { kind, id: plant, sec: 9 });
     } });
-  const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { panel.show(id); ui.toggle('station', true); } });
+  const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { if (id === 'bay') field.hand(); panel.show(id); ui.toggle('station', true); } });
   const able = new Set(kit.able());       // upgrades ERIS already had everything for
-  const game = { pointAt(p) { me.show = p; me.ask = clock + 4; }, workshop() { panel.show('workshop'); ui.toggle('station', true); }, gl, ui, me, body, kit, news, near, feel, emote, store, view, targets, get clock() { return clock; }, wake: 0, film: false,
+  const game = { busy: () => !!at.holding?.(), pointAt(p) { me.show = p; me.ask = clock + 4; }, workshop() { panel.show('workshop'); ui.toggle('station', true); }, gl, ui, me, body, kit, news, near, feel, emote, store, view, targets, get clock() { return clock; }, wake: 0, film: false,
     // For goal(): the things with these ids, and what the log still misses, as far as it is out right now
     every: (...ids) => targets.filter(t => ids.includes(t.id) && t.on !== false), missing: () => targets.filter(t => t.on !== false && byId[t.id] && !ui.log.has(t.id)) };        // what the planet gets to work with
   // Things ERIS can interact with. Some can be scanned too, and share the scan target. `only` names the ones that can't.
@@ -110,16 +116,16 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     { text: 'Set up base', at: { ...BASE, y: BASE.y + 1.2 }, r: 3.9, on: () => !me.deployed, run() { me.deployed = 1; since = clock; sound.play('unfold'); ui.tell('Base is ready', planet.words.base); feel('happy', 3, 3.5); } },
     // Not right after setting up, so a second press can't send ERIS straight home again
     { text: 'Return to ship', only: 'pod', at: null, r: 2.7, on: () => !!me.deployed && clock > since + 5 && !gone, run: () => setTimeout(leave) },
-    visit('greenhouse', 'Tend the greenhouse'), visit('bay', 'Visit the wildlife bay'),
+    visit('greenhouse', 'Tend the greenhouse'), Object.defineProperty(visit('bay', ''), 'text', { get: () => field.holding() ? `Lay the ${bay.patient.name.toLowerCase()} on the table` : 'Visit the wildlife bay' }), ...field.uses(game),
     ...at.uses(game), ...(nature ? nature.uses(game) : []), ...(rings ? rings.uses(game) : []),
   ];
   if (!hub) uses[1].at = uses[0].at;       // the pod is set up first, and is the way back after that
   const extras = uses.filter(u => u.only && !targets.includes(u.at)), [setUp] = uses;       // what is in `targets` can be scanned, so it has to stay one
   for (const u of extras) Object.assign(u.at, { id: u.only, only: u }); if (!hub) setUp.at.only = { on: () => uses[0].on() || uses[1].on() };
   // One thing can have several uses, such as a fallen mirror that has to stand before it turns. The one that is possible now counts.
-  const useOf = t => t ? uses.find(u => u.at === t && u.on()) || uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && near(u.at, u.r) && Math.abs(u.at.y - body.y) < (u.tall || 2.6);
+  const useOf = t => t ? uses.find(u => u.at === t && u.on()) || uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && !(field?.holding() && /^Take an ember/.test(u.text)) && near(u.at, u.r) && Math.abs(u.at.y - body.y) < (u.tall || 2.6);
   // Domes, station buildings and stones stand close together, so what is nearest and what ERIS faces comes first. Uses of the same thing keep their order.
-  const closest = () => { const u = uses.filter(canUse), off = ({ at: p }) => { const dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz); return d - (dx * Math.sin(me.yaw) + dz * Math.cos(me.yaw)) / (d || 1); }; return u.sort((a, b) => off(a) - off(b))[0]; };
+  const closest = (quiet = false) => { const u = uses.filter(u => !!u.quiet === quiet && canUse(u)), off = ({ at: p }) => { const dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz); return d - (dx * Math.sin(me.yaw) + dz * Math.cos(me.yaw)) / (d || 1); }; return u.sort((a, b) => off(a) - off(b))[0]; };
   // What the interact button does here: the tapped thing first, then whatever is closest. With auto-target off, only the tapped thing.
   // What is left to do in the story comes before the patches of cut ground, and those come before a log that only wants finishing
   const goal = () => { if (!me.deployed) return ['Set up a base at the landing pod.', () => [setUp.at]]; const g = [at.goal(game)].flat(); return /Finish the log|log is complete/.test(g[0]) && (rings?.goal() || nature?.goal(ui, body)) || g; };
@@ -130,7 +136,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (!p) { feel('confused', 2.6, .1); return ui.tell('Nothing to point at right now', 'What is left for this is hiding, or needs a little more time. The collection log says where everything lives.', { sec: 6 }); }
     me.act = { kind: 'point', t: 0, thing: { at: p }, pose: ['grass', 'dry', 'sand', 'snow'].includes(underfoot(at.waterAt(body.x, body.z) > body.y + .05)) ? 'point' : 'show' }; feel('alert', SHOW, .1);
   }
-  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) : null;
+  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) || closest(true) : null;       // quiet: only when there is nothing else to do, such as asking the partner
   // The best thing to scan: close, near the middle of the view, new things first
   const to = new T.Vector3();
   function aimAt() {
@@ -145,7 +151,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // The note under a tapped target
   function tip(t) {
     const u = useOf(t); if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
-    if (t !== me.lock) return ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
+    if (t.a && field?.watching && t === me.target) return 'Watching, keep still'; if (t !== me.lock) return ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
   // What was tapped on screen, if anything. Tapping targets it until something else, or empty ground, is tapped.
@@ -177,8 +183,8 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // Everything that moves by itself
   // A healed world keeps its healed music, even when its ponds run low again later
   const world = PLANETS.find(p => p.id === here); let well = false, asked = 0, judged = false; const music = () => { if (!well && (asked -= 1) < 0) { asked = 20; well = !!world?.healed?.(at.save()); if (well && judged) emote('cheer', .8); judged = true; } sound.music(arrival && !arrival.leaving ? '' : here, { health: well ? 1 : Math.min(.97, at.health()), night: at.sky ? skyAt(at.sky.time).night : 0, hush: Math.max(at.hush?.(body) || 0, nature?.hush || 0) }); };
-  function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; nature?.update(dt, game); rings?.update(dt, game); at.scenery(dt, game); if (!hub) music(); if (hub) return dust.update(dt); garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built(), arrival?.packed ? arrival.station : null); const tending = ui.state.open === 'station'; if (tending) panel.update(); for (const i of station.beds.keys()) post.green.open(i, tending && panel.kind === 'greenhouse');
-    if (post.open() && !arrival && (me.tour += dt) > 10 && me.tour < 99) { me.tour = 99; if (!saves.get('eris.station')) { saves.set('eris.station', 'seen'); ui.tell('The field station', 'Grow what ERIS collects in the greenhouse. Animal friends visit the wildlife bay and can look for materials. The workshop on the ship turns those into upgrades.', { sec: 12 }); } } pals.update(dt, view.cam, body); dust.update(dt); }
+  function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; field?.update(dt, clock, game, game.film); nature?.update(dt, game); rings?.update(dt, game); at.scenery(dt, game); if (!hub) music(); if (hub) return dust.update(dt); garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built(), arrival?.packed ? arrival.station : null); const tending = ui.state.open === 'station'; if (tending) panel.update(); for (const i of station.beds.keys()) post.green.open(i, tending && panel.kind === 'greenhouse');
+    if (post.open() && !arrival && (me.tour += dt) > 10 && me.tour < 99) { me.tour = 99; if (!saves.get('eris.station')) { saves.set('eris.station', 'seen'); ui.tell('The field station', 'Grow what ERIS collects in the greenhouse. Animal friends rest in the wildlife bay. One can come along with ERIS, and the others can look for materials. The workshop on the ship turns those into upgrades.', { sec: 12 }); } } pals.update(dt, view.cam, body); dust.update(dt); }
   function arrive(dt) {
     input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
     eris.update(clock, { act: a.act, pose: a.pose, dt, go: a.go || 0, dist: a.dist || 0, face: a.face, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
@@ -189,7 +195,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
   // Back to the ship. The base packs itself up around ERIS wherever it was, because the scene cuts to the pod. Nothing is saved after this.
   function leave() {
-    if (gone || arrival) return; ui.toggle('', false); store(); gone = true; if (hub) return onLeave();
+    if (gone || arrival) return; ui.toggle('', false); field?.drop(); store(); gone = true; if (hub) return onLeave();
     ui.quiet(); input.rest(true); for (const l of ['scan', 'gliding']) sound.loop(l, 0); const held = at.hold?.(); onLeave(held ? null : over => {
       done = over; me.act = me.target = me.lock = me.emote = me.next = null; wings?.(0); me.pulse = -1; ERIS.uniforms.uPulse.value = -1; Object.assign(body, { x: home[0], z: home[1], y: heightAt(...home), vx: 0, vy: 0, vz: 0, grip: null, carry: null, gliding: false, swimming: false, grounded: true }); me.yaw = 0; eris.root.rotation.set(0, 0, 0); if (me.deployed) { works.settle(); garden.settle(ui.log); }
       arrival = trip('leave');
@@ -215,7 +221,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // What ERIS's body does this frame: { act, pose, ... } for eris.update(). What the poses look like is in moves.js.
   const head = new T.Vector3(), beasts = hub ? [] : [...life.all, ...(nature?.animals || [])];
   function bodily(dt, { i, menu, kept, v, run, wet, deep }) {
-    const { grip, act: does } = body.grip ? body : { act: me.act }, air = me.air > .05, busyHands = !!at.holding?.();
+    const { grip, act: does } = body.grip ? body : { act: me.act }, air = me.air > .05, busyHands = holding();
     // Moments and idles give way to anything else
     const still = body.grounded && !grip && !me.act && v < .3 && i.power < .15 && !i.jump && (!menu.open || kept);
     if (me.emote && !still) { if (me.emote.name === 'doze' && me.emote.t > 3) feel('surprised', 1.2, 0); me.emote = null; }
@@ -283,7 +289,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
     sound.loop('scan', busy > 0 && busy < 1 ? 1 : 0, { tune: busy });
 
-    const n = Math.ceil(dt * 60 - .01) || 1, leapt = !!body.jumped, held = body.grip, open = body.gliding, carried = body.carry; body.laden = !!at.holding?.(); let hit = 0;
+    const n = Math.ceil(dt * 60 - .01) || 1, leapt = !!body.jumped, held = body.grip, open = body.gliding, carried = body.carry; body.laden = holding(); let hit = 0;
     for (let k = 0; k < n; k++) {
       const y = body.y, was = body.grounded; stepBody(body, wish, dt / n); wish.jump = false; hit = Math.max(hit, body.landed);
       if (was && body.grounded && Math.abs(body.y - y) > .1) me.lag += y - body.y;      // glide over stairs
@@ -345,7 +351,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   eris.root.visible = true;       // the launch hides ERIS once it is inside the pod
   if (film) { arrival = hub ? at.arrive({ body, me, tall: W / H < .8, pace: eris.pace(0) }) : first ? makeArrival({ pod: at.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8, pace: eris.pace(0) }) : trip('back'); step(1 / 60); } else { store(); onReady(); if (first || hub) ui.firstHint(); }
   // For automated tests
-  ERIS.game = { eris, rings, moves: { MOVES, EMOTES, MEET, swim, gliding, dangle, wade, against, HELD }, nature, kit, station, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, veil, ui, gl, life, targets, works, arrival: () => arrival };
+  ERIS.game = { eris, rings, moves: { MOVES, EMOTES, MEET, swim, gliding, dangle, wade, against, HELD }, nature, kit, station, bay, field, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, veil, ui, gl, life, targets, works, arrival: () => arrival };
   // Nothing much happens: ERIS and the camera have been still for a moment, or a menu covers the view
   const calm = () => !arrival && (!!ui.state.open || me.still > 1.5 && view.idle > 1.5 && !me.act);
   return { scene, cam: view.cam, step, size, calm, tell: ui.tell, skip: () => arrival?.skip(), white: () => arrival?.white?.() || 0,

@@ -94,7 +94,8 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
 .kind { color: var(--eye); font-size: 14px !important; }
 #entries button { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 14px; line-height: 1.2; border-radius: 14px; } #entries .grid canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; display: block; } #entries .unknown { color: #aeb8c4; } #entries .grid button { background: none; min-height: 0; padding: 0; align-items: stretch; justify-content: flex-start; }
 #entry { margin-top: 16px; } #entry canvas { width: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: 16px; display: block; margin-bottom: 12px; }
-#entry p, .note { user-select: text; -webkit-user-select: text; } .note { margin: 0 0 10px; font-size: 15px; color: #aeb8c4; } 
+.study { margin: 14px 0 0; } .study dt { font-weight: 600; font-size: 15px; } .study dd { margin: 2px 0 10px; font-size: 15px; line-height: 1.4; } .study .none { color: #aeb8c4; }
+#entry p, .study dd, .note { user-select: text; -webkit-user-select: text; } .note { margin: 0 0 10px; font-size: 15px; color: #aeb8c4; } 
 
 @media (max-width: 640px) and (orientation: portrait) {
   .panel { top: auto; left: 0; width: auto; height: auto; max-height: 80%; padding: 14px 16px calc(18px + var(--b)); border-radius: 22px 22px 0 0; translate: 0 100%; }

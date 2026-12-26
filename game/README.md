@@ -99,6 +99,15 @@ ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colo
 
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
+## The wildlife bay
+
+ERIS can walk onto the bay's deck. Friends rest there, each in a place that suits them. The rules are in `src/bay/rules.js` and the parts outside the bay in `src/bay/field.js`.
+
+- **Partners:** one friend can come along. Each planet has one animal for each skill (`SKILL`): a tracker leads ERIS to the nearest thing that is missing from the log, a digger opens small mounds of loose earth, a fetcher brings bundles down from high places, and shy animals stay put around a calmer. Mounds and bundles fill up again after four minutes of play.
+- **Studies:** standing still near an animal that is in the log, and watching it, writes up to three lines about it (`src/bay/studies.js`). What it is doing decides which line comes first, and twelve seconds of watching always give one. A partner is better at its skill once its study is finished.
+- **Hurt animals:** each planet has one, not far from the base. ERIS carries it to the bay's table, a scan there hints at how it should rest, and a remedy from the greenhouse heals it in a minute of play. After it is let go it stays around, with a coral band.
+- Where mounds, bundles and the hurt animal are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save.
+
 ## The greenhouse, hybrids and rings
 
 - **Climates:** each of the three beds has light, water and warmth, in three steps. The climate decides how fast a plant grows: with none of the three right it won't, with one it is slow (half speed), with two average, and with all three fast (double speed). The plant shows what is wrong. With all three right, a grown plant thrives: twice the harvest, and a remedy for the wildlife bay. The answers are `LIKES` in `src/station/climate.js`.
@@ -204,7 +213,7 @@ To compare the looks and the cost of a change, build and then run `node tools/lo
 Two buildings unfold beside the pod on every planet once the base is up, and the workshop is on the ship. A gold marker floats over one that has something ready.
 
 - **Greenhouse:** three beds. They only take plants from the planet the greenhouse stands on. Threadgrass grows into fibre and thirstbulbs into resin. Hushcaps and nightbells give back more spores and nectar than they take.
-- **Wildlife bay:** animals befriended on that planet rest here and can be sent out. Each kind brings back something else, such as the claws that mud skitters dig up.
+- **Wildlife bay:** animals befriended on that planet rest here. One can come along, and the others can be sent out. Each kind brings back something else, such as the claws that mud skitters dig up.
 - **Workshop:** in the ship's charging bay. It turns materials and salvaged ancient parts into upgrades for ERIS, and lists the ones that aren't made yet. The fitted ones are in ERIS's menu. On a planet, a message says when ERIS has everything for one.
 
 The satchel and upgrades go with ERIS to every planet. Beds and helpers belong to one planet's station and carry on, by time played, while ERIS is somewhere else.

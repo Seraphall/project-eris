@@ -101,7 +101,7 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
     all, found, flocks,
     // now: { kind, k, health, night, body, t }. kind and k are the weather, and how strong it is.
     update(dt, now) {
-      const { body, t } = now, noise = Math.hypot(body.vx, body.vz); for (const id in flocks) lead(flocks[id], dt, now);
+      const { body, t } = now, noise = body.hush ? 0 : Math.hypot(body.vx, body.vz); for (const id in flocks) lead(flocks[id], dt, now);
       for (const a of all) {
         const dx = a.x - body.x, dz = a.z - body.z, far = Math.hypot(dx, dz) || 1, c = { ...now, noise, d: Math.hypot(far, (a.y - body.y) * .5), far, dx: dx / far, dz: dz / far }; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } a.lift = a.way === 'flock' ? 0 : a.lift || 0;
         WAYS[a.way](a, dt, c); a.on = a.show > .5; const seen = a.show > .01 && far < SEEN; a.g.visible = seen; a.target.on = a.on && seen; if (a.show < .01) { a.target.x = a.x; a.target.z = a.z; continue; }

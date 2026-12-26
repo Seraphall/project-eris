@@ -97,7 +97,7 @@ export function buildLife(scene, heat, plants) {
     // Is a friendly mufflox standing between ERIS and the wind?
     lee: body => !!guard && !guard.call && Math.hypot(guard.x - body.x, guard.z - body.z) < SHIELD,
     update(dt, t, body, night) {
-      const noise = Math.hypot(body.vx, body.vz), snowy = (x, z) => bareAt(x, z) < .4;
+      const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), snowy = (x, z) => bareAt(x, z) < .4;
       // The closest mufflox that is a friend walks along with whatever is warm
       if (!warmHands()) guard = null; else if (!guard) guard = all.filter(a => a.id === 'mufflox' && a.friend).sort((a, b) => Math.hypot(a.x - body.x, a.z - body.z) - Math.hypot(b.x - body.x, b.z - body.z))[0] || null;
       for (const a of all) {

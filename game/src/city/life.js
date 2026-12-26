@@ -85,7 +85,7 @@ export function buildLife(scene, tide) {
   return {
     found, all,
     update(dt, t, body, night) {
-      const noise = Math.hypot(body.vx, body.vz);
+      const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz);
       for (const a of all) {
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed, ground = heightAt(a.x, a.z), top = seaAt(a.x, a.z); a.wait -= dt; if (!a.call) a.near = false; if (a.id !== 'threadfin') a.scare = Math.max(0, (a.scare || 0) - dt);
         if (a.id === 'rillotter') {
