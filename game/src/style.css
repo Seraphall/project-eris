@@ -193,6 +193,10 @@ body.front.menu :is(#mute, #full, #settings) { visibility: hidden; } body.front 
 #station .main { width: 100%; background: var(--eye) !important; color: #0c0e11; } #station .main:disabled { background: rgba(255, 255, 255, .13) !important; color: inherit; }
 #station .pair { display: flex; flex-wrap: wrap; gap: 0 8px; } #station .pair button { flex: 1 1 auto; }
 .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; } #station .picks button { margin: 0; padding: 8px 12px; border-radius: 14px; text-align: left; line-height: 1.25; font-size: 15px; } .picks span, .picks small { display: block; } .picks small { font-size: 14px; font-weight: 500; color: #c5ced9; }
+/* A bed's climate: three dials, each a button that goes to the next step */
+.dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; } #station .dials button { margin: 0; padding: 8px 10px; border-radius: 14px; text-align: left; line-height: 1.25; font-size: 16px; } .dials small, .dials span { display: block; } .dials small { font-size: 14px; font-weight: 500; color: #c5ced9; }
+.pips { display: flex; gap: 4px; margin-top: 6px; } .pips i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .16); } .pips.light .on { background: #ffe27a; } .pips.water .on { background: #5cc4ff; } .pips.warmth .on { background: #ff8a4a; }
+.rows .sign { color: #ffcf9a; } .rows .sign.bad { color: #ff9f8a; } .rows .sign.well { color: #a9e8b8; }
 .dot-item { display: inline-block; flex: none; width: 10px; height: 14px; margin-right: 7px; vertical-align: -1px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; }
 .items { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: 15px; } .items b { font-weight: 600; }
 .bar { height: 8px; margin-top: 12px; border-radius: 4px; background: rgba(255, 255, 255, .16); overflow: hidden; } .bar i { display: block; width: 0; height: 100%; border-radius: 4px; background: var(--eye); }

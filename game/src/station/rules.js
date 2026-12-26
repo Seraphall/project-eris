@@ -1,5 +1,8 @@
 // The field station's rules: what ERIS carries, what grows, what animals bring back, and what the workshop makes. No rendering.
+// The climates and hybrids are in climate.js.
 // The satchel and upgrades belong to ERIS and go to every planet. Each planet's station has its own beds and its own helpers.
+import { DIALS, HYBRIDS, RARES, cleanDials, growth, hybridOf, rareOf, thrives } from './climate.js';
+
 export const ITEMS = {
   // Treats, gathered from plants
   seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0', where: 'Collect them from hushcaps in Gloamwold.' }, nectar: { name: 'Nectar', colour: '#b79bff' }, berries: { name: 'Berries', colour: '#e8574f' }, syrup: { name: 'Syrup', colour: '#f0c25a' }, fluff: { name: 'Fluff', colour: '#fff3da' }, plums: { name: 'Skyplums', colour: '#a566d6' }, kernels: { name: 'Warm kernels', colour: '#ff8a4e' }, sugar: { name: 'Frost sugar', colour: '#e4f1ff' }, brine: { name: 'Brineberries', colour: '#5f7ff0' }, pearls: { name: 'Kelp pearls', colour: '#ffd27a' },
@@ -27,9 +30,13 @@ export const ITEMS = {
   // Seedlings, for planting cut ground. The key is start_ and the crop, see nature/plots.js
   start_threadgrass: { name: 'Threadgrass seedlings', colour: '#a9c96a' }, start_thirstbulb: { name: 'Thirstbulb seedlings', colour: '#a35d78' }, start_hushcap: { name: 'Hushcap seedlings', colour: '#38c8d8' }, start_nightbell: { name: 'Nightbell seedlings', colour: '#7d63c9' }, start_whisperreed: { name: 'Whisper reed seedlings', colour: '#9fc27a' }, start_saltpillow: { name: 'Saltpillow seedlings', colour: '#e6a9b8' }, start_tetherbloom: { name: 'Tetherbloom seedlings', colour: '#e9dca0' }, start_skyplum: { name: 'Skyplum seedlings', colour: '#8f6fc4' }, start_emberbud: { name: 'Emberbud seedlings', colour: '#ef8a58' }, start_frostlace: { name: 'Frostlace seedlings', colour: '#a9cfe8' },
   start_lanternkelp: { name: 'Lantern kelp seedlings', colour: '#8fa83f' }, start_sillbloom: { name: 'Sillbloom seedlings', colour: '#e8c3d2' },
+  start_springbulb: { name: 'Springbulb seedlings', colour: '#c0587a' }, start_moonbell: { name: 'Moonbell seedlings', colour: '#8a7be8' }, start_humpillow: { name: 'Humpillow seedlings', colour: '#86c0a4' }, start_thawlace: { name: 'Thawlace seedlings', colour: '#ff9044' }, start_liftbloom: { name: 'Liftbloom seedlings', colour: '#fff1d6' }, start_tidelamp: { name: 'Tidelamp seedlings', colour: '#ffd27a' },
+  // One of each for every planet: a remedy from a thriving bed, for the wildlife bay, and a rare seed. The key ends in the planet's id.
+  remedy_meadow: { name: 'Sedgemere remedy', colour: '#8fd07a' }, remedy_forest: { name: 'Gloamwold remedy', colour: '#6fd6c8' }, remedy_coast: { name: 'Stillsound remedy', colour: '#f0a08a' }, remedy_ice: { name: 'Hoarfell remedy', colour: '#a8d4f5' }, remedy_sky: { name: 'Driftholm remedy', colour: '#d0a4f0' }, remedy_city: { name: 'Fathomstead remedy', colour: '#7fd0b0' },
+  rare_meadow: { name: 'Rare Sedgemere seed', colour: '#ffd65a' }, rare_forest: { name: 'Rare Gloamwold seed', colour: '#e4dcff' }, rare_coast: { name: 'Rare Stillsound seed', colour: '#f4ead8' }, rare_ice: { name: 'Rare Hoarfell seed', colour: '#ffb48a' }, rare_sky: { name: 'Rare Driftholm seed', colour: '#7fa4f0' }, rare_city: { name: 'Rare Fathomstead seed', colour: '#f0c04a' },
   lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with notched walls. Something on top of it still shines.' },
 };
-export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), MATERIALS = Object.keys(ITEMS).filter(k => !TREATS.includes(k) && !SEEDLINGS.includes(k));
+export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), FINDS = Object.keys(ITEMS).filter(k => /^(remedy|rare)_/.test(k)), MATERIALS = Object.keys(ITEMS).filter(k => ![TREATS, SEEDLINGS, FINDS].some(l => l.includes(k)));
 // What the greenhouse grows: how much of a treat it takes, what comes out, and how many seconds that takes
 export const BEDS = 3, CROPS = {
   threadgrass: { name: 'Threadgrass', uses: 'seeds', n: 2, gives: 'fibre', yields: 2, sec: 60 },
@@ -45,6 +52,9 @@ export const BEDS = 3, CROPS = {
   lanternkelp: { name: 'Lantern kelp', uses: 'pearls', n: 2, gives: 'rubber', yields: 2, sec: 60 },
   sillbloom: { name: 'Sillbloom', uses: 'brine', n: 2, gives: 'lacquer', yields: 2, sec: 60 },
 };
+// Anything that can stand in a bed. A hybrid is only ever lifted, and a rare plant is only ever harvested.
+const GROWS = { ...CROPS, ...Object.fromEntries(Object.entries(HYBRIDS).map(([k, h]) => [k, { name: h.name, sec: 60, hybrid: true }])), ...Object.fromEntries(Object.entries(RARES).map(([k, r]) => [k, { name: r.name, uses: `rare_${r.planet}`, n: 1, gives: `remedy_${r.planet}`, yields: 2, sec: 90, rare: true }])) };
+export const grows = plant => GROWS[plant];
 // What a friend finds when it is sent out: which treat it takes along, if any, and what it comes back with
 export const HELPERS = {
   dewback: { name: 'Dewback', uses: 'seeds', gives: 'juice', yields: 3, sec: 45, text: 'Knows where thirstbulbs hide.' },
@@ -99,18 +109,28 @@ export function makeKit(saved) {
 // What a planet's greenhouse can grow: the crops that are in that planet's own log. entries: the list from entries.js
 export const cropsOf = entries => Object.keys(CROPS).filter(k => entries.some(e => e.id === k));
 // One planet's station. crops: what can be planted there. Anything else that an older save has in a bed still grows and can be harvested. now() is the time played in seconds, so beds and helpers carry on while ERIS is on another planet.
-export function makeStation(kit, now, saved, crops = Object.keys(CROPS)) {
+// Each bed has a climate that can be changed at any time, and the climate decides how fast a plant grows, if at all. Where all three dials are right a grown plant thrives: it gives twice as much, and can be crossed with a thriving neighbour.
+export function makeStation(kit, now, saved, crops = Object.keys(CROPS), planet = 'meadow') {
   const since = t => Number.isFinite(t) ? Math.min(t, now()) : now(), list = Array.isArray(saved?.beds) ? saved.beds : [];
-  const beds = Array.from({ length: BEDS }, (_, i) => { const b = list[i]; return plain(b) && Object.hasOwn(CROPS, b.crop) ? { crop: b.crop, at: since(b.at) } : null; });
+  const beds = Array.from({ length: BEDS }, (_, i) => { const b = list[i]; return plain(b) && Object.hasOwn(GROWS, b.crop) ? { crop: b.crop, k: Number.isFinite(b.k) ? Math.min(1, Math.max(0, b.k)) : Math.min(1, (now() - since(b.at)) / GROWS[b.crop].sec), at: Number.isFinite(b.k) ? since(b.at) : now() } : null; });       // k: how far it had grown at `at`. A save from before the climates has no k, and what grew by then counts in full.
+  const dials = beds.map((_, i) => cleanDials(Array.isArray(saved?.dials) ? saved.dials[i] : null, planet)), rare = rareOf(planet);
   const out = Object.fromEntries(Object.entries(plain(saved?.out) ? saved.out : {}).filter(([k]) => Object.hasOwn(HELPERS, k)).map(([k, t]) => [k, since(t)]));
   const share = (t, sec) => Math.min(1, (now() - t) / sec), pay = r => { if (r.uses) kit.bag[r.uses] -= r.n ?? 1; }, afford = r => !r.uses || kit.bag[r.uses] >= (r.n ?? 1);
   const s = {
-    beds, out, crops, save: () => ({ beds: beds.map(b => b && { ...b }), out: { ...out } }),
-    grown: i => beds[i] ? share(beds[i].at, CROPS[beds[i].crop].sec) : 0,
-    canPlant: crop => crops.includes(crop) && afford(CROPS[crop]),
-    plant(i, crop) { if (beds[i] || !s.canPlant(crop)) return false; pay(CROPS[crop]); beds[i] = { crop, at: now() }; return true; },
-    pick(i) { if (s.grown(i) < 1) return null; const c = CROPS[beds[i].crop]; beds[i] = null; kit.gain(c.gives, c.yields); return c; },
-    lift(i) { if (s.grown(i) < 1) return null; const { crop } = beds[i]; beds[i] = null; kit.gain(`start_${crop}`, LIFTED); return crop; },       // the same bed, dug up young for planting somewhere else
+    beds, dials, out, crops, rare, planet, save: () => ({ beds: beds.map(b => b && { ...b }), dials: dials.map(d => ({ ...d })), out: { ...out } }),
+    set(i, dial, v) { if (Object.hasOwn(DIALS, dial) && DIALS[dial][v]) { const b = beds[i]; if (b) { b.k = s.grown(i); b.at = now(); } dials[i][dial] = v; } },       // what has grown so far stays
+    grown: i => beds[i] ? Math.min(1, beds[i].k + (now() - beds[i].at) / GROWS[beds[i].crop].sec * s.growth(i).rate) : 0,
+    growth: i => beds[i] ? growth(beds[i].crop, dials[i]) : null,
+    thriving: i => s.grown(i) >= 1 && thrives(beds[i].crop, dials[i]),
+    canPlant: plant => (crops.includes(plant) || plant === rare) && afford(GROWS[plant]),
+    plant(i, plant) { if (beds[i] || !s.canPlant(plant)) return false; pay(GROWS[plant]); beds[i] = { crop: plant, k: 0, at: now() }; return true; },
+    // What a bed would give right now: { gives, yields, remedy }
+    worth(i) { const c = beds[i] && GROWS[beds[i].crop]; if (!c || c.hybrid) return null; const well = s.thriving(i); return { gives: c.gives, yields: c.yields * (well ? 2 : 1), remedy: well && !c.rare ? 1 : 0 }; },
+    pick(i) { if (s.grown(i) < 1) return null; const w = s.worth(i); if (!w) return null; beds[i] = null; kit.gain(w.gives, w.yields); if (w.remedy) kit.gain(`remedy_${planet}`, w.remedy); return w; },
+    lift(i) { if (s.grown(i) < 1 || GROWS[beds[i].crop].rare) return null; const { crop } = beds[i]; beds[i] = null; kit.gain(`start_${crop}`, LIFTED); return crop; },       // the same bed, dug up young for planting somewhere else
+    // Two different crops that thrive next to each other, and the third bed: { a, b, room, makes, free: is that bed empty }
+    get pair() { for (const [a, b, room] of [[0, 1, 2], [1, 2, 0]]) { const makes = hybridOf(planet), from = HYBRIDS[makes]?.from; if (from && s.thriving(a) && s.thriving(b) && beds[a].crop !== beds[b].crop && from.includes(beds[a].crop) && from.includes(beds[b].crop)) return { a, b, room, makes, free: !beds[room] }; } return null; },
+    cross() { const p = s.pair; if (!p?.free) return null; beds[p.room] = { crop: p.makes, k: 0, at: now() }; return p; },       // both parents stay where they are
     away: k => Object.hasOwn(out, k) ? share(out[k], HELPERS[k].sec) : null,        // null: at home. 1: back, with something to hand over
     canSend: k => s.away(k) === null && afford(HELPERS[k]),
     send(k) { if (!s.canSend(k)) return false; pay(HELPERS[k]); out[k] = now(); return true; },

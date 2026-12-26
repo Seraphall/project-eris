@@ -20,7 +20,7 @@ test('every recipe, crop and helper uses things that exist, and every material c
   for (const u of Object.values(UPGRADES)) for (const k in u.needs) assert.ok(ITEMS[k].where, `${k} has no hint`);
 });
 test('a crop takes its seeds, grows with time and is harvested once', () => {
-  const c = clock(), kit = makeKit({ bag: { seeds: 3 } }), s = makeStation(kit, c.now); assert.ok(s.plant(0, 'threadgrass')); assert.equal(kit.bag.seeds, 1); assert.ok(!s.plant(1, 'threadgrass')); assert.ok(!s.plant(0, 'threadgrass'));
+  const c = clock(), kit = makeKit({ bag: { seeds: 3 } }), s = makeStation(kit, c.now); s.set(0, 'warmth', 1); assert.ok(s.plant(0, 'threadgrass')); assert.equal(kit.bag.seeds, 1); assert.ok(!s.plant(1, 'threadgrass')); assert.ok(!s.plant(0, 'threadgrass'));
   c.t += 30; assert.equal(s.pick(0), null); assert.ok(!s.waiting('greenhouse')); c.t += 31; assert.ok(s.waiting('greenhouse')); assert.ok(s.pick(0)); assert.equal(kit.bag.fibre, 2); assert.equal(s.pick(0), null);
 });
 test('every crop grows in the greenhouse of exactly one planet, and that is where its patches and hints are', () => {
@@ -29,7 +29,7 @@ test('every crop grows in the greenhouse of exactly one planet, and that is wher
   for (const id in logs) { const own = cropsOf(logs[id]); assert.ok(own.length, id); for (const [, , crop] of WORLDS[id].plots) assert.ok(own.includes(crop), `${crop} on ${id}`); for (const k of own) assert.ok(!ITEMS[CROPS[k].gives].where || ITEMS[CROPS[k].gives].where.includes(names[id]), k); }
 });
 test('a crop from another planet cannot be planted, but one from an older save still grows and is harvested', () => {
-  const c = clock(), kit = makeKit({ bag: { seeds: 4, syrup: 4 } }), s = makeStation(kit, c.now, { beds: [{ crop: 'threadgrass', at: 90 }] }, cropsOf(COAST)); assert.ok(!s.canPlant('threadgrass')); assert.ok(!s.plant(1, 'threadgrass')); assert.equal(kit.bag.seeds, 4); assert.ok(s.plant(1, 'whisperreed'));
+  const c = clock(), kit = makeKit({ bag: { seeds: 4, syrup: 4 } }), s = makeStation(kit, c.now, { beds: [{ crop: 'threadgrass', at: 90 }] }, cropsOf(COAST), 'coast'); s.set(0, 'light', 2); assert.ok(!s.canPlant('threadgrass')); assert.ok(!s.plant(1, 'threadgrass')); assert.equal(kit.bag.seeds, 4); assert.ok(s.plant(1, 'whisperreed'));
   c.t += 60; assert.ok(s.pick(0)); assert.equal(kit.bag.fibre, 2); assert.ok(!s.plant(0, 'threadgrass'));
 });
 test('a helper is away for a while and hands its find over once', () => {
@@ -43,7 +43,7 @@ test('the kit knows which upgrades can be made, and leaves out the ones that are
   const kit = makeKit({ bag: { fibre: 8, resin: 4, spring: 4, claw: 4 } }); assert.deepEqual(kit.able(), ['grips']); kit.craft('grips'); assert.deepEqual(kit.able(), []);
 });
 test('a saved station carries on, and a damaged one starts empty', () => {
-  const c = clock(), kit = makeKit({ bag: { seeds: 2, juice: 2 } }), s = makeStation(kit, c.now); s.plant(1, 'threadgrass'); s.send('skitter'); c.t += 60; const copy = JSON.parse(JSON.stringify({ s: s.save(), k: kit.save() })), again = makeStation(makeKit(copy.k), c.now, copy.s); assert.equal(again.grown(1), 1); assert.equal(again.away('skitter'), 1);
+  const c = clock(), kit = makeKit({ bag: { seeds: 2, juice: 2 } }), s = makeStation(kit, c.now); s.set(1, 'warmth', 1); s.plant(1, 'threadgrass'); s.send('skitter'); c.t += 60; const copy = JSON.parse(JSON.stringify({ s: s.save(), k: kit.save() })), again = makeStation(makeKit(copy.k), c.now, copy.s); assert.equal(again.grown(1), 1); assert.equal(again.away('skitter'), 1);
   const bad = makeStation(makeKit({ bag: { seeds: -4, fibre: 'x', junk: 3 }, upgrades: ['wings', 7] }), c.now, { beds: [{ crop: 'constructor' }, 5], out: { toString: 1, skitter: 1e9 } }); assert.deepEqual(bad.beds, Array(BEDS).fill(null)); assert.deepEqual(Object.keys(bad.out), ['skitter']); assert.equal(bad.away('skitter'), 0);
 });
 test('bags from older saves are added up into one satchel', () => {

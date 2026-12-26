@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ERIS greenhouse design</title>
+<meta name="claude:search" content="A 3D model of a robot's research greenhouse with three glass-covered plant beds. Turn it, pick a planet, plant a bed and set its light, water and warmth to find out what each plant likes, then cross two plants into a hybrid. Low-poly game design prototype, like a small terrarium toy.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./page.css"></head>
+<body>
+<main>
+  <section id="stage"><canvas id="view" aria-label="The greenhouse in 3D. Drag to turn it."></canvas><nav id="planets" aria-label="Planet"></nav></section>
+  <section id="desk">
+    <header><h1>Greenhouse</h1><p id="found"></p></header>
+    <div id="beds" role="group" aria-label="Beds"></div>
+    <div id="plants" role="group" aria-label="Plant"></div>
+    <div id="dials"></div>
+    <blockquote id="clue"></blockquote>
+    <p id="state" aria-live="polite"></p>
+    <button id="cross" type="button"></button>
+  </section>
+</main>
+<script type="module" src="./page.js"></script>
+</body></html>

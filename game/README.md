@@ -99,6 +99,14 @@ ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colo
 
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
+## The greenhouse, hybrids and rings
+
+- **Climates:** each of the three beds has light, water and warmth, in three steps. The climate decides how fast a plant grows: with none of the three right it won't, with one it is slow (half speed), with two average, and with all three fast (double speed). The plant shows what is wrong. With all three right, a grown plant thrives: twice the harvest, and a remedy for the wildlife bay. The answers are `LIKES` in `src/station/climate.js`.
+- **Crossing:** the planet's two crops, thriving next to each other with the third bed empty, make that planet's hybrid. It can only be lifted, for three seedlings.
+- **Rings:** each planet has three rings of pale stones, `SPOTS` in `src/garden/spots.js`. A hybrid planted in one does its job there: springbulbs bounce ERIS onto pillars, moonbells bring out a shy animal, humpillows open buds, thawlace melts a drift, liftblooms lift the glider and tidelamps throw ERIS out of the water. Each leads to a seed pod with a rare seed or remedies.
+- **Rare plants:** a rare seed grows into an uncommon form of one of the planet's crops, with its own log entry.
+- `node tools/greenhouse/build.mjs` builds a page for trying the building, in `tools/greenhouse/dist/`.
+
 ## Before the landing
 
 - Title: Continue, New game or Load game. The game saves by itself to the autosave as you play. "Save game" in ERIS's menu keeps a copy in one of three manual saves. Continue picks whichever save is newest, and passes over a new game that never left orbit. Starting or loading another game replaces the autosave, so the game offers to keep it first if no manual save has it. Progress from before there were saves moves into save 1.
