@@ -43,7 +43,7 @@ function start() {
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;       // draw says when
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves); binds.load(saves);
   const pad = makePad(), controls = makeControls({ pad }); startDevice(); pad.onAny = () => { if (navigator.userActivation?.isActive !== false) sound.wake(); };       // some browsers don't let a controller start the sound
-  const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); if (packed) sound.carry(RUMBLE.up); let trip = null, rushed = false, still = false;       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen
+  const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); if (packed) sound.carry(RUMBLE.up); else sound.wake(); let trip = null, rushed = false, still = false;       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen
   const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, hub = null, walking = false, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 
   const front = makeFront({
@@ -153,7 +153,9 @@ function start() {
   // For automated tests: stop the clock and step by hand
   ERIS.app = { front, pad, binds, device, controls, saves, sound, space: () => space, hub: () => hub, ride, walking: () => walking, playing: () => !!game, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw };
 }
-function fail(e) { console.error(e); sound.hush(); document.body.className = ''; $('#ride').hidden = true; flash.className = ''; flash.style.opacity = 0; $('#front').hidden = true; const h = $('#hint'); h.className = ''; h.textContent = 'The game needs WebGL 2 to run. Try an up-to-date browser with hardware acceleration turned on.'; }
+// Any error that stops the game ends here, so only blame WebGL when it really is missing
+function fail(e) { console.error(e); sound.hush(); document.body.className = ''; $('#ride').hidden = true; flash.className = ''; flash.style.opacity = 0; $('#front').hidden = true; const h = $('#hint'); h.className = ''; if (!canvas.getContext('webgl2')) { h.textContent = 'The game needs WebGL 2 to run. Try an up-to-date browser with hardware acceleration turned on.'; return; }
+  const again = document.createElement('button'); again.textContent = 'Reload'; again.className = 'reload'; again.onclick = () => location.reload(); h.replaceChildren(`Something went wrong, and the game had to stop. Your saves are still there. (${e?.message || e})`, again); }
 
 // Coming back from a planet, the loading screen is already there: let it appear before the page gets busy
 const go = () => { try { start(); } catch (e) { fail(e); } };

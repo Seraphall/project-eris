@@ -42,12 +42,13 @@ const KEYS = { effects: 'eris.volume', music: 'eris.music' }, LOUD = { effects: 
 export const sound = (() => {
   let ctx = null, desk = null, band = null, store = null, woken = -1e9, resting = 0, piece = ''; const volume = { ...LOUD }, before = { ...LOUD }, watch = [];
   const any = () => volume.effects > 0 || volume.music > 0, live = () => !!desk && volume.effects > 0 && (ctx.state === 'running' || performance.now() - woken < 1000);
-  // Called on every press: the first one is allowed to start the sound, and phones sometimes need another after a call or a locked screen
+  // Called when the page opens, which is enough where the browser lets a game make sound by itself, as for an installed one.
+  // Then on every press: elsewhere the first one is allowed to start the sound, and phones sometimes need another after a call or a locked screen
   function wake() {
     if (!any() || document.hidden || ctx?.state === 'running') return;
     try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); desk = makeDesk(ctx); desk.main.gain.value = volume.effects; desk.music.gain.value = volume.music; band = makeBand(ctx, desk.music); } woken = performance.now(); ctx.resume()?.catch?.(() => {}); } catch { ctx = desk = band = null; }
   }
-  function rest() { clearTimeout(resting); if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (!any()) resting = setTimeout(() => ctx.suspend().catch(() => {}), 250); else wake(); }
+  function rest() { clearTimeout(resting); if (!ctx) return wake(); if (document.hidden) ctx.suspend().catch(() => {}); else if (!any()) resting = setTimeout(() => ctx.suspend().catch(() => {}), 250); else wake(); }
   function apply() { for (const k in volume) { if (volume[k]) before[k] = volume[k]; store?.set(KEYS[k], String(volume[k])); } if (desk) { desk.main.gain.setTargetAtTime(volume.effects, ctx.currentTime, .03); desk.music.gain.setTargetAtTime(volume.music, ctx.currentTime, .05); } rest(); for (const f of watch) f(volume); }
   // kind: 'effects' or 'music'
   function setVolume(kind, v) { volume[kind] = Math.min(1, Math.max(0, v)); apply(); }
