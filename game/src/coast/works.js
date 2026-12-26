@@ -75,10 +75,10 @@ export const MACHINES = {
 export function buildWorks(scene, calls) {
   const found = [], still = group(scene, [0, 0, 0], 'masonry'), byNote = (id, n) => { const m = lampOf(n, id); m.emissiveIntensity = .1; return m; }, dim = new T.Color('#4a5256');
   const glow = (m, note, k) => { m.color.set(NOTE[note].colour).lerp(dim, .8 * (1 - Math.min(1, k))); m.emissive.set(NOTE[note].colour); m.emissiveIntensity = k * 1.7; };
-  // --- Horns
+  // --- Horns. The one on the flats is broken: it can be heard, but its bowls don't light. The sand mirror shows its notes instead.
   const horns = Object.fromEntries(Object.entries(COVES).map(([id, c]) => {
-    const g = group(scene, [c.horn.x, c.horn.y, c.horn.z], 'horn'), lamps = [0, 1, 2, 3].map(n => byNote(id, n)), bowls = hornModel(g, n => lamps[n], { deep: c.code.includes(DEEP) }); condense(g); g.rotation.y = id === 'flats' ? .4 : 0; const target = { id: 'horn', key: id, x: c.horn.x, y: c.horn.y + 1.9, z: c.horn.z }; found.push(target);
-    return [id, { g, lamps, bowls: bowls.map(b => ({ b, y: b.position.y })), target, hush: 1 - calls.loud[id] }];
+    const g = group(scene, [c.horn.x, c.horn.y, c.horn.z], 'horn'), lamps = [0, 1, 2, 3].map(n => byNote(id, n)), broken = id === 'flats', bowls = hornModel(g, n => broken ? dark() : lamps[n], { deep: c.code.includes(DEEP) }); condense(g); g.rotation.y = id === 'flats' ? .4 : 0; const target = { id: 'horn', key: id, x: c.horn.x, y: c.horn.y + 1.9, z: c.horn.z }; found.push(target);
+    return [id, { g, lamps, broken, bowls: bowls.map(b => ({ b, y: b.position.y })), target, hush: 1 - calls.loud[id] }];
   }));
   // --- Stones
   const stones = STONES.map(s => { const g = group(scene, [s.x, s.y, s.z], 'stone'), key = s.cove + s.i, lamps = [0, 1, 2].map(n => byNote(key, n)), crown = mat('#bfffd0', { glow: .1, id: 'crown' + key }); g.rotation.y = s.x * 3; stoneModel(g, n => lamps[n], crown); bake(g); const target = { id: 'stone', key, cove: s.cove, i: s.i, x: s.x, y: s.y + 1.15, z: s.z }; found.push(target); return { ...s, lamps, crown, target, beat: 0 }; });
@@ -106,7 +106,7 @@ export function buildWorks(scene, calls) {
     found, horns, stones, pod, lid: 0, door: false, boom: () => boom,
     // A stone was turned, or something sounded: rings show it
     tuned(cove, i, note) { const s = stones.find(q => q.cove === cove && q.i === i); s.beat = .6; sendRing(s.x, s.z, { note, far: 2.6, speed: 3.2, power: .8 }); },
-    called(id, note) { const h = COVES[id].horn; sendRing(h.x, h.z, { note, far: 8, power: .9 }); },
+    called(id, note) { const h = COVES[id].horn; sendRing(h.x, h.z, { ...(horns[id].broken ? { colour: '#dfe9ea', wide: .3 } : { note }), far: 8, power: .9 }); },
     answered(id, i, note) { const s = stones.find(q => q.cove === id && q.i === i); if (s) s.beat = 1; if (note !== null) sendRing(s ? s.x : SLAB.x, s ? s.z : SLAB.z, { note, far: 4.5, power: 1 }); },
     update(dt, clock, deployed, { h, pixels, night }) {
       stepRings(dt);

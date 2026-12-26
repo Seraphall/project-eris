@@ -93,7 +93,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   const panel = makePanel($('#station'), { kit, station, friends: pals.kinds, seen: id => ui.log.has(id), portrait: picture, store: () => store(), onCraft(u) { fit(); at.craft?.(u); ui.toggle('station', false); sound.play('complete'); feel('love', 4, 1.6); emote('fitted', .3); ui.tell(UPGRADES[u].name, UPGRADES[u].made, { kind: 'New upgrade', sec: 10 }); } });
   const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { panel.show(id); ui.toggle('station', true); } });
   const able = new Set(kit.able());       // upgrades ERIS already had everything for
-  const game = { workshop() { panel.show('workshop'); ui.toggle('station', true); }, gl, ui, me, body, kit, news, near, feel, emote, store, view, targets, get clock() { return clock; }, wake: 0, film: false,
+  const game = { pointAt(p) { me.show = p; me.ask = clock + 4; }, workshop() { panel.show('workshop'); ui.toggle('station', true); }, gl, ui, me, body, kit, news, near, feel, emote, store, view, targets, get clock() { return clock; }, wake: 0, film: false,
     // For goal(): the things with these ids, and what the log still misses, as far as it is out right now
     every: (...ids) => targets.filter(t => ids.includes(t.id) && t.on !== false), missing: () => targets.filter(t => t.on !== false && byId[t.id] && !ui.log.has(t.id)) };        // what the planet gets to work with
   // Things ERIS can interact with. Some can be scanned too, and share the scan target. `only` names the ones that can't.
@@ -117,7 +117,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // Tapping the goal: ERIS points at the nearest thing it still takes. Anything else the player does ends it.
   const free = () => !me.act || me.act.kind === 'point';
   function point() {
-    me.ask = 0; const [, places] = goal(); if (!places) return feel('happy', 2, .1); const p = nearest(places(), body);
+    const { show } = me; me.ask = 0; me.show = null; const places = show ? () => [show] : goal()[1]; if (!places) return feel('happy', 2, .1); const p = nearest(places(), body);
     if (!p) { feel('confused', 2.6, .1); return ui.tell('Nothing to point at right now', 'What is left for this is hiding, or needs a little more time. The collection log says where everything lives.', { sec: 6 }); }
     me.act = { kind: 'point', t: 0, thing: { at: p }, pose: ['grass', 'dry', 'sand', 'snow'].includes(underfoot(at.waterAt(body.x, body.z) > body.y + .05)) ? 'point' : 'show' }; feel('alert', SHOW, .1);
   }
@@ -250,7 +250,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     let wish = menu.open ? { x: 0, z: 0 } : { x: (i.x * cos - i.y * sin) * top, z: (-i.x * sin - i.y * cos) * top, jump: i.jump, hold: i.hold };
 
     // Actions: using something holds ERIS still, and moving off cancels a scan
-    if (me.ask > clock && i.power < .15 && !menu.open && body.grounded && free()) point(); if (me.act?.kind === 'point' && (i.power > .15 || i.jump || menu.open || me.act.t > SHOW)) me.act = null;
+    if (me.ask > clock && i.power < .15 && !menu.open && body.grounded && free()) point(); else if (me.show && !(me.ask > clock)) me.show = null; if (me.act?.kind === 'point' && (i.power > .15 || i.jump || menu.open || me.act.t > SHOW)) me.act = null;
     const thing = !free() || menu.open || !body.grounded ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
     const doing = me.act; if (thing && (i.use || me.poke && thing.at === me.lock)) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing, move: MOVES[moveOf(thing.text, thing.move)], near: 0 }; if (me.act && me.act !== doing) sound.play('servo');
     else if (me.target && i.scan && free() && body.grounded && inReach(me.target)) { me.act = { kind: 'scan', t: 0 }; sound.play('aim'); }

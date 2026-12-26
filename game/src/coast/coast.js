@@ -7,7 +7,7 @@ import { listen } from '../listening.js';
 import { makeClock } from '../clock.js';
 import { smooth } from '../level.js';
 import { sound } from '../sound.js';
-import { BEACON, COAST_LAND, COVES, EAR, SEA, SLAB, STONES, TALLY, heightAt } from './level.js';
+import { BEACON, COAST_LAND, COVES, EAR, MIRROR, SEA, SLAB, STONES, TALLY, heightAt } from './level.js';
 import { makeCalls } from './calls.js';
 import { quietAt, setQuiet } from './flora.js';
 import { buildWorld } from './world.js';
@@ -18,6 +18,9 @@ import { makeVoices } from './voices.js';
 const NAME = { dunes: 'dunes', flats: 'tidal flats', cliffs: 'cliff cove' }, IDS = Object.keys(COVES);
 const WOKE = { dunes: 'The tideblooms are opening, and something small and round has found them.', flats: 'Tidestilts are wading in from the far shallows.', cliffs: 'The lullseals have taken their flippers off their ears.' };
 const LEVEL = ['low', 'middle', 'high'];
+
+// On the flats, or on the way from there to the sand mirror, which shows what the broken horn can't
+const byFlats = b => Math.hypot(b.x - COVES.flats.horn.x, b.z - COVES.flats.horn.z) < 18 || Math.hypot(b.x - MIRROR.x, b.z - MIRROR.z) < 9;
 
 export const coast = {
   id: 'coast', entries: COAST, land: COAST_LAND, modelOf,
@@ -46,7 +49,10 @@ export const coast = {
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
       // The first lullseal to be won over gives the note that no stone can
       onFriend(a) { if (a.id !== 'lullseal' || calls.singer) return ''; calls.singer = a.key; return calls.quiet.cliffs ? '' : 'Off it goes, hauling itself to the flat rock by the horn, and humming very, very low.'; },
-      uses: ({ me, body, feel, kit, ui, store }) => [
+      uses: ({ me, body, feel, kit, ui, store, pointAt }) => [
+        { text: 'Look at the dark bowls', at: works.horns.flats.target, r: 3, on: () => !!me.deployed && !calls.quiet.flats, run() {
+          ui.tell('The lights are broken', ui.log.has('sand') ? 'The horn still sounds every note, but its bowls stay dark. The sand mirror over on the ruins draws the notes instead.' : 'The horn still sounds every note, but its bowls stay dark. Over on the stepped ruins, something moves each time it calls.', { sec: 9 }); feel('confused', 1.6, .3); pointAt(targets.find(t => t.id === 'sand'));
+        } },
         ...STONES.map(s => ({ text: 'Tune the stone', at: works.stones.find(q => q.cove === s.cove && q.i === s.i).target, r: 2.6, on: () => !!me.deployed && !calls.quiet[s.cove] && Math.abs(body.y - s.y) < 1.5, run() {
           const n = calls.tune(s.cove, s.i); works.tuned(s.cove, s.i, n); sound.play('stone', { note: n, at: s }); if (!heard) { heard = true; ui.tell(`Tuned to a ${LEVEL[n]} note`, 'Every push moves the stone to its next note. The lit band shows which one: low at the bottom, high at the top.', { sec: 8 }); }
         } })),
@@ -55,10 +61,11 @@ export const coast = {
         ...listen('tally-door', TALLY, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its note', 'It sinks into the ground, slowly, the way it must have done many times before.', { sec: 7 }); } }, { kit, ui, feel, store }),
         { text: 'Call into the dish', at: targets.find(t => t.id === 'ear'), r: 3, on: () => kit.has('emitter') && ui.log.has('ear') && body.y > EAR.y - .5, run() { sound.play('emit'); sound.play('faraway', { wait: 4.5 }); feel('alert', 3, 5.6); setTimeout(() => ui.tell('Something came back', 'ERIS\'s note returned from the fourth world, lower, and with one more note after it. An echo doesn\'t do that.', { sec: 11 }), 5200); } },
       ],
-      goal({ ui, every, missing }) {
+      goal({ ui, body, every, missing }) {
         const has = id => ui.log.has(id), n = done();
         if (calls.healed) return ui.log.size === COAST.length ? 'The coast is in bloom, and the log is complete.' : [`The coast is in bloom. Finish the log: ${ui.log.size} of ${COAST.length}.`, missing];
         if (calls.ready) return ['Every horn has its answer. The beacon at the end of the spit is still waiting for one.', () => every('beacon')];
+        if (has('horn') && has('stone') && !calls.quiet.flats && byFlats(body)) return has('sand') ? ['The sand mirror draws the notes of the horn on the flats. Tune the stones there to match.', () => every('stone').filter(t => t.cove === 'flats')] : ['The horn on the flats sounds, but its lights are broken. Something close by still moves to its notes.', () => every('sand')];
         if (n) return [`Give every horn its answer: ${n} of 3 coves quiet.`, () => every('horn').filter(t => !calls.quiet[t.key])];
         if (has('stone')) return ['Tune the stones around a horn, so they give its own notes back.', () => every('stone')];
         if (has('horn')) return ['Find something that could answer a horn.', () => every('stone')];

@@ -132,7 +132,7 @@ Rooms on standby get full power as worlds recover, and that world's plants grow 
 
 While a player is new, a marker floats over the next objective, or waits at the edge of the screen and points the way. The button it takes glows, and the goal box ticks off what is done. This lasts from the wake-up until the first find on the first planet, so it never gives away a puzzle. `src/guide.js` has the rules, and each place names its next step in `lead()`.
 
-Tapping the goal box makes ERIS point at the nearest thing that goal still takes, on every planet and aboard, at any time in the game. What is done already is left out. `goal()` of each place returns its line together with a function that lists those things, so a new goal needs both. Moving, or using something, ends the pointing.
+Tapping the goal box makes ERIS point at the nearest thing that goal still takes, on every planet and aboard, at any time in the game. What is done already is left out. `goal()` of each place returns its line together with a function that lists those things, so a new goal needs both. Moving, or using something, ends the pointing. A use can also have ERIS point at something by itself, with `pointAt(place)`.
 
 "New" marks what has not been opened yet. "Clear all "New" tags" in the log clears that place's tags, and in the archive all of them, records included.
 
@@ -348,7 +348,7 @@ Stillsound has three coves, and a call horn in each repeats a few notes over and
 Every note can be seen as well as heard, so the puzzle works with the sound off: low is orange and at the bottom, middle is yellow, high is blue and at the top, and the deep note is violet. The horn's bowls light up, rings spread over the ground, and the gem on a stone lights when its note was right.
 
 1. **Dunes:** three stones. Low, high, middle.
-2. **Flats:** four stones. The sand mirror on the stepped ruins also draws each of this horn's notes as a ring. High, low, middle, low.
+2. **Flats:** four stones. This horn's lights are broken: it still sounds, but its bowls stay dark. The sand mirror on the stepped ruins draws each of its notes as a ring. Looking at the dark bowls, or tapping the goal while near this horn, makes ERIS point at the mirror. High, low, middle, low.
 3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, low. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
 4. With all three coves quiet, answer the beacon at the end of the spit.
 
