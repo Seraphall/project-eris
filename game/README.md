@@ -230,10 +230,10 @@ Items, crops, helpers and upgrades are lists in `src/station/rules.js`. An upgra
 
 1. Three smooth stones look blank: at the spring, beside the turbine and at the foot of the ruins. Without the light scanner, ERIS notices once that something was written there. With it, the writing glows when ERIS is close and can be scanned.
 2. Each stone shows a symbol and one, two or three lines. Past the broken ring in the north-west stand three turning stones with the same lines on them. Set to drop, closed eye and waves, they open the wall.
-3. Behind it is a garden that never dried out, with a sedge that grows nowhere else, an ancient machine that gives water, and a fourth piece of writing.
+3. Behind it is a garden that never dried out, with a sedge that has died out in the valley, an ancient machine that gives water, and a fourth piece of writing.
 4. Sedge seeds from there can be planted at each full pond.
 
-The six new log entries bring the meadow's log to 19. What the writing says is in `src/entries.js`, and the two archive records about it are in `src/ship/records.js`. All of it is a draft. The layout and the rules are in `src/hollow/rules.js`; the answer to the puzzle follows from `STONES` there. To let another planet have faded writing, use `ink` and `words` in `src/hollow/view.js`.
+The six new log entries bring the meadow's log to 20. What the writing says is in `src/entries.js`, and the two archive records about it are in `src/ship/records.js`. All of it is a draft. The layout and the rules are in `src/hollow/rules.js`; the answer to the puzzle follows from `STONES` there. To let another planet have faded writing, use `ink` and `words` in `src/hollow/view.js`.
 
 ## Areas past the hills
 
@@ -321,7 +321,7 @@ A new planet gets music by adding a score under its id. Without one it stays qui
 2. Two more gates share the water between the east, west and south ponds. A full pond keeps its water while the pumps are off.
 3. A fallen slab blocks the south channel until ERIS pushes it aside.
 
-Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings and glass lilies only appear where there is some. The log has 13 entries that ERIS can find as it is: five plants, four animals and four ancient machines, one of them at the top of the ruins. Six more need the light scanner.
+Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings, glass lilies and wickreeds only appear where there is some. The log has 14 entries that ERIS can find as it is: six plants, four animals and four ancient machines, one of them at the top of the ruins. Six more need the light scanner.
 
 The ecodome at the base starts empty. A small living copy of everything ERIS scans appears in it, one by one, when ERIS comes back to the base.
 
