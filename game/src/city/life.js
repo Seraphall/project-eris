@@ -3,6 +3,7 @@ import * as T from 'three';
 import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { clamp, lerp, random } from '../level.js';
+import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
 import { CHAIN, MOUTH, drop, heightAt, inWell, seaAt, solids } from './level.js';
@@ -64,10 +65,10 @@ export function buildLife(scene, tide) {
   const rnd = random(61), all = [], found = [], tall = { rillotter: .28, tilecrab: .16, gardenback: 1, lamplet: 0, threadfin: 0 };
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, tx: 0, tz: 0, on: true, show: 1, x: 0, z: 0, y: 0, ...make(i) }; a.home = { x: a.x, z: a.z }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: a.on, live: true }; all.push(a); found.push(a.target); } }
   const town = (a, r) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
-  spawn('rillotter', 4, i => ({ ...town([.25, -.9, 1.3, 2.1][i], [30.5, 27, 21, 11.5][i]), size: [1, 1.1, .75, 1.05][i], swim: 0 }));
-  spawn('tilecrab', 6, i => ({ ...(i < 5 ? town([-.3, .75, -.75, 1.45, .15][i], [33, 34, 23, 22, 12][i]) : { x: -4, z: -26 }), size: .9 + rnd() * .4 }));
-  spawn('gardenback', 2, i => i ? { ...town(2.05, 23.6), size: .85, sleep: 0 } : { x: CHAIN.x, z: CHAIN.z, yaw: -1.2, size: 1, sleep: tide.moved ? 0 : 1 });
-  spawn('lamplet', 8, i => ({ ...(i < 6 ? town(i * 1.05 - .5, 14 + (i % 3) * 9) : { x: (i - 6.5) * 9, z: -18 }), y: 3, size: 1 + rnd() * .6 }));
+  spawn('rillotter', HERDS.city.rillotter, i => ({ ...town([.25, -.9, 1.3, 2.1][i], [30.5, 27, 21, 11.5][i]), size: [1, 1.1, .75, 1.05][i], swim: 0 }));
+  spawn('tilecrab', HERDS.city.tilecrab, i => ({ ...(i < 5 ? town([-.3, .75, -.75, 1.45, .15][i], [33, 34, 23, 22, 12][i]) : { x: -4, z: -26 }), size: .9 + rnd() * .4 }));
+  spawn('gardenback', HERDS.city.gardenback, i => i ? { ...town(2.05, 23.6), size: .85, sleep: 0 } : { x: CHAIN.x, z: CHAIN.z, yaw: -1.2, size: 1, sleep: tide.moved ? 0 : 1 });
+  spawn('lamplet', HERDS.city.lamplet, i => ({ ...(i < 6 ? town(i * 1.05 - .5, 14 + (i % 3) * 9) : { x: (i - 6.5) * 9, z: -18 }), y: 3, size: 1 + rnd() * .6 }));
   spawn('threadfin', 3, i => ({ ...[{ x: MOUTH.x, z: MOUTH.z, r: 4.6 }, { x: -9, z: -24, r: 5 }, { x: 11, z: -27, r: 6 }][i], y: -5, turn: i % 2 ? -1 : 1 })); for (const a of all) if (a.id === 'threadfin') a.c = { ...a.home };
 
   const free = (x, z, pad) => !solids.some(q => !q.off && !q.clear && q.kind !== 'pod' && covers(q, x, z, pad)) && Math.hypot(x, z) < 50 && !inWell(x, z);

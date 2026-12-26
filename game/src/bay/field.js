@@ -19,8 +19,8 @@ const { mat, add, group } = ERIS, PI = Math.PI, SWIFT = ['skitter', 'tilecrab'];
 const NEAR = 1.7, LOST = 13, SEEK = [45, 80], CALM = 9, WATCH = 2.6, PATIENCE = 12;      // metres: how close a partner follows, when it catches up out of sight, how far a tracker smells (and with a finished study), how far a calmer reaches. Seconds to watch for one line, and at most
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
 
-// at: the planet, for its water. modelOf: its models. shows(): is the base up?
-export function makeField(scene, { bay, kit, at, modelOf, targets, animals, crops, body, eris, reach, shows, dust, places = bay.places || layOut(land, (x, z) => at.waterAt(x, z)) }) {
+// wild(target): an animal that could still be befriended. at: the planet, for its water. modelOf: its models. shows(): is the base up?
+export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals, crops, body, eris, reach, shows, dust, places = bay.places || layOut(land, (x, z) => at.waterAt(x, z)) }) {
   bay.places = places;      // kept in the save, because water that comes and goes would change where there is room
   const { patient } = bay, wet = (x, z) => at.waterAt(x, z), loot = finds(crops, bay.helpers), name = id => byId[id].name.toLowerCase(), any = list => list[Math.floor(Math.random() * list.length)];
   const floor = (x, z, y) => { let f = land.heightAt(x, z); for (const s of land.solids) if (!s.off && covers(s, x, z, .05)) { const q = topAt(s, x, z); if (q <= y + .4 && q > f) f = q; } return f; };
@@ -56,7 +56,7 @@ export function makeField(scene, { bay, kit, at, modelOf, targets, animals, crop
   // What it does when it isn't just following
   const JOBS = {
     track(j, dt) {
-      const t = j.to; if (t.on === false || ui.log.has(t.id) || j.t > 90) return false; const d = Math.hypot(t.x - body.x, t.z - body.z), ahead = Math.min(d - 1.6, 6.5), k = Math.max(0, ahead) / (d || 1), p = { x: body.x + (t.x - body.x) * k, z: body.z + (t.z - body.z) * k };
+      const t = j.to; if (t.on === false || ui.log.has(t.id) && !wild(t) || j.t > 90) return false; const d = Math.hypot(t.x - body.x, t.z - body.z), ahead = Math.min(d - 1.6, 6.5), k = Math.max(0, ahead) / (d || 1), p = { x: body.x + (t.x - body.x) * k, z: body.z + (t.z - body.z) * k };
       if (dist(a, body) < 8.5) walk(p, 4.4, dt, .5); else a.v *= Math.exp(-dt * 7); if (a.v < .2) turn(a, Math.atan2(t.x - a.x, t.z - a.z), 1 - Math.exp(-dt * 6)); if (d < 3.2 || a.stuck > 2.5) a.stuck = 0;
       if ((j.say -= dt) < 0) { j.say = 3.5; sound.play(a.id, { at: a, treat: d < 5 }); } if (d < 4 && !j.there) { j.there = true; feel('alert', 2, 0); ui.tell('It found something', `The ${name(a.id)} has stopped, and is looking right at it.`, { sec: 5 }); } return true;
     },
@@ -97,8 +97,8 @@ export function makeField(scene, { bay, kit, at, modelOf, targets, animals, crop
   const uses = game => [
     { get text() { return a && bay.skill === 'track' ? `Ask the ${name(a.id)} to search` : a ? `Pet the ${name(a.id)}` : ''; }, only: 'partner', quiet: true, move: 'look', at: spot, r: 2.4, on: () => !!a && shows() && !a.job, run() {
       if (bay.skill !== 'track') { a.treat = 'pet'; a.pet = 1.8; sound.play(a.id, { at: a, treat: true }); return feel('love', 2, .2); }
-      const list = targets.filter(t => t.on !== false && byId[t.id] && !ui.log.has(t.id) && (!at.sees || at.sees(t))).map(t => ({ t, d: Math.hypot(t.x - body.x, t.z - body.z) })).filter(q => q.d < SEEK[more()] && q.d > 1).sort((x, y) => x.d - y.d)[0];
-      if (list) { start('track', list.t); ui.tell('It has a scent', `Follow the ${name(a.id)}. It waits when ERIS falls behind.`, { sec: 5 }); } else { a.treat = 'pet'; a.pet = 1.4; feel('confused', 2.2, .1); ui.tell('Nothing new here', `The ${name(a.id)} turned in a circle and sat down. Everything close by is in the log, or hiding.`, { sec: 6 }); }
+      const near = ok => targets.filter(t => t.on !== false && byId[t.id] && ok(t) && (!at.sees || at.sees(t))).map(t => ({ t, d: Math.hypot(t.x - body.x, t.z - body.z) })).filter(q => q.d < SEEK[more()] && q.d > 1).sort((x, y) => x.d - y.d)[0], list = near(t => !ui.log.has(t.id)) || near(wild);       // with nothing left to scan close by, it looks for animals that are still wild
+      if (list) { start('track', list.t); ui.tell('It has a scent', `Follow the ${name(a.id)}. It waits when ERIS falls behind.`, { sec: 5 }); } else { a.treat = 'pet'; a.pet = 1.4; feel('confused', 2.2, .1); ui.tell('Nothing new here', `The ${name(a.id)} turned in a circle and sat down. Everything close by is in the log already, and nothing here is still wild. Or it is hiding.`, { sec: 6 }); }
     } },
     ...mounds.map((m, i) => ({ get text() { return bay.skill === 'dig' ? `Let the ${name(bay.partner)} dig` : 'Look at the mound'; }, only: 'mound' + i, move: 'look', at: m.at, r: 2.6, on: () => shows() && bay.full(m.key) && !a?.job && m.at.y > wet(m.at.x, m.at.z), run() {
       if (bay.skill === 'dig') start('dig', m); else ui.tell('Loose earth', `Something is buried here, too deep for ERIS's hands. The ${name(bay.helpers.find(k => bay.skillOf(k) === 'dig'))} could dig it up.`, { sec: 7 }); } })),

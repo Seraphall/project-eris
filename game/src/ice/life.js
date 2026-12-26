@@ -3,6 +3,7 @@ import * as T from 'three';
 import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
+import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
 import { EMBERS, ICE, LAKE, VALLEYS, heightAt, ice, solids, windOf } from './level.js';
@@ -72,9 +73,9 @@ const SHIELD = 3.1;       // how close to a mufflox the wind doesn't reach
 export function buildLife(scene, heat, plants) {
   const rnd = random(53), all = [], found = [], blooms = plants.filter(p => p.id === 'wakebloom'), tall = { mufflox: 1.05, pipfox: .3, cinderwing: 0, bellyskid: .32, slumberback: .8 };
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, tx: 0, tz: 0, on: true, show: 1, x: 0, z: 0, y: 0, ...make(i) }; a.home = { x: a.x, z: a.z }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: a.on, live: true }; all.push(a); found.push(a.target); } }
-  spawn('mufflox', 3, i => ({ x: [9.5, 12.5, 7][i], z: [-5, -8.5, -9][i], size: [1, .92, .66][i] }));
-  spawn('pipfox', 3, i => ({ x: [-10, -30, 13][i], z: [15, 14, 14][i], size: [1, 1.1, .9][i], dive: 0 }));
-  spawn('cinderwing', 10, i => { const id = i < 1 ? '' : IDS[i % 3], c = id ? VALLEYS[id] : EMBERS, r = id ? c.r : c.warm; return { valley: id, x: c.x, z: c.z, y: 3, on: false, show: 0, size: 1.1 + rnd() * .3, blooms: blooms.filter(b => Math.hypot(b.x - c.x, b.z - c.z) < r) }; });
+  spawn('mufflox', HERDS.ice.mufflox, i => ({ x: [9.5, 12.5, 7][i], z: [-5, -8.5, -9][i], size: [1, .92, .66][i] }));
+  spawn('pipfox', HERDS.ice.pipfox, i => ({ x: [-10, -30, 13][i], z: [15, 14, 14][i], size: [1, 1.1, .9][i], dive: 0 }));
+  spawn('cinderwing', HERDS.ice.cinderwing, i => { const id = i < 1 ? '' : IDS[i % 3], c = id ? VALLEYS[id] : EMBERS, r = id ? c.r : c.warm; return { valley: id, x: c.x, z: c.z, y: 3, on: false, show: 0, size: 1.1 + rnd() * .3, blooms: blooms.filter(b => Math.hypot(b.x - c.x, b.z - c.z) < r) }; });
   spawn('bellyskid', 5, i => ({ x: LAKE.x + Math.cos(i * 1.26) * 5, z: LAKE.z + Math.sin(i * 1.26) * 5, size: .9 + rnd() * .35, slide: 0, swim: 0 }));
   spawn('slumberback', 1, () => ({ x: 38.6, z: 12, yaw: -2.3, wake: heat.warm.east }));
 

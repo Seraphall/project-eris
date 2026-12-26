@@ -1,5 +1,6 @@
 // Interacting with living things: gathering seeds and juice from plants, and feeding, petting and befriending animals.
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
 import { sound } from './sound.js';
@@ -50,11 +51,12 @@ const PET = {
 };
 export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));
 
-// kit holds the satchel. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
-export function makePals({ life, eris, ui, scene, saved, kit, body, onFriend }) {
+// modelOf: the planet's models, to know how tall each animal is. kit holds the satchel. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
+export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onFriend }) {
   const { bag } = kit, told = new Set(), bare = [];
   const friends = new Set(Array.isArray(saved.friends) ? saved.friends : []); for (const a of life.all) a.friend = friends.has(a.key);
   const tally = id => [life.all.filter(a => a.id === id && a.friend).length, life.all.filter(a => a.id === id).length]; ui.setFriends(id => PET[id] ? tally(id) : null);
+  const tame = life.all.filter(a => PET[a.id]), wild = () => tame.filter(a => !a.friend);
 
   // What ERIS holds out, sitting in the palm
   const hand = eris.root.getObjectByName('hand'), held = Object.fromEntries(Object.keys(BAG).map(k => [k, group(hand, [0, k === 'seeds' ? -.035 : -.045, .05], k)])), at = new T.Vector3();
@@ -76,6 +78,17 @@ export function makePals({ life, eris, ui, scene, saved, kit, body, onFriend }) 
   hearts.frustumCulled = false; hearts.visible = false; scene.add(hearts);
   const love = (a, n) => { for (let i = 0; i < n; i++) puffs[next++ % N] = { life: 1 + i * .22, x: a.x + (Math.random() - .5) * .5, y: a.target.y + .2, z: a.z + (Math.random() - .5) * .5, k: .1 + Math.random() * .06 }; };
 
+  // Friends carry a small heart over their heads, and wild ones don't. It has a pale edge, to stand out from pink wings and from snow.
+  const FAR = 30, tops = {}, topOf = id => tops[id] ??= new T.Box3().setFromObject(modelOf(id).g).max.y, badge = [[1.3, -.02, '#fff4ea'], [1, 0, '#ff5f87']].map(([k, z, c]) => { const g = new T.ShapeGeometry(shape, 5).scale(k, k, 1).translate(0, -.06 * (k - 1), z), n = g.attributes.position.count, q = new T.Color(c); g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: n }, () => [q.r, q.g, q.b]).flat(), 3)); return g; });
+  const marks = new T.InstancedMesh(mergeGeometries(badge), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), tame.length); marks.name = 'friends'; marks.frustumCulled = false; marks.visible = false; scene.add(marks); let clock = 0;
+  function mark(dt, camera, body, hide) {
+    clock += dt; let n = 0; if (!hide) for (const a of tame) {
+      if (!a.friend || !a.on || !a.g.visible) continue; const { x, y, z } = a.g.position, s = a.g.scale.y, k = Math.min(1, s * 2) * Math.min(1, Math.max(0, (FAR - Math.hypot(x - body.x, z - body.z)) / 6)); if (k < .02) continue;
+      M.compose(at.set(x, y + topOf(a.id) * s + .2 + Math.sin(clock * 1.8 + a.seed) * .025, z), camera.quaternion, S.setScalar(.13 * k)); marks.setMatrixAt(n++, M);
+    }
+    marks.count = n; marks.visible = n > 0; marks.instanceMatrix.needsUpdate = true;
+  }
+
   // What the animal says when it gets here
   function greet({ a, food }) {
     const size = a.size || 1; sound.play(a.id, { at: a, pitch: size < .8 ? 1.4 : 1, treat: true, wait: food ? 1.1 : .1 }); if (food) sound.play(['juice', 'nectar', 'syrup'].includes(food) ? 'slurp' : 'munch', { at: a, wait: .2 });
@@ -87,7 +100,7 @@ export function makePals({ life, eris, ui, scene, saved, kit, body, onFriend }) 
   function aside(body) { const { a, spot } = called, c = PET[a.id], yaw = Math.atan2(a.x - body.x, a.z - body.z), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; called.yaw = yaw; Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
 
   return {
-    friends, save: () => ({ friends: [...friends] }), kinds: () => [...new Set(life.all.filter(a => a.friend).map(a => a.id))],
+    friends, wild, total: tame.length, bond: t => !t.a || !PET[t.id] ? '' : t.a.friend ? 'friend' : 'wild', save: () => ({ friends: [...friends] }), kinds: () => [...new Set(life.all.filter(a => a.friend).map(a => a.id))],
     // What can be done with a target, if anything
     useOf(t) {
       const p = PICK[t?.id], c = PET[t?.id];
@@ -107,18 +120,20 @@ export function makePals({ life, eris, ui, scene, saved, kit, body, onFriend }) 
     // Returns true while the meeting goes on
     step(m, dt, body, stop) {
       const { a, c } = m, end = () => { a.call = null; a.treat = ''; a.wait = 2.5; for (const g of Object.values(held)) g.visible = false; return false; };
-      if (stop || !a.on || m.t > MEET && !m.stay) return end();
+      if (stop || !a.on || m.t > (m.stay ? MEET * 2 : MEET)) return end();       // also when it came close and was then kept away
       if (c.fly) { hand.getWorldPosition(at); a.call = { x: at.x + Math.sin(m.yaw) * .11, y: at.y + .035, z: at.z + Math.cos(m.yaw) * .11, yaw: m.yaw + 2.4 }; }
       else { const s = Math.sin(m.yaw), k = Math.cos(m.yaw), x = body.x - k * .15, z = body.z + s * .15; a.call = { x: x + s * m.gap, z: z + k * m.gap, yaw: m.yaw + Math.PI, drop: a.y - body.y }; }
       if (a.near && m.t > .7) { if (!m.stay) greet(m); m.stay += dt; a.treat = m.food ? 'eat' : c.treat || 'pet'; }
       for (const n in held) held[n].visible = m.food === n && m.stay < c.hold * .7;
       if (m.stay > c.hold * .7 && !m.done) {
         m.done = true; love(a, 4); sound.play(a.friend ? 'heart' : 'friend'); if (m.food) bag[m.food]--;
-        if (!a.friend) { a.friend = true; friends.add(a.key); const [n, all] = tally(a.id), more = onFriend?.(a); ui.tell(n === 1 ? 'A new friend' : `Another friend, ${n} of ${all}`, more ? `${c.won} ${more}` : c.won, { kind: ui.log.has(a.id) ? byId[a.id].name : '', sec: more ? 11 : 7 }); }
+        if (!a.friend) { a.friend = true; friends.add(a.key); const [n, all] = tally(a.id), more = onFriend?.(a); ui.tell(n === 1 ? 'A new friend' : n === all ? `All ${all} are friends` : `Another friend, ${n} of ${all}`, more ? `${c.won} ${more}` : c.won, { kind: ui.log.has(a.id) ? byId[a.id].name : '', sec: more ? 11 : 7 }); }
       }
       return m.stay > c.hold ? end() : true;
     },
-    update(dt, camera, body) {
+    // hide: a cinematic plays
+    update(dt, camera, body, hide) {
+      mark(dt, camera, body, hide);
       if (called) { const { a } = called; called.t += dt; if (!a.on || a.call !== called.spot) called = null; else { aside(body); if (a.near && !called.stay) sound.play(a.id, { at: a, treat: true }); if (a.near || called.stay) called.stay += dt; if (called.stay > STAY || !called.stay && called.t > COME) release(); } }
       // Picked plants grow back once ERIS has moved on
       for (let i = bare.length; i--;) { const t = bare[i]; if ((t.bare -= dt) < 1) { t.bare = 1; if (Math.hypot(t.x - body.x, t.z - body.z) > 9) { t.bare = 0; t.pick(true); bare.splice(i, 1); } } }

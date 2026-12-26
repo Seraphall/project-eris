@@ -4,6 +4,7 @@
 //   light: true draws less of everything that falls
 //   beasts: { id: { n, way, ... } }, see wild.js
 // Nothing here is needed to heal a planet. Names and texts are first drafts for Koji to change.
+import { HERDS } from '../herds.js';
 import { PONDS } from '../level.js';
 import { offPlots } from './plots.js';
 
@@ -16,7 +17,7 @@ export const WORLDS = {
       mist: { when: w => w.health > .3 ? .35 + w.gold * 1.4 : 0, layers: [], cloud: .25, fog: .7, far: 44, tone: '#dfe6d6', mist: .8, name: 'Mist', text: 'It rises from the ponds and lies down in the grass.' },
     },
     wide: 3.1, plots: [[-14.5, 12, 'threadgrass'], [-32, -19, 'thirstbulb'], [-24, 24.5, 'threadgrass'], [24, 1.5, 'thirstbulb']], mix: 'bellfern', grass: '#86bb62', soil: ['#6e5945', '#7fae5c'], cut: CUT, sick: 'It is as dry as paper. Water has to reach it before anything will hold.',
-    beasts: { heron: { n: 2, way: 'wade', tall: 1, pools: PONDS }, cupsnail: { n: 3, way: 'creep', kind: 'rain', tall: .25 }, tuftling: { n: 2, way: 'nest', tall: .25, gait: 'hop' } },
+    beasts: { heron: { n: 2, way: 'wade', tall: 1, pools: PONDS }, cupsnail: { n: 3, way: 'creep', kind: 'rain', tall: .25 }, tuftling: { n: HERDS.meadow.tuftling, way: 'nest', tall: .25, gait: 'hop' } },
     reach: { heron: 9, cupsnail: 5 }, size: { heron: [.45, .6, 1], cupsnail: [.35, .25, .25], tuftling: [.35, .3, .25] },
     dome: { heron: [1.75, 1.3, .55], cupsnail: [.2, 1.18, .7], tuftling: [3, 1.35, .8] },
   },
@@ -27,7 +28,7 @@ export const WORLDS = {
       stars: { when: w => w.health > .95 ? 1.1 : 0, layers: [], tone: '#35566a', meteors: true, name: 'Falling stars', text: 'Look up. They were always there, and it was only too bright to see them.' },
     },
     wide: 3.1, plots: [[-9, 27, 'hushcap'], [9, -14, 'nightbell'], [-35, -8, 'hushcap'], [25, -26, 'nightbell']], mix: 'starmoss', grass: '#39707a', soil: ['#33323f', '#2f6a58'], cut: CUT, sick: 'The lamps shine straight down on it. Nothing from this forest will root in that much light.',
-    beasts: { mistback: { n: 3, way: 'creep', kind: 'mist', tall: .25 }, capling: { n: 2, way: 'nest', tall: .3 }, veilswift: { n: 5, way: 'flock', from: .3, tall: .2 } },
+    beasts: { mistback: { n: 3, way: 'creep', kind: 'mist', tall: .25 }, capling: { n: HERDS.forest.capling, way: 'nest', tall: .3 }, veilswift: { n: 5, way: 'flock', from: .3, tall: .2 } },
     reach: { veilswift: 9, mistback: 5.5 }, size: { mistback: [.45, .3, .25], capling: [.35, .4, .3], veilswift: [.4, .3, .2] },
     dome: { mistback: [2.7, .78, .6], capling: [4.3, .82, .75], veilswift: [1.4, .75, .6, { fly: 1.5 }] },
   },
@@ -38,7 +39,7 @@ export const WORLDS = {
       petals: { when: w => w.health > .7 ? .9 : 0, layers: ['petals'], tone: '#f3d6dc', loops: { bluster: .25 }, name: 'Petal wind', text: 'Half the coast is in the air, looking for the other half.' },
     },
     wide: 3.1, plots: [[-9.5, -5.5, 'saltpillow'], [-41, 8.5, 'whisperreed'], [20, -1, 'saltpillow'], [12.5, 29.5, 'whisperreed']], mix: 'tidebloom', grass: '#8fbf7c', soil: ['#8d8068', '#8fb87a'], cut: CUT, sick: 'The sand jumps with every call of the horns. Roots can\'t keep hold of ground that never lies still.',
-    beasts: { sailback: { n: 3, way: 'dash', kind: 'squall', tall: .25 }, dunepip: { n: 2, way: 'nest', tall: .25, gait: 'hop' }, foamgull: { n: 5, way: 'flock', from: .2, tall: .3 } },
+    beasts: { sailback: { n: 3, way: 'dash', kind: 'squall', tall: .25 }, dunepip: { n: HERDS.coast.dunepip, way: 'nest', tall: .25, gait: 'hop' }, foamgull: { n: 5, way: 'flock', from: .2, tall: .3 } },
     reach: { foamgull: 9, sailback: 7 }, size: { sailback: [.45, .4, .25], dunepip: [.35, .35, .25], foamgull: [.4, .3, .3] },
     dome: { sailback: [1.75, 1.3, .6], dunepip: [2.85, 1.32, .8], foamgull: [2.2, .7, .6, { fly: 1.55 }] },
   },
@@ -49,7 +50,7 @@ export const WORLDS = {
       shower: { when: w => w.health > .95 ? .8 : 0, layers: ['snow', 'glitter'], cloud: .12, fog: .1, far: 80, tone: '#dcebf8', bow: true, name: 'Sunlit snow', text: 'It is snowing out of a clear sky, and every flake has a small light of its own.' },
     },
     wide: 3.1, plots: [[-24, -1.5, 'emberbud'], [16.5, -28, 'frostlace'], [18, 23, 'emberbud'], [-10.5, 14, 'frostlace']], mix: 'wakebloom', grass: '#8fb7a2', soil: ['#6a5a50', '#86ab98'], cut: CUT, sick: 'It is frozen as deep as the scanner can see. This will have to wait until the ground is warm.',
-    beasts: { flurrykin: { n: 3, way: 'leap', kind: 'snow', tall: .2 }, mosshare: { n: 2, way: 'nest', tall: .3, gait: 'hop' }, thawgoose: { n: 5, way: 'flock', from: .2, tall: .45 } },
+    beasts: { flurrykin: { n: 3, way: 'leap', kind: 'snow', tall: .2 }, mosshare: { n: HERDS.ice.mosshare, way: 'nest', tall: .3, gait: 'hop' }, thawgoose: { n: 5, way: 'flock', from: .2, tall: .45 } },
     reach: { thawgoose: 9, flurrykin: 6 }, size: { flurrykin: [.4, .3, .25], mosshare: [.4, .4, .3], thawgoose: [.45, .5, .4] },
     dome: { flurrykin: [2.7, .85, .7], mosshare: [2.9, 1.36, .7], thawgoose: [2.4, .75, .45, { fly: 1.5 }] },
   },
@@ -60,7 +61,7 @@ export const WORLDS = {
       seeds: { when: w => w.health > .2 ? .9 : 0, layers: ['fluff'], tone: '#f1ecdf', loops: { bluster: .3 }, name: 'Seed wind', text: 'Every tetherbloom has let go of its string.' },
     },
     wide: 2.5, plots: [[12, 17, 'tetherbloom'], [-36.5, .5, 'skyplum'], [41.5, -4.6, 'tetherbloom'], [-6, -41, 'skyplum']], mix: 'cloudmoss', grass: '#7cc272', soil: ['#75604f', '#86c67c'], cut: CUT, sick: 'The loose soil lifts off as soon as ERIS touches it. This island needs its weight back first.',
-    beasts: { drizzlebell: { n: 3, way: 'drift', kind: 'rain', tall: 0 }, rootpup: { n: 2, way: 'nest', tall: .3 }, kitefinch: { n: 5, way: 'flock', from: .2, tall: .2 } },
+    beasts: { drizzlebell: { n: 3, way: 'drift', kind: 'rain', tall: 0 }, rootpup: { n: HERDS.sky.rootpup, way: 'nest', tall: .3 }, kitefinch: { n: 5, way: 'flock', from: .2, tall: .2 } },
     reach: { kitefinch: 9, drizzlebell: 7 }, size: { drizzlebell: [.4, .3, .5], rootpup: [.4, .35, .3], kitefinch: [.35, .25, .2] },
     dome: { drizzlebell: [2.8, .8, .6, { fly: .9 }], rootpup: [3, 1.38, .7], kitefinch: [1.2, .75, .7, { fly: 1.5 }] },
   },
@@ -73,7 +74,7 @@ export const WORLDS = {
     },
     light: true, wide: 2.2, plots: [[24.5, -.5, 'sillbloom'], [-33.5, 9.5, 'sillbloom'], [-3.2, 14.5, 'lanternkelp', 'cupcoral'], [-10.5, -8.5, 'lanternkelp', 'cupcoral']], mix: 'stairmoss', grass: '#86bd78', soil: ['#6b6256', '#7fae72'],
     cut: 'A neat six-sided piece of paving was taken up here, and never put back. The soil under it is old, and very tired.', sick: 'The sea still comes and goes over it. Nothing will hold until the water has settled.',
-    beasts: { gutterfrog: { n: 2, way: 'leap', kind: 'rain', tall: .15 }, sillmarten: { n: 1, way: 'nest', tall: .25 }, rooftern: { n: 3, way: 'flock', from: .2, tall: .2 } },
+    beasts: { gutterfrog: { n: 2, way: 'leap', kind: 'rain', tall: .15 }, sillmarten: { n: HERDS.city.sillmarten, way: 'nest', tall: .25 }, rooftern: { n: 3, way: 'flock', from: .2, tall: .2 } },
     reach: { rooftern: 9, gutterfrog: 6 }, size: { gutterfrog: [.35, .25, .2], sillmarten: [.4, .3, .25], rooftern: [.4, .3, .2] },
     dome: { gutterfrog: [2.75, 1.36, 1], sillmarten: [5, 1.4, .8], rooftern: [2.4, .75, .6, { fly: 1.55 }] },
   },

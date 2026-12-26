@@ -4,6 +4,7 @@ import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { firstlight } from '../sleepers.js';
 import { clamp, lerp, random } from '../level.js';
+import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
 import { GROVES, HOLE, LAMPS, STONES, heightAt, solids } from './level.js';
@@ -71,9 +72,9 @@ export function buildLife(scene, light, plants) {
   const rnd = random(31), all = [], found = [], bells = plants.filter(p => p.id === 'nightbell'), tall = { moonhart: 1.1, glintmole: .24, duskwing: 0, hushowl: .4, emberfly: 0 };
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g, i), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, tx: 0, tz: 0, on: true, show: 0, x: 0, z: 0, y: 0, ...make(i) }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: a.on, live: true }; all.push(a); found.push(a.target); } }
   const FAR = { x: -7, z: -40 };       // the last dark corner, where the herd waits
-  spawn('moonhart', 4, i => ({ x: FAR.x + Math.cos(i * 1.6) * 3, z: FAR.z + Math.sin(i * 1.6) * 2, size: i === 3 ? .66 : .92 + rnd() * .14, slot: i }));
-  spawn('glintmole', 3, i => ({ x: HOLE.x + 2 + i * .5, z: HOLE.z + 1.5 - i, size: i ? .75 + rnd() * .15 : 1.1, on: false }));
-  spawn('duskwing', 12, i => { const mine = LAMPS.filter(l => l.grove === GROVES[i % 3].id), l = mine[i % mine.length], bell = bells.filter(b => Math.hypot(b.x - GROVES[i % 3].x, b.z - GROVES[i % 3].z) < GROVES[i % 3].r); return { lamp: l, bells: bell, x: l.x, z: l.z, y: l.head, size: .85 + rnd() * .4, turn: i % 2 ? 1 : -1 }; });
+  spawn('moonhart', HERDS.forest.moonhart, i => ({ x: FAR.x + Math.cos(i * 1.6) * 3, z: FAR.z + Math.sin(i * 1.6) * 2, size: i === 3 ? .66 : .92 + rnd() * .14, slot: i }));
+  spawn('glintmole', HERDS.forest.glintmole, i => ({ x: HOLE.x + 2 + i * .5, z: HOLE.z + 1.5 - i, size: i ? .75 + rnd() * .15 : 1.1, on: false }));
+  spawn('duskwing', HERDS.forest.duskwing, i => { const mine = LAMPS.filter(l => l.grove === GROVES[i % 3].id), l = mine[i % mine.length], bell = bells.filter(b => Math.hypot(b.x - GROVES[i % 3].x, b.z - GROVES[i % 3].z) < GROVES[i % 3].r); return { lamp: l, bells: bell, x: l.x, z: l.z, y: l.head, size: .85 + rnd() * .4, turn: i % 2 ? 1 : -1 }; });
   const perches = [...STONES.filter(s => s.x > 10).map(s => ({ x: s.x, z: s.z, y: s.y + 3.6 })), ...LAMPS.filter(l => l.grove === 'east' && l.r < .4).map(l => ({ x: l.x, z: l.z, y: heightAt(l.x, l.z) + l.tall + .28 }))];
   spawn('hushowl', 2, i => { const p = perches[2 + i] || perches[i]; return { perch: p, x: p.x, z: p.z, y: p.y, on: false, size: 1 - i * .15, wait: 5 + i * 6 }; });
   spawn('emberfly', 9, i => ({ x: GROVES[i % 3].x + (rnd() - .5) * 12, z: GROVES[i % 3].z + (rnd() - .5) * 12, on: false, grove: GROVES[i % 3] }));

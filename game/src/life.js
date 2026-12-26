@@ -3,6 +3,7 @@ import * as T from 'three';
 import { pose } from './lively.js';
 import ERIS from './eris.js';
 import { COURT, PONDS, clamp, heightAt, lerp, random, smooth, solids, tablet } from './level.js';
+import { HERDS } from './herds.js';
 import { covers } from './physics.js';
 import { PLANTS, blade, condense, merge, wetness } from './living.js';
 import { MACHINES } from './waterworks.js';
@@ -61,10 +62,10 @@ export function modelOf(id) {
 export function buildLife(scene, water) {
   const rnd = random(77), all = [], found = [];
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, tx: 0, tz: 0, on: true, x: 0, z: 0, y: 0, ...make(i) }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: true, live: true }; g.scale.setScalar(a.size || 1); all.push(a); found.push(a.target); } }
-  spawn('dewback', 5, i => ({ x: 14 + Math.cos(i * 1.3) * 3.5, z: -21 + Math.sin(i * 1.3) * 2.5, size: i === 4 ? .6 : .92 + rnd() * .16, slot: i }));
-  spawn('skitter', 6, i => { const p = PONDS[i % 3]; return { pond: p, x: p.x + (rnd() - .5) * 4, z: p.z + (rnd() - .5) * 4, size: .85 + rnd() * .4 }; });
+  spawn('dewback', HERDS.meadow.dewback, i => ({ x: 14 + Math.cos(i * 1.3) * 3.5, z: -21 + Math.sin(i * 1.3) * 2.5, size: i === 4 ? .6 : .92 + rnd() * .16, slot: i }));
+  spawn('skitter', HERDS.meadow.skitter, i => { const p = PONDS[i % 3]; return { pond: p, x: p.x + (rnd() - .5) * 4, z: p.z + (rnd() - .5) * 4, size: .85 + rnd() * .4 }; });
   spawn('hopper', 7, i => { const p = PONDS[i % 3], a = i * 2.2; return { pond: p, x: p.x + Math.cos(a) * (p.r + .6), z: p.z + Math.sin(a) * (p.r + .6), size: .8 + rnd() * .35, on: false }; });
-  const ferns = []; spawn('petalwing', 12, i => ({ slot: i, on: false, size: .8 + rnd() * .4 }));
+  const ferns = []; spawn('petalwing', HERDS.meadow.petalwing, i => ({ slot: i, on: false, size: .8 + rnd() * .4 }));
   // The tablet waits on top of the lookout
   const tx = tablet.x, tz = tablet.z, ty = tablet.y1 - 1.3, tab = group(scene, [tx, ty, tz], 'tablet'); MACHINES.tablet(tab); tab.rotation.y = COURT.yaw + PI; found.push({ id: 'tablet', x: tx, y: ty + .8, z: tz });
 
