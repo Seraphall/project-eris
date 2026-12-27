@@ -3,6 +3,7 @@
 // A save is { made, last, played, skin, at, aboard, ship: { log, x, z, ... }, meadow: { water, log, deployed, x, z, ... }, forest: { light, log, ... }, coast: { calls, log, ... }, ice: { heat, log, ... }, city: { tide, well, log, ... } }. A planet's part stays
 // empty until ERIS has landed there, and `at` is the planet visited last. `aboard` says that ERIS is on the ship and not down there.
 // `kit` is what ERIS carries to every planet: { bag, upgrades }. `news` is what the player has not read yet, see news.js; a save from before it has none.
+import { heldIn } from './sky/ballast.js';
 import { cleanBag } from './station/rules.js';
 export const SLOTS = [1, 2, 3], AUTO = 'auto';
 const PLANETS = ['meadow', 'forest', 'coast', 'ice', 'sky', 'city'];
@@ -61,7 +62,7 @@ export const domeLog = (save, id) => save?.[id]?.deployed ? Array.isArray(save[i
 export function health(save, id = 'meadow') {
   if (id === 'forest') { const l = save?.forest?.light; if (!l) return 0; if (l.healed) return 1; const g = Object.values(plain(l.lit) ? l.lit : {}); return g.length ? g.filter(k => +k <= .02).length / g.length * .75 : 0; }
   if (id === 'coast') { const c = save?.coast?.calls; if (!c) return 0; return c.healed ? 1 : Object.values(plain(c.quiet) ? c.quiet : {}).filter(q => q === true).length / 4; }
-  if (id === 'sky') { const b = save?.sky?.ballast; if (!b) return 0; return b.healed ? 1 : Object.values(plain(b.stones) ? b.stones : {}).filter(l => Array.isArray(l) && l.length && l.every(q => q?.[2] >= 0)).length / 4; }
+  if (id === 'sky') { const b = save?.sky?.ballast; if (!b) return 0; return b.healed ? 1 : heldIn(b) / 4; }
   if (id === 'city') { const t = save?.city?.tide; if (!t) return 0; return t.healed ? 1 : Object.values(plain(t.open) ? t.open : {}).filter(o => o === true).length / 4; }
   if (id === 'ice') { const h = save?.ice?.heat; if (!h) return 0; return h.sun === 'set' ? 1 : Object.values(plain(h.lit) ? h.lit : {}).filter(l => l === true).length / 4; }
   if (id !== 'meadow') return 0;

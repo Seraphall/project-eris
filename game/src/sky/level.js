@@ -15,16 +15,19 @@ export const ISLES = {
 };
 export const LOOSE = ['orchard', 'basin', 'harbour'];                      // the islands whose engines have lost their ballast
 const at = (id, x, z) => ({ x: ISLES[id].x + x, z: ISLES[id].z + z, y: ISLES[id].y });
-// Loading floors. x and z are the middle, and there are two sockets where it takes two stones. The one at home still works.
+// The loading floor. x and z are the middle.
 export const BOARDS = {
   orchard: { ...at('orchard', 2.4, -1.2), cols: 5, rows: 5, stones: [[0, 4]], sockets: [[2, 1]], posts: [[4, 1], [4, 4], [0, 2], [1, 3], [3, 2]] },
-  basin: { ...at('basin', -3.6, -2.6), cols: 6, rows: 5, stones: [[5, 0], [3, 2]], sockets: [[3, 1], [1, 0]], posts: [[5, 3], [3, 4], [0, 1], [4, 0], [4, 4]] },
-  harbour: { ...at('harbour', -.6, 2.2), cols: 6, rows: 6, stones: [[2, 4], [4, 3]], held: 1, sockets: [[3, 5], [3, 0]], posts: [[2, 1], [4, 0], [5, 2], [4, 5], [1, 0], [5, 3], [0, 2]] },
 };
+// The harbour's floor has one stone that is too heavy to push, and a balloon to lift it. The basin only has room where a floor could have been. SITES: the paved places
+export const DOCK = { ...at('harbour', -.6, 2.2), cols: 6, rows: 6, posts: [], start: [4, 5], sockets: [[1, 1]] };
+export const SITES = { ...BOARDS, basin: { ...at('basin', -3.6, -2.6), cols: 6, rows: 5 }, harbour: DOCK };
 export const cellAt = (b, c, r) => ({ x: b.x + (c - (b.cols - 1) / 2) * CELL, z: b.z + (r - (b.rows - 1) / 2) * CELL });
 export const ENGINES = { home: at('home', 6.5, -8), orchard: at('orchard', -6.2, -4.6), basin: at('basin', -7.5, 5.6), harbour: at('harbour', -9.4, -4.2) };
-export const POSTS = { orchard: at('orchard', 2.2, 4.6), basin: at('basin', 2.4, -7.4), harbour: at('harbour', -7, 4.6) };       // call posts
+export const POSTS = { orchard: at('orchard', 2.2, 4.6) }, CLEAR = [at('basin', 2.4, -7.4), at('harbour', -7, 4.6)];       // call posts, and two open spots without one
+export const VANE = at('harbour', -7, 4.6);                               // a mast with a ribbon for every layer of wind
 export const POND = { ...at('basin', 7, 3.6), r: 4, deep: .85 };
+export const COLUMN = { x: POND.x, z: POND.z, r: 2.5, y: POND.y - POND.deep, top: POND.y + 8.4 }, CLASP = { x: POND.x, z: POND.z, y: POND.y + 6.4 };       // the basin's water, which stands over its dry bed, and what holds it up there
 export const WHEEL = at('harbour', -1, -9.6), CHART = at('home', -8, -5), CRANE = { ...at('harbour', 8.6, -6.4), yaw: .2, tiers: [[0, 0, 3.8, 4.6], [.1, -.35, 2.5, 8.8]] };
 export const QUAY = at('harbour', 9.6, 5), MOORING = at('far', -.6, -.6), GUSTS = [{ ...at('harbour', -11.6, .6), r: 1.5, up: 9 }, { ...at('far', 3.4, 1.2), r: 1.4, up: 11 }];       // rising air, for the glider
 
@@ -34,12 +37,12 @@ const near = (p, x, z) => Math.hypot(x - p.x, z - p.z);
 // Bridges: from one island's rim to the next. They hang in pieces until the island named first has its weight back.
 const LINKS = [['orchard', 'home'], ['orchard', 'west'], ['basin', 'home'], ['basin', 'east'], ['harbour', 'west'], ['harbour', 'east']];
 const wobble = (i, a) => i.r * (1 + .07 * Math.sin(a * 3 + i.seed * 1.7) + .045 * Math.sin(a * 5 + i.seed * 4.1) + (hash(i.seed, Math.round(a / TAU * SEG) % SEG) - .5) * .05);
-const FLAT = [[BASE, 7.6, 3], ...Object.values(ENGINES).map(p => [p, 1.8, 2]), ...Object.values(POSTS).map(p => [p, 1, 1.5]), [CHART, 2, 2], [CRANE, 3.2, 2], [WHEEL, 2.6, 2], [QUAY, 1.2, 1.5], [MOORING, 3.6, 1.5], [DIAL, 13.4, 1], [PERCH, 2.6, 1], [NEST_NOTE, 1.4, 1.5]];
+const FLAT = [[BASE, 7.6, 3], ...Object.values(ENGINES).map(p => [p, 1.8, 2]), ...[...Object.values(POSTS), ...CLEAR].map(p => [p, 1, 1.5]), [CHART, 2, 2], [CRANE, 3.2, 2], [WHEEL, 2.6, 2], [QUAY, 1.2, 1.5], [MOORING, 3.6, 1.5], [DIAL, 13.4, 1], [PERCH, 2.6, 1], [NEST_NOTE, 1.4, 1.5]];
 function rise(id, x, z, k) {       // k: 0 in the middle, 1 at the rim
   const i = ISLES[id]; let h = i.y + ((noise(x * .17 + i.seed * 9, z * .17 + 5) - .45) * 1.7 + (noise(x * .5, z * .5 + i.seed) - .5) * .35) * smooth(1, .8, k) * smooth(2, 8, i.r);
   const flat = (d, r, soft, y) => { h = lerp(h, y, smooth(r + soft, r, d)); };
   for (const [p, r, soft] of FLAT) if (p.y === i.y) flat(near(p, x, z), r, soft, p.y);
-  const b = BOARDS[id]; if (b) flat(Math.max(0, Math.hypot(Math.max(0, Math.abs(x - b.x) - b.cols * CELL / 2), Math.max(0, Math.abs(z - b.z) - b.rows * CELL / 2))), .9, 1.8, b.y);
+  const b = SITES[id]; if (b) flat(Math.max(0, Math.hypot(Math.max(0, Math.abs(x - b.x) - b.cols * CELL / 2), Math.max(0, Math.abs(z - b.z) - b.rows * CELL / 2))), .9, 1.8, b.y);
   if (id === 'basin') { flat(near(POND, x, z), POND.r + .3, 1.6, i.y); h -= POND.deep * smooth(POND.r, POND.r - 1.7, near(POND, x, z)); } return h;
 }
 export const meshes = Object.fromEntries(Object.entries(ISLES).map(([id, i]) => {
@@ -93,6 +96,11 @@ for (const id in BOARDS) {
   stones[id] = b.stones.map(([c, r], i) => { const p = cellAt(b, c, r); return solid({ type: 'box', kind: 'ballast', x: p.x, z: p.z, yaw: 0, hx: .56, hz: .56, y0: b.y + .2, y1: b.y + 1.42, board: id, i }); });
 }
 for (const id in ENGINES) cyl('engine', ENGINES[id], 1.15, ENGINES[id].y - .6, ENGINES[id].y + 4.4);
+floors.harbour = solid({ type: 'box', kind: 'floor', x: DOCK.x, z: DOCK.z, yaw: 0, hx: DOCK.cols * CELL / 2 + .15, hz: DOCK.rows * CELL / 2 + .15, y0: DOCK.y - .6, y1: DOCK.y + .08 }); cyl('vane', VANE, .14, VANE.y - .5, VANE.y + 3);
+// The balloon's deck, and the stone that hangs under it. h: how high it is. gone: is the stone in its socket?
+export const DECK = { half: 1.35, over: 1.95 }, deck = solid({ type: 'box', kind: 'deck', grab: true, x: 0, z: 0, yaw: 0, hx: DECK.half, hz: DECK.half, y0: 0, y1: 0 }), load = solid({ type: 'box', kind: 'ballast', x: 0, z: 0, yaw: 0, hx: .75, hz: .75, y0: 0, y1: 0 });
+export function setBalloon(x, z, h, gone) { const y = DOCK.y + .2 + h; Object.assign(load, { x, z, y0: y - .05, y1: y + 1.4, off: gone }); Object.assign(deck, { x, z, y0: y + DECK.over - .25, y1: y + DECK.over }); return y; }
+{ const p = cellAt(DOCK, ...DOCK.start); setBalloon(p.x, p.z, 0, false); }
 for (const id in POSTS) cyl('callpost', POSTS[id], .32, POSTS[id].y - .5, POSTS[id].y + 1.5);
 const from = (p, lx, lz) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; };
 for (const [lx, lz, w, top] of CRANE.tiers) { const [x, z] = from(CRANE, lx, lz); solid({ type: 'box', kind: 'block', grab: true, climb: true, x, z, yaw: CRANE.yaw, hx: w / 2, hz: w / 2, y0: CRANE.y - .8, y1: CRANE.y + top }); }
@@ -107,12 +115,16 @@ const film = (x, z) => z > BASE.z - 2 && Math.abs(x - BASE.x + 3) < 6;
 export const rimGap = (x, z) => { const id = isleAt(x, z); return id ? (1 - slice(id, x, z).s) * ISLES[id].r : -1; };
 export const open = (x, z, pad = .1, rim = .7) => rimGap(x, z) > rim && near(BASE, x, z) > 2.4 && near(dome, x, z) > 2.9 && offStation(BASE, x, z) && near(POND, x, z) > POND.r - .4 && near(CRANE, x, z) > 3.4 && near(MOORING, x, z) > 1 && near(QUAY, x, z) > 1.9 && near(WHEEL, x, z) > 2.6 && near(CHART, x, z) > 2
   && Object.values(floors).every(f => Math.abs(x - f.x) > f.hx + .8 || Math.abs(z - f.z) > f.hz + .8) && bridges.every(b => near(b.a, x, z) > 1.8 && near(b.b, x, z) > 1.8) && solids.every(s => s.type === 'box' || near(s, x, z) > s.r + pad);
-const rnd = random(83), clear = (x, z, pad) => near(BASE, x, z) > 8.6 && !film(x, z) && open(x, z, pad, 1.4) && [...Object.values(ENGINES), ...Object.values(POSTS), CHART, WHEEL, QUAY].every(p => near(p, x, z) > 2.8) && GUSTS.every(p => near(p, x, z) > 3) && near(POND, x, z) > POND.r + 1
-  && Object.values(BOARDS).every(b => Math.abs(x - b.x) > b.cols * CELL / 2 + 1.1 || Math.abs(z - b.z) > b.rows * CELL / 2 + 1.1) && bridges.every(b => near(b.a, x, z) > 3 && near(b.b, x, z) > 3);
+const rnd = random(83), clear = (x, z, pad) => near(BASE, x, z) > 8.6 && !film(x, z) && open(x, z, pad, 1.4) && [...Object.values(ENGINES), ...Object.values(POSTS), ...CLEAR, CHART, WHEEL, QUAY].every(p => near(p, x, z) > 2.8) && GUSTS.every(p => near(p, x, z) > 3) && near(POND, x, z) > POND.r + 1
+  && Object.values(SITES).every(b => Math.abs(x - b.x) > b.cols * CELL / 2 + 1.1 || Math.abs(z - b.z) > b.rows * CELL / 2 + 1.1) && bridges.every(b => near(b.a, x, z) > 3 && near(b.b, x, z) > 3);
 function scatter(id, n, pad, make) { let tries = 0; const i = ISLES[id]; for (let got = 0; got < n && tries++ < n * 90;) { const a = rnd() * TAU, r = i.r * Math.sqrt(rnd()), x = i.x + Math.cos(a) * r, z = i.z + Math.sin(a) * r; if (clear(x, z, pad)) { solids.push(make(x, z, heightAt(x, z), id)); got++; } } }
 const tree = (x, z, y, id) => { const size = .8 + rnd() * .45; return { type: 'cyl', kind: 'tree', x, z, r: .22 * size, y0: y - .5, y1: y + 4.6 * size, ground: y, size, turn: rnd() * TAU, id }; }, rock = (x, z, y) => { const size = .35 + rnd() ** 2 * .8; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * TAU }; };
 for (const [id, n, m] of [['home', 7, 6], ['orchard', 7, 5], ['basin', 4, 6], ['harbour', 5, 7], ['far', 1, 2]]) { scatter(id, n, 2.2, tree); scatter(id, m, 1.1, rock); }
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offRings(solids[i].x, solids[i].z)) solids.splice(i, 1);
 solids.push(...ringSolids);
 export { solids };
-export const SKY_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, fall: FALL, inside, rim: rimAt, pull, rise: b => gustAt(b) || riseRings(b), areas: [WIND] };
+// While the basin's water hangs in the air, its surface is column.top. It carries a body with a dive seal, and pushes anything else back out: column.pushed says it just did.
+export const column = { top: COLUMN.top, pushed: false };
+const inColumn = (x, z, pad = 0) => column.top > -50 && near(COLUMN, x, z) < COLUMN.r + pad;
+const keep = b => { if (b.diver || b.carry || !inColumn(b.x, b.z, .2) || b.y > column.top + .2) return; const dx = b.x - COLUMN.x, dz = b.z - COLUMN.z, d = Math.hypot(dx, dz) || 1, r = COLUMN.r + .2; b.x = COLUMN.x + (d < .01 ? 1 : dx / d) * r; b.z = COLUMN.z + dz / d * r; b.vx += dx / d * 1.6; b.vz += dz / d * 1.6; column.pushed = true; };
+export const SKY_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, fall: FALL, keep, sea: (x, z) => inColumn(x, z) ? column.top : -99, inside, rim: rimAt, pull, rise: b => gustAt(b) || riseRings(b), areas: [WIND] };

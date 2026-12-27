@@ -409,13 +409,13 @@ The log has 19 entries: five plants, five animals, eight ancient machines and on
 
 ![Gliding to the far island](docs/sky-glide.jpg)
 
-Each engine stands beside a loading floor. Push a ballast stone and it glides until a post or another stone stops it, or until it passes over an open socket and drops in. The arrow on the floor shows where a push would take it. A stone that slides off the edge comes back, and the call post sets the floor back to the start. The engine on the home island still works and shows what a finished one looks like.
+Every engine needs its ballast back. In the orchard that is a stone on a loading floor. Push a ballast stone and it glides until a post or another stone stops it, or until it passes over an open socket and drops in. The arrow on the floor shows where a push would take it. A stone that slides off the edge comes back, and the call post sets the floor back to the start. The engine on the home island still works and shows what a finished one looks like.
 
 The directions below are the floor's own: north is toward the harbour.
 
 1. **Orchard, west:** one stone, one socket. East, north, west, north.
-2. **Basin, east:** two stones. First stone: south, west, north. Second stone: north. First stone: west, north. When the island settles, the water hanging in the air falls as rain and fills the pond.
-3. **Harbour, north:** an anchorback is holding on to one of the stones. Give it a skyplum and it lets go. Call the freed stone the second. Second stone: south. First stone: east, south. Second stone: north, west, north.
+2. **Basin, east (dive seal):** the pond stands in the air over its own dry bed. Swim up inside it and open the clasp near the top. The water falls into its bed, and its weight pulls the island down.
+3. **Harbour, north (heat core):** one stone, too heavy to push, under an old balloon. Climb onto the deck and warm the air to rise; the cord lets warm air out. The wind blows east low down, north in the middle and back to the south-west high up, as the ribbons on the mast show. A ring on the ground marks where the stone would come down. Go high until it has gone far enough west, then sink into the middle layer, and let it down over the socket.
 4. With all three islands held, turn the harbour wheel. The great ring closes and the bridges stay.
 
 A fall is never more than a short trip. ERIS drops toward the clouds and is set down where it last stood safely, with everything it carried.
@@ -488,6 +488,9 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/dive.js`: diving, and what the world looks like under water, for any planet
 - `src/ask.js`: a question to the player, and the last title
 - `src/intro.js`: the film before a new game, its times, words and camera
+- `src/sky/balloon.js`, `src/sky/lifts.js`: the harbour's balloon and the basin's hanging water. The first has no rendering
+- `src/night/flock.js`, `src/ice/gap.js`, `src/ice/snow.js`: Gloamwold's sleeping flock, and Hoarfell's stepping stones and snow shelf
+- `src/lens.js`: the violet mark on everything that reacts to the light scanner's light
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet

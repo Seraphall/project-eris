@@ -2,6 +2,7 @@
 import { PONDS } from './level.js';
 import { NEW } from './nature/entries.js';
 import { PLACES } from './areas/entries.js';
+import { heldIn } from './sky/ballast.js';
 import { GROWN } from './station/entries.js';
 
 export const MEADOW = [
@@ -80,7 +81,7 @@ export const SKY = [
   { id: 'skyplum', kind: 'Plant', name: 'Skyplum', where: 'Low bushes with purple fruit. The fruit hangs up, not down.', text: 'Ripens in warm mist, under the shade of taller things. A ripe plum pulls at its thread until something bites it off. The wood underneath is light, and very hard to snap. Anchorbacks can smell one from across an island.', view: [1.6, .6] },
   { id: 'cloudmoss', kind: 'Plant', name: 'Cloudmoss', where: 'Soft green cushions, covered in drops.', text: 'Drinks passing clouds. It needs no roots, so on an island without weight it floats a little way off the ground, and doesn\'t seem to mind.', view: [1, .14] },
   { id: 'raincup', kind: 'Plant', name: 'Raincup', where: 'Grows around the pond, once there is one.', text: 'Its seeds sat in the dry bed for ages, waiting for the sound of rain. Water that only hangs in the air doesn\'t make any.', view: [1.3, .45] },
-  { id: 'anchorback', kind: 'Animal', name: 'Anchorback', where: 'One lives on the harbour island, holding on to something.', text: 'Heavy, patient, and hard to lift. When everything else floated off, it bit into the heaviest thing it could find and waited. Likes skyplums.', view: [3.1, .6] },
+  { id: 'anchorback', kind: 'Animal', name: 'Anchorback', where: 'One lives on the harbour island, holding on to the heaviest stone there.', text: 'Heavy, patient, and hard to lift. When everything else floated off, it bit into the heaviest thing it could find and waited. Likes skyplums.', view: [3.1, .6] },
   { id: 'puffkit', kind: 'Animal', name: 'Puffkit', where: 'Hops through the grass. Some hops take a while to come down.', text: 'Lines its burrow with its own down, and with any tetherbloom fluff it can carry. Spreads its ears to steer. Likes fluff.', view: [.95, .24] },
   { id: 'ribbonray', kind: 'Animal', name: 'Ribbonray', where: 'Circles over the home island, and over any island with its weight back.', text: 'Never lands on the ground, and only rests on things that hold still. It carries tetherbloom seeds between the islands on its back.', view: [1, 0, .5] },
   { id: 'cloudwhale', kind: 'Animal', name: 'Cloudwhale', where: 'Passes by far out, once two islands sit still. Watch the clouds.', text: 'Old enough to have a garden on its back. It swims around the islands, not between them, as if it remembers one large piece of land.', view: [10.5, 0, .35] },
@@ -159,7 +160,7 @@ export const PLANETS = [
   { id: 'forest', name: 'Gloamwold', open: true, entries: FOREST, text: 'One side of this world never sees its star, and a forest grew there that lived by its own glow. Someone left the lights on.', done: 'The lamps are out, and the forest lights itself again.', healed: s => !!s?.light?.healed, repaired: s => ['Groves dark', s?.light?.healed ? 3 : count(s?.light?.lit, k => k <= .02), 3] },
   { id: 'coast', name: 'Stillsound', open: true, entries: COAST, text: 'A coast where every flower is shut. A beacon calls out over the water, and has not stopped for an answer.', done: 'The beacon has its answer, and the coast is in bloom.', healed: s => !!s?.calls?.healed, repaired: s => ['Coves quiet', s?.calls?.healed ? 3 : count(s?.calls?.quiet, k => k === true), 3] },
   { id: 'ice', name: 'Hoarfell', open: true, entries: ICEWORLD, text: 'A white world on no known route. Something down there works day and night to keep it frozen.', done: 'The snow is still here, and so is everything that was asleep under it.', healed: s => s?.heat?.sun === 'set', repaired: s => ['Hearths lit', s?.heat?.sun === 'set' ? 3 : count(s?.heat?.lit, k => k === true), 3] },
-  { id: 'sky', name: 'Driftholm', open: true, entries: SKY, text: 'A land in pieces, high above its own clouds. Something is still lifting them.', done: 'The islands have their weight back, and hold still under their own bridges.', healed: s => !!s?.ballast?.healed, repaired: s => ['Islands held', s?.ballast?.healed ? 3 : count(s?.ballast?.stones, l => Array.isArray(l) && l.length > 0 && l.every(q => q?.[2] >= 0)), 3] },
+  { id: 'sky', name: 'Driftholm', open: true, entries: SKY, text: 'A land in pieces, high above its own clouds. Something is still lifting them.', done: 'The islands have their weight back, and hold still under their own bridges.', healed: s => !!s?.ballast?.healed, repaired: s => ['Islands held', heldIn(s?.ballast), 3] },
   { id: 'city', name: 'Fathomstead', open: true, entries: CITY, text: 'A world of dark water, with lights under it. Everything that was taken from the others was brought here.', done: 'The sea has stopped at the right height. There are lights above the water now, too.', healed: s => !!s?.tide?.healed, repaired: s => ['Sluices open', s?.tide?.healed ? 3 : count(s?.tide?.open, k => k === true), 3] },
 ];
 export const byId = Object.fromEntries([...MEADOW, ...FOREST, ...COAST, ...ICEWORLD, ...SKY, ...CITY, ...SHIP].map(e => [e.id, e]));

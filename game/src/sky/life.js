@@ -6,7 +6,7 @@ import { clamp, lerp, random, smooth } from '../level.js';
 import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
-import { BOARDS, ISLES, POND, cellAt, heightAt, isleAt, looseAt, rimGap, solids } from './level.js';
+import { DOCK, ISLES, POND, cellAt, heightAt, isleAt, looseAt, rimGap, SITES, solids } from './level.js';
 import { PLANTS } from './flora.js';
 import { MACHINES } from './works.js';
 
@@ -59,17 +59,17 @@ export function modelOf(id) {
 }
 
 export function buildLife(scene, ballast, world) {
-  const rnd = random(61), all = [], found = [], tall = { anchorback: .85, puffkit: .25, ribbonray: 0, cloudwhale: 0, dripnewt: 0 }, blooms = world.found.filter(p => p.id === 'tetherbloom' || p.id === 'driftpine'), B = BOARDS.harbour, beside = cellAt(B, B.stones[B.held][0], B.stones[B.held][1] + 1);
+  const rnd = random(61), all = [], found = [], tall = { anchorback: .85, puffkit: .25, ribbonray: 0, cloudwhale: 0, dripnewt: 0 }, blooms = world.found.filter(p => p.id === 'tetherbloom' || p.id === 'driftpine'), beside = cellAt(DOCK, ...DOCK.start);
   const here = (id, x, z) => ({ isle: id, x: ISLES[id].x + x, z: ISLES[id].z + z });
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, on: true, show: 1, y: 0, up: 0, ...make(i) }; a.home = { x: a.x, z: a.z }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: a.on, live: true }; all.push(a); found.push(a.target); } }
-  spawn('anchorback', HERDS.sky.anchorback, i => ({ ...(i ? here(['', 'home', 'orchard'][i], [0, -9, 5][i], [0, 2, 7][i]) : { isle: 'harbour', x: beside.x, z: beside.z + .32, yaw: PI, hold: ballast.held.harbour ? 1 : 0 }), size: [1.05, .72, .95][i] }));
-  if (!ballast.held.harbour) Object.assign(all[0], here('harbour', 5, 11), { home: { ...here('harbour', 5, 11) } }), all[0].tx = all[0].x, all[0].tz = all[0].z;
+  spawn('anchorback', HERDS.sky.anchorback, i => ({ ...(i ? here(['', 'home', 'orchard'][i], [0, -9, 5][i], [0, 2, 7][i]) : { isle: 'harbour', x: beside.x, z: beside.z + 1.95, yaw: PI, hold: ballast.gripped ? 1 : 0 }), size: [1.05, .72, .95][i] }));
+  if (!ballast.gripped) Object.assign(all[0], here('harbour', 5, 11), { home: { ...here('harbour', 5, 11) } }), all[0].tx = all[0].x, all[0].tz = all[0].z;
   spawn('puffkit', HERDS.sky.puffkit, i => ({ ...here(...[['home', 7, 9], ['home', -10, 0], ['home', 2, -11], ['orchard', -7, 3], ['orchard', 3, 8], ['basin', -3, 9]][i]), size: .95 + rnd() * .4, hop: 0 }));
   spawn('ribbonray', HERDS.sky.ribbonray, i => { const isle = ['home', 'home', 'orchard', 'orchard', 'orchard', 'basin', 'harbour'][i]; return { isle, ...here(isle, 0, 0), y: ISLES[isle].y + 4, blooms: blooms.filter(b => isleAt(b.x, b.z) === isle), size: 1.3 + rnd() * .5 }; });
   spawn('cloudwhale', 1, () => ({ x: 67, z: 0, y: 3, on: false, show: 0, size: 1.25, w: 2.4 }));
   spawn('dripnewt', 4, i => ({ x: POND.x, z: POND.z, y: 3, drop: i % 3, size: 1.25 + rnd() * .4 }));
 
-  const block = solids.filter(q => q.kind !== 'floor' && q.kind !== 'bridge'), off = (x, z) => Object.values(BOARDS).every(b => Math.abs(x - b.x) > b.cols * .75 + .8 || Math.abs(z - b.z) > b.rows * .75 + .8), dry = (x, z) => Math.hypot(x - POND.x, z - POND.z) > POND.r;
+  const block = solids.filter(q => q.kind !== 'floor' && q.kind !== 'bridge'), off = (x, z) => Object.values(SITES).every(b => Math.abs(x - b.x) > b.cols * .75 + .8 || Math.abs(z - b.z) > b.rows * .75 + .8), dry = (x, z) => Math.hypot(x - POND.x, z - POND.z) > POND.r;
   const free = (x, z, pad) => rimGap(x, z) > pad + .5 && !block.some(q => covers(q, x, z, pad));
   const pick = (a, r, pad) => { for (let i = 0; i < 12; i++) { const w = Math.random() * 6.283, d = r * Math.sqrt(Math.random()), X = a.home.x + Math.cos(w) * d, Z = a.home.z + Math.sin(w) * d; if (free(X, Z, pad) && isleAt(X, Z) === a.isle && off(X, Z) && dry(X, Z)) { a.tx = X; a.tz = Z; return; } } };
   const turn = (a, want, k) => { const w = want - a.yaw; a.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * k; };
@@ -91,7 +91,7 @@ export function buildLife(scene, ballast, world) {
       for (const a of all) {
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false;
         if (a.id === 'anchorback') {
-          const held = ballast.held.harbour && a.key === 'anchorback0'; a.busy = mine !== a.isle; a.hold = clamp((a.hold || 0) + (held && !a.call ? dt * 1.5 : -dt * 1.5));
+          const held = ballast.gripped && a.key === 'anchorback0'; a.busy = mine !== a.isle; a.hold = clamp((a.hold || 0) + (held && !a.call ? dt * 1.5 : -dt * 1.5));
           if (held && a.call) { a.near = true; a.v = 0; }       // it won't leave its stone, not even for this
           else if (a.call) come(a, .9, dt);
           else if (!held) { if (a.key === 'anchorback0' && !a.freed) { a.freed = true; const h = here('harbour', 5, 11); a.home = { x: h.x, z: h.z }; a.wait = 1.5; } if (a.wait < 0) { a.wait = 9 + Math.random() * 12; pick(a, 5, .7); } walk(a, .34, dt, 1.6, .5); }
