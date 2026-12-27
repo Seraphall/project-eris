@@ -103,10 +103,13 @@ export function buildWorks(scene, light, flock) {
   // --- The flock on the western eye, and the tree it can move to
   const tree = group(scene, [ROOST.x, ROOST.y, ROOST.z], 'roost'); roostModel(tree); bake(tree); const branch = { x: ROOST.x, y: ROOST.y + 1.7, z: ROOST.z }, resting = { id: 'veilswift', x: 0, y: 0, z: 0, live: true }; found.push(resting);
   const eyeYaw = Math.atan2(MIRRORS.m3.x - EYES.west.x, MIRRORS.m3.z - EYES.west.z), turned = new T.Quaternion(), dir = new T.Vector3(), CLING = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), eyeYaw).multiply(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(-1, 0, 0), new T.Vector3(0, 0, 1), new T.Vector3(0, 1, 0))));
-  // Each bird holds on to the front of the eye, back to the light, and has a place of its own on a limb
+  // Most of the birds huddle on the front of the eye, bellies against the glass and backs to the light. The last two sit on top of its ring. Each also has a place of its own on a limb.
+  // For the huddle: how far to the side, how high, how far out the feet hold on, and how much the bird leans over
+  const HUDDLE = [[-.23, .4, -.01, .2], [.19, .45, -.02, -.13], [-.43, .07, .01, .3], [-.02, .11, .1, -.07], [.41, .04, .02, -.27], [-.2, -.25, .08, .1], [.22, -.29, .07, -.18]], RING = [[-.43, .71, 0, .5], [.36, .75, 0, -.9]];
   const birds = [...Array(9)].map((_, i) => {
-    const { g, pose } = beastOf('veilswift'), u = (i % 3 - 1) * .4 + (Math.floor(i / 3) % 2 ? .12 : -.06), v = (Math.floor(i / 3) - 1) * .42, [a, y, l] = ROOST.limbs[i % 3], out = l * (.38 + .24 * Math.floor(i / 3)); g.scale.setScalar(1.25); scene.add(g);
-    return { g, pose, seed: i * 1.7, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, fly: 0, on: { x: EYES.west.x + Math.sin(eyeYaw) * .42 + Math.cos(eyeYaw) * u, y: EYES.west.y + HIGH + v, z: EYES.west.z + Math.cos(eyeYaw) * .42 - Math.sin(eyeYaw) * u }, bed: { x: ROOST.x + Math.sin(a) * out, y: ROOST.y + y + .09, z: ROOST.z + Math.cos(a) * out, yaw: a + PI / 2 } };
+    const { g, pose } = beastOf('veilswift'), up = i >= HUDDLE.length, [u, v, off, lean] = up ? RING[i - HUDDLE.length] : HUDDLE[i], [a, y, l] = ROOST.limbs[i % 3], out = l * (.38 + .24 * Math.floor(i / 3)); scene.add(g);
+    const hold = up ? new T.Quaternion().setFromAxisAngle(UP, eyeYaw + lean) : CLING.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(.1, lean, 0, 'YXZ')));
+    return { g, pose, hold, grip: 0, seed: i * 1.7, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, fly: 0, on: { x: EYES.west.x + Math.sin(eyeYaw) * off + Math.cos(eyeYaw) * u, y: EYES.west.y + HIGH + v, z: EYES.west.z + Math.cos(eyeYaw) * off - Math.sin(eyeYaw) * u }, bed: { x: ROOST.x + Math.sin(a) * out, y: ROOST.y + y + .09, z: ROOST.z + Math.cos(a) * out, yaw: a + PI / 2 } };
   });
   function flight(dt, clock, still) {
     const m = flock.mode, home = m === 'asleep' || m === 'back' && Math.hypot(flock.x - EYES.west.x, flock.z - EYES.west.z) < 2, bed = flock.settled && Math.hypot(flock.x - ROOST.x, flock.z - ROOST.z) < 2; let sx = 0, sy = 0, sz = 0;
@@ -114,7 +117,9 @@ export function buildWorks(scene, light, flock) {
       const spin = clock * 1.9 + i * .7, seat = home ? b.on : bed ? b.bed : null, tx = seat ? seat.x : flock.x + Math.cos(spin) * (1.5 + i % 3 * .4), ty = seat ? seat.y : flock.y + Math.sin(clock * 1.3 + b.seed) * .5, tz = seat ? seat.z : flock.z + Math.sin(spin) * (1.5 + i % 3 * .4);
       const d = Math.hypot(tx - b.x, ty - b.y, tz - b.z), k = still ? 1 : 1 - Math.exp(-dt * (seat ? 3.2 : 2.6 + i * .12)), x = b.x, z = b.z; b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; b.z += (tz - b.z) * k; if (!still && Math.hypot(b.x - x, b.z - z) > dt * .4) { const w = Math.atan2(b.x - x, b.z - z); b.yaw += Math.atan2(Math.sin(w - b.yaw), Math.cos(w - b.yaw)) * Math.min(1, dt * 7); }
       const want = seat && d < .35 ? 0 : 1; b.fly = still ? want * !seat : clamp(b.fly + Math.sign(want - b.fly) * dt * 3); if (seat === b.bed && !b.fly) b.yaw += Math.atan2(Math.sin(seat.yaw - b.yaw), Math.cos(seat.yaw - b.yaw)) * (still ? 1 : Math.min(1, dt * 4));
-      b.g.position.set(b.x, b.y, b.z); turned.setFromAxisAngle(UP, b.yaw); b.g.quaternion.copy(home ? CLING : turned); if (home && b.fly) b.g.quaternion.slerp(turned, b.fly); b.pose(home ? b.seed : clock + b.seed, 0, { fly: b.fly }); sx += b.x / 9; sy += b.y / 9; sz += b.z / 9;
+      b.g.position.set(b.x, b.y, b.z); turned.setFromAxisAngle(UP, b.yaw); b.grip = home ? 1 - b.fly : still ? 0 : Math.max(0, b.grip - dt * 3); b.g.quaternion.copy(turned).slerp(b.hold, b.grip);
+      // Asleep, they breathe and barely stir
+      b.g.scale.setScalar(1.25 * (1 + Math.sin(clock * 1.5 + b.seed) * .025 * b.grip)); b.pose((home ? clock * .3 : clock) + b.seed, 0, { fly: b.fly }); sx += b.x / 9; sy += b.y / 9; sz += b.z / 9;
     });
     resting.x = sx; resting.y = sy; resting.z = sz;
   }
