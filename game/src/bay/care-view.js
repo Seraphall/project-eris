@@ -14,6 +14,7 @@ import { makeCare } from './care.js';
 import { STICKS, buildProp, buildSpot, buildTool } from './props.js';
 
 const PI = Math.PI, { group } = ERIS, el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REACH = [1, .9, .75, .55, .3].flatMap(k => [0, .2, .4, .6, .8, 1].map(d => [k, d]));       // where to look for the animal, if there is nothing of it at a spot: first further down, then nearer to its middle
 const FINGER = 44, SLIDE = 30, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));       // pixels: how far from the middle of a place a touch may be, and how close a sliding finger has to come
 // What is drawn on the three buttons for placing something. i: 0 to 2
 const TILE = ['M10 44V30a22 22 0 0 1 44 0v14Z', 'M10 44V30L32 8l22 22v14Z', 'M10 44V14h44v30Z'], NAMES = { tile: ['Round tile', 'Pointed tile', 'Flat tile'], stick: ['Short piece', 'Middle piece', 'Long piece'], stone: ['Left', 'Right', 'Back'] };
@@ -45,13 +46,15 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
 
   // --- Where everyone stands. The camera is across from ERIS, so that both faces can be seen.
   const side = (az, d) => [Math.sin(az) * d, Math.cos(az) * d];
+  // How far away the camera has to be, so that the animal fits into what the text and the controls leave free
+  function apart(cam, w, h) { const { half: q } = a, free = flat() ? .86 : Math.max(.35, 1 - (foot.offsetHeight + top.offsetHeight + 40) / h), tan = Math.tan(cam.fov * PI / 360), wide = ride ? q.z * .85 + .7 : Math.max(.46, Math.max(q.x, q.z) * 1.25), tall = ride ? Math.max(.95, q.y * 1.15) : Math.max(.6, q.y * 1.3) + (a.trouble.id === 'tether' ? .2 : 0), far = clamp(Math.max(tall / (tan * free), wide / (tan * w / h)), 1.25, a.trouble.bay ? 2.7 : 7); return far; }
   function settle() {
     const big = BIG.includes(a.id), { half: h } = a; ride = big;
     if (a.trouble.bay) { const t = table(); Object.assign(spot, { x: t.at.x, y: t.at.y, z: t.at.z, az: t.yaw, side: 1 }); const [x, z] = side(t.yaw, -.64); Object.assign(stand, { x: t.at.x + x, y: t.floor, z: t.at.z + z, yaw: t.yaw }); return; }
     const base = Math.atan2(a.x - body.x, a.z - body.z), gap = big ? h.z + .5 : Math.max(.52, h.x + .42), tries = [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]; let best = null;
     for (const q of tries) for (const s of a.c.side ? [1, -1] : [-1, 1]) {
-      const az = base + q, w = big ? az + s * (PI / 2 - .5) : az + PI, [x, z] = side(w, gap), X = a.x + x, Z = a.z + z, y = land.heightAt(X, Z), far = big ? 3.6 : 1.9, [cx, cz] = side(az, far), C = { x: a.x + cx, y: a.y + (big ? 1.5 : .85), z: a.z + cz }, p = { x: a.x, y: a.y + h.y, z: a.z };
-      const bad = (shut(X, Z, y) ? 3 : 0) + (Math.abs(y - a.place.y) > .35 ? 2 : 0) + (wet(X, Z) > y + .1 ? 2 : 0) + (buried(C, p) || land.heightAt(C.x, C.z) > C.y - .25 ? 3 : 0) + (covered(C, p, a.target, .5) || shut(C.x, C.z, C.y - .5, .3) ? 2 : 0) + Math.abs(q) * .1; if (!best || bad < best.bad) best = { bad, az, s, X, Z, y };
+      const az = base + q, w = big ? az + s * (PI / 2 - .5) : az + PI, [x, z] = side(w, gap), X = a.x + x, Z = a.z + z, y = land.heightAt(X, Z), far = apart(game.view.cam, innerWidth, innerHeight), [cx, cz] = side(az, far), C = { x: a.x + cx, y: a.y + (big ? .7 : .35) + far * .25, z: a.z + cz }, p = { x: a.x, y: a.y + h.y, z: a.z };
+      const bad = (shut(X, Z, y) ? 3 : 0) + (Math.abs(y - a.place.y) > .35 ? 2 : 0) + (wet(X, Z) > y + .1 ? 2 : 0) + (buried(C, p) || land.heightAt(C.x, C.z) > C.y - .25 ? 3 : 0) + (covered(C, p, a.target, .5) || shut(C.x, C.z, C.y - .5, .3) ? 2 : 0) + (buried(C, { x: X, y: y + .8, z: Z }) || covered(C, { x: X, y: y + .8, z: Z }, { x: X, y: y + .8, z: Z }, .3) ? 1.5 : 0) + (land.dome && [0, .5, 1].some(k => Math.hypot(lerp(C.x, X, k) - land.dome.x, lerp(C.z, Z, k) - land.dome.z) < land.dome.r + .4) ? 3 : 0) + Math.abs(q) * .1; if (!best || bad < best.bad) best = { bad, az, s, X, Z, y };
     }
     Object.assign(spot, { x: a.x, y: a.place.y, z: a.z, az: best.az, side: best.s }); Object.assign(stand, { x: best.X, y: best.y, z: best.Z, yaw: Math.atan2(a.x - best.X, a.z - best.Z) });
   }
@@ -62,7 +65,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
     for (const s of spots) { s.g.removeFromParent(); s.dot.remove(); } spots = []; if (care.kind !== 'stroke' || care.done) return; const { half: h } = a, w = Math.abs(Math.sin(turned() - spot.az)) * h.z + Math.abs(Math.cos(turned() - spot.az)) * h.x, right = V.clone().set(Math.cos(spot.az), 0, -Math.sin(spot.az)), size = Math.min(h.y, w) * (ride ? .8 : 1.15);
     a.g.updateMatrixWorld(true); cam.updateMatrixWorld(); const mid = new T.Vector3(a.mid.x, a.mid.y, a.mid.z).applyAxisAngle(UP, turned()).add(a.g.position);
     a.trouble.spots[care.step].forEach(([x, y], i) => {
-      const p = new T.Vector3(); let hit; for (const k of [1, .85, .7, .5, .3]) { p.copy(mid).addScaledVector(right, x * w * spot.side * k).addScaledVector(UP, y * h.y * k); ray.set(eye, V2.copy(p).sub(eye).normalize()); hit = ray.intersectObject(a.g, true)[0]; if (hit || a.trouble.style === 'cable') break; } if (hit) p.copy(hit.point); else p.add(V.set(...((d) => [d[0], 0, d[1]])(side(spot.az, h.x * .3))));
+      const p = new T.Vector3(); let hit; for (const [k, drop] of REACH) { p.copy(mid).addScaledVector(right, x * w * spot.side * k).addScaledVector(UP, (y - drop) * h.y); ray.set(eye, V2.copy(p).sub(eye).normalize()); hit = ray.intersectObject(a.g, true)[0]; if (hit || a.trouble.style === 'cable') break; } if (hit) p.copy(hit.point); else p.add(V.set(...((d) => [d[0], 0, d[1]])(side(spot.az, h.x * .3))));
       const flower = care.keep[i], g = buildSpot(scene, flower ? 'flower' : a.trouble.style, p, size, care.shade[i]); g.rotation.y = spot.az; const dot = el('i', { className: 'dot gone' }); dots.append(dot); spots.push({ g, dot, p, sx: 0, sy: 0, k: 0 });
     });
     if (care.gone[sel] || !(sel in spots)) sel = first();
@@ -71,9 +74,9 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
   const across = by => { if (care.kind === 'place') { sel = clamp(sel + by, 0, 2); return; } const list = order().filter(i => !care.gone[i]), i = list.indexOf(sel); if (list.length) sel = list[clamp(i + by, 0, list.length - 1)]; };
 
   function start(actor, done) {
-    a = actor; onDone = done; a.prop ||= buildProp(a); care = makeCare(a.trouble); settle(); tool = a.trouble.tool ? buildTool(scene, a.trouble.tool) : null; over = shake = mood = a.reach = 0; sel = 0; drawn = ''; care.lock = true; fingers.clear(); sliding = null; if (a.g.parent !== scene) scene.add(a.g); a.g.visible = true; a.g.scale.setScalar(a.size);
+    a = actor; onDone = done; a.prop ||= buildProp(a); care = makeCare(a.trouble); tool = a.trouble.tool ? buildTool(scene, a.trouble.tool) : null; over = shake = mood = a.reach = 0; sel = 0; drawn = ''; care.lock = true; fingers.clear(); sliding = null; if (a.g.parent !== scene) scene.add(a.g); a.g.visible = true; a.g.scale.setScalar(a.size);
     name.textContent = byId[a.id].name; look.textContent = a.trouble.look; press.replaceChildren(el('kbd'), el('span', { textContent: a.trouble.button })); press.firstChild.dataset.act = 'use'; how.textContent = care.how; hud.dataset.kind = care.kind; hud.hidden = false; document.body.classList.add('caring'); label(hud); slow = 0; marked = false; near = still() ? 1 : near; pips.replaceChildren(...Array.from({ length: care.steps }, () => el('i')));
-    press.setAttribute('aria-label', a.trouble.button); sound.play(a.id, { at: a, gain: .7 });
+    settle(); press.setAttribute('aria-label', a.trouble.button); sound.play(a.id, { at: a, gain: .7 });
   }
   function clear() { for (const s of spots) { s.g.removeFromParent(); s.dot.remove(); } spots = []; tool?.removeFromParent(); tool = null; fingers.clear(); hud.hidden = true; document.body.classList.remove('caring'); }
   // Leaving before the end. Nothing is lost but the step ERIS was at.
@@ -116,7 +119,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
       // The animal
       const flinch = c.sore > 0 ? c.sore / 1.1 : 0, calm = c.done ? 1 : c.kind === 'beat' || c.kind === 'creep' ? +!!c.calm : c.kind === 'cover' ? +(c.near > 1) : c.kind === 'hold' ? +!!c.inside : 1; mood += (calm - mood) * Math.min(1, dt * 8); slow += dt * lerp(2.2, .5, mood) * (c.sore ? 2 : 1); shake = Math.max(0, shake - dt * 1.6); const j = still() ? 0 : Math.sin(t * 38) * .02 * shake, lean = c.kind === 'place' && a.trouble.care.what === 'stone' && !c.done ? TILT[c.want] : [0, 0], [ex, ez] = side(spot.az, -.06 * flinch);
       a.prop?.set(c, dt, t); a.lean ||= [0, 0]; for (const k of [0, 1]) a.lean[k] += (lean[k] - a.lean[k]) * Math.min(1, dt * 4); const y = spot.y + (a.fly ? .06 : 0) + (a.prop?.lift || 0) + (c.done && over ? Math.abs(Math.sin(over * 6)) * .05 * (1 - smooth(.8, 1.6, over)) : 0);
-      a.g.position.set(spot.x + j - ex, y, spot.z - ez); a.g.rotation.set(a.lean[0], turned(), a.lean[1] + (c.done ? 0 : .04) + j, 'YXZ'); a.pose?.(slow, 0, { walked: 0, treat: c.done ? 'pet' : '', rest: c.kind === 'beat' ? calm : 1, sleep: 0, scare: 0, tuck: a.id === 'knockshell' ? 1 - c.share : 0, hush: a.id === 'lullseal' ? 0 : 0 }); Object.assign(a, { x: spot.x, y, z: spot.z });
+      a.g.position.set(spot.x + j - ex, y, spot.z - ez); a.g.rotation.set(a.lean[0], turned(), a.lean[1] + j, 'YXZ'); a.lying.pose(slow, { treat: c.done ? 'pet' : '', rest: c.kind === 'beat' ? calm : 1, tuck: a.id === 'knockshell' ? 1 - c.share : 0 }); Object.assign(a, { x: spot.x, y, z: spot.z });
       for (const [n, s] of spots.entries()) { s.k += ((c.gone[n] ? 0 : 1) - s.k) * Math.min(1, dt * 9); s.g.scale.setScalar(Math.max(.001, s.k)); s.g.position.copy(s.p).x += j; }
       // ERIS's hands, and what is in them
       const most = c.kind === 'hold' ? c.p : c.kind === 'creep' ? c.share : c.down || c.kind === 'beat' && c.fill ? 1 : c.kind === 'stroke' || c.kind === 'place' ? .5 : .2, want = c.sore ? 0 : c.done ? .1 : most; a.reach += (want - a.reach) * Math.min(1, dt * 9);
@@ -125,13 +128,13 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
     // Runs after the camera has been placed: goes up to the animal, and back again afterward. w, h: the screen
     film(view, w, h) {
       if (!near) return; const { cam } = view; if (care) {
-        const { half: q, mid } = a, free = flat() ? .86 : Math.max(.35, 1 - (foot.offsetHeight + top.offsetHeight + 40) / h), tan = Math.tan(cam.fov * PI / 360), wide = ride ? q.z * .85 + .7 : Math.max(.46, Math.max(q.x, q.z) * 1.25), tall = ride ? Math.max(.95, q.y * 1.15) : Math.max(.6, q.y * 1.3) + (a.trouble.id === 'tether' ? .2 : 0), far = clamp(Math.max(tall / (tan * free), wide / (tan * w / h)), 1.25, a.trouble.bay ? 2.7 : 7), tilt = a.trouble.bay ? .3 : ride ? .2 : .26, [x, z] = side(spot.az, Math.cos(tilt) * far), [sx, sz] = ride ? side(spot.az + spot.side * PI / 2, .5) : [0, 0];
+        const { half: q, mid } = a, far = apart(cam, w, h), tilt = a.trouble.bay ? .3 : ride ? .2 : .26, [x, z] = side(spot.az, Math.cos(tilt) * far), [sx, sz] = ride ? side(spot.az + spot.side * PI / 2, .5) : [0, 0];
         aim.set(spot.x + sx, spot.y + (ride ? q.y : mid.y + .16) + (a.trouble.id === 'tether' ? .3 : 0), spot.z + sz); eye.set(aim.x + x, aim.y + Math.sin(tilt) * far, aim.z + z); if (!a.trouble.bay) for (const k of [1, .8, .6, .45, .3]) eye.y = Math.max(eye.y, spot.y + .1 + (land.heightAt(spot.x + (eye.x - spot.x) * k, spot.z + (eye.z - spot.z) * k) + (k === 1 ? .25 : .08) - spot.y - .1) / k);       // over a rise in the ground
         M.lookAt(eye, aim, UP); Q.setFromRotationMatrix(M);
       }
       const k = smooth(0, 1, near); cam.position.lerp(eye, k); cam.quaternion.slerp(Q, k); cam.updateMatrixWorld(); if (care) draw(cam, w, h);
     },
     // ERIS's place and pose while it is at it
-    pose(t) { const y = ride ? .95 : a.trouble.bay ? .98 : clamp(a.mid.y + a.half.y * .9, .2, .8); return tending(t, { y: y + (tool ? (1 - a.reach) * .16 : 0), z: lerp(.26, ride ? .46 : .38, a.reach), low: ride || a.trouble.bay ? 0 : 1 }); },
+    pose(t) { const y = a.trouble.bay ? .98 : clamp(a.mid.y + a.half.y * .9, .2, .8); return tending(t, { y: y + (tool ? (1 - a.reach) * .16 : 0), z: lerp(.26, ride ? .46 : .38, a.reach), low: a.trouble.bay ? 0 : 1 }); },
   };
 }

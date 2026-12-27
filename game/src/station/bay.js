@@ -58,7 +58,7 @@ export function buildBay(g, planet = 'meadow') {
   const seats = Object.fromEntries(Object.entries(SEATS).map(([k, [x, y, z, a]]) => { const s = group(g, [x, FLOOR + y, z], k); s.rotation.y = a; return [k, s]; }));
   return {
     seats, top: 3.25,
-    // home: how many friends rest here. patient: is someone on the table?
-    update(t, home, patient, caring) { ring.visible = !caring; lamps.forEach((l, i) => { l.material = i < home ? amber : dark; }); ring.position.x = tx + (patient ? Math.sin(t * .8) * .34 : -.44); },
+    // home: how many friends rest here. patient: how far the one on the table reaches from its middle line, or 0. The ring opens wide enough to pass over it.
+    update(t, home, patient, caring) { ring.visible = !caring; lamps.forEach((l, i) => { l.material = i < home ? amber : dark; }); const wide = Math.max(1, patient / .33); ring.scale.set(1, wide, wide); ring.position.x = tx + (patient ? Math.sin(t * .8) * .34 : -.44); },
   };
 }

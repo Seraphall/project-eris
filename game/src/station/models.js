@@ -14,6 +14,7 @@ import { sound } from '../sound.js';
 import { wear } from '../bay/wear.js';
 import { partSize } from '../pack.js';
 import { FLOOR, buildBay } from './bay.js';
+import { makeLying } from '../bay/lying.js';
 import { FLIES, SIZE, seat } from './seats.js';
 import { buildGreenhouse } from './greenhouse.js';
 import { PLACES } from './places.js';
@@ -48,7 +49,7 @@ export function buildStation(scene, { modelOf, wears = () => false, station, fri
     return { id, g, mark, ...it, solids: land.solids.filter(s => s.kind === 'station' && s.id === id), at: { x: base.x + p.x, y: base.y + 1.1, z: base.z + p.z } };
   }), [green, bay] = parts; let open = 0; const guests = {}, beds = tend(green, station, green.at, PLACES.greenhouse.face);
   // Who is home sits in the bay, everyone in their own place. From a few steps away each of them is one still shape, which costs far less to draw.
-  const make = (id, size, seat) => { const g = group(bay.seats[seat], [0, 0, 0], id), live = modelOf(id), still = modelOf(id); const dressed = wears(id); if (dressed) { wear(id, live); wear(id, still); } live.g.scale.setScalar(size); still.g.scale.setScalar(size); still.pose?.(1.2, 0, { walked: 0, treat: '' }); g.add(live.g, still.g); bake(still.g); for (const q of [live.g, still.g]) q.traverse(o => { o.castShadow = q === still.g; }); return { g, live, still, dressed, place: seat, fly: FLIES.includes(id) }; };
+  const make = (id, size, seat) => { const g = group(bay.seats[seat], [0, 0, 0], id), live = modelOf(id), still = modelOf(id), flat = seat === 'table'; let ring = 0, turn = 0; if (flat) { const l = makeLying(live.g, id, live.pose), k = makeLying(still.g, id, still.pose); l.lie(true); k.lie(true); live.pose = t => l.pose(t); still.pose = t => k.pose(t); still.pose(1.2); still.g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(still.g).getSize(new T.Vector3()).multiplyScalar(size), long = b.z > b.x; turn = long ? Math.PI / 2 : 0; ring = Math.hypot((long ? b.x : b.z) / 2, b.y) + .05; } const dressed = wears(id); if (dressed) { wear(id, live); wear(id, still); } live.g.scale.setScalar(size); still.g.scale.setScalar(size); still.pose?.(1.2, 0, { walked: 0, treat: '' }); g.add(live.g, still.g); bake(still.g); for (const q of [live.g, still.g]) q.traverse(o => { o.castShadow = q === still.g; }); return { g, live, still, dressed, turn, ring, place: seat, fly: FLIES.includes(id) }; };
   function settle(home, sick) {
     const want = seat(home); if (sick) want[sick.id] = 'table'; for (const id in guests) if (guests[id].place !== want[id]) { guests[id].g.removeFromParent(); delete guests[id]; }
     for (const id in want) if (guests[id] && guests[id].dressed !== wears(id)) { guests[id].g.removeFromParent(); delete guests[id]; }
@@ -64,10 +65,10 @@ export function buildStation(scene, { modelOf, wears = () => false, station, fri
       parts.forEach((p, i) => { const k = partSize(i, open); p.g.visible = k > 0; p.g.scale.set(.4 + .6 * k, Math.max(.01, k), .4 + .6 * k); for (const s of p.solids) s.off = k < .5; const ready = open === 1 && (station.waiting(p.id) || p.id === 'bay' && den.well()); p.mark.visible = ready; if (ready) { p.mark.rotation.y = t * 1.6; p.mark.position.y = p.top + Math.sin(t * 2.4) * .07; } });
       if (!open) return;
       green.update(dt, innerHeight * 1.7); beds.update(dt, open === 1);
-      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && k !== den.partner && (station.away(k) ?? 1) === 1), sick = folds === null && den.aboard ? den.patient : null; settle(home, sick); bay.update(t, home.length, !!sick, o.caring); let i = 0; const { x, z } = bay.at, d = Math.hypot(body.x - x, body.z - z), near = d < 7;
+      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && k !== den.partner && (station.away(k) ?? 1) === 1), sick = folds === null && den.aboard ? den.patient : null; settle(home, sick); bay.update(t, home.length, sick ? guests[sick.id].ring : 0, o.caring); let i = 0; const { x, z } = bay.at, d = Math.hypot(body.x - x, body.z - z), near = d < 7;
       for (const id in guests) {
         const q = guests[id], s = t + i++ * 2.7, ill = q.place === 'table' && !den.well(); q.g.visible = d < 45 && !o.caring; q.live.g.visible = near; q.still.g.visible = !near; if (!q.g.visible) continue;
-        q.g.position.y = q.fly ? .14 + Math.sin(s * 1.4) * .05 : 0; q.g.rotation.y = ill ? 0 : Math.sin(s * .23) * .4; q.g.rotation.z = ill ? .12 : 0; if (near) q.live.pose?.(ill ? s * .4 : s, 0, { walked: 0, treat: !ill && station.away(id) === 1 ? 'pet' : '' });
+        q.g.position.y = q.fly && q.place !== 'table' ? .14 + Math.sin(s * 1.4) * .05 : 0; q.g.rotation.y = q.place === 'table' ? q.turn : Math.sin(s * .23) * .4; if (near) q.live.pose?.(ill ? s * .4 : s, 0, { walked: 0, treat: !ill && station.away(id) === 1 ? 'pet' : '' });
       }
     },
   }; return o;

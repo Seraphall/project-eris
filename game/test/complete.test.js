@@ -30,8 +30,8 @@ test('everything is complete only when all six worlds and the ship are', () => {
   assert.ok(!allComplete({})); assert.ok(!allComplete(null));
 });
 test('an empty, old or odd save counts as nothing', () => {
-  for (const s of [null, {}, { meadow: {} }, { meadow: { log: 'x', friends: 5 } }]) assert.deepEqual(progressOf(s, 'meadow').friends, [0, 27]);
-  assert.deepEqual(progressOf({ meadow: { friends: ['dewback0', 'dewback0', 'dewback9', 'heron0'] } }, 'meadow').friends, [1, 27]);
+  for (const s of [null, {}, { meadow: {} }, { meadow: { log: 'x', friends: 5 } }]) assert.deepEqual(progressOf(s, 'meadow').friends, [0, 29]);
+  assert.deepEqual(progressOf({ meadow: { friends: ['dewback0', 'dewback0', 'dewback9', 'heron0'] } }, 'meadow').friends, [1, 29]);
 });
 test('99 percent is never rounded up', () => { const s = full(); s.meadow.friends.pop(); assert.equal(percent(progressOf(s, 'meadow').share), '98%'); assert.equal(percent(.999), '99%'); assert.equal(percent(1), '100%'); });
 test('the herds are exactly the animals that can be befriended, and all of them are in the log', () => {

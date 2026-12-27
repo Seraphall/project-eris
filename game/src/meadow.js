@@ -12,6 +12,8 @@ import { WAITS, closest, stuck } from './guide.js';
 import { sound } from './sound.js';
 import { makeSoundscape } from './soundscape.js';
 import { STONES, TURNERS, inside, makeHollow } from './hollow/rules.js';
+import { makeThin } from './danger/thin.js';
+import { buildThin } from './danger/thin-view.js';
 import { buildHollow } from './hollow/view.js';
 
 const NEEDS = { east: '', west: 'glider', south: 'light' };       // the tool each pond takes
@@ -33,9 +35,9 @@ export const meadow = {
   async build({ scene, saved, breathe }) {
     const water = makeWater(CHANNELS, { length: PIPE.length, stops: VALVES.map(v => v.at) }), sky = makeClock({ time: saved.time }); water.load(saved.water); const taken = new Set((Array.isArray(saved.springs) ? saved.springs : []).filter(id => PONDS.some(p => p.id === id)));      // pumps that have given up a spring
     const world = buildWorld(scene); await breathe(); const works = buildWaterworks(scene, water); await breathe(); const life = buildLife(scene, water), hollow = makeHollow(saved.hollow, PONDS.map(p => p.id)), secret = buildHollow(scene, hollow, new Set(Array.isArray(saved.log) ? saved.log : [])), voices = makeSoundscape({ water, works, life }); await breathe();
-    let first = null, lit = !!saved.lit, leak = -1; life.setFerns(world.found.filter(f => f.id === 'bellfern')); const targets = [...world.found, ...works.found, ...life.found, ...secret.found];
+    const thin = makeThin(), mud = buildThin(scene, thin); let first = null, lit = !!saved.lit, leak = -1; life.setFerns(world.found.filter(f => f.id === 'bellfern')); const targets = [...world.found, ...works.found, ...life.found, ...secret.found];
     return {
-      nature: { alive: wetness }, water, hollow, secret, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
+      nature: { alive: wetness }, thin, water, hollow, secret, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { for (let i = 0; i < 60; i++) spread(water.ponds, water.healed, 1); },
       save: () => ({ time: sky.time, water: water.save(), springs: [...taken], hollow: hollow.save(), lit }), health: () => PONDS.reduce((k, p) => k + water.ponds[p.id], 0) / 3, waterAt: (x, z) => Math.max(works.pondAt(x, z), secret.waterAt(x, z)), ground: (x, z) => inside(x, z) || wetness(x, z) > .5 ? 'grass' : 'dry',
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
@@ -78,7 +80,12 @@ export const meadow = {
       // The first find, for a new player. What to do about it is theirs to work out.
       lead({ ui, body }) { if (ui.log.has('pump') || ui.log.has('turbine') || water.power < 1 || water.healed) return null; return { at: first = closest(targets, 'pump', body, first), by: 'scan' }; },
       meters: ({ ui }) => ui.log.has('pump') || water.power < 1 ? water.ponds : null,
-      step(dt, { ui, feel, store, kit, me, near }) {
+      step(dt, { ui, feel, store, kit, me, near, body, taught }) {
+        // Thin ground
+        for (const e of thin.step(dt, body, !!me.down)) {
+          if (e.crack !== undefined) { sound.play('mudcrack', { at: thin.list[e.crack] }); if (!taught('thin')) { feel('surprised', 2, .1); ui.tell('Thin ground', 'It is hollow underneath. A plate holds for a moment, so ERIS had better keep moving.', { sec: 7, learn: 'thin' }); store(); } }
+          if (e.fall) { sound.play('mudfall', { at: thin.list[e.fall[0]] }); mud.fall(e.fall); }
+        }
         // Without the light scanner, a blank stone says once that there is more to it
         if (!hollow.hinted && me.deployed && !me.act && !kit.has('light') && ui.log.size > 3 && [...STONES, TURNERS[1]].some(s => near(s, 2.6))) { hollow.hinted = true; feel('confused', 2.8, .3); ui.tell('A blank stone', 'It is polished smooth, and there is nothing on it. The scanner still gets a faint echo, as if something was written here once. Another kind of light might bring it out.', { sec: 10 }); store(); }
         if (water.leak !== leak) { leak = water.leak; if (leak >= 0) sound.play('trickle', { at: VALVES[leak].end, gain: 2 }); }
@@ -91,7 +98,7 @@ export const meadow = {
       // Everything that moves by itself
       scenery(dt, { gl, clock, wake, me, body, view, film, kit, ui }) {
         secret.update(dt, { body, wake, on: kit.has('light'), log: ui.log });
-        sky.step(dt); world.update({ time: sky.time, body, camera: view.cam, health: me.health, yaw: me.yaw, pixels: gl.getPixelRatio() }); const { night } = world.daylight.state;
+        mud.update(dt, clock); sky.step(dt); world.update({ time: sky.time, body, camera: view.cam, health: me.health, yaw: me.yaw, pixels: gl.getPixelRatio() }); const { night } = world.daylight.state;
         works.update(dt, clock, wake, me.deployed); life.update(dt, clock, body, works.pondAt, night); voices.update(dt, body, view.yaw, film, night);
       },
     };

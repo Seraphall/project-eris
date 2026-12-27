@@ -34,9 +34,9 @@ test('mounds fill up again, and a save carries on, also a damaged one', () => {
   for (const bad of [null, 7, 'x', [], { partner: 'pipfox', studies: 4, used: [], stage: 'gone', at: 'x' }, { studies: { heron: 1 }, used: { mound0: null } }]) { const c = start('meadow', bad).bay; assert.equal(c.partner, ''); assert.equal(c.stage, 'wild'); assert.ok(!c.studied('heron')); }
 });
 test('on every planet ERIS can walk from the base to the first two hurt animals, and there are mounds', async () => {
-  const { layOut } = await import('../src/bay/layout.js');
+  const { layOut, makeSpots } = await import('../src/bay/layout.js');
   for (const [here, path, name] of [['meadow', 'level.js', 'VALLEY'], ['forest', 'night/level.js', 'FOREST_LAND'], ['coast', 'coast/level.js', 'COAST_LAND'], ['ice', 'ice/level.js', 'ICE_LAND'], ['sky', 'sky/level.js', 'SKY_LAND'], ['city', 'city/level.js', 'CITY_LAND']]) {
-    const land = (await import(`../src/${path}`))[name], { enter } = await import('../src/land.js'), { makeBody, stepBody } = await import('../src/physics.js'); enter(land); const out = layOut(land); assert.ok(out.patient && out.first, here); assert.ok(out.mounds.length >= 5, here);
+    const land = (await import(`../src/${path}`))[name], { enter } = await import('../src/land.js'), { makeBody, stepBody } = await import('../src/physics.js'); enter(land); const { uncut } = await import('../src/nature/worlds.js'), out = layOut(land, () => -99, (x, z) => uncut(here, x, z)); assert.ok(out.patient && out.first, here); const more = makeSpots(land, () => -99, [out.patient, out.first, ...out.mounds], (x, z) => uncut(here, x, z)); let list = []; for (let i = 0; i < 126; i++) list = more(); assert.ok(list.length >= 5, `${here}: places for the ones that keep turning up`); assert.ok(uncut(here, out.first.x, out.first.z), here); assert.ok(out.mounds.length >= 5, here);
     for (const q of [out.patient, out.first]) { const b = makeBody(land.base.x, land.base.z + 3.4); for (let t = 0; t < 14; t += 1 / 60) { const dx = q.x - b.x, dz = q.z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, d < .5 ? { x: 0, z: 0 } : { x: dx / d * 3, z: dz / d * 3 }, 1 / 60); } assert.ok(Math.hypot(b.x - q.x, b.z - q.z) < 1, `${here}: stopped short`); }
   }
 });

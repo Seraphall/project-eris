@@ -173,7 +173,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     } });
   const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { if (id === 'bay') field.hand(); panel.show(id); ui.toggle('station', true); } });
   const able = new Set(kit.able());       // upgrades ERIS already had everything for
-  const game = { busy: () => !!at.holding?.(), pointAt(p) { me.show = p; me.ask = clock + 4; }, workshop() { panel.show('workshop'); ui.toggle('station', true); }, tend() { panel.show('planter'); ui.toggle('station', true); }, closePanel() { panel.close(); }, station: station || planter, hand: null, gl, ui, me, body, kit, news, near, feel, emote, store, view, targets, get clock() { return clock; }, wake: 0, film: false,
+  const game = { busy: () => !!at.holding?.(), pointAt(p) { me.show = p; me.ask = clock + 4; }, workshop() { panel.show('workshop'); ui.toggle('station', true); }, tend() { panel.show('planter'); ui.toggle('station', true); }, closePanel() { panel.close(); }, station: station || planter, hand: null, gl, ui, me, body, kit, news, near, feel, emote, store, view, targets, get clock() { return clock; }, wake: 0, film: false, harm: (n, o) => harm(n, o), taught: id => !notes.tip(id),
     // For goal(): the things with these ids, and what the log still misses, as far as it is out right now
     every: (...ids) => targets.filter(t => ids.includes(t.id) && t.on !== false), missing: () => targets.filter(t => t.on !== false && byId[t.id] && !ui.log.has(t.id)) };        // what the planet gets to work with
   // Things ERIS can interact with. Some can be scanned too, and share the scan target. `only` names the ones that can't.
