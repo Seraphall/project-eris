@@ -473,7 +473,7 @@ A new planet gets music by adding a score under its id. Without one it stays qui
 1. Turn the first gate away from the turbine, and the pumps stop.
 2. A second gate sends the water to the east pond or to the tank by the south pond. A full pond keeps its water while the pumps are off.
 3. **West pond (glider):** it has a spring of its own, on a cliff, behind fallen rocks. ERIS glides there from the hill to the south and pushes the rocks away.
-4. **South pond (light scanner):** four valves without handles sit over buried pipes. The scanner's light shows which pipe each valve is on, and turns it. The two on the main pipe have to be open and the two on the side pipes closed.
+4. **South pond (light scanner):** four valves without handles sit over buried pipes. The scanner's light shows which pipe each valve is on, and turns it. The two on the main pipe have to be open and the two on the side pipes closed. The bar on a valve lies along its own pipe when it is open and across it when it is closed.
 
 Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings, glass lilies and wickreeds only appear where there is some. The log has 14 entries that ERIS can find as it is: six plants, four animals and four ancient machines, one of them at the top of the ruins. Six more need the light scanner.
 

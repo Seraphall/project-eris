@@ -20,9 +20,10 @@ export const shapeThin = (h, x, z) => {
   return h;
 };
 // The lake is cut out of the hills, so it comes after them. Around its far half they stand right up to the mud, and the only way to the shelf is across.
+// They come down again on the outside, short of the turbine in the west.
 export const shapeLake = (h, x, z) => {
   const p = LAKE, at = into(p, x, z); if (at.d > 24) return h; const far = smooth(-1, 4, -at.u); h += (p.y - h) * smooth(p.r + 5 - 2.4 * far, p.r + 1.6 - 1.9 * far, at.d);
-  h = Math.max(h, h + (p.y + 6 - h) * far * smooth(p.r + .1, p.r + 2.4, at.d)); h += (p.y - h) * smooth(SHELF.r + 1, SHELF.r, Math.hypot(x - SHELF.x, z - SHELF.z)); return sink(h, p, at);
+  h = Math.max(h, h + (p.y + 6 - h) * far * smooth(p.r + .1, p.r + 2.4, at.d) * smooth(p.r + 9.5, p.r + 5, at.d)); h += (p.y - h) * smooth(SHELF.r + 1, SHELF.r, Math.hypot(x - SHELF.x, z - SHELF.z)); return sink(h, p, at);
 };
 // More lines for the ground there, see makeGround
 export const LAKE_LINES = { x: [27, 48, 26], z: [-42, -12, 38] };
