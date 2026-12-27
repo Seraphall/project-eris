@@ -192,8 +192,9 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     ...own, ...(nature ? nature.uses(game) : []), ...(rings ? rings.uses(game) : []),
   ];
   if (!hub) uses[1].at = uses[2].at = uses[0].at;       // the pod is set up first, and is the way back after that
-  const extras = uses.filter(u => u.only && !targets.includes(u.at)), [setUp] = uses;       // what is in `targets` can be scanned, so it has to stay one
-  for (const u of extras) Object.assign(u.at, { id: u.only, only: u }); if (!hub) setUp.at.only = { on: () => uses.slice(0, 3).some(u => u.on()) };
+  // What is in `targets` can be scanned, so it has to stay one. The place of any other use can be tapped as well, while one of the uses it has is possible. Places behind a getter belong to animals, which are targets.
+  const extras = uses.filter(u => Object.getOwnPropertyDescriptor(u, 'at')?.value && !targets.includes(u.at)), [setUp] = uses;
+  for (const u of extras) Object.assign(u.at, { id: u.only || u.at.id || 'use', only: { on: () => extras.some(v => v.at === u.at && v.on()) } }); if (!hub) setUp.at.only = { on: () => uses.slice(0, 3).some(u => u.on()) };
   // One thing can have several uses, such as a fallen mirror that has to stand before it turns. The one that is possible now counts.
   const useOf = t => t ? uses.find(u => u.at === t && u.on()) || uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && !(body.swimming && !body.diver) && !(field?.holding() && /^Take an ember/.test(u.text)) && near(u.at, u.r) && Math.abs(u.at.y - body.y) < (u.tall || 2.6);
   // Domes, station buildings and stones stand close together, so what is nearest and what ERIS faces comes first. Uses of the same thing keep their order.
@@ -210,8 +211,10 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (!p) { feel('confused', 2.6, .1); return ui.tell('Nothing to point at right now', 'What is left for this is hiding, or needs a little more time. The collection log says where everything lives.', { keep: false, sec: 6 }); }
     me.act = { keep: false, kind: 'point', t: 0, thing: { at: p }, pose: ['grass', 'dry', 'sand', 'snow'].includes(underfoot(at.waterAt(body.x, body.z) > body.y + .05)) ? 'point' : 'show' }; feel('alert', SHOW, .1);
   }
+  // What a tapped thing is for. Some things share their place with something that can only be scanned, and a tap may get either one.
+  const SAME = 1.4, offer = t => { const u = useOf(t); return !t || canUse(u) ? u : uses.find(v => canUse(v) && Math.hypot(v.at.x - t.x, v.at.y - t.y, v.at.z - t.z) < SAME) || u; };
   // unseen: a use with nothing there to tap, such as bare ground on a bank. It is offered with auto-target off too.
-  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) || closest(true) : uses.find(u => u.unseen && canUse(u)) || null;       // quiet: only when there is nothing else to do, such as asking the partner
+  const usable = () => canUse(offer(me.lock)) ? offer(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) || closest(true) : uses.find(u => u.unseen && canUse(u)) || null;       // quiet: only when there is nothing else to do, such as asking the partner
   // The best thing to scan: close, near the middle of the view, new things first, and wild animals before friends
   const to = new T.Vector3(), AHEAD = 14;       // AHEAD: from how far ERIS's own eyes pick out what they look at, in metres, before magnifying
   function aimAt() {
@@ -226,7 +229,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   }
   // The note under a tapped target
   function tip(t) {
-    const u = useOf(t); if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
+    const u = offer(t); if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
     if (t.a && field?.watching && t === me.target) return 'Watching, keep still'; if (t !== me.lock) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
@@ -252,7 +255,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     const front = Math.min(...hits.filter(h => h.squarely).map(h => h.far + h.r)), best = hits.filter(h => h.far - h.r <= front + .3).sort((a, b) => a.score - b.score)[0]?.t || null;
     // Before the base is up, only the pod can be targeted. Say so, or a tap on anything else seems broken.
     if (!best && !me.deployed && targets.some(t => { if (t.on === false || Math.hypot(t.x - body.x, t.z - body.z) > 25) return false; A.set(t.x, t.y, t.z).project(cam); return A.z < 1 && Math.hypot((A.x + 1) / 2 * W - px, (1 - A.y) / 2 * H - py) < 40 && !hidden(t); })) ui.tell('The base comes first', 'ERIS can scan things once the base is set up at the landing pod.', { keep: false, sec: 5 });
-    if (best && best === me.lock && canUse(useOf(best))) me.poke = true; else if (best && best !== me.lock) sound.play('lock'); me.lock = best; return !!best;
+    if (best && best === me.lock && canUse(offer(best))) me.poke = true; else if (best && best !== me.lock) sound.play('lock'); me.lock = best; return !!best;
   }
   // Without a finger or a mouse, targets are picked one after another, from left to right on the screen: what is near, and animals from as far as they can be tapped
   function nextTarget(by) {
@@ -374,7 +377,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     // Actions: using something holds ERIS still, and moving off cancels a scan
     if (me.ask > clock && i.power < .15 && !menu.open && body.grounded && free()) point(); else if (me.show && !(me.ask > clock)) me.show = null; if (me.act?.kind === 'point' && (i.power > .15 || i.jump || menu.open || me.act.t > SHOW)) me.act = null;
     const thing = !free() || menu.open || !body.grounded ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60 * Math.min(2, view.glass)))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
-    const doing = me.act; if (thing && (i.use || me.poke && thing.at === me.lock)) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing, move: MOVES[moveOf(thing.text, thing.move)], near: 0 }; if (me.act && me.act !== doing) sound.play('servo');
+    const doing = me.act; if (thing && (i.use || me.poke && thing === offer(me.lock))) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing, move: MOVES[moveOf(thing.text, thing.move)], near: 0 }; if (me.act && me.act !== doing) sound.play('servo');
     else if (me.target && i.scan && free() && body.grounded && inReach(me.target)) { me.act = { kind: 'scan', t: 0 }; sound.play('aim'); }
     me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
