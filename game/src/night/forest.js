@@ -22,6 +22,7 @@ const NEEDS = { near: '', west: 'emitter', east: 'grips' };       // the tool ea
 export const forest = {
   id: 'forest', entries: FOREST, land: FOREST_LAND, modelOf,
   treats: ['spores', 'nectar'],
+  marks: Object.fromEntries(GROVES.map(g => [g.id, { name: { near: 'Middle grove', west: 'West grove', east: 'East grove' }[g.id], x: g.x, z: g.z }])),
   gauges: { names: { near: 'Middle', west: 'West', east: 'East' }, path: 'M15.5 2.5A12 12 0 1 0 22.5 19 10 10 0 0 1 15.5 2.5Z', colour: '#b9c8ff' },       // moons that fill as the groves go dark
   portraits: { Plant: '#1d3d4a', Animal: '#2c2f52', 'Ancient machine': '#39405c' },
   reach: { veilwood: 7, lamp: 8, eye: 6, mirror: 5.5, well: 5.5, skyglass: 6, moonhart: 7, duskwing: 7.5, hushowl: 9, emberfly: 6 },

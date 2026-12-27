@@ -17,3 +17,14 @@ export function makeTaps(root = window, at = (x, y) => document.elementFromPoint
   // Should the browser make a click of the same tap after all, it must not count twice
   root.addEventListener('click', e => { if (e.isTrusted && e.detail && made && buttonOf(e.target) === made) { made = null; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
+
+export const HELD = .45;       // seconds a button has to be held
+// A button that does one thing for a tap and another for a hold. onDown(on) hears when a hold may be on its way, and when it isn't any more. It works on top of makeTaps, so also with a thumb on the joystick.
+export function makeHold(button, { onTap, onHold, onDown = () => {} }) {
+  let timer = 0, held = false, finger = null, from = [0, 0]; const stop = () => { clearTimeout(timer); timer = 0; onDown(false); };
+  button.addEventListener('pointerdown', e => { if (e.button) return; clearTimeout(timer); held = false; finger = e.pointerId; from = [e.clientX, e.clientY]; onDown(true); timer = setTimeout(() => { held = true; stop(); onHold(); }, HELD * 1000); });
+  button.addEventListener('pointermove', e => { if (timer && e.pointerId === finger && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 14) stop(); });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(n, e => { if (timer && e.pointerId === finger) stop(); });
+  button.addEventListener('contextmenu', e => e.preventDefault());       // some phones open a menu for a long press
+  button.addEventListener('click', () => { if (held) { held = false; return; } onTap(); });       // the finger that held it comes up again
+}

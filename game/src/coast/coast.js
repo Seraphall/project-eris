@@ -27,6 +27,7 @@ const NEEDS = { dunes: '', flats: 'heat', cliffs: 'dive' };       // the tool ea
 export const coast = {
   id: 'coast', entries: COAST, land: COAST_LAND, modelOf,
   treats: ['berries', 'syrup'],
+  marks: { dunes: { name: 'Dunes', ...COVES.dunes.horn }, flats: { name: 'Flats', ...COVES.flats.horn }, cliffs: { name: 'Cliffs', ...COVES.cliffs.horn } },
   gauges: { names: { dunes: 'Dunes', flats: 'Flats', cliffs: 'Cliffs' }, path: 'M7.7 7a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM13.03 10.87a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM10.99 17.13a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM4.41 17.13a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM2.37 10.87a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0Z', colour: '#ff9dbb' },       // flowers that fill as the coves go quiet
   portraits: { Plant: '#cfe6dc', Animal: '#f6d9cf', 'Ancient machine': '#c9d3d8' },
   reach: { windbow: 7, horn: 7, stone: 4.5, sand: 5, beacon: 9, barge: 7, ear: 6, catchring: 6, sunk: 5.5, slate: 5, lullseal: 6.5, tidestilt: 12, thrumble: 6, silverskip: 16 },

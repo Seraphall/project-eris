@@ -16,10 +16,14 @@ export const WAITS = 'What is left here has to wait. It takes something that can
 // The closest of several places, or null
 export const nearest = (places, from) => places.reduce((best, p) => { const d = Math.hypot(p.x - from.x, p.z - from.z); return best && best.d <= d ? best : { p, d }; }, null)?.p || null;
 
-// On a phone the goal box folds down to its goal a few seconds after anything in it last changed. says: all that is in the box. hold: keep it open for now.
+// On a phone the goal box folds down to its goal a few seconds after anything in it last changed. says: all that is in the box, and goal: only its goal. hold: keep it open for now.
+// The player can fold and unfold it too, and that counts for more: unfolded it stays open, and folded it stays shut until there is a new goal.
 export function makeFold(stay = 8) {
-  let was = null, until = 0, peek = false;
-  return { open() { peek = true; }, step(says, clock, hold) { if (hold || peek || says !== was) until = clock + stay; was = says; peek = false; return clock >= until; } };
+  let was = null, last = null, until = 0, mine = '', shut = false;
+  return {
+    turn() { mine = shut ? 'open' : 'shut'; },
+    step(says, clock, hold, goal = '') { if (hold || says !== was) until = clock + stay; if (goal !== last && mine === 'shut') mine = ''; was = says; last = goal; return shut = mine ? mine === 'shut' : clock >= until; },
+  };
 }
 
 // Where the marker goes. v: the objective as the camera sees it, looking along -z. half: pixels per unit at distance 1.

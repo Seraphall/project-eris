@@ -22,11 +22,13 @@ export const LESSONS = [
   { id: 'move', group: 'Getting around', title: 'Moving and looking', had: () => true, done: () => true, quiet: true, page: kind => [
     { touch: 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.', keys: '{up}{left}{down}{right} to move, {run} to run, {jump} to jump. Drag to look around, scroll to zoom.', pad: '{L} to move, {R} to look around, {jump} to jump.' }[kind],
     `${{ touch: 'Pinch', keys: 'Scroll', pad: 'Zoom' }[kind]} in as far as it goes, and then once more, to look through ERIS's eyes. From there, zooming in magnifies what is far away, and zooming out steps back.`,
+    'The compass shows which way the view faces. A name such as "east pond" goes by the middle of the land, not by where the base stands.',
+    'The house on the compass is the base. The places that need help show up once ERIS has been near them, and fill in when they are well again. A heart is a hurt animal. For a while after asking for the way, a gem shows where to go next.',
     'Push against a ledge in a jump and ERIS holds on to it. Push again to climb up, or pull back to let go.'] },
   { id: 'scan', group: 'Getting around', title: 'Scanning', had: f => f.log, done: c => c.log.size > 0, page: kind => [
     kind === 'touch' ? 'Tap something to target it, and press the scan button when ERIS is close.' : kind === 'pad' ? '{prev} and {next} pick a target, and {scan} scans it when ERIS is close.' : 'Click something to target it, and press {scan} when ERIS is close.',
     'Every scan goes in the collection, behind the book button. What is still missing there says where to look.',
-    'The box at the top says what to do next. Pick it and ERIS points the way.'] },
+    `The box at the top says what to do next. ${{ touch: 'Hold it and ERIS points the way. On a phone, a tap folds it down or opens it.', keys: 'Click it or press {point}, and ERIS points the way.', pad: 'Press {point} and ERIS points the way.' }[kind]}`] },
   { id: 'base', group: 'The base', title: 'Setting up a base', had: f => f.based, done: c => !c.hub && c.up, page: ['The greenhouse and the wildlife bay stand beside the pod on every world, as soon as the base is set up.', 'The pod recharges ERIS, and takes it back to the ship. The base packs up and comes along.', 'What ERIS carries in its satchel goes to every world.'] },
   { id: 'friend', group: 'Animals', title: 'Making friends', had: f => f.friends, done: c => c.friends.length > 0, when: c => !c.hub && c.up && !!c.shy(), steps: [{ text: c => `ERIS has something that the ${c.shy().name} likes. Walk up slowly and offer it.`, at: c => c.shy().at, by: 'use' }],
     page: ['Most animals like one thing best. Collect it from a plant, stand close to the animal and offer it.', 'Animals that fly come to an open hand, if ERIS stands still.', 'A friend no longer runs from ERIS. It can also help from the wildlife bay.'] },

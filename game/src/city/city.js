@@ -24,6 +24,7 @@ const DUSK = .56, END = 14.5, IN = [.9, PILLAR.top + 1.75, WELL.z + 2.9];       
 export const city = {
   id: 'city', entries: CITY, land: CITY_LAND, modelOf,
   treats: ['brine', 'pearls'],
+  marks: { market: { name: 'Market', x: WHEELS.market.x, z: WHEELS.market.z }, foundry: { name: 'Foundry', x: WHEELS.foundry.x, z: WHEELS.foundry.z }, belfry: { name: 'Belfry', x: WHEELS.belfry.x, z: WHEELS.belfry.z } },
   gauges: { names: { market: 'Market', foundry: 'Foundry', belfry: 'Belfry' }, path: 'M12 2.500C12 2.500 3.500 12 3.500 17.500A8.500 8.500 0 0 0 20.500 17.500C20.500 12 12 2.500 12 2.500Z', colour: '#5fd8c8' },       // drops that fill as the sluices open
   portraits: { Plant: '#bfe0d8', Animal: '#b9dcd9', 'Ancient machine': '#a5bfc0', 'Ancient writing': '#3f5660' },
   reach: { lanternkelp: 7, sluice: 5.5, skiff: 6.5, tidegauge: 6, waterlines: 6, worldgate: 7, seamouth: 6, welldoor: 8, shells: 5, asker: 5, rillotter: 6.5, gardenback: 7, lamplet: 6.5, threadfin: 8 },
