@@ -39,10 +39,10 @@ export function makeWater(channels, pipe) {
       if (!w.healed && Object.values(w.full).every(Boolean)) { w.healed = true; events.push({ healed: true }); }
       return events;
     },
-    save: () => ({ gates: { ...w.gates }, ponds: { ...w.ponds }, spring: w.spring, valves: [...w.valves], healed: w.healed }),
+    save: () => ({ gates: { ...w.gates }, ponds: { ...w.ponds }, spring: w.spring, valves: [...w.valves], healed: w.healed, full: { ...w.full } }),
     load(s) {
       for (const g in w.gates) w.gates[g] = s?.gates?.[g] ? 1 : 0;
-      for (const p in w.ponds) { w.ponds[p] = Math.min(1, Math.max(0, +s?.ponds?.[p] || 0)); w.full[p] = w.ponds[p] >= 1; }
+      for (const p in w.ponds) { w.ponds[p] = Math.min(1, Math.max(0, +s?.ponds?.[p] || 0)); w.full[p] = w.ponds[p] >= 1 || w.ponds[p] > .7 && s?.full?.[p] !== false; }       // a full pond that has lost a little is still full. Older saves don't say, so there it counts from the same level.
       w.healed = !!s?.healed;
       // In a save from before the spring and the valves, a pond that was full, or a healed meadow, has them solved
       w.spring = w.healed || !!(s?.spring ?? w.full.west); w.valves = w.healed || !Array.isArray(s?.valves) && w.full.south ? [...RIGHT] : FOUND.map((v, i) => s?.valves?.[i] === 0 || s?.valves?.[i] === 1 ? s.valves[i] : v); w.pipe = 0; w.power = w.gates.a ? 0 : 1;
