@@ -8,7 +8,7 @@ export function makeEyes(eris) {
   const neck = eris.root.getObjectByName('neck'), head = eris.root.getObjectByName('head'), signs = eris.root.getObjectByName('symbols'), ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });       // not drawn, but it still casts a shadow
   const at = new T.Vector3(), off = new T.Vector3(0, TALL, 0), want = new T.Vector3(), real = new Map(); let hid = false, wall = null, lying = 0;
   function hide(on) {
-    if (on) neck.traverse(o => { if (o.isMesh && o.material !== ghost) { real.set(o, o.material); o.material = ghost; } }); else { for (const [o, m] of real) o.material = m; real.clear(); }
+    if (on) neck.traverse(o => { if (!o.isMesh || real.has(o)) return; real.set(o, o.material); if (o.layers.mask === 1) o.material = ghost; else o.unseen = true; }); else if (hid) { for (const [o, m] of real) { o.material = m; o.unseen = false; } real.clear(); }       // what bundle.js draws is only marked for it
     if (on === hid) return; hid = on; if (signs) signs.visible = !on; document.body.classList.toggle('eyes', on);
   }
   const sign = document.querySelector('#lens'); let read = ''; sign.onclick = () => { back?.(); }; let back = null;       // how much the view is magnified. Tapping it goes back to no magnifying.
