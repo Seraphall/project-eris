@@ -4,7 +4,7 @@
 // way: which way the slope out leads. r: how far the mud reaches. rise: how long that slope is, and `from` where it begins, past the edge of the mud. lip: where the ground drops away, from the same edge. half: half its width
 // The first is a dry lake with an old cistern under it, see cistern.js: a door stands in the way out, and past the far shore is a shelf in the hills.
 const RISE = 7.6; export const DEPTH = 3.8, HOLDS = 1.15, WEAK = .5, JOLT = .55, BACK = 26;       // metres down; seconds a plate holds, and a weak one, how much of that a landing takes, and how far away ERIS has to be before it dries over again
-export const PANS = [{ lake: true, x: 37.5, z: -28.5, y: 2.9, r: 8, way: -.3, rise: 6.4, from: 1.9, lip: .4, half: 1.6 }, { x: 12.5, z: 36, y: .1, r: 4.8, way: 3.25, rise: RISE, from: -1.4, lip: -.1, half: 1.15 }].map(p => ({ ...p, dx: Math.sin(p.way), dz: Math.cos(p.way) }));
+export const PANS = [{ lake: true, x: 37.5, z: -28.5, y: 2.9, r: 8, way: -.3, rise: 6.4, from: 1.9, lip: .4, half: 2 }, { x: 12.5, z: 36, y: .1, r: 4.8, way: 3.25, rise: RISE, from: -1.4, lip: -.1, half: 1.15 }].map(p => ({ ...p, dx: Math.sin(p.way), dz: Math.cos(p.way) }));
 export const LAKE = PANS[0];
 const CELL = .92, smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // Where a spot lies: u along the way out, v to its side, d from the middle. And back again
