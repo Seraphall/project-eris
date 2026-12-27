@@ -176,7 +176,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   function sting(hard) { if (!hard && performance.now() - stung < 600) return; stung = performance.now(); cells.classList.remove('hit', 'drip'); void cells.offsetWidth; cells.classList.add(hard ? 'hit' : 'drip'); }
 
   // --- The compass. The ship has no north.
-  const rose = $('#compass'), face = makeCompass(rose); rose.hidden = !world;
+  const rose = $('#compass'), face = makeCompass(rose, gauges); rose.hidden = !world;
 
   // --- Messages
   const card = $('#card'), shut = $('#hint button').cloneNode(true); let timer = 0; shut.setAttribute('aria-label', 'Dismiss message');

@@ -23,6 +23,7 @@ const WOKE = {
 export const sky = {
   id: 'sky', entries: SKY, land: SKY_LAND, modelOf,
   treats: ['fluff', 'plums'],
+  marks: { orchard: { name: 'Orchard', ...ENGINES.orchard }, basin: { name: 'Basin', ...ENGINES.basin }, harbour: { name: 'Harbour', ...ENGINES.harbour } },
   gauges: { names: { orchard: 'Orchard', basin: 'Basin', harbour: 'Harbour' }, path: 'M8.6 7.5a3.6 3.6 0 1 1 6.8 0H18.500L21.500 21H2.500L5.500 7.500ZM12 4.300a1.700 1.700 0 1 0 0 3.400a1.700 1.700 0 1 0 0-3.400Z', colour: '#ffcf7a' },       // weights that fill as the islands settle
   portraits: { Plant: '#d8ead6', Animal: '#f3dfd9', 'Ancient machine': '#d4cfe2' },
   reach: { driftpine: 7, lifter: 8, ballast: 4.8, callpost: 4.5, slingwheel: 7, loadchart: 5, loadtally: 4.5, quaynote: 4.5, mooring: 8, anchorback: 6.5, puffkit: 5, ribbonray: 9, cloudwhale: 46, dripnewt: 7 },

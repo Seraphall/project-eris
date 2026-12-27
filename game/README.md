@@ -104,6 +104,8 @@ ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colo
 
 The compass shows which way the view faces, on every world but not aboard the ship. On wide screens it is at the top in the middle, and on an upright phone under the battery. North is -z and east is +x everywhere, and place names go by that from the middle of the land, so a new planet has to keep to it (`src/compass.js`; `test/compass.test.js` checks the places whose names or descriptions give a direction).
 
+Its marks are chosen in `src/waymarks.js`: the base, the places a planet is healed at (`marks` of a planet, with the ids of its meters), hurt animals, and a gem for 45 seconds after a tap on the goal box or on the line for a tool's part. Places and animals only show once ERIS has been near them, and the places are kept in the save as `marks`. The name of a mark shows when it is straight ahead.
+
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
 ## The wildlife bay

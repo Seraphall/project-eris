@@ -39,15 +39,19 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #power.hit { animation: hit .4s; } @keyframes hit { 0%, 100% { translate: 0; } 20% { translate: -6px; background: #a8412c; } 45% { translate: 5px; } 70% { translate: -3px; } } #power.drip { animation: drip .5s; } @keyframes drip { 50% { opacity: .55; } }
 body.film.charging #power { visibility: visible; }
 /* The compass: at the top, in the free space between the goal and the buttons. --deg is how wide one degree is. */
-#compass { --deg: 1.7px; position: fixed; top: calc(14px + var(--t)); left: calc(50% + (var(--l) - var(--r)) / 2); translate: -50% 0; width: 300px; height: 30px; border-radius: 15px; background: var(--glass); font-size: 16px; pointer-events: none; }
+#compass { --deg: 1.7px; position: fixed; top: calc(14px + var(--t)); left: calc(50% + (var(--l) - var(--r)) / 2); translate: -50% 0; width: 300px; height: 44px; border-radius: 15px; background: var(--glass); font-size: 16px; pointer-events: none; }
 #compass::before { content: ''; position: absolute; z-index: 1; left: 50%; top: 0; margin-left: -5px; border: 5px solid transparent; border-top: 6px solid #fff; border-bottom: 0; }
 #compass span { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 22% 78%, transparent 98%); mask-image: linear-gradient(90deg, transparent 2%, #000 22% 78%, transparent 98%); }
 #compass i { font-style: normal; position: absolute; left: 50%; top: 0; bottom: 0; width: calc(720 * var(--deg)); will-change: transform; }
-#compass b { position: absolute; bottom: 3px; translate: -50% 0; line-height: 1.2; font-weight: 600; } #compass .half { font-size: .78em; bottom: 4px; color: #c5ced9; } #compass .north { color: var(--eye); } #compass .tick { bottom: 9px; width: 2px; height: 6px; border-radius: 1px; background: rgba(255, 255, 255, .4); }
+#compass b { position: absolute; bottom: 18px; translate: -50% 0; line-height: 1.2; font-weight: 600; } #compass .half { font-size: .78em; bottom: 19px; color: #c5ced9; } #compass .north { color: var(--eye); } #compass .tick { bottom: 24px; width: 2px; height: 6px; border-radius: 1px; background: rgba(255, 255, 255, .4); }
+/* Its marks, in a row of their own under the letters, and the name of the one that is straight ahead */
+#compass u { position: absolute; left: 50%; bottom: 3px; width: 15px; height: 15px; margin-left: -7.5px; } #compass svg { display: block; width: 100%; height: 100%; overflow: visible; } #compass path { fill: #fff; stroke: #0c0e11; stroke-width: 2; paint-order: stroke; }
+#compass .place path { fill: rgba(12, 14, 17, .5); stroke: currentColor; stroke-width: 2.6; } #compass .place.done path { fill: currentColor; } #compass .hurt path { fill: #ff7f9f; } #compass .goal path { fill: var(--eye); stroke: #fff; }
+#compass small { position: absolute; top: 100%; left: 50%; translate: -50% 2px; white-space: nowrap; font-size: 15px; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 3px #000, 0 0 2px #000; } #compass em { font-style: normal; } .touch #compass em { display: none; }
 /* Too narrow for the middle: between the goal and the buttons, wherever that is. On upright phones it goes under the battery. */
 @media (max-width: 1040px), (max-height: 480px) { #compass { --deg: 1.2px; left: calc(372px + var(--l)); right: calc(146px + var(--r)); translate: none; margin: 0 auto; width: auto; max-width: 300px; } }
-@media (max-height: 480px) { #compass { left: calc(330px + var(--l)); height: 26px; font-size: 15px; } }
-@media (max-width: 640px) and (orientation: portrait) { #compass { --deg: .95px; left: auto; right: calc(12px + var(--r)); top: calc(110px + var(--t)); width: 122px; height: 22px; border-radius: 9px; font-size: 14px; } #compass::before { margin-left: -4px; border-width: 5px 4px 0; } #compass .tick { bottom: 6px; } #compass .half { bottom: 3px; } #power:has(b:not([hidden])) + #compass { top: calc(120px + var(--t)); } }
+@media (max-height: 480px) { #compass { left: calc(330px + var(--l)); height: 38px; font-size: 14px; } #compass b { bottom: 16px; } #compass .half { bottom: 17px; } #compass .tick { bottom: 20px; } #compass u { bottom: 2px; width: 13px; height: 13px; margin-left: -6.5px; } body:has(#card.on) #compass small { visibility: hidden; } }
+@media (max-width: 640px) and (orientation: portrait) { #compass { --deg: .95px; left: auto; right: calc(12px + var(--r)); top: calc(110px + var(--t)); width: 122px; height: 32px; border-radius: 9px; font-size: 14px; } #compass b { bottom: 13px; } #compass u { bottom: 2px; width: 12px; height: 12px; margin-left: -6px; } #compass small { font-size: 13px; } body:has(#card.on) #compass small { visibility: hidden; } #compass::before { margin-left: -4px; border-width: 5px 4px 0; } #compass .tick { bottom: 16px; } #compass .half { bottom: 13px; } #power:has(b:not([hidden])) + #compass { top: calc(120px + var(--t)); } }
 
 .panel { position: fixed; top: 0; right: 0; bottom: 0; width: 344px; padding: calc(18px + var(--t)) calc(20px + var(--r)) calc(24px + var(--b)) 20px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow-y: auto; overscroll-behavior: contain; translate: 100% 0; visibility: hidden; transition: translate .3s ease, visibility .3s; }
 .panel.on { translate: none; visibility: visible; transition: translate .3s ease; }
@@ -126,7 +130,7 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
   .panel { top: auto; left: 0; width: auto; height: auto; max-height: 80%; padding: 14px 16px calc(18px + var(--b)); border-radius: 22px 22px 0 0; translate: 0 100%; }
   .touch #hint { bottom: calc(254px + var(--b)); }
   /* The goal and messages share one column, so a message always starts below the goal, however tall that is */
-  #top { position: fixed; left: calc(14px + var(--l)); right: calc(14px + var(--r)); top: calc(14px + var(--t)); display: grid; grid-template-rows: minmax(118px, auto) auto; gap: 10px; align-items: start; justify-items: start; pointer-events: none; }
+  #top { position: fixed; left: calc(14px + var(--l)); right: calc(14px + var(--r)); top: calc(14px + var(--t)); display: grid; grid-template-rows: minmax(128px, auto) auto; gap: 10px; align-items: start; justify-items: start; pointer-events: none; }
   #goal { position: relative; left: 0; top: 0; } #card { position: static; } #goal { max-width: calc(100% - 134px); transition: opacity .3s; }
   #log { height: 66%; } #log .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
   #card { width: 100%; max-width: none; } #card canvas { width: 76px; height: 76px; }
@@ -134,10 +138,10 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
   .grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; } .grid button { min-height: 82px; font-size: 13px; letter-spacing: -.03em; }
   #skins { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } .dot { width: 100%; height: auto; aspect-ratio: 1; }
 }
-@media (max-height: 480px) { .touch #hint { bottom: calc(104px + var(--b)); } #goal { max-width: 300px; } #card { top: calc(48px + var(--t)); right: calc(146px + var(--r)); width: min(330px, calc(100% - 476px)); } }
+@media (max-height: 480px) { .touch #hint { bottom: calc(104px + var(--b)); } #goal { max-width: 300px; } #card { top: calc(60px + var(--t)); right: calc(146px + var(--r)); width: min(330px, calc(100% - 476px)); } }
 @media (max-width: 370px) { #goal { font-size: 14px; padding: 9px 12px; } #drops, #bag { column-gap: 8px !important; } #drops span, #bag span { font-size: 13px; gap: 3px; } #drops svg { width: 12px; } #bag i { width: 9px; height: 12px; } #home nav button { padding: 8px 14px !important; font-size: 16px !important; white-space: nowrap; } #hint { font-size: 15px; } }
 /* Short phones have no room for both, so the goal steps aside while a message is up */
-@media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) { #top { grid-template-rows: 118px auto; } body:has(#card.on) #goal { opacity: 0; } body:has(#card.on) #goal.fresh { animation-play-state: paused; } #card { gap: 12px; } #card canvas { width: 60px; height: 60px; } #card p { font-size: 14px; line-height: 1.3; } #card div { align-self: start; } }
+@media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) { #top { grid-template-rows: 128px auto; } body:has(#card.on) #goal { opacity: 0; } body:has(#card.on) #goal.fresh { animation-play-state: paused; } #card { gap: 12px; } #card canvas { width: 60px; height: 60px; } #card p { font-size: 14px; line-height: 1.3; } #card div { align-self: start; } }
 @media (max-width: 340px) and (orientation: portrait) { #card { padding: 10px; gap: 10px; } #card canvas { width: 48px !important; height: 48px !important; } #card h3 { font-size: 17px; } #card p { font-size: 13px !important; margin-top: 2px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 

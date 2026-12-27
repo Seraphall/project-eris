@@ -23,6 +23,7 @@ const WOKE = { west: 'The snow around the fire is gone, and flowers that were on
 export const ice = {
   id: 'ice', entries: ICEWORLD, land: ICE_LAND, modelOf,
   treats: ['kernels', 'sugar'],
+  marks: { west: { name: 'Pine wood', x: VALLEYS.west.x, z: VALLEYS.west.z }, east: { name: 'Lake shore', x: VALLEYS.east.x, z: VALLEYS.east.z }, north: { name: 'High shelf', x: VALLEYS.north.x, z: VALLEYS.north.z } },
   gauges: { names: { west: 'Wood', east: 'Lake', north: 'Shelf', ember: 'Ember' }, path: 'M12.6 2.5C13.4 7 19.8 9.8 19.8 17A7.8 8 0 0 1 4.2 17C4.2 13.4 6 11.8 7 9.2C8.4 10.2 8.9 11.3 9 12.6C11.4 10.3 12.8 6.7 12.6 2.5Z', colour: '#ffab5e' },       // flames that fill as the valleys thaw, and one for what is in ERIS's hand, until nothing is left to carry
   portraits: { Plant: '#cfe2ef', Animal: '#c6d8ea', 'Ancient machine': '#aebfd0', 'Ancient writing': '#46506a' },
   reach: { rimepine: 7, emberwell: 5, hearth: 5.5, chillstack: 9, engine: 8, sunbowl: 5, sunsled: 6, fifth: 5, liftarm: 6, mufflox: 6.5, cinderwing: 6, bellyskid: 8, slumberback: 7 },

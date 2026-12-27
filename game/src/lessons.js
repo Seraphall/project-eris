@@ -23,6 +23,7 @@ export const LESSONS = [
     { touch: 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.', keys: '{up}{left}{down}{right} to move, {run} to run, {jump} to jump. Drag to look around, scroll to zoom.', pad: '{L} to move, {R} to look around, {jump} to jump.' }[kind],
     `${{ touch: 'Pinch', keys: 'Scroll', pad: 'Zoom' }[kind]} in as far as it goes, and then once more, to look through ERIS's eyes. From there, zooming in magnifies what is far away, and zooming out steps back.`,
     'The compass shows which way the view faces. A name such as "east pond" goes by the middle of the land, not by where the base stands.',
+    'The house on the compass is the base. The places that need help show up once ERIS has been near them, and fill in when they are well again. A heart is a hurt animal. Pick the box at the top, and a gem shows the way to what is next for a while.',
     'Push against a ledge in a jump and ERIS holds on to it. Push again to climb up, or pull back to let go.'] },
   { id: 'scan', group: 'Getting around', title: 'Scanning', had: f => f.log, done: c => c.log.size > 0, page: kind => [
     kind === 'touch' ? 'Tap something to target it, and press the scan button when ERIS is close.' : kind === 'pad' ? '{prev} and {next} pick a target, and {scan} scans it when ERIS is close.' : 'Click something to target it, and press {scan} when ERIS is close.',

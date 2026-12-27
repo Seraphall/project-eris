@@ -23,6 +23,7 @@ const NEEDS = { east: '', west: 'glider', south: 'light' };       // the tool ea
 export const meadow = {
   id: 'meadow', entries: MEADOW, land: VALLEY, modelOf,
   treats: ['seeds', 'juice'],
+  marks: Object.fromEntries(PONDS.map(p => [p.id, { name: `${p.id[0].toUpperCase()}${p.id.slice(1)} pond`, x: p.x, z: p.z }])),
   gauges: { names: { east: 'East', west: 'West', south: 'South' }, path: 'M12 2C8 8 4 12.5 4 18a8 8 0 0 0 16 0C20 12.5 16 8 12 2Z', colour: '#6fd8e0' },
   reach: { keeper: 5.5, belltree: 7, turbine: 9, pump: 7, gate: 5.5, dewback: 6.5, petalwing: 6 },       // how far the scanner reaches, 4.8 m for the rest
   size: { asked: [.6, .7, .9], given: [.6, .7, .9], quiet: [.6, .7, .9], kept: [.6, .7, .9], keeper: [.6, .6, 1], turner0: [.5, .6, .8], turner1: [.5, .6, .8], turner2: [.5, .6, .8], spring: [1.1, .9, .8], valve0: [.5, .5, .8], valve1: [.5, .5, .8], valve2: [.5, .5, .8], valve3: [.5, .5, .8], belltree: [1, 3.8, 1.5], turbine: [2.2, 2.4, 1.6], pump: [.9, 1.4, 1.4], gate: [1, .5, .8], dewback: [.7, .5, .5], threadgrass: [.4, .5, .4], lily: [.6, .15, .05], reed: [.35, .5, .6], sedge: [.35, .4, .5] },       // tap area in metres: radius, up, down
