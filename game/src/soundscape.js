@@ -1,6 +1,6 @@
 // What the valley sounds like: wind, water, the ancient machines and the animals. It follows the puzzle, so stopping the
 // pumps makes them fall silent, and the meadow fills with small voices as the water comes back.
-import { CHANNELS, PONDS, SPRING, TURBINE, clamp, lerp } from './level.js';
+import { CHANNELS, CLIFF, PIPE, PONDS, SPRING, TURBINE, clamp, lerp } from './level.js';
 import { wetness } from './living.js';
 import { sound } from './sound.js';
 
@@ -20,13 +20,14 @@ export function makeSoundscape({ water, works, life }) {
       }
       if (water.ponds[c.to] < 1 && water.arrives(c.id)) { const [x, z] = c.path.at(-1), d = Math.hypot(body.x - x, body.z - z); if (d < low) { low = d; inflow = { x, z }; } }
     }
+    for (const [on, id, x, z] of [[water.spring, 'west', CLIFF.x + 5, CLIFF.z], [water.pipe >= 1, 'south', ...PIPE.path.at(-1)]]) if (on && water.ponds[id] < 1) { const d = Math.hypot(body.x - x, body.z - z); if (d < low) { low = d; inflow = { x, z }; } }
   }
   return {
     // film: during the landing only the wind and water are heard, not the animals. night: 0 by day to 1 after dark
     update(dt, body, yaw, film, night = 0) {
       sound.listen(body.x, body.z, yaw); if ((look -= dt) < 0) { look = .2; findWater(body); }
       const wet = wetness(body.x, body.z);
-      sound.loop('wind', .8 - wet * .35); sound.loop('fall', 1, { at: SPRING, reach: 34 }); sound.loop('stream', near ? .9 : 0, { at: near || undefined, reach: 11 });
+      sound.loop('wind', .8 - wet * .35); const cliff = water.spring && Math.hypot(body.x - CLIFF.x, body.z - CLIFF.z) < Math.hypot(body.x - SPRING.x, body.z - SPRING.z); sound.loop('fall', cliff ? .7 : 1, { at: cliff ? CLIFF : SPRING, reach: cliff ? 22 : 34 }); sound.loop('stream', near ? .9 : 0, { at: near || undefined, reach: 11 });
 
       // Machines run on the turbine's power
       const p = water.power, pump = PONDS.map(q => ({ x: q.pump[0], z: q.pump[1] })).sort((a, b) => Math.hypot(a.x - body.x, a.z - body.z) - Math.hypot(b.x - body.x, b.z - body.z))[0];

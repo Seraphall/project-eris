@@ -16,7 +16,7 @@ export const WORLDS = {
       rain: { when: w => w.health > .3 ? .5 + w.health : 0, layers: ['rain'], cloud: .8, fog: .35, far: 62, tone: '#a3b3b2', splash: true, loops: { shower: .8 }, bow: true, wet: 1, flash: .3, name: 'Rain', text: 'The first drops in a very long time. Somewhere up in the trees, little bells are ringing.' },
       mist: { when: w => w.health > .3 ? .35 + w.gold * 1.4 : 0, layers: [], cloud: .25, fog: .7, far: 44, tone: '#dfe6d6', mist: .8, name: 'Mist', text: 'It rises from the ponds and lies down in the grass.' },
     },
-    wide: 3.1, plots: [[-14.5, 12, 'threadgrass'], [-32, -19, 'thirstbulb'], [-24, 24.5, 'threadgrass'], [24, 1.5, 'thirstbulb']], mix: 'bellfern', grass: '#86bb62', soil: ['#6e5945', '#7fae5c'], cut: CUT, sick: 'It is as dry as paper. Water has to reach it before anything will hold.',
+    wide: 3.1, plots: [[-14.5, 12, 'threadgrass'], [-32, -19, 'thirstbulb'], [-19, 34, 'threadgrass'], [24, 1.5, 'thirstbulb']], mix: 'bellfern', grass: '#86bb62', soil: ['#6e5945', '#7fae5c'], cut: CUT, sick: 'It is as dry as paper. Water has to reach it before anything will hold.',
     beasts: { heron: { n: 2, way: 'wade', tall: 1, pools: PONDS }, cupsnail: { n: 3, way: 'creep', kind: 'rain', tall: .25 }, tuftling: { n: HERDS.meadow.tuftling, way: 'nest', tall: .25, gait: 'hop' } },
     reach: { heron: 9, cupsnail: 5 }, size: { heron: [.45, .6, 1], cupsnail: [.35, .25, .25], tuftling: [.35, .3, .25] },
     dome: { heron: [1.75, 1.3, .55], cupsnail: [.2, 1.18, .7], tuftling: [3, 1.35, .8] },
