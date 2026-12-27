@@ -11,6 +11,7 @@ import { covers, topAt } from '../physics.js';
 import { sound } from '../sound.js';
 import { BIG, FLIES } from '../station/seats.js';
 import { ITEMS } from '../station/rules.js';
+import { BUNDLES } from './bundles.js';
 import { layOut } from './layout.js';
 import { BETTER } from './gear.js';
 import { finds } from './rules.js';
@@ -18,6 +19,7 @@ import { wear as dress } from './wear.js';
 import { STUDIES, TOPICS } from './studies.js';
 
 const { mat, add, group } = ERIS, PI = Math.PI, SWIFT = ['skitter', 'tilecrab'];       // these two walk sideways
+const LEAPS = { hopper: { far: .9, sec: .55, up: 0, rest: [.35, 1.1], sound: 'hop' }, hushowl: { far: 3, sec: 1.5, up: .9, rest: [0, 0] } };       // patients that don't walk: metres and seconds of one leap, how high it carries them on top of their own pose, and the seconds between two
 const NEAR = 1.7, LOST = 13, SEEK = [45, 80], CALM = 9, WATCH = 2.6, PATIENCE = 12;      // metres: how close a partner follows, when it catches up out of sight, how far a tracker smells (and with a finished study), how far a calmer reaches. Seconds to watch for one line, and at most
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
 
@@ -31,7 +33,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   // --- Mounds and bundles
   const earth = mat('#7a5f48', { rough: 1 }), cloth = mat('#e8c78a', { rough: .9 }), cord = mat('#b98a4e', { rough: .6 }), spark = mat('#ffcf6a', { glow: 1.3 }), glint = new T.OctahedronGeometry(.11, 0);
   const mounds = places.mounds.map((p, i) => { const g = group(scene, [p.x, p.y, p.z], 'mound'); add(g, new T.IcosahedronGeometry(.34, 0), earth, [0, 0, 0]).scale.set(1.2, .42, 1); for (const [x, z, r] of [[.34, .12, .1], [-.3, .22, .13], [.06, -.36, .09]]) add(g, new T.DodecahedronGeometry(r, 0), earth, [x, .02, z]); bake(g); for (const m of g.children) m.castShadow = false; g.visible = false; return { key: 'mound' + i, g, at: { x: p.x, y: p.y + .3, z: p.z } }; });
-  const bundles = places.bundles.map((p, i) => { const g = group(scene, [p.x, p.y, p.z], 'bundle'); add(g, new T.IcosahedronGeometry(.24, 0), cloth, [0, .18, 0]).scale.y = .85; add(g, new T.TorusGeometry(.225, .025, 4, 9), cord, [0, .18, 0], [0, .4, 0]); add(g, new T.ConeGeometry(.1, .16, 5), cloth, [0, .42, 0], [PI, 0, 0]); bake(g); const m = add(g, glint, spark, [0, .95, 0]); m.castShadow = false; g.visible = false; return { key: 'bundle' + i, g, m, at: { x: p.x, y: p.y + .3, z: p.z } }; });
+  const bundles = BUNDLES[bay.here].map((p, i) => { const g = group(scene, [p.x, p.y, p.z], 'bundle'); add(g, new T.IcosahedronGeometry(.24, 0), cloth, [0, .18, 0]).scale.y = .85; add(g, new T.TorusGeometry(.225, .025, 4, 9), cord, [0, .18, 0], [0, .4, 0]); add(g, new T.ConeGeometry(.1, .16, 5), cloth, [0, .42, 0], [PI, 0, 0]); bake(g); const m = add(g, glint, spark, [0, .95, 0]); m.castShadow = false; g.visible = false; return { key: 'bundle' + i, g, m, at: { x: p.x, y: p.y + .3, z: p.z } }; });
 
   // --- The partner
   let a = null, gear = [], shown = '', ui = null, feel = () => {}, store = () => {}, clock = 0;
@@ -74,8 +76,18 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   const start = (kind, to) => { a.job = { kind, to, t: 0, say: 0 }; a.stuck = 0; sound.play(a.id, { at: a, treat: true }); feel('happy', 1.6, .1); };
 
   // --- The patient: lies where it was found, is carried to the bay, and lives near the base once it is well
-  const lying = { x: places.patient.x, y: places.patient.y + .4, z: places.patient.z }, sick = modelOf(patient.id), p = { id: patient.id, g: sick.g, pose: sick.pose, size: patient.size, seed: 1, walked: 0, yaw: 1, v: 0, x: lying.x, y: places.patient.y, z: lying.z, on: true, wait: 3, tx: lying.x, tz: lying.z, treat: '' }; sick.g.scale.setScalar(patient.size); let carried = false, met = false;
+  const lying = { id: patient.id, x: places.patient.x, y: places.patient.y + .4, z: places.patient.z, on: false }, sick = modelOf(patient.id), p = { id: patient.id, g: sick.g, pose: sick.pose, size: patient.size, seed: 1, walked: 0, yaw: 1, v: 0, x: lying.x, y: places.patient.y, z: lying.z, on: true, wait: 3, tx: lying.x, tz: lying.z, treat: '', hop: 0, air: 0, lift: 0 }; lying.a = p; targets.push(lying); sick.g.scale.setScalar(patient.size); let carried = false, met = false;
   const band = mat('#e8674f', { rough: .9 }), chest = eris.root.getObjectByName('chest'), lap = group(chest, [0, -.02, .3], 'lap'); scene.add(sick.g); sick.g.visible = false;
+  // Walks to where it wants to be, or gets there in leaps
+  function wander(dt) {
+    const way = LEAPS[p.id], l = p.leap; if (l) { l.t = Math.min(1, l.t + dt / l.sec); p.x = lerp(l.x0, l.x1, l.t); p.z = lerp(l.z0, l.z1, l.t); p.lift = Math.sin(l.t * PI) * way.up; p.hop = l.t; p.air = Math.min(1, Math.min(l.t, 1 - l.t) * 8); if (l.t === 1) { p.leap = null; p.hop = p.air = p.lift = 0; p.pause = way.rest[0] + Math.random() * (way.rest[1] - way.rest[0]); } return; }
+    const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), stop = () => { p.tx = p.x; p.tz = p.z; };
+    if (way) {
+      p.v = 0; if (p.treat || d < .25 || (p.pause = (p.pause || 0) - dt) > 0) return; turn(p, to, Math.min(1, dt * 12)); if (Math.cos(to - p.yaw) < .97) return;
+      const far = Math.min(d, way.far), x = p.x + dx / d * far, z = p.z + dz / d * far; if ([.25, .5, .75, 1].some(k => shut(lerp(p.x, x, k), lerp(p.z, z, k), p.y))) return stop(); p.leap = { t: 0, sec: way.sec * Math.max(.7, far / way.far), x0: p.x, z0: p.z, x1: x, z1: z }; if (way.sound) sound.play(way.sound, { at: p, reach: 10 }); return;
+    }
+    p.v += ((d > .15 && !p.treat ? .5 : 0) - p.v) * Math.min(1, dt * 5); if (d <= .15) return; const x = p.x + dx / d * p.v * dt, z = p.z + dz / d * p.v * dt; if (shut(x, z, p.y)) return stop(); p.x = x; p.z = z; p.walked += p.v * dt; turn(p, to, Math.min(1, dt * 4));
+  }
   const mark = add(scene, glint, spark, [lying.x, places.patient.y + 1.5, lying.z]); mark.castShadow = false; mark.visible = false; let ring = null;
   function wear() { if (ring) return; const b = new T.Box3().setFromObject(sick.g), w = clamp((b.max.x - b.min.x) / patient.size * .22, .07, .16); ring = add(sick.g, new T.TorusGeometry(w, .022, 5, 10), band, [0, (b.max.y - b.min.y) / patient.size * .42, .02], [PI / 2, 0, 0]); }
   function lift(on) { carried = on; if (on) { lap.add(sick.g); sick.g.position.set(0, -.12, 0); sick.g.rotation.set(0, PI / 2, 0); sick.g.scale.setScalar(patient.size * .72); } else { scene.add(sick.g); sick.g.scale.setScalar(patient.size); } }
@@ -107,7 +119,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
     ...bundles.map((b, i) => ({ get text() { return bay.skill === 'fetch' && !close(b) ? `Send the ${name(bay.partner)} up` : close(b) ? 'Take the bundle' : 'Look at the bundle'; }, only: 'bundle' + i, move: 'look', at: b.at, r: 6, tall: 9, on: () => shows() && bay.full(b.key) && b.at.y > wet(b.at.x, b.at.z) && !a?.job, run() {
       if (close(b)) { bay.empty(b.key); const k = any(loot); kit.gain(k, 2); sound.play('pop'); feel('happy', 2.4, .2); ui.tell('Taken by hand', `2 ${ITEMS[k].name.toLowerCase()}, now in the satchel.`, { sec: 5 }); return store(); }
       if (bay.skill === 'fetch') start('fetch', b); else ui.tell('Out of reach', `Something is tied up in a bundle up there. The ${name(bay.helpers.find(k => bay.skillOf(k) === 'fetch'))} could bring it down.`, { sec: 7 }); } })),
-    { get text() { return bay.stage === 'free' ? `Say hello to the ${name(patient.id)}` : `Pick up the ${name(patient.id)}`; }, only: 'patient', get move() { return bay.stage === 'free' ? 'look' : 'lift'; }, at: lying, r: 2.4, on: () => shows() && (bay.stage === 'wild' && !carried || bay.stage === 'free'), run() {
+    { get text() { return bay.stage === 'free' ? `Say hello to the ${name(patient.id)}` : `Pick up the ${name(patient.id)}`; }, get move() { return bay.stage === 'free' ? 'look' : 'lift'; }, at: lying, r: 2.4, on: () => shows() && (bay.stage === 'wild' && !carried || bay.stage === 'free'), run() {
       if (bay.stage === 'free') { p.treat = 'pet'; p.pet = 2; sound.play(p.id, { at: p, treat: true }); return feel('love', 2.6, .2); }
       if (game.busy()) { feel('speechless', 2, .1); return ui.tell('Hands full', 'ERIS needs both hands to carry it. Put down what it is holding first.', { sec: 6 }); }
       lift(true); sound.play(p.id, { at: p }); feel('speechless', 2.6, .3); ui.tell('Hurt', `${patient.found} Carry it to the wildlife bay.`, { kind: patient.name, sec: 10 }); } },
@@ -135,12 +147,12 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
       }
       // The patient
       const there = up && !carried && (bay.stage === 'wild' || bay.stage === 'free'); if (!carried) { sick.g.visible = there && Math.hypot(p.x - body.x, p.z - body.z) < 50; mark.visible = there && bay.stage === 'wild'; } else { mark.visible = false; sick.g.visible = up; sick.pose?.(t * .4, 0, { walked: 0, treat: '' }); }
+      lying.on = there;
       if (mark.visible) { mark.rotation.y = t * 1.6; mark.position.y = places.patient.y + 1.5 + Math.sin(t * 2.4) * .07; }
       if (sick.g.visible && !carried) {
         if (bay.stage === 'free') {
           wear(); if (p.pet > 0 && (p.pet -= dt) <= 0) p.treat = ''; if ((p.wait -= dt) < 0) { p.wait = 4 + Math.random() * 7; const w = Math.random() * 6.3, r = Math.random() * 3, x = places.patient.x + Math.cos(w) * r, z = places.patient.z + Math.sin(w) * r; if (!shut(x, z, p.y) && wet(x, z) < land.heightAt(x, z)) { p.tx = x; p.tz = z; } }
-          const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz), go = d > .15 && !p.treat ? .5 : 0; p.v += (go - p.v) * Math.min(1, dt * 5); if (d > .15) { const x = p.x + dx / d * p.v * dt, z = p.z + dz / d * p.v * dt; if (shut(x, z, p.y)) { p.tx = p.x; p.tz = p.z; } else { p.x = x; p.z = z; p.walked += p.v * dt; turn(p, Math.atan2(dx, dz), Math.min(1, dt * 4)); } }
-          p.y = land.heightAt(p.x, p.z); sick.g.position.set(p.x, p.y, p.z); sick.g.rotation.y = p.yaw; pose(p, dt, t, body);
+          wander(dt); p.y = land.heightAt(p.x, p.z) + p.lift; sick.g.position.set(p.x, p.y, p.z); sick.g.rotation.y = p.yaw; pose(p, dt, t, body);
         } else { p.x = places.patient.x; p.z = places.patient.z; p.y = places.patient.y; sick.g.position.set(p.x, p.y, p.z); sick.g.rotation.set(0, 1, .22 + Math.sin(t * 1.3) * .02); sick.pose?.(t * .35, 0, { walked: 0, treat: '' }); if (!met && Math.hypot(p.x - body.x, p.z - body.z) < 9 && !ui.telling && !game.me.act) { met = true; sound.play(p.id, { at: p }); feel('surprised', 2.2, .2); } }
         Object.assign(lying, { x: p.x, y: p.y + .4, z: p.z });
       }

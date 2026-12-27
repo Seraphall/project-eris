@@ -34,11 +34,11 @@ export const finds = (crops, helpers) => [...new Set([...crops.map(c => CROPS[c]
 export function makeBay({ here, kit, now, helpers, saved }) {
   const old = plain(saved) ? saved : {}, p = PATIENTS[here], since = t => Number.isFinite(t) ? Math.min(t, now()) : now();
   const studies = Object.fromEntries(Object.entries(plain(old.studies) ? old.studies : {}).filter(([, a]) => Array.isArray(a)).map(([k, a]) => [k, [0, 1, 2].map(i => !!a[i])])), used = Object.fromEntries(Object.entries(plain(old.used) ? old.used : {}).map(([k, t]) => [k, since(t)]));
-  const spot = q => plain(q) && ['x', 'y', 'z'].every(k => Number.isFinite(q[k])), kept = plain(old.places) && spot(old.places.patient) && ['mounds', 'bundles'].every(k => Array.isArray(old.places[k]) && old.places[k].every(spot)) ? old.places : null, short = q => q && Object.fromEntries(['x', 'y', 'z'].map(k => [k, Math.round(q[k] * 100) / 100]));
+  const spot = q => plain(q) && ['x', 'y', 'z'].every(k => Number.isFinite(q[k])), kept = plain(old.places) && spot(old.places.patient) && Array.isArray(old.places.mounds) && old.places.mounds.every(spot) ? { patient: old.places.patient, mounds: old.places.mounds } : null, short = q => q && Object.fromEntries(['x', 'y', 'z'].map(k => [k, Math.round(q[k] * 100) / 100]));
   let partner = helpers.includes(old.partner) ? old.partner : '', stage = STAGES.includes(old.stage) ? old.stage : 'wild', at = since(old.at), wrong = false;
   const b = {
     places: kept, here, helpers, patient: p, studies, skillOf: k => SKILL[k], get partner() { return partner; }, get skill() { return SKILL[partner] || ''; }, get stage() { return stage; }, get wrong() { return wrong; }, remedy: `remedy_${here}`,
-    save: () => ({ partner, studies: { ...studies }, used: { ...used }, stage, at, places: b.places && { patient: short(b.places.patient), mounds: b.places.mounds.map(short), bundles: b.places.bundles.map(short) } }),
+    save: () => ({ partner, studies: { ...studies }, used: { ...used }, stage, at, places: b.places && { patient: short(b.places.patient), mounds: b.places.mounds.map(short) } }),
     take(id) { if (id && !helpers.includes(id)) return false; partner = id; return true; },
     // Studies: three lines for each animal. Returns what is new: 'line', 'page' when that was the last one, or ''
     seen: (id, i) => !!studies[id]?.[i], studied: id => !!studies[id]?.every(Boolean), lines: id => (studies[id] || []).filter(Boolean).length,
