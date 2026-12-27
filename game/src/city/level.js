@@ -12,15 +12,22 @@ export const STREETS = [-4, -2.3, -.5, 1.3];                             // the 
 export const BASE = { x: 0, z: 39, y: 3.1 };
 export const WELL = { x: 0, z: -46, y: FLOOR, r: 12.4, thick: 1.1, top: 5 };      // r: the inside of the wall
 const at = (a, r, y) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r, y });
-// Where the sluice wheels stand: on the high street, on the middle street, and on a roof that only a boat comes near
+// Where the sluices are: on the high street, on the middle street, and in the bell tower over the low street
 export const TOWER = { ...at(-1.85, 14.4, STREETS[1]), w: 4.4, top: 2.75, yaw: -1.85 };
 export const WHEELS = { market: { ...at(.98, 36.5, STREETS[3]), yaw: .98 + Math.PI }, foundry: { ...at(1.75, 24.5, STREETS[2]), yaw: 1.75 + Math.PI }, belfry: { x: TOWER.x, z: TOWER.z, y: TOWER.top, yaw: TOWER.yaw } };
 export const MOUTH = { x: 0, z: 0, y: STREETS[0] };                      // where the water comes in
 export const GAUGE = { ...at(.3, 33.4, STREETS[3]), yaw: .3 + Math.PI };
 export const LINES = { ...at(-.62, 25.5, STREETS[2]), yaw: -.62 };              // a wall with a line for every year
 export const GATE = { ...at(.62, 14.2, STREETS[1]), yaw: .62 + Math.PI };       // the arch with the marks of the other worlds
-// The barge lies beside the tower on the low street, chained down, between it and the middle street
-export const BARGE = { ...at(-1.85, 19.55, STREETS[1]), yaw: -1.85 + Math.PI / 2, hx: 2.1, hz: 1.35, deck: .42 }, CHAIN = { ...at(-1.58, 16.6, STREETS[1]) };
+// The barge floats over the square, on a chain that is long enough for any tide. It is too far from the tower for a jump, and its long side points at it.
+export const CHAIN = { ...at(-1.58, 16.6, STREETS[1]) }, BARGE = { x: -4.2, z: 3.5, y: STREETS[0], yaw: Math.atan2(-(3.5 - TOWER.z), -4.2 - TOWER.x), hx: 2.1, hz: 1.35, deck: .42 };
+// A causeway from the high street to the tower, over the heads of the middle street
+const along = r => at(-1.85, r, 0); export const BRIDGE = { yaw: -1.85 + Math.PI / 2, half: .95, top: 2.6, ramp: { ...along(31.1), hx: 2.1, low: 1.32 }, deck: { ...along(22.7), hx: 6.35 }, posts: [along(25.2), along(20.2)] };
+// The foundry's wall. The weight that opens its gate hangs beside it, between the wall and the sluice, right under the top.
+// Around the foundry's sluice: u metres along the street toward the wall, v metres outward
+const out = { x: Math.sin(1.75), z: Math.cos(1.75) }, side = { x: -out.z, z: out.x }, W = WHEELS.foundry;
+export const by = (u, v) => ({ x: W.x - side.x * u + out.x * v, z: W.z - side.z * u + out.z * v });
+export const WALL = { ...by(5.3, 1.2), y: STREETS[2], yaw: 1.75, hx: 1.2, hz: 1.15, top: STREETS[2] + 6 }, WEIGHT = { ...by(3.3, 1.2), yaw: 1.75, half: .78, tall: 1, up: WALL.top - .1, down: STREETS[2] + 1.05 };
 // Around the foot of the well
 export const DOOR = { x: 0, z: WELL.z + WELL.r + WELL.thick / 2, y: FLOOR, w: 3, h: 3.6 };
 export const STELE = { x: -9.5, z: -29.5, y: FLOOR, yaw: .5 }, EAR = { x: 10.2, z: -30, y: FLOOR, yaw: -.5 }, ICE = { x: 4.6, z: -29.2, y: FLOOR };
@@ -52,12 +59,21 @@ const solids = [], solid = o => { solids.push(o); return o; }, cyl = (kind, p, r
 export const dome = { type: 'cyl', kind: 'dome', x: BASE.x + 4.9, z: BASE.z - 1.4, r: 2.45, y0: BASE.y - 1, y1: BASE.y + 2.6, off: true };
 solids.push({ type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.y - 1, y1: BASE.y + 2.5 }, dome, ...stationSolids(BASE));
 box('tower', TOWER, TOWER.yaw, TOWER.w / 2, TOWER.w / 2, TOWER.y - 1, TOWER.top, { grab: true });
+// A sloped part goes up toward its +x, which for the causeway is the side of the tower
+box('bridge', BRIDGE.ramp, BRIDGE.yaw, BRIDGE.ramp.hx, BRIDGE.half, 0, BRIDGE.top, { low: BRIDGE.ramp.low }); box('bridge', BRIDGE.deck, BRIDGE.yaw, BRIDGE.deck.hx, BRIDGE.half, BRIDGE.top - .35, BRIDGE.top); for (const p of BRIDGE.posts) cyl('bridgepost', p, .42, heightAt(p.x, p.z) - 1, BRIDGE.top - .3);
+box('foundrywall', WALL, WALL.yaw, WALL.hx, WALL.hz, WALL.y - 1, WALL.top, { grab: true, climb: true });
+export const weight = box('weight', WEIGHT, WEIGHT.yaw, WEIGHT.half, WEIGHT.half, WEIGHT.up - WEIGHT.tall, WEIGHT.up);
+// k: how far down it is, 0 to 1
+export const setWeight = k => { weight.y1 = lerp(WEIGHT.up, WEIGHT.down, smooth(0, 1, k)); weight.y0 = weight.y1 - WEIGHT.tall; return weight.y1; };
+export const onWeight = b => b.grounded && !b.grip && covers(b, WEIGHT.half + .1) && Math.abs(b.y - weight.y1) < .3;
+const covers = (b, half) => { const dx = b.x - WEIGHT.x, dz = b.z - WEIGHT.z, c = Math.cos(WEIGHT.yaw), s = Math.sin(WEIGHT.yaw); return Math.abs(dx * c - dz * s) < half && Math.abs(dx * s + dz * c) < half; };
+export const onTower = b => near(TOWER, b.x, b.z) < 3.3 && b.y > TOWER.top - .15, onBarge = b => near(BARGE, b.x, b.z) < 2.7 && b.grounded && Math.abs(b.y - barge.y1) < .3;
 for (const id in WHEELS) cyl('sluice', WHEELS[id], .62, WHEELS[id].y - .5, WHEELS[id].y + 1.7);
 cyl('gauge', GAUGE, .42, GAUGE.y - 1, GAUGE.y + 3.4); box('lines', LINES, LINES.yaw, 1.7, .4, LINES.y - 1, LINES.y + 3.2); cyl('mouth', MOUTH, 2, MOUTH.y - 1, MOUTH.y + 1.15);
 for (const s of [-1, 1]) box('gatepost', { x: GATE.x + Math.cos(GATE.yaw) * s * 1.9, z: GATE.z - Math.sin(GATE.yaw) * s * 1.9 }, GATE.yaw, .5, .6, GATE.y - 1, GATE.y + 5);
-export const barge = box('barge', BARGE, BARGE.yaw, BARGE.hx, BARGE.hz, 0, 0, { grab: true });
-export const setBarge = (sea, afloat) => { barge.y1 = Math.max(heightAt(BARGE.x, BARGE.z) + .75, afloat ? sea + BARGE.deck : -99); barge.y0 = barge.y1 - .8; };
-setBarge(LEVELS[3], false);
+export const barge = box('barge', BARGE, BARGE.yaw, BARGE.hx, BARGE.hz, 0, 0);
+export const setBarge = sea => { barge.y1 = Math.max(heightAt(BARGE.x, BARGE.z) + .75, sea + BARGE.deck); barge.y0 = barge.y1 - .8; };
+setBarge(LEVELS[3]);
 // The well's wall is a ring of flat pieces with one gap for the door
 const N = 28, STEP = Math.PI * 2 / N; export const RING = [];
 for (let i = 0; i < N; i++) { const a = i * STEP, r = WELL.r + WELL.thick / 2; if (i === 0) continue; const p = { x: WELL.x + Math.sin(a) * r, z: WELL.z + Math.cos(a) * r }; RING.push(box('ring', p, a, r * Math.tan(STEP / 2) + .06, WELL.thick / 2, FLOOR - 2, WELL.top)); }
@@ -66,21 +82,24 @@ box('block', LEDGE, 0, LEDGE.w / 2, LEDGE.d / 2, FLOOR - 1, LEDGE.top, { grab: t
 CRADLES.forEach(c => cyl('cradle', c, .5, FLOOR - 1, FLOOR + 2));
 box('stele', STELE, STELE.yaw, .6, .3, FLOOR - 1, FLOOR + 1.8); solids.push(nicheSolid(EAR)); export const lump = cyl('oldice', ICE, 1.25, FLOOR - 1, FLOOR + 2.7);
 
+const OLD = at(-1.85, 19.55, 0);                                       // a clear spot on the low street beside the tower
 const film = (x, z) => z > BASE.z - 2 && Math.abs(x - BASE.x + 3) < 6, MARKS = [...Object.values(WHEELS), GAUGE, LINES, GATE, MOUTH, STELE, EAR, ICE];
-export const open = (x, z, pad = .1) => near(BASE, x, z) > 2.4 && near(dome, x, z) > 2.9 && offStation(BASE, x, z) && near(WELL, x, z) > WELL.r + 2 && MARKS.every(p => near(p, x, z) > 1.9) && near(TOWER, x, z) > 4 && near(BARGE, x, z) > 3
+export const open = (x, z, pad = .1) => near(BASE, x, z) > 2.4 && near(dome, x, z) > 2.9 && offStation(BASE, x, z) && near(WELL, x, z) > WELL.r + 2 && MARKS.every(p => near(p, x, z) > 1.9) && near(TOWER, x, z) > 4 && near(OLD, x, z) > 3
   && solids.every(s => s.type === 'box' ? s.kind !== 'house' || near(s, x, z) > Math.hypot(s.hx, s.hz) + pad : near(s, x, z) > s.r + pad);
 // Houses along the streets. None of their roofs can be reached, and none stands close to the tower or in front of the base.
 const rnd = random(97);
 export const HOUSES = [];
 for (const [r, n, off] of [[14.6, 15, .2], [25, 24, .1], [36.8, 31, .06]]) for (let i = 0; i < n; i++) {
   const a = (i + off * 3) / n * Math.PI * 2 + (rnd() - .5) * .1, p = at(a, r + (rnd() - .5) * 1.4, 0), hx = 1.1 + rnd() * .9, hz = 1.1 + rnd() * .7, tall = 3.6 + rnd() * rnd() * 7, whole = rnd();
-  if (near(BASE, p.x, p.z) > 15 && drop(p.x, p.z) < .02 && Math.abs(p.x) > 4.2 && MARKS.every(m => near(m, p.x, p.z) > 4.6) && near(TOWER, p.x, p.z) > 8.2 && HOUSES.every(q => near(q, p.x, p.z) > Math.hypot(q.hx, q.hz) + Math.hypot(hx, hz) - .3) && near(BARGE, p.x, p.z) > 6.2 && near(CHAIN, p.x, p.z) > 5) { const y = heightAt(p.x, p.z), top = Math.max(y + tall, 4.6); HOUSES.push(box('house', p, a, hx, hz, y - 1, top, { ground: y, whole })); }
+  if (near(BASE, p.x, p.z) > 15 && drop(p.x, p.z) < .02 && Math.abs(p.x) > 4.2 && MARKS.every(m => near(m, p.x, p.z) > 4.6) && near(TOWER, p.x, p.z) > 8.2 && HOUSES.every(q => near(q, p.x, p.z) > Math.hypot(q.hx, q.hz) + Math.hypot(hx, hz) - .3) && near(OLD, p.x, p.z) > 6.2 && near(CHAIN, p.x, p.z) > 5) { const y = heightAt(p.x, p.z), top = Math.max(y + tall, 4.6); HOUSES.push(box('house', p, a, hx, hz, y - 1, top, { ground: y, whole })); }
 }
 for (const [x, z, h] of [[-5.4, -14, 5], [5.4, -14, 6.5], [-5.4, -20, 4], [5.4, -20, 5.5], [-5.4, -26, 6]]) cyl('column', { x, z }, .5, heightAt(x, z) - 1, heightAt(x, z) + h);       // along the long stair
 function scatter(n, pad, make, ok) { let tries = 0; for (let got = 0; got < n && tries++ < n * 60;) { const a = rnd() * Math.PI * 2, r = 6 + 48 * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x, z) < 56 && near(BASE, x, z) > 9 && !film(x, z) && ok(x, z) && open(x, z, pad) && MARKS.every(p => near(p, x, z) > 3) && !(Math.abs(x) < 3.4 && z < -6 && z > -36)) { solids.push(make(x, z, heightAt(x, z))); got++; } } }
 scatter(38, 1.6, (x, z, y) => { const size = .8 + rnd() * .5; return { type: 'cyl', kind: 'kelp', clear: true, x, z, r: .16 * size, y0: y - .5, y1: y + 1.2, ground: y, size, turn: rnd() * 6.3 }; }, (x, z) => { const y = heightAt(x, z); return y < -1.9; });
 scatter(30, 1.4, (x, z, y) => { const size = .4 + rnd() ** 2 * 1; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; }, () => true);
-for (let i = solids.length; i--;) if ((solids[i].kind === 'kelp' || solids[i].kind === 'rock') && !offDeep(solids[i].x, solids[i].z)) solids.splice(i, 1);
+// Nothing loose lies where the causeway, the foundry's wall and the barge are
+const built = s => near(BARGE, s.x, s.z) < 3.4 || near(WALL, s.x, s.z) < 3 || near(WEIGHT, s.x, s.z) < 2.6 || [18, 20, 22, 24, 26, 28, 30, 32, 34].some(r => near(along(r), s.x, s.z) < 2);
+for (let i = solids.length; i--;) if ((solids[i].kind === 'kelp' || solids[i].kind === 'rock') && (!offDeep(solids[i].x, solids[i].z) || built(solids[i]))) solids.splice(i, 1);
 solids.push(...deepSolids);
 export { solids };
 

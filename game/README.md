@@ -426,10 +426,12 @@ The log has 18 entries: five plants, five animals and eight ancient machines. Th
 
 *Spoilers.* Fathomstead is a city on a slope, under a sea that never stops coming in through an old mouth in its lowest square. Three sluices let it out again. Each open one uncovers one more street, and it doesn't matter which one it is, only how many.
 
-1. Open the **market** sluice on the upper street, and the **foundry** sluice on the street that comes out of the water.
-2. On the low street a gardenback is asleep on the chain of a barge. Offer it brineberries and it moves. Take off the chain.
-3. The **belfry** sluice is on the roof of a tower, and only the barge reaches it. Close the foundry sluice again and the sea lifts the barge to the roof. Open the belfry.
-4. Open the foundry again. With all three open the square is dry, and ERIS can close the sea mouth.
+1. Open the **market** sluice on the upper street. It has a wheel, and it can be closed and opened as often as you like.
+2. The **foundry** sluice on the middle street takes the climbing grips. Its gate hangs from a rope that goes over a wall to a weight, and the weight is stuck at the top. Climb the wall and stand on it. ERIS rides it down, and the gate goes up.
+3. The **belfry** sluice in the bell tower takes the glider. A causeway leads there from the high street. Take the end of the cable, glide out to the barge, and tie it on. When the sea drops, the barge goes down with it and pulls the sluice open. If the sea is already low, close the market sluice, let the water rise, and open it again.
+4. With all three open the square is dry, and ERIS can close the sea mouth.
+
+The foundry and the belfry can be done in either order. A gardenback sleeps on the barge's chain. It wakes up for brineberries.
 
 The sea then settles just below the middle street, where the animals want it. If the water rises over ERIS before it has the dive seal, it is set down on dry ground.
 
