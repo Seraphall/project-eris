@@ -6,8 +6,10 @@ import { byId } from '../entries.js';
 import { land } from '../land.js';
 import { lerp } from '../level.js';
 import { pose } from '../lively.js';
+import { carrying } from '../moves.js';
 import { sound } from '../sound.js';
 import { FLIES } from '../station/seats.js';
+import { cradle } from '../touch.js';
 import { makeLying } from './lying.js';
 import { buildProp } from './props.js';
 
@@ -18,8 +20,8 @@ const SIDEWAYS = ['skitter', 'tilecrab'], turn = (a, want, k) => { const d = wan
 
 // bay: its rules. shut(x, z, y): is there something in the way? wet(x, z): how high the water stands. shows(): is the base up? places(): where the ones that keep turning up can lie.
 export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places }) {
-  const chest = eris.root.getObjectByName('chest'), lap = group(chest, [0, -.02, .3], 'lap'), glint = new T.OctahedronGeometry(.11, 0), spark = mat('#ffcf6a', { glow: 1.3 }), name = id => byId[id].name.toLowerCase();
-  let carried = null, clock = 0;
+  const hands = ['hand', 'hand_scanner'].map(n => eris.root.getObjectByName(n)), lap = group(eris.root, [0, .85, .25], 'lap'), palm = new T.Vector3(), was = new T.Vector3(), turned = new T.Quaternion(), glint = new T.OctahedronGeometry(.11, 0), spark = mat('#ffcf6a', { glow: 1.3 }), name = id => byId[id].name.toLowerCase();
+  let carried = null, arms = null, clock = 0;       // arms: the pose that goes with what ERIS carries
   const grow = (a, k) => { const to = Math.min(a.trouble.size, GROWN[a.id] || 9); if (Math.abs(a.size - to) < .002) return; a.size = lerp(a.size, to, k); a.g.scale.setScalar(a.size); };
   function make(c, place) {
     const { trouble } = c, id = trouble.animal, { g, pose } = modelOf(id), size = trouble.size, lying = makeLying(g, id, pose); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.scale.setScalar(size); g.visible = false; scene.add(g);
@@ -53,16 +55,25 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
     }
     p.v += ((d > .15 && !p.treat ? .5 : 0) - p.v) * Math.min(1, dt * 5); if (d <= .15) return; const x = p.x + dx / d * p.v * dt, z = p.z + dz / d * p.v * dt; if (shut(x, z, p.y)) return stop(); p.x = x; p.z = z; p.walked += p.v * dt; turn(p, to + p.side, Math.min(1, dt * 4));
   }
-  function lift(a, on) { carried = on ? a : null; if (on) { lap.add(a.g); a.g.position.set(0, -.12, 0); a.g.rotation.set(0, PI / 2, 0); a.g.scale.setScalar(a.size * .72); } else { scene.add(a.g); a.g.scale.setScalar(a.size); } }
+  // Up from the ground and into both arms. It rests on ERIS's palms, so it goes wherever they go.
+  function lift(a, on) {
+    carried = on ? a : null; arms = null; if (!on) { scene.add(a.g); a.g.scale.setScalar(a.size); return; }
+    a.g.getWorldPosition(was); a.g.getWorldQuaternion(turned); a.g.removeFromParent(); a.g.position.set(0, 0, 0); a.g.rotation.set(0, PI / 2, 0); a.g.scale.setScalar(a.size * .72); a.lying.pose(clock * .4); a.lap = cradle(a.g); arms = carrying(a.lap); a.up = 0;
+    lap.updateWorldMatrix(true, false); a.from = { at: lap.worldToLocal(was.clone()), turn: lap.getWorldQuaternion(new T.Quaternion()).invert().multiply(turned) }; a.flat = a.g.quaternion.clone(); lap.add(a.g);
+  }
+  function hold(a, dt) {
+    lap.position.set(0, 0, 0); for (const h of hands) { h.updateWorldMatrix(true, false); lap.position.addScaledVector(eris.root.worldToLocal(h.localToWorld(palm.set(0, -.034, .055))), .5); }
+    a.up = Math.min(1, a.up + dt / .35); const k = a.up * a.up * (3 - 2 * a.up); a.g.position.lerpVectors(a.from.at, palm.set(...a.lap.at), k); a.g.quaternion.slerpQuaternions(a.from.turn, a.flat, k); a.g.scale.setScalar(a.size * lerp(1, .72, k)); a.lying.pose(clock * .4);
+  }
   const drop = () => { if (carried) lift(carried, false); }, about = () => [...actors, ...(turn_ ? [turn_] : [])], patient = () => bay.case === sick.c ? sick : turn_;
   // It is well: the prop goes, and it starts to walk about. `x, y, z` is where it is now.
   function heal(a) { a.prop?.free(); a.prop = null; a.lying.lie(false); a.left = a.key === 'turn' ? .01 : 0; a.wait = 1.5; a.tx = a.x; a.tz = a.z; a.rest = 0; a.g.rotation.set(0, a.yaw, 0); }
 
   const nursed = {
-    actors, drop, holding: () => !!carried, get patient() { return patient(); }, about,
+    actors, drop, holding: () => !!carried, get arms() { return arms; }, get patient() { return patient(); }, about,
     // What ERIS can do with the hurt ones. Those that are well are met like any other animal, see pals.js. start(actor) begins to treat one on the spot.
     uses(game, start) {
-      const use = get => { const pick = () => { const a = get(); return a && !a.well ? a : null; }, at = { get a() { return pick(); } }; return { get at() { return pick()?.target || NONE; }, get text() { const a = pick(); return !a ? '' : a.trouble.bay ? `Pick up the ${name(a.id)}` : `Look after the ${name(a.id)}`; }, get move() { const a = pick(); return a?.trouble.bay ? 'lift' : 'look'; }, r: 2.4, on: () => { const a = at.a; return !!a && shows() && a.on && a !== carried; }, run() { act(at.a, game, start); } }; };
+      const use = get => { const pick = () => { const a = get(); return a && !a.well ? a : null; }, at = { get a() { return pick(); } }; return { get at() { return pick()?.target || NONE; }, get text() { const a = pick(); return !a ? '' : a.trouble.bay ? `Pick up the ${name(a.id)}` : `Look after the ${name(a.id)}`; }, get move() { const a = pick(); return a?.trouble.bay ? 'lift' : 'look'; }, get low() { const a = pick(); return a?.trouble.bay ? a.y + .1 : undefined; }, r: 2.4, on: () => { const a = at.a; return !!a && shows() && a.on && a !== carried; }, run() { act(at.a, game, start); } }; };
       return [use(() => actors[0]), use(() => actors[1]), use(() => turn_)];
     },
     hand() { if (!carried || !bay.lay()) return false; drop(); sound.play('pop'); return true; },
@@ -77,7 +88,7 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
       if (fresh) { sound.play(turn_.id, { at: turn_, reach: 60 }); ui.tell('Somebody is hurt', `ERIS picked up a small sound. A ${name(turn_.id)} needs help, ${far(turn_)}.`, { sec: 8 }); feel('alert', 2.4, .2); game.store(); }
       for (const a of [...about(), ...gone]) {
         const { c } = a, wild = !a.well && c.stage === 'wild', there = up && a !== carried && (wild || a.well), d = Math.hypot(a.x - body.x, a.z - body.z); if (a === busy) { a.on = a.target.on = false; a.mark.visible = false; continue; }
-        a.on = a.target.on = there; if (a === carried) { a.mark.visible = false; a.g.visible = up; a.lying.pose(t * .4); continue; }
+        a.on = a.target.on = there; if (a === carried) { a.mark.visible = false; a.g.visible = up; hold(a, dt); continue; }
         a.g.visible = there && d < SEEN; a.mark.visible = there && wild && d < FAR; if (!there) continue;
         if (wild) {
           if (wet(a.place.x, a.place.z) > a.place.y + .05 && a.key === 'turn') { bay.turns.move(); Object.assign(a.place, c.place); a.x = a.place.x; a.z = a.place.z; }

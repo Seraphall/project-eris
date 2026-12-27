@@ -17,7 +17,7 @@ const far = (a, b) => Math.max(...a.flat(2).map((v, i) => Math.abs(v - b.flat(2)
 test('every pose is one ERIS can take, at every height and moment', () => {
   for (const [n, m] of Object.entries(MOVES)) { assert.ok(m.hit > .2 && m.hit < m.sec, n); for (const h of [-1, .1, .5, .9, 1.4, 6]) for (let t = 0; t <= m.sec + .1; t += .03) sound(m.pose(t, h), `${n} at ${t.toFixed(2)}, ${h} m`); }
   for (const [n, e] of Object.entries(EMOTES)) for (let t = 0; t < Math.min(e.sec, 12); t += .03) sound(e.pose(t, 2), n);
-  for (const [n, f] of Object.entries(MEET)) for (let t = 0; t < 4; t += .05) { sound(f(t), n); sound(f(t, [3, 9, -2]), n); }
+  for (const [n, f] of Object.entries(MEET)) for (let t = 0; t < 4; t += .05) { sound(f(t), n); sound(f(t, { at: [3, 9, -2], up: [0, 1, 0] }), n); }
   for (let t = 0; t < 3; t += .02) { sound(swim(t % 1, t), 'swim'); sound(glide(t, .5, t / 3), 'glide'); sound(dangle(t), 'dangle'); sound(wade(Math.sin(t)), 'wade'); sound(against(t / 3), 'against'); sound(looking(t), 'looking'); sound(goodbye(t), 'goodbye'); sound(rising(t), 'rising'); sound(leaning(t / 3), 'leaning'); }
   sound(HELD, 'held');
 });

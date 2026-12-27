@@ -19,7 +19,7 @@ function brute(g, { coat, pale, body: rings, belly, tall, legs, wide, hoof, neck
   return (t, v, s) => {
     const m = mood(s), k = Math.min(1, v / .4), p = m.walked * 5 / tall * .8, { up, hot, lash, eat } = m, paw = up * (1 - lash) * Math.max(0, Math.sin(t * 7)), shiver = up * Math.sin(t * 31) * .012 * hot;
     feet.forEach((l, i) => { l.rotation.x = Math.sin(p + (i === 0 || i === 3 ? 0 : PI)) * .5 * k - (i === 1 ? paw * .7 : 0) + lash * (i < 2 ? -.9 : .8); }); body.position.y = tall + Math.abs(Math.sin(p)) * .03 * k + lash * .14 - eat * .05; body.rotation.x = up * .1 - lash * .22 + eat * .06; body.position.x = shiver; body.rotation.z = Math.sin(p) * .025 * k;
-    head.rotation.x = up * .5 + eat * (.35 + Math.sin(t * 9) * .06) - lash * .55 + (up ? 0 : Math.sin(t * .8) * .06) + (s?.down ? .5 : 0); head.rotation.y = up ? 0 : Math.sin(t * .6) * .35 * (1 - k); head.position.z = neck[2] + lash * .1; extra?.(t, v, s, m);
+    head.rotation.x = up * .5 + eat * (.1 + Math.sin(t * 9) * .05) - lash * .55 + (up ? 0 : Math.sin(t * .8) * .06) + (s?.down ? .5 : 0); head.rotation.y = up ? 0 : Math.sin(t * .6) * .35 * (1 - k); head.position.z = neck[2] + lash * .1; extra?.(t, v, s, m);
   };
 }
 const eyes = (head, x, y, z, r, color) => { for (const s of [-1, 1]) add(head, ball(r, 0), color ? mat(color, { glow: .8 }) : dark(), [s * x, y, z]); };

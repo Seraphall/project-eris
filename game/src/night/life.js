@@ -29,7 +29,7 @@ const BUILD = {
     condense(g);
     return (t, v, s) => {
       const k = Math.min(1, v / .6), p = s.walked * 4.2; legs.forEach((l, i) => { l.rotation.x = Math.sin(p + (i === 0 || i === 3 ? 0 : PI)) * .5 * k; }); body.position.y = .98 + Math.abs(Math.sin(p)) * .035 * k; horn.emissiveIntensity = (s.friend ? 1.7 : .8) + Math.sin(t * 1.4) * .2;
-      neck.rotation.x = lerp(neck.rotation.x, s.down ? 1.65 : s.treat ? (s.treat === 'eat' ? .85 : .5) + clamp((s.call?.drop || 0) * 1.4, -.5, .5) : s.alert ? -.2 : Math.sin(t * .7) * .06, .06); head.rotation.x = s.treat ? -.35 + Math.sin(t * (s.treat === 'eat' ? 8 : 2.2)) * .06 : s.down ? -.5 + Math.sin(t * 5) * .05 : 0; head.rotation.y = s.treat ? 0 : Math.sin(t * .5 + 1) * (s.down ? .1 : .4); head.rotation.z = s.treat === 'pet' ? Math.sin(t * 2.2) * .14 : 0; tail.rotation.y = Math.sin(t * (s.treat ? 9 : 2.4)) * .35;
+      neck.rotation.x = lerp(neck.rotation.x, s.down ? 1.65 : s.treat ? (s.treat === 'eat' ? .85 : .72) + clamp((s.call?.drop || 0) * 1.4, -.5, .5) : s.alert ? -.2 : Math.sin(t * .7) * .06, .06); head.rotation.x = s.treat ? -.35 + Math.sin(t * (s.treat === 'eat' ? 8 : 2.2)) * .06 : s.down ? -.5 + Math.sin(t * 5) * .05 : 0; head.rotation.y = s.treat ? 0 : Math.sin(t * .5 + 1) * (s.down ? .1 : .4); head.rotation.z = s.treat === 'pet' ? Math.sin(t * 2.2) * .14 : 0; tail.rotation.y = Math.sin(t * (s.treat ? 9 : 2.4)) * .35;
     };
   },
   glintmole(g) {

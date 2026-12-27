@@ -15,7 +15,7 @@ const modelOf = id => BEASTS[id] ? beastOf(id) : own(id);
 const place = { x: 0, y: VALLEY.heightAt(0, 0), z: 0 }, body = { x: 1.5, y: place.y, z: 0, vx: 0, vz: 0 };
 const game = { ui: { tell() {}, telling: false }, feel() {}, store() {}, me: {} };
 function world(saved, id) {
-  enter(VALLEY); const root = new T.Group(), chest = new T.Group(); chest.name = 'chest'; root.add(chest);
+  enter(VALLEY); const root = new T.Group(), chest = new T.Group(); chest.name = 'chest'; root.add(chest); for (const [name, x] of [['hand', -.1], ['hand_scanner', .1]]) { const h = new T.Group(); h.name = name; h.position.set(x, .84, .2); root.add(h); }
   const bay = makeBay({ here: 'meadow', kit: { bag: {}, has: () => false }, now: () => 0, helpers: [], saved, places: () => [place], healed: () => false, living: () => true }); bay.places = { first: place, patient: place };
   const targets = [], nursed = makeNursed(new T.Group(), { bay, modelOf, targets, body, eris: { root }, shows: () => true, wet: () => -99, shut: () => false, places: () => [place] });
   return { bay, nursed, targets, run(sec) { for (let t = 0; t < sec; t += 1 / 30) nursed.update(1 / 30, t, game, false, null); } };
