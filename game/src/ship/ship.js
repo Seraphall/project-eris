@@ -76,7 +76,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       const door = (id, title, text) => ({ text: 'Try the door', at: at[id], r: 1.9, on: () => id !== 'sealed' || !beyond && !last, run() { sound.play('locked', { at: at[id] }); here.feel(tried++ % 2 ? 'speechless' : 'confused', 2.6, .5); here.ui.tell(title, here.kit.has('light') && BY_LIGHT[id] || text, { sec: 7 }); } });
       return {
         sun: space.sun, targets, start: START[how] || START.pod, zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
-        settle() {}, save: () => ({ power, freed, beyond, fixed: toys.save() }), hold: toys.holding, leave: toys.leave, steer: toys.steer, toys,
+        settle() {}, save: () => ({ power, freed, beyond, ...toys.save() }), hold: toys.holding, leave: toys.leave, next: toys.next, toys,
         // A picture of an animal on any planet, for the workshop
         shot: id => shots(PLANETS.find(p => p.entries.some(e => e.id === id)).id, id), health: () => 1, waterAt: () => -99, ground: () => 'stone',
         uses(game) {
