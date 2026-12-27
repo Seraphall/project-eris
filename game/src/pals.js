@@ -88,12 +88,15 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   hearts.frustumCulled = false; hearts.visible = false; scene.add(hearts);
   const love = (a, n) => { for (let i = 0; i < n; i++) puffs[next++ % N] = { life: 1 + i * .22, x: a.x + (Math.random() - .5) * .5, y: a.target.y + .2, z: a.z + (Math.random() - .5) * .5, k: .1 + Math.random() * .06 }; };
 
-  // A friend shows a small heart over its head while it is the target, and a wild animal doesn't. It has a pale edge, to stand out from pink wings and from snow.
-  const tops = {}, topOf = id => tops[id] ??= new T.Box3().setFromObject(modelOf(id).g).max.y, badge = [[1.3, -.02, '#fff4ea'], [1, 0, '#ff5f87']].map(([k, z, c]) => { const g = new T.ShapeGeometry(shape, 5).scale(k, k, 1).translate(0, -.06 * (k - 1), z), n = g.attributes.position.count, q = new T.Color(c); g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: n }, () => [q.r, q.g, q.b]).flat(), 3)); return g; });
-  const heart = new T.Mesh(mergeGeometries(badge), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); heart.name = 'friend'; heart.visible = false; scene.add(heart); let clock = 0, over = null, grown = 0;
+  // A friend shows a small heart over its head while it is the target, and a wild animal doesn't. It has a pale edge, to stand out from pink wings and from snow. On one that ERIS has nursed back to health, there is a small bandage on it.
+  const tops = {}, topOf = id => tops[id] ??= new T.Box3().setFromObject(modelOf(id).g).max.y, tint = (g, c) => { const n = g.attributes.position.count, q = new T.Color(c); g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: n }, () => [q.r, q.g, q.b]).flat(), 3)); return g; };
+  const badge = [[1.3, -.02, '#fff4ea'], [1, 0, '#ff5f87']].map(([k, z, c]) => tint(new T.ShapeGeometry(shape, 5).scale(k, k, 1).translate(0, -.06 * (k - 1), z), c));
+  const strip = (w, h, z, c) => { const p = new T.Shape(), x = (w - h) / 2; p.absarc(x, 0, h / 2, -Math.PI / 2, Math.PI / 2); p.absarc(-x, 0, h / 2, Math.PI / 2, Math.PI * 1.5); return tint(new T.ShapeGeometry(p, 5).translate(0, 0, z), c); };
+  const plaster = [strip(1.12, .34, .05, '#b98a4e'), strip(1.04, .27, .09, '#ffe0b0'), tint(new T.PlaneGeometry(.3, .27).toNonIndexed().translate(0, 0, .13), '#f0bf80')].map(g => g.rotateZ(.6).translate(0, .04, 0));
+  const heart = new T.Mesh(mergeGeometries(badge), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); heart.name = 'friend'; heart.visible = false; scene.add(heart); const bandage = new T.Mesh(mergeGeometries(plaster.map(g => g.index ? g.toNonIndexed() : g)), heart.material); bandage.name = 'bandage'; heart.add(bandage); let clock = 0, over = null, grown = 0;
   function mark(dt, camera, target) {
     clock += dt; const now = target?.a?.friend && target.a.on ? target.a : null; if (now && now !== over) { over = now; grown = 0; }
-    grown = Math.min(1, Math.max(0, grown + (now ? dt : -dt) * 6)); heart.visible = grown > 0 && over.g.visible; if (!heart.visible) return;
+    grown = Math.min(1, Math.max(0, grown + (now ? dt : -dt) * 6)); heart.visible = grown > 0 && over.g.visible; if (!heart.visible) return; bandage.visible = !!over.nursed;
     const { x, y, z } = over.g.position; heart.position.set(x, y + topOf(over.id) * over.g.scale.y + .2 + Math.sin(clock * 1.8) * .025, z); heart.quaternion.copy(camera.quaternion); heart.scale.setScalar(.13 * grown * Math.max(1, heart.position.distanceTo(camera.position) / 9));       // far away it stays big enough to see
   }
 

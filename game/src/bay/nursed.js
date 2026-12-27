@@ -1,10 +1,10 @@
 // The hurt animals out in the world: they lie where they were found, some are carried to the bay, and once they are well they walk about. Who they are is in hurts.js, and treating them in care-view.js.
-// The first two of a planet stay for good and are friends, with a coral band. The others are friends too, and leave as soon as ERIS isn't looking.
+// The first two of a planet stay for good and are friends, with a bandage on the heart that shows when ERIS targets them, see pals.js. The others are friends too, and leave as soon as ERIS isn't looking.
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { byId } from '../entries.js';
 import { land } from '../land.js';
-import { clamp, lerp } from '../level.js';
+import { lerp } from '../level.js';
 import { pose } from '../lively.js';
 import { sound } from '../sound.js';
 import { FLIES } from '../station/seats.js';
@@ -18,7 +18,7 @@ const SIDEWAYS = ['skitter', 'tilecrab'], turn = (a, want, k) => { const d = wan
 
 // bay: its rules. shut(x, z, y): is there something in the way? wet(x, z): how high the water stands. shows(): is the base up? places(): where the ones that keep turning up can lie.
 export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places }) {
-  const chest = eris.root.getObjectByName('chest'), lap = group(chest, [0, -.02, .3], 'lap'), band = mat('#e8674f', { rough: .9 }), glint = new T.OctahedronGeometry(.11, 0), spark = mat('#ffcf6a', { glow: 1.3 }), name = id => byId[id].name.toLowerCase();
+  const chest = eris.root.getObjectByName('chest'), lap = group(chest, [0, -.02, .3], 'lap'), glint = new T.OctahedronGeometry(.11, 0), spark = mat('#ffcf6a', { glow: 1.3 }), name = id => byId[id].name.toLowerCase();
   let carried = null, clock = 0;
   const grow = (a, k) => { const to = Math.min(a.trouble.size, GROWN[a.id] || 9); if (Math.abs(a.size - to) < .002) return; a.size = lerp(a.size, to, k); a.g.scale.setScalar(a.size); };
   function make(c, place) {
@@ -53,8 +53,6 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
     }
     p.v += ((d > .15 && !p.treat ? .5 : 0) - p.v) * Math.min(1, dt * 5); if (d <= .15) return; const x = p.x + dx / d * p.v * dt, z = p.z + dz / d * p.v * dt; if (shut(x, z, p.y)) return stop(); p.x = x; p.z = z; p.walked += p.v * dt; turn(p, to + p.side, Math.min(1, dt * 4));
   }
-  // A coral band, on its body so that it goes along in a leap. Only the first two get one.
-  function wear(p) { if (p.ring || p.key === 'turn') return; const b = new T.Box3().setFromObject(p.g), w = p.id === 'hopper' ? .195 : clamp((b.max.x - b.min.x) / p.size * .22, .07, .16); p.ring = add(p.g, new T.TorusGeometry(p.fly ? .05 : w, p.fly ? .014 : .022, 5, 10), band, [0, p.fly ? 0 : (b.max.y - b.min.y) / p.size * .42, p.fly ? .02 : .02], [p.fly ? 0 : PI / 2, 0, 0]); p.g.updateMatrixWorld(true); (p.lying.root.children.find(o => o.isGroup) || p.lying.root).attach(p.ring); }
   function lift(a, on) { carried = on ? a : null; if (on) { lap.add(a.g); a.g.position.set(0, -.12, 0); a.g.rotation.set(0, PI / 2, 0); a.g.scale.setScalar(a.size * .72); } else { scene.add(a.g); a.g.scale.setScalar(a.size); } }
   const drop = () => { if (carried) lift(carried, false); }, about = () => [...actors, ...(turn_ ? [turn_] : [])], patient = () => bay.case === sick.c ? sick : turn_;
   // It is well: the prop goes, and it starts to walk about. `x, y, z` is where it is now.
@@ -87,7 +85,7 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
           a.g.position.set(a.x, a.y, a.z); a.g.rotation.set(0, 1, Math.sin(t * 1.3) * .02); a.lying.pose(t * .4); a.prop?.set(null, dt, t);
           if (!a.met && d < 9 && !ui.telling && !game.me.act) { a.met = true; sound.play(a.id, { at: a }); feel('surprised', 2.2, .2); }
         } else {
-          grow(a, Math.min(1, dt * 2)); wear(a); if (a.left) a.left += dt; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } if ((a.say -= dt) < 0) { a.say = 6 + Math.random() * 9; if (!a.treat) sound.play(a.id, { at: a, reach: 10 }); }
+          grow(a, Math.min(1, dt * 2)); if (a.left) a.left += dt; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } if ((a.say -= dt) < 0) { a.say = 6 + Math.random() * 9; if (!a.treat) sound.play(a.id, { at: a, reach: 10 }); }
           if (a.fly) flutter(a, dt); else {
             if (a.call) come(a, dt); else { if (a.wait < 0) { a.wait = 4 + Math.random() * 7; const w = Math.random() * 6.3, r = Math.random() * 3, x = a.place.x + Math.cos(w) * r, z = a.place.z + Math.sin(w) * r; if (!shut(x, z, land.heightAt(a.x, a.z)) && wet(x, z) < land.heightAt(x, z)) { a.tx = x; a.tz = z; } } wander(a, dt); }
             a.y = land.heightAt(a.x, a.z) + a.lift;
