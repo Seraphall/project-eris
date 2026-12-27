@@ -46,6 +46,9 @@ export function shapeHollow(h, x, z) {
   return mix(h, y, smooth(5.2, 3.2, Math.abs(lx)) * smooth(4, 6, lz) * smooth(17, 13, lz));                  // the way in
 }
 
+// How many sedge seeds ERIS still carries: one for each pond, once they are gathered
+export const seedsLeft = (hollow, ponds) => { const h = makeHollow(hollow, ponds); return h.seed ? ponds.length - h.sown.size : 0; };
+
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 // ponds: ids of the ponds where sedge can be planted
 export function makeHollow(saved, ponds) {

@@ -28,6 +28,8 @@ export const ITEMS = {
   lacquer: { name: 'Bloom lacquer', colour: '#f2b8cc', where: 'Grow sillblooms in the greenhouse in Fathomstead.' },
   glass: { name: 'Bell glass', colour: '#9fe0d8', where: 'Befriend a rillotter in Fathomstead, then send it out from the wildlife bay.' },
   gasket: { name: 'Old gasket', colour: '#c08a5a', where: 'Take one from a sluice in Fathomstead once it is open.' },
+  // For the ponds of Sedgemere, see ../hollow/rules.js. The planet's own save says how many are left, and play.js copies that here.
+  sedge: { name: 'Sedge seeds', colour: '#7f9cf0', where: 'Plant them beside full ponds on Sedgemere, one at each pond.' },
   // Seedlings, for planting cut ground. The key is start_ and the crop, see nature/plots.js
   start_threadgrass: { name: 'Threadgrass seedlings', colour: '#a9c96a' }, start_thirstbulb: { name: 'Thirstbulb seedlings', colour: '#a35d78' }, start_hushcap: { name: 'Hushcap seedlings', colour: '#38c8d8' }, start_nightbell: { name: 'Nightbell seedlings', colour: '#7d63c9' }, start_whisperreed: { name: 'Whisper reed seedlings', colour: '#9fc27a' }, start_saltpillow: { name: 'Saltpillow seedlings', colour: '#e6a9b8' }, start_tetherbloom: { name: 'Tetherbloom seedlings', colour: '#e9dca0' }, start_skyplum: { name: 'Skyplum seedlings', colour: '#8f6fc4' }, start_emberbud: { name: 'Emberbud seedlings', colour: '#ef8a58' }, start_frostlace: { name: 'Frostlace seedlings', colour: '#a9cfe8' },
   start_lanternkelp: { name: 'Lantern kelp seedlings', colour: '#8fa83f' }, start_sillbloom: { name: 'Sillbloom seedlings', colour: '#e8c3d2' },
@@ -39,7 +41,7 @@ export const ITEMS = {
   rare_meadow: { name: 'Rare Sedgemere seed', colour: '#ffd65a' }, rare_forest: { name: 'Rare Gloamwold seed', colour: '#e4dcff' }, rare_coast: { name: 'Rare Stillsound seed', colour: '#f4ead8' }, rare_ice: { name: 'Rare Hoarfell seed', colour: '#ffb48a' }, rare_sky: { name: 'Rare Driftholm seed', colour: '#7fa4f0' }, rare_city: { name: 'Rare Fathomstead seed', colour: '#f0c04a' },
   lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with notched walls. Something on top of it still shines.' },
 };
-export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), FINDS = Object.keys(ITEMS).filter(k => /^(remedy|rare)_/.test(k)), MATERIALS = Object.keys(ITEMS).filter(k => ![TREATS, SEEDLINGS, FINDS].some(l => l.includes(k)));
+export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), FINDS = Object.keys(ITEMS).filter(k => /^(remedy|rare)_/.test(k)), PLANTING = ['sedge'], MATERIALS = Object.keys(ITEMS).filter(k => ![TREATS, SEEDLINGS, FINDS, PLANTING].some(l => l.includes(k)));
 // What the greenhouse grows: how much of a treat it takes, what comes out, and how many seconds that takes
 export const BEDS = 3, CROPS = {
   threadgrass: { name: 'Threadgrass', uses: 'seeds', n: 2, gives: 'fibre', yields: 2, sec: 60 },
