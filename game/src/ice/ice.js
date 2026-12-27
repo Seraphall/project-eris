@@ -10,7 +10,7 @@ import { ARM, BOWL, CAVE, DRIFT, EMBERS, ICE, ICE_LAND, LAKE, LANDING, VALLEYS, 
 import { makeRisers } from './gap.js';
 import { makeHeat } from './heat.js';
 import { buildSnow } from './snow.js';
-import { bareAt, carryWarm, setWarm, warmAt } from './flora.js';
+import { bareAt, carryWarm, drawTrail, setWarm, trail, warmAt } from './flora.js';
 import { buildWorld } from './world.js';
 import { buildCarry, buildWorks } from './works.js';
 import { buildLife, modelOf } from './life.js';
@@ -34,7 +34,7 @@ export const ice = {
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. It is cold here, and the only warm spot is just up ahead.', complete: 'ERIS has met everything that lives in the snow, and everything that waited under it.' },
 
   async build({ scene, eris, saved, breathe }) {
-    const heat = makeHeat(IDS, ['east'], ['east']), sky = makeClock({ time: saved.time ?? .22 }), coils = new Set((Array.isArray(saved.coils) ? saved.coils : []).filter(id => IDS.includes(id))); heat.load(saved.heat); let spread = heat.healed ? 160 : 0;      // coils: stacks that have given up a cold coil
+    const heat = makeHeat(IDS, ['east'], ['east']), sky = makeClock({ time: saved.time ?? .22 }), coils = new Set((Array.isArray(saved.coils) ? saved.coils : []).filter(id => IDS.includes(id))); heat.load(saved.heat); trail.load(saved.trail); let flurry = 0; let spread = heat.healed ? 160 : 0;      // coils: stacks that have given up a cold coil
     const lift = makeRisers(), world = buildWorld(scene); await breathe(); const works = buildWorks(scene, heat, lift), snow = buildSnow(scene, !heat.buried.east); await breathe(); const life = buildLife(scene, heat, world.found), voices = makeVoices({ heat, life }), targets = [...world.found, ...works.found, ...life.found]; await breathe();
     works.door = !!saved.door; const carry = buildCarry(scene, eris); works.held = carry.sun; let first = null, lost = 0, since = 9, blast = 0, reach = 0, shook = false, felt = 0, blew = [0, 1], rose = false, folded = 0;       // felt, blew: how much wind gets to what ERIS carries, and which way it goes
     const heap = { x: DRIFT.x, y: DRIFT.y + 1.3, z: DRIFT.z }, brink = { x: LANDING.x + 1, y: LANDING.y + .6, z: LANDING.z };
@@ -43,8 +43,8 @@ export const ice = {
     const free = () => !heat.healed && heat.sun === 'in' && !heat.ember && !heat.open, fires = () => [EMBERS, ...IDS.filter(id => heat.lit[id]).map(id => VALLEYS[id])];
     function pick(ui, feel) { heat.take(); sound.play('ember'); feel('surprised', 1.6, .3); if (!saved.told) { saved.told = true; ui.tell('Hot, and cooling', 'An ember keeps its heat for a while in still air, and loses it in seconds in the wind. The snow around ERIS melts as long as it is warm.', { sec: 9 }); } }
     return {
-      nature: { alive: (x, z) => warmAt(x, z, true) }, heat, snow, lift, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
-      settle() { setWarm(heat.warm, BOWL, spread); lake(); }, health, save: () => ({ time: sky.time, heat: heat.save(), coils: [...coils], door: works.door, told: !!saved.told }),
+      nature: { alive: (x, z) => warmAt(x, z, true), falls(kind, k) { flurry = kind === 'snow' || kind === 'shower' ? k : 0; } }, heat, snow, lift, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
+      settle() { setWarm(heat.warm, BOWL, spread); lake(); }, health, save: () => ({ time: sky.time, heat: heat.save(), coils: [...coils], door: works.door, told: !!saved.told, trail: trail.save() }),
       waterAt: (x, z) => sheet.off && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1.8 && heightAt(x, z) < ICE - .05 ? ICE - .05 : -99,
       ground: (x, z) => !sheet.off && heightAt(x, z) < ICE && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1 ? 'ice' : bareAt(x, z) < .5 ? 'snow' : 'grass',
       holding: () => heat.ember > 0 || heat.sun === 'held', blast: () => heat.healed ? 0 : blast,
@@ -97,7 +97,7 @@ export const ice = {
       },
       // Everything that moves by itself
       scenery(dt, { gl, clock, wake, me, body, kit, view, film }) {
-        const held = heat.sun === 'held', want = film ? 0 : held ? 6.5 : Math.max(kit.has('heat') ? 1.7 : 0, heat.ember ? 1.3 + 1.6 * heat.ember : 0); reach += (want - reach) * Math.min(1, dt * 3); carryWarm(body.x, body.z, reach);
+        const held = heat.sun === 'held', want = film ? 0 : held ? 6.5 : Math.max(kit.has('heat') ? 1.7 : 0, heat.ember ? 1.3 + 1.6 * heat.ember : 0); reach += (want - reach) * Math.min(1, dt * 3); carryWarm(body.x, body.z, reach); trail.snow(dt, flurry); if (!film) trail.melt(body.x, body.z, reach); drawTrail();
         sky.step(dt); blast = world.update(dt, { time: sky.time, body, camera: view.cam, health: me.health, yaw: me.yaw, pixels: gl.getPixelRatio(), wake, force: heat.wind, lake: melt() }); if (life.lee(body)) blast *= .35; const { night } = world.daylight.state;
         works.update(dt, clock, me.deployed, { h: view.h, pixels: gl.getPixelRatio(), night }); life.update(dt, clock, body, night); carry.update(dt, clock, heat, me.act?.kind !== 'meet', kit.has('heat') ? 0 : felt, blew); voices.update(dt, body, view.yaw, film, night, blast);
       },

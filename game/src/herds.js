@@ -7,5 +7,5 @@ export const HERDS = {
   coast: { lullseal: 3, knockshell: 5, thrumble: 12, dunepip: 2 },
   ice: { mufflox: 3, pipfox: 3, cinderwing: 10, mosshare: 2 },
   sky: { anchorback: 3, puffkit: 6, ribbonray: 7, rootpup: 2 },
-  city: { rillotter: 4, tilecrab: 6, gardenback: 2, lamplet: 8, sillmarten: 1 },
+  city: { rillotter: 4, tilecrab: 6, gardenback: 2, lamplet: 8, sillmarten: 3 },
 };

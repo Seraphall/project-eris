@@ -181,12 +181,29 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 
 ## What 100% means
 
-A planet is at 100% when it is healed, everything in its log is scanned, and every animal that can be befriended is a friend: each one of them, not one of each kind. Healing a planet and the ending don't ask for any of it.
+A planet is at 100% when it is healed, everything in its log is scanned, its [broken machine](#the-broken-machines) is mended, and every animal that can be befriended is a friend: each one of them, not one of each kind. Healing a planet and the ending don't ask for any of it.
 
 - The rule is in `src/complete.js` and works from a save alone: `complete(save, id)` for one planet, `allComplete(save)` for all six and `progressOf(save, id)` for the numbers. ERIS's menu and the star map show them.
 - How many animals can be befriended is in `src/herds.js`, which the planets read when they put them out. The other kinds, such as flocks, fish and what comes with the weather, stay wild, and a scan is enough for them.
 - Behaviour studies, the hurt animal and the ship's own log don't count. Hybrids, rare plants and visiting animals do, because they are in the log.
-- Once a log is complete, the goal counts the animals that are left and points at them. A tracker from the wildlife bay finds wild animals too, when there is nothing left to scan nearby.
+- Once a log is complete, the goal counts the animals that are left and points at them, and then names the machine if it is still broken. A tracker from the wildlife bay finds wild animals too, when there is nothing left to scan nearby.
+
+## The broken machines
+
+Every planet has one small ancient machine that does nothing but please whoever stands in front of it. Each lacks an ancient part from another world.
+
+| Planet | Machine | Missing | What it does again |
+| --- | --- | --- | --- |
+| Sedgemere | Water wheel, north of the base | Old gasket, Fathomstead | Waters its flower bed, one spray at a time. Dewbacks come over |
+| Gloamwold | Moth clock, between the base and the western grove | Bronze spring, Sedgemere | Six metal moths fly, and emberflies join them |
+| Stillsound | Fog catcher, where the spit begins | Cold coil, Hoarfell | Combs water out of the air. Two tidestilts move in |
+| Hoarfell | Snow bell, south of the base | Bronze tongue, Stillsound | Rings when snow is coming. When ERIS rings it, it starts to snow. Pipfoxes come to listen |
+| Driftholm | Kite winch, north of the base | Bronze spring, Sedgemere | Flies a kite that ERIS can steer, with ribbonrays around it |
+| Fathomstead | Basin of boats, beside the base | Lodestone, Driftholm | Seven boats sail by themselves. Two more sillmartens move in |
+
+- They can be found and scanned on a first visit. A part that a tool still needs can't be spent on one (`kit.spare` in `src/station/rules.js`), so there is no dead end. None of them is needed to heal a planet or for the ending, but they count toward 100%.
+- Four tools used to take two ancient parts. A save that made one of them back then gets the second part back, once (`owed` in `src/mend/rules.js`).
+- The code is in `src/mend/`: `rules.js` says where they stand and has no rendering, `machines.js` has the models, `entries.js` the words and `view.js` puts them in the game. They are only drawn when they are close.
 
 ## Living planets
 
@@ -417,6 +434,8 @@ Each valley wakes up by itself, and the lake opens, with some ice still adrift o
 
 The log has 19 entries: five plants, five animals, eight ancient machines and one piece of writing. Two need upgrades: the lifting arm on the notched tower (climbing grips) and the writing under old ice (heat core). None of that is needed to end the winter.
 
+What ERIS melts stays melted until it snows, and then closes over in a bit more than a minute. `src/ice/trail.js` keeps a small map of the ground, which the snow shader reads with one lookup, so a long trail costs no more than a short one. The map is saved in a few hundred letters.
+
 ## How the sky islands work
 
 *Spoilers.* Driftholm was one piece of land. Its gravity engines took the weight out of cargo so that a great ring could throw it to other worlds, and they never stopped. Three islands have engines that lost their ballast, so everything there floats: stones, plants, water and bridges.
@@ -510,6 +529,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet
+- `src/mend/`: the broken machines, see [above](#the-broken-machines)
 - `src/finds.js`, `src/finds-view.js`: three deep holes in quiet water for the dive seal, and Sedgemere's ring of seeds
 - `src/hollow/`: the hidden corner of the meadow. `rules.js` is the layout, the puzzle and what is saved, `pour.js` how the water of the tipping cup moves (both without rendering), and `view.js` the stones, the glowing writing, the garden and the lens ERIS wears
 - `src/level.js`: the meadow's ground shape and solid objects, with no rendering

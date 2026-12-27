@@ -4,6 +4,7 @@
 //   light: true draws less of everything that falls
 //   beasts: { id: { n, way, ... } }, see wild.js
 // Nothing here is needed to heal a planet. Names and texts are first drafts for Koji to change.
+import { MENDS, offMend } from '../mend/rules.js';
 import { HERDS } from '../herds.js';
 import { PONDS } from '../level.js';
 import { offPlots } from './plots.js';
@@ -74,10 +75,10 @@ export const WORLDS = {
     },
     light: true, wide: 2.2, plots: [[24.5, -.5, 'sillbloom'], [-33.5, 9.5, 'sillbloom'], [-3.2, 14.5, 'lanternkelp', 'cupcoral'], [-10.5, -8.5, 'lanternkelp', 'cupcoral']], mix: 'stairmoss', grass: '#86bd78', soil: ['#6b6256', '#7fae72'],
     cut: 'A neat six-sided piece of paving was taken up here, and never put back. The soil under it is old, and very tired.', sick: 'The sea still comes and goes over it. Nothing will hold until the water has settled.',
-    beasts: { gutterfrog: { n: 2, way: 'leap', kind: 'rain', tall: .15 }, sillmarten: { n: HERDS.city.sillmarten, way: 'nest', tall: .25 }, rooftern: { n: 3, way: 'flock', from: .2, tall: .2 } },
+    beasts: { gutterfrog: { n: 2, way: 'leap', kind: 'rain', tall: .15 }, sillmarten: { n: HERDS.city.sillmarten, way: 'nest', tall: .25, seat: MENDS.city }, rooftern: { n: 3, way: 'flock', from: .2, tall: .2 } },
     reach: { rooftern: 9, gutterfrog: 6 }, size: { gutterfrog: [.35, .25, .2], sillmarten: [.4, .3, .25], rooftern: [.4, .3, .2] },
     dome: { gutterfrog: [2.75, 1.36, 1], sillmarten: [5, 1.4, .8], rooftern: [2.4, .75, .6, { fly: 1.55 }] },
   },
 };
 // Is a spot clear of a planet's cut ground? Its own plants and grass stay off it.
-export const uncut = (id, x, z) => offPlots(WORLDS[id], x, z);
+export const uncut = (id, x, z) => offPlots(WORLDS[id], x, z) && offMend(id, x, z);       // and clear of the old machine, see mend/rules.js

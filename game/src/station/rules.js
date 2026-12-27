@@ -100,8 +100,10 @@ export function makeKit(saved) {
   const bag = cleanBag(saved?.bag), upgrades = new Set((Array.isArray(saved?.upgrades) ? saved.upgrades : []).filter(u => Object.hasOwn(UPGRADES, u)));
   const ready = u => !upgrades.has(u) && Object.entries(UPGRADES[u].needs).every(([k, n]) => bag[k] >= n);
   return {
-    bag, upgrades, has: u => upgrades.has(u), save: () => ({ bag: { ...bag }, upgrades: [...upgrades] }),
+    bag, upgrades, has: u => upgrades.has(u), save: () => ({ bag: { ...bag }, upgrades: [...upgrades], even: true }),
     gain(item, n) { bag[item] = Math.min(MOST, bag[item] + n); },
+    // How many of an item are left once every tool that is still to be made has had its share. Only these can go into something that isn't a tool.
+    spare: item => Math.max(0, bag[item] - Object.keys(UPGRADES).reduce((n, u) => n + (upgrades.has(u) ? 0 : UPGRADES[u].needs[item] || 0), 0)),
     ready, able: () => Object.keys(UPGRADES).filter(ready),       // able: everything the workshop can make now
     craft(u) { if (!ready(u)) return false; for (const [k, n] of Object.entries(UPGRADES[u].needs)) bag[k] -= n; upgrades.add(u); return true; },
   };

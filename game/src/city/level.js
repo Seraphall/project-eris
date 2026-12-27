@@ -5,6 +5,7 @@ import { clamp, hash, lerp, makeGround, noise, random, smooth } from '../level.j
 import { rising } from '../gusts.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { LEVELS } from './tide.js';
+import { MENDS, even, mendSolid } from '../mend/rules.js';
 import { DEEP, LINES as MORE, current, deepSolids, offDeep, shapeDeep } from '../areas/deep.js';
 
 export const EDGE = 64, WADE = .98, FLOOR = -13;                        // how deep ERIS can wade, and how deep the drop is
@@ -49,7 +50,7 @@ function shape(x, z) {
   h = lerp(h, lerp(STREETS[2], BASE.y, clamp((z - 21.6) / 9.8)), smooth(3.6, 2.2, Math.abs(x - WAY)) * smooth(20.6, 21.8, z) * smooth(33, 31.6, z));       // the way down from the base to the middle street
   h += smooth(46, 57, d) * (9 + 9 * noise(x * .07 + 13, z * .07 + 6)) * (1 - drop(x, z)) + smooth(64, 110, d) * 22 * noise(x * .05 + 1, z * .05) * (1 - drop(x, z));
   const deep = FLOOR + rough * 2.4 * smooth(WELL.r + 2.6, WELL.r + 6, near(WELL, x, z)) * smooth(2.5, 5, Math.min(near(STELE, x, z), near(EAR, x, z), near(ICE, x, z))) + smooth(54, 74, d) * 4 * noise(x * .1, z * .1);
-  return shapeDeep(lerp(h, deep, drop(x, z)), x, z);
+  h = even(h, x, z, MENDS.city); return shapeDeep(lerp(h, deep, drop(x, z)), x, z);
 }
 export const { terrain, heightAt } = makeGround(shape, MORE);
 export const streetAt = (x, z) => { const d = Math.hypot(x, z); return drop(x, z) > .04 ? -1 : d < 9 ? 0 : d < 19.5 ? 1 : d < 30 ? 2 : 3; };
@@ -100,7 +101,7 @@ scatter(30, 1.4, (x, z, y) => { const size = .4 + rnd() ** 2 * 1; return { type:
 // Nothing loose lies where the causeway, the foundry's wall and the barge are
 const built = s => near(BARGE, s.x, s.z) < 3.4 || near(WALL, s.x, s.z) < 3 || near(WEIGHT, s.x, s.z) < 2.6 || [18, 20, 22, 24, 26, 28, 30, 32, 34].some(r => near(along(r), s.x, s.z) < 2);
 for (let i = solids.length; i--;) if ((solids[i].kind === 'kelp' || solids[i].kind === 'rock') && (!offDeep(solids[i].x, solids[i].z) || built(solids[i]))) solids.splice(i, 1);
-solids.push(...deepSolids);
+solids.push(...deepSolids, mendSolid(MENDS.city));
 export { solids };
 
 // --- Water. sea.y is set by the planet. Inside the well there is none.

@@ -4,6 +4,7 @@ import ERIS from '../eris.js';
 import { smooth } from '../level.js';
 import { blade, feet, merge } from '../living.js';
 import { EMBERS, VALLEYS } from './level.js';
+import { MAP, makeTrail } from './trail.js';
 
 const { mat, cyl } = ERIS, IDS = Object.keys(VALLEYS);
 // Where it is warm: x, z, radius, how much. The well, the three valleys, and whatever warm thing ERIS carries.
@@ -17,14 +18,20 @@ export const warmAt = (x, z, own = false) => spots.value.reduce((k, v, i) => own
 // shows close to a fire, around the sun in its bowl, and in thin patches in between. Same sum in the shader. ERIS's own warmth counts here.
 const NEAR = .6, GLOW = 8.5;                                            // how much of a valley's circle melts, and how far the snow melts around the bowl
 const thin = (x, z) => smooth(1.75, 2.3, Math.sin(x * .19 + 1.3) + Math.sin(z * .23 + x * .07) + Math.sin((x - z) * .13 + 4));
-export const bareAt = (x, z) => {
+// What ERIS has melted on its way stays bare until it snows. The map is only sent to the graphics card when it has changed.
+export const trail = makeTrail();
+const map = new T.DataTexture(trail.cells, MAP.w, MAP.h, T.RedFormat); map.magFilter = map.minFilter = T.LinearFilter; const melted = { value: map };
+export const drawTrail = () => { if (trail.fresh) { trail.fresh = false; map.needsUpdate = true; } };
+const hotAt = (x, z) => {
   const s = spring.value, d = Math.hypot(x - s.x, z - s.y), on = smooth(s.z, s.z - 9, d), near = i => i && i < 4 ? NEAR : 1;
   return spots.value.reduce((k, v, i) => Math.max(k, v.w * smooth(v.z * near(i) * 1.12, v.z * near(i) * .72, Math.hypot(x - v.x, z - v.y))), on * Math.max(smooth(GLOW * 1.12, GLOW * .72, d), thin(x, z)));
 };
-export const WARM = `uniform vec4 uWarm[5];uniform vec3 uSpring;float warmAt(vec2 p){float k=1.-smoothstep(uSpring.z-9.,uSpring.z+.001,distance(p,uSpring.xy));for(int i=0;i<5;i++)k=max(k,uWarm[i].w*(1.-smoothstep(uWarm[i].z*.72,uWarm[i].z*1.12,distance(p,uWarm[i].xy))));return k;}
-float bareAt(vec2 p){float d=distance(p,uSpring.xy),on=1.-smoothstep(uSpring.z-9.,uSpring.z+.001,d),thin=smoothstep(1.75,2.3,sin(p.x*.19+1.3)+sin(p.y*.23+p.x*.07)+sin((p.x-p.y)*.13+4.));
-float k=on*max(1.-smoothstep(${(GLOW * .72).toFixed(2)},${(GLOW * 1.12).toFixed(2)},d),thin);for(int i=0;i<5;i++){float r=uWarm[i].z*(i>0&&i<4?${NEAR}:1.);k=max(k,uWarm[i].w*(1.-smoothstep(r*.72,r*1.12,distance(p,uWarm[i].xy))));}return k;}`;
-export const warmUniforms = { uWarm: spots, uSpring: spring };
+export const bareAt = (x, z) => Math.max(hotAt(x, z), trail.at(x, z));
+export const WARM = `uniform vec4 uWarm[5];uniform vec3 uSpring;uniform sampler2D uTrail;float warmAt(vec2 p){float k=1.-smoothstep(uSpring.z-9.,uSpring.z+.001,distance(p,uSpring.xy));for(int i=0;i<5;i++)k=max(k,uWarm[i].w*(1.-smoothstep(uWarm[i].z*.72,uWarm[i].z*1.12,distance(p,uWarm[i].xy))));return k;}
+float hotAt(vec2 p){float d=distance(p,uSpring.xy),on=1.-smoothstep(uSpring.z-9.,uSpring.z+.001,d),thin=smoothstep(1.75,2.3,sin(p.x*.19+1.3)+sin(p.y*.23+p.x*.07)+sin((p.x-p.y)*.13+4.));
+float k=on*max(1.-smoothstep(${(GLOW * .72).toFixed(2)},${(GLOW * 1.12).toFixed(2)},d),thin);for(int i=0;i<5;i++){float r=uWarm[i].z*(i>0&&i<4?${NEAR}:1.);k=max(k,uWarm[i].w*(1.-smoothstep(r*.72,r*1.12,distance(p,uWarm[i].xy))));}return k;}
+float bareAt(vec2 p){return max(hotAt(p),texture2D(uTrail,(p-vec2(${MAP.x}.,${MAP.z}.))/vec2(${(MAP.w * MAP.cell).toFixed(1)},${(MAP.h * MAP.cell).toFixed(1)})).r);}`;
+export const warmUniforms = { uWarm: spots, uSpring: spring, uTrail: melted };
 
 // wake: how much smaller while it is frozen (1 hides it). snow: this is snow, and melts. rime: turns pale in the frost. bend: leans away from ERIS.
 // turf: only grows where the snow is gone, not in the snow. grow: how many times larger it gets once it is awake.

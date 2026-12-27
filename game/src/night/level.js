@@ -1,5 +1,6 @@
 // The night forest: ground shape, everything solid in it, and where light can travel. Pure data, no rendering.
 import { POOLS, holdUp, seaOf } from '../finds.js';
+import { MENDS, even, mendSolid } from '../mend/rules.js';
 import { clamp, lerp, makeGround, noise, random, smooth } from '../level.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { CROWN, LINES, crownSolids, offCrown, shapeCrown } from '../areas/crown.js';
@@ -56,7 +57,7 @@ function shape(x, z) {
   for (const g of GROVES) flat(g, g.r * .45, g.r * .7);
   const [d, y] = nearPath(x, z); h = lerp(h, y, smooth(6, 1.8, d));
   flat(COURT, COURT.r, 5); flat(BASE, 7.6, 4); flat(HOLE, 1.5, 3); flat(TOWER, TOWER.r, 4); flat(NICHE, 3, 3);
-  const r = Math.hypot(x, z);
+  const r = Math.hypot(x, z); h = even(h, x, z, MENDS.forest);
   return shapeCrown(h + smooth(46, 56, r) * (8.5 + 9 * noise(x * .07 + 17, z * .07 + 4)) + smooth(66, 110, r) * 24 * noise(x * .05 + 9, z * .05), x, z);
 }
 export const { terrain, heightAt } = makeGround(shape, LINES);
@@ -95,7 +96,7 @@ scatter(74, 3.6, 47, (x, z, y) => { const size = .95 + rnd() * .7; return { type
 scatter(26, 1.8, 45, (x, z, y) => { const size = .45 + rnd() ** 2 * 1.2; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
 // The last crown comes last and clears the way to it, so every other tree and rock stays where it was
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offCrown(solids[i].x, solids[i].z)) solids.splice(i, 1);
-solids.push(...crownSolids);
+solids.push(...crownSolids, mendSolid(MENDS.forest));
 cyl('roost', ROOST, ROOST.r, ROOST.y - .5, ROOST.y + ROOST.tall);
 const folly = { type: 'box', kind: 'folly', grab: true, climb: true, x: FOLLY.x, z: FOLLY.z, yaw: FOLLY.yaw, hx: FOLLY.half, hz: FOLLY.half, y0: FOLLY.y - .6, y1: FOLLY.y + FOLLY.tall }, post = solids.find(s => s.kind === 'mirror' && s.x === m4.x && s.z === m4.z); solids.push(folly);
 // How far the tower has folded, from 0 to 1. Returns the height of its roof.
