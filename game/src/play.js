@@ -26,7 +26,7 @@ import { PLANETS, byId } from './entries.js';
 import { makePals } from './pals.js';
 import { makeUI } from './ui.js';
 import { landed } from './save.js';
-import { complete } from './complete.js';
+import { complete, shipOf } from './complete.js';
 import { makeNews } from './news.js';
 import { learning, nearest, place } from './guide.js';
 import { makeArrival } from './arrive.js';
@@ -121,11 +121,11 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r;
 
   const pals = hub ? { useOf: () => null, update() {} } : makePals({ life: nature ? { all: [...life.all, ...nature.animals] } : life, eris, ui, scene, modelOf: planet.modelOf, saved, kit, body, onFriend(a) { const more = at.onFriend?.(a); if (saves.get('eris.heart')) return more; saves.set('eris.heart', 'seen'); return [more, 'Friends carry a small heart from now on, so they are easy to tell from the wild ones.'].filter(Boolean).join(' '); } });       // no animals aboard
-  // 100%: healed, everything scanned, the old machine mended, and every animal that can be befriended is a friend. Said once, as soon as nothing else is going on.
-  const standing = () => ({ ...at.save(), log: [...ui.log], ...pals.save() }); let whole = hub || complete(file, here), look = 0;
+  // 100%: healed, everything scanned, the old machine mended, and every animal that can be befriended is a friend. On the ship: everything scanned, and the old fixtures mended. Said once, as soon as nothing else is going on.
+  const standing = () => ({ ...at.save(), log: [...ui.log], ...pals.save?.() }); const full = save => hub ? shipOf(save).done : complete(save, here); let whole = full(file), look = 0;
   function crown(dt) {
-    if (whole || (look -= dt) > 0) return; look = 1; if (ui.telling || ui.state.open || me.act || ui.log.size < ENTRIES.length || pals.wild().length || !complete({ [here]: standing() }, here)) return;
-    whole = true; sound.play('complete'); feel('love', 5, .8); emote('cheer', .3); ui.tell(`${world.name} is at 100%`, `It is healed, the log is complete, the old ${at.mend.name} is running again, and every animal that can make friends with ERIS has done so.`, { sec: 12 }); store();
+    if (whole || (look -= dt) > 0) return; look = 1; if (ui.telling || ui.state.open || me.act || hub && holding() || ui.log.size < ENTRIES.length || !hub && pals.wild().length || !full({ [here]: standing() })) return;
+    whole = true; sound.play('complete'); feel('love', 5, .8); emote('cheer', .3); if (hub) ui.tell('The ship is at 100%', planet.words.whole, { sec: 12 }); else ui.tell(`${world.name} is at 100%`, `It is healed, the log is complete, the old ${at.mend.name} is running again, and every animal that can make friends with ERIS has done so.`, { sec: 12 }); store();
   }
   // --- The field station
   const station = hub ? null : makeStation(kit, () => played, saved.station, cropsOf(ENTRIES), here), planter = hub ? makeStation(kit, () => played, saved.planter, undefined, here, 1) : null, crops = cropsOf(ENTRIES), bay = hub ? null : makeBay({ here, kit, now: () => played, helpers: ENTRIES.map(e => e.id).filter(id => SKILL[id]), saved: saved.bay }), post = hub ? null : buildStation(scene, { modelOf: planet.modelOf, wears: kit.wears, station, friends: pals.kinds, planet: here, den: bay, body }); if (me.deployed) post?.settle(); if (post) targets.push(...post.targets);
@@ -230,7 +230,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // Everything that moves by itself
   // A healed world keeps its healed music, even when its ponds run low again later
   const world = PLANETS.find(p => p.id === here); let well = false, asked = 0, judged = false; const music = () => { if (!well && (asked -= 1) < 0) { asked = 20; well = !!world?.healed?.(at.save()); if (well && judged) emote('cheer', .8); judged = true; } sound.music(arrival && !arrival.leaving ? '' : here, { health: well ? 1 : Math.min(.97, at.health()), night: at.sky ? skyAt(at.sky.time).night : 0, hush: Math.max(at.hush?.(body) || 0, nature?.hush || 0) }); };
-  function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; field?.update(dt, clock, game, game.film); nature?.update(dt, game); rings?.update(dt, game); at.scenery(dt, game); if (!hub) music(); if (hub) { if (ui.state.open === 'station') panel.update(); return dust.update(dt); } garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built(), arrival?.packed ? arrival.station : null); const tending = ui.state.open === 'station'; if (tending) panel.update(); for (const i of station.beds.keys()) post.green.open(i, tending && panel.kind === 'greenhouse');
+  function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; field?.update(dt, clock, game, game.film); nature?.update(dt, game); rings?.update(dt, game); at.scenery(dt, game); if (!hub) music(); if (hub) { if (!arrival) crown(dt); if (ui.state.open === 'station') panel.update(); return dust.update(dt); } garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built(), arrival?.packed ? arrival.station : null); const tending = ui.state.open === 'station'; if (tending) panel.update(); for (const i of station.beds.keys()) post.green.open(i, tending && panel.kind === 'greenhouse');
     if (post.open() && !arrival && (me.tour += dt) > 10 && me.tour < 99) { me.tour = 99; if (!saves.get('eris.station')) { saves.set('eris.station', 'seen'); ui.tell('The field station', 'Grow what ERIS collects in the greenhouse. Animal friends rest in the wildlife bay. One can come along with ERIS, and the others can look for materials. The workshop on the ship turns those into upgrades.', { sec: 12 }); } } pals.update(dt, view.cam, body, !!arrival || at.hold?.()); if (!arrival) crown(dt); dust.update(dt); }
   function arrive(dt) {
     const keys = input.read(), a = arrival; if (a.charging && (keys.jump || keys.use) && a.time() > .5) a.skip(); a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
@@ -332,7 +332,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
         else { wish = { x: 0, z: 0 }; if (act0.t >= SCAN && !act0.done) {
           act0.done = true; me.pulse = .1; if (menu.auto) me.lock = null; ERIS.uniforms.uPulseAt.value.set(p.x, p.y, p.z); ERIS.uniforms.uPulseCol.value.set(ERIS.skins[menu.skin].Eyes);
           const e = byId[p.id], fresh = ui.learn(p.id); if (fresh) news.add(here, p.id); sound.play(fresh ? 'found' : 'known'); ui.tell(e.name, e.text, { kind: e.kind + (fresh ? ', new' : ''), id: p.id, sec: 9 }); feel(e.kind === 'Animal' ? 'love' : e.kind === 'Plant' ? 'happy' : fresh ? 'surprised' : 'neutral', 2.4, fresh ? .75 : .4); if (fresh) emote('found', .5);
-          if (fresh && ui.log.size === ENTRIES.length) setTimeout(() => { sound.play('complete'); emote('cheer'); ui.tell('Log complete', hub ? planet.words.complete : `${planet.words.complete} The ecodome is complete too, and can be visited in the ship's observatory.${pals.wild().length ? ` ${pals.wild().length === 1 ? 'One animal is' : `${pals.wild().length} animals are`} still wild.` : ''}`, { sec: 10 }); }, 9200); store();
+          if (fresh && ui.log.size === ENTRIES.length) setTimeout(() => { if (whole) return; sound.play('complete'); emote('cheer'); ui.tell('Log complete', hub ? planet.words.complete : `${planet.words.complete} The ecodome is complete too, and can be visited in the ship's observatory.${pals.wild().length ? ` ${pals.wild().length === 1 ? 'One animal is' : `${pals.wild().length} animals are`} still wild.` : ''}`, { sec: 10 }); }, 9200); store();
         } if (act0.t > SCAN + .5) me.act = null; }
       }
       if (me.act) me.yaw += Math.atan2(Math.sin(want), Math.cos(want)) * (1 - Math.exp(-dt * 9));

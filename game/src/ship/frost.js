@@ -31,10 +31,22 @@ export function paint(c, W, H, S, art, grown = 99) {
   for (const l of art.lines) { upto(Math.min(l.t, grown)); for (let i = 0; i < l.p.length; i += 2) { const j = Math.max(0, i - 2); if (i || l.p.length === 2) rub(c, l.w, l.p[j], l.p[j + 1], l.p[i], l.p[i + 1]); } } upto(grown); return { put, left };
 }
 
+// The cooling unit under the pane, facing -z. Returns the coil, which is missing until ERIS fits one.
+function buildUnit(unit) {
+  const casing = group(unit); add(casing, box(1.5, .3, .16, .04), deep(), [0, .58, 0]); add(casing, box(1.3, .16, .04, .015), dark(), [0, .58, -.08]); for (const s of [-1, 1]) add(casing, cyl(.05, .05, .1, 8), shell(), [s * .58, .58, -.1], [Math.PI / 2, 0, 0]); bake(casing);
+  const coil = group(unit); for (let i = 0; i < 7; i++) add(coil, new T.TorusGeometry(.055, .014, 5, 12), mat('#8fd0f2', { rough: .3, metal: .4, glow: .5, rim: .5 }), [-.36 + i * .12, .58, -.1], [0, Math.PI / 2, 0]); return coil;
+}
+// The window on its own, for its picture in the log: a frame with the unit under it, and frost once it works
+export function buildWindow(g, done) {
+  const unit = group(g); unit.rotation.y = Math.PI; buildUnit(unit).visible = done; const h = PANE.y1 - PANE.y0, y = (PANE.y0 + PANE.y1) / 2;
+  for (const s of [-1, 1]) { add(g, box(PANE.w + .3, .15, .14, .03), shell(), [0, y + s * (h / 2 + .075), 0]); add(g, box(.15, h, .14, .03), shell(), [s * (PANE.w / 2 + .075), y, 0]); }
+  add(g, box(PANE.w, h, .03, .005), mat('#14263a', { rough: .3, rim: .2 }), [0, y, -.03]); if (!done) return;
+  const c = el('canvas', { width: 512, height: Math.round(512 * h / PANE.w) }), map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; paint(c.getContext('2d'), c.width, c.height, 1, blank(c.width, c.height, 'fern')); add(g, new T.PlaneGeometry(PANE.w, h), new T.MeshBasicMaterial({ map, transparent: true }), [0, y, .01]).castShadow = false;
+}
+
 // saved: what the save has. seen(): ids of the plants in the logs. still(): is less movement asked for? onChange runs whenever there is something new to save, onLeave after stepping back
 export function buildFrost(root, { saved, seen, still, sound, onChange, onLeave }) {
-  const unit = group(root, [PANE.x, FLOOR, PANE.z - .1]), casing = group(unit); add(casing, box(1.5, .3, .16, .04), deep(), [0, .58, 0]); add(casing, box(1.3, .16, .04, .015), dark(), [0, .58, -.08]); for (const s of [-1, 1]) add(casing, cyl(.05, .05, .1, 8), shell(), [s * .58, .58, -.1], [Math.PI / 2, 0, 0]); bake(casing);
-  const coil = group(unit); for (let i = 0; i < 7; i++) add(coil, new T.TorusGeometry(.055, .014, 5, 12), mat('#8fd0f2', { rough: .3, metal: .4, glow: .5, rim: .5 }), [-.36 + i * .12, .58, -.1], [0, Math.PI / 2, 0]);
+  const coil = buildUnit(group(root, [PANE.x, FLOOR, PANE.z - .1]));
   // The pane aboard
   const far = el('canvas', { width: 1024, height: Math.round(1024 * (PANE.y1 - PANE.y0) / PANE.w) }), map = new T.CanvasTexture(far); map.colorSpace = T.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = T.LinearFilter; map.anisotropy = 4;
   const pane = add(root, new T.PlaneGeometry(PANE.w, PANE.y1 - PANE.y0), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, color: '#dfe9f2' }), [PANE.x, FLOOR + (PANE.y0 + PANE.y1) / 2, PANE.z + .02], [0, Math.PI, 0]); pane.castShadow = pane.receiveShadow = false; pane.renderOrder = 4;

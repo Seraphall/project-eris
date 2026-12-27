@@ -1,7 +1,7 @@
 // The screens around the game: title, saves and planet select, and the words beside an ecodome. The 3D behind them is space.js.
 import ERIS from './eris.js';
 import { PLANETS } from './entries.js';
-import { percent, progressOf } from './complete.js';
+import { percent, progressOf, shipOf } from './complete.js';
 import { MENDS } from './mend/rules.js';
 import { AUTO, domeLog, landed, nameOf } from './save.js';
 import { sound } from './sound.js';
@@ -79,7 +79,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
     const facts = []; if (p.open) facts.push(['Scanned', scanned(s, p)]); if (down) { const [what, n, all] = p.repaired(s[p.id]); const far = progressOf(s, p.id); facts.push([what, `${n} of ${all}`], ['Animal friends', far.friends.join(' of ')], ['Old machine', far.mended ? 'Mended' : (s[p.id].log || []).includes(MENDS[p.id].id) ? 'Broken' : 'Not found yet'], ['Complete', percent(far.share)]); }
     planets.querySelector('dl').replaceChildren(...facts.flatMap(([a, c]) => [el('dt', { textContent: a }), el('dd', { textContent: c })]));
     b.textContent = !p.open ? 'Out of reach' : 'Launch ERIS'; b.disabled = !p.open;
-    paged();
+    planets.querySelector('.back .far').textContent = percent(shipOf(s).share); planets.querySelector('.back').setAttribute('aria-label', `Back to the ship, ${percent(shipOf(s).share)} complete`); paged();
   }
   const paged = () => { [...planets.querySelector('.dots').children].forEach((d, i) => d.setAttribute('aria-current', i === pick)); };
 
