@@ -42,9 +42,8 @@ export function buildBay(g, planet = 'meadow') {
   for (const [x, z, r] of [[.72, .1, .1], [.86, .24, .07], [1.78, .16, .11]]) add(g, new T.DodecahedronGeometry(r, 0), wood, [x, FLOOR + .06, z]);
   // The perch is a real branch, held by two clamps on the wall
   for (const [x, y, z, l, rz, ry] of [[.78, 1.42, -1.42, 1.5, 1.5, -.35], [1.2, 1.6, -1.2, .5, .7, .5], [.42, 1.58, -1.52, .4, -.6, 0]]) add(g, cyl(.028, .045, l, 5), wood, [x, y, z], [0, ry, rz]); add(g, box(.1, .14, .5, .02), deep, [.2, 1.4, -1.78]); add(g, box(.1, .14, .42, .02), deep, [1.3, 1.4, -1.5], [0, -.6, 0]);
-  // The care table: a soft top, a scanning ring that travels along it, and a lamp for each way a patient may want to rest
+  // The care table: a soft top and a scanning ring that travels along it
   const [tx, , tz] = SEATS.table; add(g, cyl(.17, .25, .46, 8), deep, [tx, FLOOR + .22, tz]); add(g, box(1.02, .1, .62, .04), shell, [tx, FLOOR + .48, tz]); add(g, box(.9, .06, .5, .025), mat('#6fa8b8', { rough: 1 }), [tx, FLOOR + .55, tz]);
-  ['#7fd8ff', '#ff9a5e', '#b79bff', '#9fe0a0'].forEach((c, i) => add(g, cyl(.032, .032, .03, 6), mat(c, { glow: 1.1 }), [tx - .24 + i * .16, FLOOR + .48, tz + .315], [PI / 2, 0, 0]));
   // A shelf for feed from the greenhouse
   const f = group(g, [-1.8, FLOOR, .3]); f.rotation.y = 1.72; add(f, box(.62, .3, .28, .03), deep, [0, .5, .06]); add(f, box(.54, .04, .2, .01), dark, [0, .65, .06]); for (const [x, c] of [[-.17, '#f0a45c'], [0, '#c98ae0'], [.17, '#8fc46a']]) { add(f, new T.IcosahedronGeometry(.07, 0), mat(c, { rough: .6 }), [x, .69, .06]); add(f, new T.ConeGeometry(.02, .1, 4), mat('#4f9150', { rough: .8 }), [x, .78, .06]); }
   // The partner's pad beside the ramp, and a post with its scarf and a light for each friend that is home
@@ -60,6 +59,6 @@ export function buildBay(g, planet = 'meadow') {
   return {
     seats, top: 3.25,
     // home: how many friends rest here. patient: is someone on the table?
-    update(t, home, patient) { lamps.forEach((l, i) => { l.material = i < home ? amber : dark; }); ring.position.x = tx + (patient ? Math.sin(t * .8) * .34 : -.44); },
+    update(t, home, patient, caring) { ring.visible = !caring; lamps.forEach((l, i) => { l.material = i < home ? amber : dark; }); ring.position.x = tx + (patient ? Math.sin(t * .8) * .34 : -.44); },
   };
 }

@@ -10,6 +10,8 @@ export const STICKS = [.55, 1, 1.45], TILES = ['round', 'pointed', 'flat'];     
 
 // P(x, y, z): a place on the animal, from -1 to 1 along each side of the box around it. s: half of its smallest side
 const BUILD = {
+  // Lumps of ice along both wings, which let go one after another
+  thawgoose({ g, P, s }) { const lumps = [[-.5, .1], [-.2, .3], [.15, .2], [-.3, -.1], [0, .05]].flatMap(([z, y], i) => [-1, 1].map(q => ({ i, m: add(g, box(s * .3, s * .42, s * .5, s * .06), ICE(), P(q * .8, y, z), [.4 * i, .3 * q, .5 * q]) }))); return c => { const k = c ? c.share * 5.5 : 0; for (const { i, m } of lumps) m.scale.setScalar(Math.min(1, Math.max(.001, i + 1 - k))); }; },
   resin({ g, P, W }) {
     const blobs = [-1, 1].map(q => { const b = group(g, P(q * .55, .1, .1)); for (const [x, y, z, r] of [[0, 0, 0, .05], [q * .05, -.01, .035, .035], [-q * .03, .01, -.04, .04], [q * .02, -.02, -.07, .025]]) add(b, ball(r, 0), AMBER(), [x, y, z]).scale.y = .7; add(b, cyl(.006, .012, .12, 5), AMBER(), [q * .04, -.05, 0], [0, 0, q * .7]); return b; });
     return c => { const at = c ? c.step + c.fill * .7 : 0; blobs.forEach((b, i) => b.scale.setScalar(Math.max(.001, 1 - Math.max(0, Math.min(1, at - i))))); void W; };

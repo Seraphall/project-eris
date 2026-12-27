@@ -64,7 +64,7 @@ export function buildStation(scene, { modelOf, wears = () => false, station, fri
       parts.forEach((p, i) => { const k = partSize(i, open); p.g.visible = k > 0; p.g.scale.set(.4 + .6 * k, Math.max(.01, k), .4 + .6 * k); for (const s of p.solids) s.off = k < .5; const ready = open === 1 && (station.waiting(p.id) || p.id === 'bay' && den.well()); p.mark.visible = ready; if (ready) { p.mark.rotation.y = t * 1.6; p.mark.position.y = p.top + Math.sin(t * 2.4) * .07; } });
       if (!open) return;
       green.update(dt, innerHeight * 1.7); beds.update(dt, open === 1);
-      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && k !== den.partner && (station.away(k) ?? 1) === 1), sick = folds === null && den.aboard ? den.patient : null; settle(home, sick); bay.update(t, home.length, !!sick); let i = 0; const { x, z } = bay.at, d = Math.hypot(body.x - x, body.z - z), near = d < 7;
+      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && k !== den.partner && (station.away(k) ?? 1) === 1), sick = folds === null && den.aboard ? den.patient : null; settle(home, sick); bay.update(t, home.length, !!sick, o.caring); let i = 0; const { x, z } = bay.at, d = Math.hypot(body.x - x, body.z - z), near = d < 7;
       for (const id in guests) {
         const q = guests[id], s = t + i++ * 2.7, ill = q.place === 'table' && !den.well(); q.g.visible = d < 45 && !o.caring; q.live.g.visible = near; q.still.g.visible = !near; if (!q.g.visible) continue;
         q.g.position.y = q.fly ? .14 + Math.sin(s * 1.4) * .05 : 0; q.g.rotation.y = ill ? 0 : Math.sin(s * .23) * .4; q.g.rotation.z = ill ? .12 : 0; if (near) q.live.pose?.(ill ? s * .4 : s, 0, { walked: 0, treat: !ill && station.away(id) === 1 ? 'pet' : '' });

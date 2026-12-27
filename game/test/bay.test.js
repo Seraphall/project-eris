@@ -23,9 +23,9 @@ test('every animal can be studied, with three different lines', () => {
 test('a partner has to live on this planet', () => { const { bay } = start(); assert.ok(!bay.take('pipfox')); assert.equal(bay.partner, ''); assert.ok(bay.take('dewback')); assert.equal(bay.skill, 'track'); assert.ok(bay.take('')); assert.equal(bay.skill, ''); });
 test('a patient goes from the table to a remedy, gets well and is let go', () => {
   for (const here in WORLDS) {
-    const { bay, kit, time } = start(here); assert.ok(!bay.rest('water')); assert.ok(bay.lay()); assert.ok(!bay.lay()); const good = PATIENTS[here].rest;
-    assert.ok(!bay.rest(['water', 'warm', 'dark', 'quiet'].find(k => k !== good))); assert.ok(bay.wrong); assert.ok(bay.rest(good)); assert.ok(!bay.wrong);
-    assert.ok(!bay.give()); kit.bag[bay.remedy] = 1; assert.ok(bay.give()); assert.equal(kit.bag[bay.remedy], 0); assert.ok(!bay.release()); time.t += HEAL; assert.ok(bay.well()); assert.ok(bay.release()); assert.equal(bay.stage, 'free'); assert.ok(!bay.aboard);
+    const { bay, kit, time } = start(here), { plant } = PATIENTS[here]; assert.ok(!bay.tend()); assert.ok(bay.lay()); assert.ok(!bay.lay()); assert.ok(bay.aboard); assert.ok(!bay.give()); assert.ok(bay.tend()); assert.ok(!bay.tend());
+    const other = cropsOf(WORLDS[here]).find(c => c !== plant); kit.bag[`remedy_${other}`] = 1; assert.ok(!bay.give(), 'only its own plant helps'); assert.equal(bay.remedy, `remedy_${plant}`); kit.bag[bay.remedy] = 1; assert.ok(bay.give()); assert.equal(kit.bag[bay.remedy], 0);
+    assert.ok(!bay.release()); time.t += HEAL; assert.ok(bay.well()); assert.equal(bay.release().key, 'patient'); assert.equal(bay.stage, 'free'); assert.ok(!bay.aboard); assert.equal(bay.nursed, 1);
   }
 });
 test('mounds fill up again, and a save carries on, also a damaged one', () => {
@@ -33,11 +33,11 @@ test('mounds fill up again, and a save carries on, also a damaged one', () => {
   const b = start('meadow', JSON.parse(JSON.stringify(a.bay.save()))).bay; assert.equal(b.partner, 'skitter'); assert.ok(b.seen('heron', 2)); assert.equal(b.stage, 'table');
   for (const bad of [null, 7, 'x', [], { partner: 'pipfox', studies: 4, used: [], stage: 'gone', at: 'x' }, { studies: { heron: 1 }, used: { mound0: null } }]) { const c = start('meadow', bad).bay; assert.equal(c.partner, ''); assert.equal(c.stage, 'wild'); assert.ok(!c.studied('heron')); }
 });
-test('on every planet ERIS can walk from the base to the patient, and there are mounds', async () => {
+test('on every planet ERIS can walk from the base to the first two hurt animals, and there are mounds', async () => {
   const { layOut } = await import('../src/bay/layout.js');
   for (const [here, path, name] of [['meadow', 'level.js', 'VALLEY'], ['forest', 'night/level.js', 'FOREST_LAND'], ['coast', 'coast/level.js', 'COAST_LAND'], ['ice', 'ice/level.js', 'ICE_LAND'], ['sky', 'sky/level.js', 'SKY_LAND'], ['city', 'city/level.js', 'CITY_LAND']]) {
-    const land = (await import(`../src/${path}`))[name], { enter } = await import('../src/land.js'), { makeBody, stepBody } = await import('../src/physics.js'); enter(land); const out = layOut(land); assert.ok(out.patient, here); assert.ok(out.mounds.length >= 5, here);
-    const b = makeBody(land.base.x, land.base.z + 3.4); for (let t = 0; t < 14; t += 1 / 60) { const dx = out.patient.x - b.x, dz = out.patient.z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, d < .5 ? { x: 0, z: 0 } : { x: dx / d * 3, z: dz / d * 3 }, 1 / 60); } assert.ok(Math.hypot(b.x - out.patient.x, b.z - out.patient.z) < 1, `${here}: stopped short`);
+    const land = (await import(`../src/${path}`))[name], { enter } = await import('../src/land.js'), { makeBody, stepBody } = await import('../src/physics.js'); enter(land); const out = layOut(land); assert.ok(out.patient && out.first, here); assert.ok(out.mounds.length >= 5, here);
+    for (const q of [out.patient, out.first]) { const b = makeBody(land.base.x, land.base.z + 3.4); for (let t = 0; t < 14; t += 1 / 60) { const dx = q.x - b.x, dz = q.z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, d < .5 ? { x: 0, z: 0 } : { x: dx / d * 3, z: dz / d * 3 }, 1 / 60); } assert.ok(Math.hypot(b.x - q.x, b.z - q.z) < 1, `${here}: stopped short`); }
   }
 });
 test('no jump or climb from the ground gets ERIS to a bundle', async () => {
