@@ -5,7 +5,7 @@ import { enter } from '../src/land.js';
 import { covers, floorAt, makeBody, stepBody } from '../src/physics.js';
 import { MEADOW } from '../src/entries.js';
 import { MATERIALS, UPGRADES, makeKit } from '../src/station/rules.js';
-import { ANSWER, HOLLOW, KEEPER, KEPT, STONES, SYMBOLS, TURNERS, door, inside, into, makeHollow, out, seedsLeft } from '../src/hollow/rules.js';
+import { ANSWER, GROW, HOLLOW, KEEPER, KEPT, STONES, SYMBOLS, TURNERS, door, inside, into, makeHollow, out, seedsLeft, sprung } from '../src/hollow/rules.js';
 
 const DT = 1 / 60, PONDS = ['east', 'west', 'south'], spot = p => { enter(VALLEY); return makeBody(p.x, p.z); };
 function walk(b, points, jump) { let far = 9; for (const p of points) for (let t = 0; t < 9; t += DT) { const dx = p.x - b.x, dz = p.z - b.z; far = Math.hypot(dx, dz); if (far < .15) break; const v = Math.min(4, far * 6); stepBody(b, { x: dx / far * v, z: dz / far * v, jump: jump && b.grounded, hold: true }, DT); } return far; }
@@ -24,6 +24,12 @@ test('progress is saved, damaged saves start over, and sedge is planted once at 
 test('the satchel holds a sedge seed for each pond that is still without', () => {
   assert.equal(seedsLeft(undefined, PONDS), 0); assert.equal(seedsLeft({ sown: ['east'] }, PONDS), 0, 'none gathered'); const h = makeHollow({ seed: true }, PONDS);
   for (const [i, p] of PONDS.entries()) { assert.equal(seedsLeft(h.save(), PONDS), 3 - i); h.sow(p); } assert.equal(seedsLeft(h.save(), PONDS), 0); assert.ok(!MATERIALS.includes('sedge'), 'no use at the workbench');
+});
+test('planted sedge grows slowly around the pond, and carries on after loading', () => {
+  const h = makeHollow({ seed: true }, PONDS); h.sow('east', 1); assert.equal(h.grown.east, 0); h.grow(GROW / 2); const again = makeHollow(JSON.parse(JSON.stringify(h.save())), PONDS); assert.ok(Math.abs(again.grown.east - .5) < 1e-9); assert.equal(again.way.east, 1);
+  assert.ok(sprung(.5, 1, 1) === 1 && sprung(.5, 1, 1 + Math.PI) === 0, 'from where ERIS stood'); again.grow(GROW); assert.equal(again.grown.east, 1); for (const a of [0, 2, 4, 6]) assert.equal(sprung(1, 1, a), 1);
+  for (let k = 0, was = 0; k <= 1; k += .01) { const now = sprung(k, 0, 2); assert.ok(now >= was && now - was < .1, `jumps at ${k}`); was = now; }
+  assert.equal(makeHollow({ seed: true, sown: ['west'] }, PONDS).grown.west, 1, 'planted before it took its time'); assert.equal(makeHollow({ seed: true, sown: ['west'], grown: { west: 'x' }, way: 3 }, PONDS).way.west, 0);
 });
 test('every stone can be walked up to, on open ground', () => {
   for (const s of STONES) { const p = { x: s.x + Math.sin(s.face) * 1.4, z: s.z + Math.cos(s.face) * 1.4 }; for (const q of VALLEY.solids) if (q.kind !== 'stele') assert.ok(!covers(q, p.x, p.z, .3) && !covers(q, s.x, s.z, .4), `${s.id} in ${q.kind}`); const b = spot({ x: s.x + Math.sin(s.face) * 5, z: s.z + Math.cos(s.face) * 5 }); assert.ok(walk(b, [p]) < .2, s.id); }

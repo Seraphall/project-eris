@@ -7,7 +7,7 @@ import { land } from '../land.js';
 import { PLANTS, bake, feet, merge } from '../living.js';
 import { fallShader, pondShader, ringShader } from '../waterworks.js';
 import { sound } from '../sound.js';
-import { ANSWER, BASIN, HOLLOW, KEEPER, KEPT, ROCKS, SIDES, STONES, SYMBOLS, TURNERS, door, into, out } from './rules.js';
+import { ANSWER, BASIN, HOLLOW, KEEPER, KEPT, ROCKS, SIDES, STONES, SYMBOLS, TURNERS, door, into, out, sprung } from './rules.js';
 import { ALONG, BACK, FEED, LIP, N, PIVOT, POOL, TIP, airtime, aloft, angle, fallen, fed, floor, flow, half, place, rim, share, surface, thick } from './pour.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
@@ -127,16 +127,23 @@ export function buildHollow(scene, hollow, found, words) {
   bake(still);
   // Plants keep out of the way in, and leave the middle to the pool
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
-  function plant(parent, id, spots) { for (const [geo, c, o] of PLANTS[id]) { const m = new T.InstancedMesh(geo, mat(c, o), spots.length); spots.forEach(([x, h, z, k], i) => m.setMatrixAt(i, M.compose(V.set(x, h, z), Q.setFromEuler(E.set(0, x * 7 + z * 3, 0)), S.setScalar(k)))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; parent.add(m); } }
+  // Returns set(size), for plants that still grow: size(i) is how much of its full size plant i has.
+  function plant(parent, id, spots) {
+    const made = PLANTS[id].map(([geo, c, o]) => { const m = new T.InstancedMesh(geo, mat(c, o), spots.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; parent.add(m); return m; });
+    const set = size => { for (const m of made) { spots.forEach(([x, h, z, k], i) => m.setMatrixAt(i, M.compose(V.set(x, h, z), Q.setFromEuler(E.set(0, x * 7 + z * 3, 0)), S.setScalar(Math.max(.0001, k * size(i)))))); m.instanceMatrix.needsUpdate = true; } };
+    set(() => 1); return set;
+  }
   const bed = (n, r0, r1, k0, k1) => { const list = []; for (let tries = 0; list.length < n && tries < n * 20; tries++) { const a = rnd() * 2 * PI, r = r0 + (r1 - r0) * rnd(), p = out(Math.sin(a) * r, Math.cos(a) * r), { lx, lz } = into(p.x, p.z); if (lz > 0 && Math.abs(lx) < 1.1 || Math.hypot(p.x - KEPT.x, p.z - KEPT.z) < 1.25) continue; list.push([p.x, y, p.z, k0 + rnd() * (k1 - k0)]); } return list; };
   const inner = group(scene, [0, 0, 0], 'garden'), sedge = bed(26, BASIN + .25, BASIN + 1, .75, 1.15); plant(inner, 'sedge', sedge); plant(inner, 'bellfern', bed(22, 3.6, 6.1, .6, 1.25)); plant(inner, 'threadgrass', bed(9, 3.6, 6, .8, 1.1)); const reeds = bed(8, BASIN + .1, BASIN + .4, .6, .9); plant(inner, 'reed', reeds);
   const scans = (id, list, up) => list.map(([x, h, z, k]) => ({ id, x, y: h + up * k, z })); targets.sedge = scans('sedge', sedge, .6); targets.reed = scans('reed', reeds, .7);
-  // --- Sedge that ERIS has planted around the ponds. It rises when it is new.
+  // --- Sedge that ERIS has planted around the ponds. It comes up one plant after another, see sprung() in rules.js.
   const banks = Object.fromEntries(PONDS.map(p => {
     const g = group(scene, [0, p.y - .3, 0], 'sedge'), list = [], more = random(p.x * 31 | 0); for (let i = 0; i < 90 && list.length < 34; i++) { const a = more() * 2 * PI, r = p.r - .9 + more() * 1.8, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (nearChannel(x, z)[0] > 1.2 && Math.hypot(x - p.pump[0], z - p.pump[1]) > 1.6) list.push([x, Math.max(heightAt(x, z), pondLevel(p, 1) - .25) - .05 - (p.y - .3), z, .8 + more() * .5]); }
-    plant(g, 'sedge', list); g.visible = hollow.sown.has(p.id); const spots = scans('sedge', list.map(([x, h, z, k]) => [x, h + p.y - .3, z, k]), .6); for (const s of spots) s.on = g.visible; return [p.id, { g, spots, k: g.visible ? 1 : 0 }];
+    const set = plant(g, 'sedge', list), turn = list.map(([x, , z]) => Math.atan2(x - p.x, z - p.z)); g.visible = false; const spots = scans('sedge', list.map(([x, h, z, k]) => [x, h + p.y - .3, z, k]), .6); for (const s of spots) s.on = false; return [p.id, { g, spots, k: -1, show(k, way) { if (k === this.k) return; this.k = k; const off = a => Math.abs(Math.atan2(Math.sin(a - way), Math.cos(a - way))), first = turn.reduce((a, b) => off(b) < off(a) ? b : a), size = turn.map(a => sprung(k, first, a));       // from the plant nearest to where ERIS stood, so that something shows at once
+    set(i => size[i]); g.visible = true; spots.forEach((s, i) => { s.on = size[i] > .6; }); } }];
   }));
 
+  for (const id of hollow.sown) banks[id].show(hollow.grown[id], hollow.way[id]);
   let gone = hollow.open ? 1 : 0, shown = false, clock = 0, was = 0; door.off = hollow.open;
   return {
     targets, turners: turners.map(t => t.at), found: [...Object.values(targets).flat(), ...Object.values(banks).flatMap(b => b.spots)],
@@ -149,7 +156,7 @@ export function buildHollow(scene, hollow, found, words) {
       gone = clamp(gone + (hollow.open ? dt / 2.4 : -1)); door.off = gone > .75; slide.position.y = y - smooth(.1, 1, gone) * (HOLLOW.tall + .25); slide.visible = gone < 1;
       for (const t of turners) { const k = smooth(.2, 1, gone); t.g.position.y = t.h - k * 1.5; t.solid.y1 = t.h + 1.55 - k * 1.28; }        // out of the way once they have done their work
       const d = near(HOLLOW), here = d < 40; pool.visible = mill.visible = inner.visible = here && gone > 0; if (here) { const k = tip(clock); if (k > .3 && was <= .3 && d < 14 && gone > 0) sound.play('trickle', { at: KEEPER }); was = k; pool.material.uniforms.wake.value = wake; }
-      for (const id in banks) { const b = banks[id], want = hollow.sown.has(id) ? 1 : 0; b.k = clamp(b.k + (want ? dt / 2.6 : 0)); b.g.visible = b.k > 0; for (const s of b.spots) s.on = b.k > .6; b.g.scale.y = Math.max(.01, smooth(0, 1, b.k)); }
+      hollow.grow(dt); for (const id of hollow.sown) banks[id].show(hollow.grown[id], hollow.way[id]);
     },
   };
 }

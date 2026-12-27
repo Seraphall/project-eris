@@ -389,7 +389,7 @@ Items, crops, helpers and upgrades are lists in `src/station/rules.js`. An upgra
 1. Three smooth stones look blank: at the spring, beside the turbine and at the foot of the ruins. Without the light scanner, ERIS notices once that something was written there. With it, the writing glows when ERIS is close and can be scanned.
 2. Each stone shows a symbol and one, two or three lines. Past the broken ring in the north-west stand three turning stones with the same lines on them. Set to drop, closed eye and waves, they open the wall.
 3. Behind it is a garden that never dried out, with a sedge that has died out in the valley, an ancient machine that gives water, and a fourth piece of writing.
-4. Sedge seeds from there can be planted at each full pond. Until then they are in the satchel, and the goal line points to a full pond without sedge. The Plant button shows up to four metres from the bank, also with auto-target off, because there is nothing on the bank to tap.
+4. Sedge seeds from there can be planted at each full pond. Until then they are in the satchel, and the goal line points to a full pond without sedge. The Plant button shows up to four metres from the bank, also with auto-target off, because there is nothing on the bank to tap. The sedge starts where ERIS stood and grows around the pond in 100 seconds of play on Sedgemere (`GROW` in `src/hollow/rules.js`).
 
 The six new log entries bring the meadow's log to 20. What the writing says is in `src/entries.js`, and the two archive records about it are in `src/ship/records.js`. All of it is a draft. The layout and the rules are in `src/hollow/rules.js`; the answer to the puzzle follows from `STONES` there. To let another planet have faded writing, use `ink` and `words` in `src/hollow/view.js`.
 
