@@ -1,4 +1,4 @@
-// The field station's rules: what ERIS carries, what grows, what animals bring back, and what the workshop makes. No rendering.
+// The field station's rules: what ERIS carries, what grows, what animals bring back, and what the workbench makes. No rendering.
 // The climates and hybrids are in climate.js.
 // The satchel and upgrades belong to ERIS and go to every planet. Each planet's station has its own beds and its own helpers.
 import { makeBattery } from '../battery.js';
@@ -7,7 +7,7 @@ import { DIALS, HYBRIDS, RARES, cleanDials, growth, hybridOf, rareOf, thrives } 
 export const ITEMS = {
   // Treats, gathered from plants
   seeds: { name: 'Seeds', colour: '#f0a45c' }, juice: { name: 'Juice', colour: '#c98ae0' }, spores: { name: 'Spores', colour: '#5ff0e0', where: 'Collect them from hushcaps in Gloamwold.' }, nectar: { name: 'Nectar', colour: '#b79bff' }, berries: { name: 'Berries', colour: '#e8574f' }, syrup: { name: 'Syrup', colour: '#f0c25a' }, fluff: { name: 'Fluff', colour: '#fff3da' }, plums: { name: 'Skyplums', colour: '#a566d6' }, kernels: { name: 'Warm kernels', colour: '#ff8a4e' }, sugar: { name: 'Frost sugar', colour: '#e4f1ff' }, brine: { name: 'Brineberries', colour: '#5f7ff0' }, pearls: { name: 'Kelp pearls', colour: '#ffd27a' },
-  // Materials. where: how to get one, shown while the workshop is short of it
+  // Materials. where: how to get one, shown while the workbench is short of it
   fibre: { name: 'Threadgrass fibre', colour: '#e0c27a', where: 'Grow threadgrass in the greenhouse in Sedgemere.' },
   resin: { name: 'Bulb resin', colour: '#e58a5a', where: 'Grow thirstbulbs in the greenhouse in Sedgemere.' },
   spring: { name: 'Bronze spring', colour: '#b98a4e', where: 'Take one from a drain pump in Sedgemere once the pumps are still.' },
@@ -112,7 +112,7 @@ export function makeKit(saved) {
     gain(item, n) { bag[item] = Math.min(MOST, bag[item] + n); },
     // How many of an item are left once every tool that is still to be made has had its share. Only these can go into something that isn't a tool.
     spare: item => Math.max(0, bag[item] - Object.keys(UPGRADES).reduce((n, u) => n + (upgrades.has(u) ? 0 : UPGRADES[u].needs[item] || 0), 0)),
-    ready, able: () => Object.keys(UPGRADES).filter(ready),       // able: everything the workshop can make now
+    ready, able: () => Object.keys(UPGRADES).filter(ready),       // able: everything the workbench can make now
     craft(u) { if (!ready(u)) return false; for (const [k, n] of Object.entries(UPGRADES[u].needs)) bag[k] -= n; upgrades.add(u); return true; },
   };
 }
@@ -128,8 +128,9 @@ export function makeStation(kit, now, saved, crops = Object.keys(CROPS), planet 
   const out = Object.fromEntries(Object.entries(plain(saved?.out) ? saved.out : {}).filter(([k]) => Object.hasOwn(HELPERS, k)).map(([k, t]) => [k, since(t)]));
   const share = (t, sec) => Math.min(1, (now() - t) / sec), pay = r => { if (r.uses) kit.bag[r.uses] -= r.n ?? 1; }, afford = r => !r.uses || kit.bag[r.uses] >= (r.n ?? 1);
   const s = {
+    did: { set: false, empty: false },       // since landing: was a climate changed, was a grown bed emptied? For the lessons
     beds, dials, out, crops, rares, planet, save: () => ({ beds: beds.map(b => b && { ...b }), dials: dials.map(d => ({ ...d })), out: { ...out } }),
-    set(i, dial, v) { if (Object.hasOwn(DIALS, dial) && DIALS[dial][v]) { const b = beds[i]; if (b) { b.k = s.grown(i); b.at = now(); } dials[i][dial] = v; } },       // what has grown so far stays
+    set(i, dial, v) { if (Object.hasOwn(DIALS, dial) && DIALS[dial][v]) { const b = beds[i]; if (b) { b.k = s.grown(i); b.at = now(); s.did.set = true; } dials[i][dial] = v; } },       // what has grown so far stays
     grown: i => beds[i] ? Math.min(1, beds[i].k + (now() - beds[i].at) / GROWS[beds[i].crop].sec * s.growth(i).rate) : 0,
     growth: i => beds[i] ? growth(beds[i].crop, dials[i]) : null,
     thriving: i => s.grown(i) >= 1 && thrives(beds[i].crop, dials[i]),
@@ -137,8 +138,8 @@ export function makeStation(kit, now, saved, crops = Object.keys(CROPS), planet 
     plant(i, plant) { if (beds[i] || !s.canPlant(plant)) return false; pay(GROWS[plant]); beds[i] = { crop: plant, k: 0, at: now() }; return true; },
     // What a bed would give right now: { gives, yields, remedy, home: the world the remedy is for }
     worth(i) { const c = beds[i] && GROWS[beds[i].crop]; if (!c || c.hybrid) return null; const well = s.thriving(i); return { gives: c.gives, yields: c.yields * (well ? 2 : 1), remedy: well && !c.rare ? 1 : 0, home: homeOf(beds[i].crop) }; },
-    pick(i) { if (s.grown(i) < 1) return null; const w = s.worth(i); if (!w) return null; beds[i] = null; kit.gain(w.gives, w.yields); if (w.remedy) kit.gain(`remedy_${w.home}`, w.remedy); return w; },
-    lift(i) { if (s.grown(i) < 1 || GROWS[beds[i].crop].rare) return null; const { crop } = beds[i]; beds[i] = null; kit.gain(`start_${crop}`, LIFTED); return crop; },       // the same bed, dug up young for planting somewhere else
+    pick(i) { if (s.grown(i) < 1) return null; const w = s.worth(i); if (!w) return null; s.did.empty = true; beds[i] = null; kit.gain(w.gives, w.yields); if (w.remedy) kit.gain(`remedy_${w.home}`, w.remedy); return w; },
+    lift(i) { if (s.grown(i) < 1 || GROWS[beds[i].crop].rare) return null; const { crop } = beds[i]; s.did.empty = true; beds[i] = null; kit.gain(`start_${crop}`, LIFTED); return crop; },       // the same bed, dug up young for planting somewhere else
     // Two different crops that thrive next to each other, and the third bed: { a, b, room, makes, free: is that bed empty }
     get pair() { for (const [a, b, room] of [[0, 1, 2], [1, 2, 0]]) { const makes = hybridOf(planet), from = HYBRIDS[makes]?.from; if (from && s.thriving(a) && s.thriving(b) && beds[a].crop !== beds[b].crop && from.includes(beds[a].crop) && from.includes(beds[b].crop)) return { a, b, room, makes, free: !beds[room] }; } return null; },
     cross() { const p = s.pair; if (!p?.free) return null; beds[p.room] = { crop: p.makes, k: 0, at: now() }; return p; },       // both parents stay where they are

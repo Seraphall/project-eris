@@ -13,6 +13,8 @@ export function makeSettings({ store, zoom, onAuto = () => {}, onZoom = () => {}
   const auto = $('#auto'), s = { auto: true, setAuto(on) { s.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); onAuto(on); }, showZoom };
   auto.onclick = () => s.setAuto(!s.auto); s.setAuto(store.get('eris.auto') !== 'off');
 
+  const learn = $('#lessons'), teach = on => { learn.setAttribute('aria-checked', on); store.set('eris.lessons', on ? 'on' : 'off'); }; learn.onclick = () => teach(learn.getAttribute('aria-checked') !== 'true'); teach(store.get('eris.lessons') !== 'off');
+
   // How the picture is drawn: see MODES in thrift.js. The line under it says what the screen can do and what it last got, so a phone that can't keep up shows.
   const draws = [...document.querySelectorAll('#drawing button')], line = $('#frames'), pick = m => { speed.mode = m; speed.shown = 0; line.textContent = ''; for (const b of draws) b.setAttribute('aria-pressed', b.value === m); $('#drawing-note').textContent = NOTES[m]; };
   for (const b of draws) b.onclick = () => { pick(b.value); store.set('eris.drawing', b.value); }; pick(chosen(store, matchMedia('(pointer: coarse)').matches));

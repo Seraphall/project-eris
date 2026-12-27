@@ -38,7 +38,7 @@ export const SPOTS = {
   cradle: { room: 'charge', x: -1.7, z: -36.3 }, starmap: { room: 'nav', x: 0, z: MID }, archive: { room: 'archive', x: -11.2, z: MID }, droppod: { room: 'bay', x: 11.4, z: MID },
   sealed: { room: 'hall', x: 1.5, z: -28 }, cockpit: { room: 'charge', x: 1.75, z: -37.5 },
 };
-export const BENCH = { room: 'charge', x: 2.68, z: -34 };              // the workshop, against the wall across from the cradle
+export const BENCH = { room: 'charge', x: 2.68, z: -34 };              // the workbench, against the wall across from the cradle
 export const START = { wake: { x: -1.7, z: -34, yaw: 0, aim: 2.62 }, pod: { x: 9, z: -19.4, yaw: -2.1 } };       // where ERIS stands after waking up, and after coming back from a planet. aim: the side the camera is on, if not straight behind, where the cradle is
 export const HATCH = { x: SPOTS.droppod.x, z: SPOTS.droppod.z, half: 1.9 };       // the opening in the roof of the pod bay, straight above the drop pod
 export const TUBS = [[-4.8, -24.8], [4.8, -24.8], [-4.8, -17.7], [4.8, -17.7], [-3.3, -17.7], [3.3, -17.7]];       // planters along the walls of the navigation room, one for each world

@@ -77,7 +77,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       return {
         sun: space.sun, targets, start: START[how] || START.pod, zoom: 3.7, far: 7000, reach: 3.6, sees: t => { const a = roomAt(t.x, t.z), b = here ? roomAt(here.body.x, here.body.z) : ''; return (t.room || a) === b; },
         settle() {}, save: () => ({ power, freed, beyond, ...toys.save() }), hold: toys.holding, leave: toys.leave, next: toys.next, toys,
-        // A picture of an animal on any planet, for the workshop
+        // A picture of an animal on any planet, for the workbench
         shot: id => shots(PLANETS.find(p => p.entries.some(e => e.id === id)).id, id), health: () => 1, waterAt: () => -99, ground: () => 'stone',
         uses(game) {
           here = game; const { ui } = game;
@@ -85,7 +85,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             { text: 'Use the star map', at: at.starmap, r: 2.1, on: () => true, run() { sound.play('confirm'); onMap(); } },
             { text: 'Read the archive', at: at.archive, r: 1.9, on: () => true, run() { game.closePanel(); archive.show(state(ui), game.news, game.store); ui.toggle('station', true); } },
             { text: 'Climb into the pod', at: at.droppod, r: 2.5, on: () => true, run() { sound.play('lid'); onMap(); } },
-            { text: 'Use the workshop', only: 'workshop', at: bench, r: 2.4, on: () => true, run: game.workshop },
+            { text: 'Use the workbench', only: 'workshop', at: bench, r: 2.4, on: () => true, run: game.workshop },
             ...domes.map((d, i) => ({ text: 'Lean in for a closer look', only: 'dome' + i, at: d, r: 2, on: () => true, run() { onDome(i); } })),
             { text: 'Open the sealed door', at: at.sealed, r: 2, on: () => last && !beyond, run() { beyond = true; sound.play('welldoor', { at: at.sealed, pitch: 1.2 }); game.feel('surprised', 3, 1); ui.tell('All of them are well', 'The writing goes out, one stroke at a time. Then the stone starts to sink into the deck.', { sec: 9 }); game.store(); } },
             { text: 'Read the wall', at: wallAt, only: 'wall', r: 2.3, on: () => beyond, run() { sound.play('reveal'); game.feel('neutral', 6, 1.2); game.me.lock = null; title(ENDING.title, ENDING.text); } },
@@ -98,7 +98,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           if (!freed) return ui.log.has('cradle') ? ['The door is stuck halfway. Jump over it.', () => [stuck]] : ['Scan the charging cradle.', () => [at.cradle]];
           if (!landed(file)) return ['Choose a planet at the star map.', () => [at.starmap]]; if (last && !beyond) return ['The sealed door in the hall is ready to open.', () => [at.sealed]];
           if (kit.battery.stage > 1) return ['ERIS can recharge in the cradle, in the charging bay.', () => [at.cradle]];
-          const [make] = kit.able(); if (make) return [`Ready to make in the workshop: ${UPGRADES[make].name.toLowerCase()}.`, () => [bench]];
+          const [make] = kit.able(); if (make) return [`Ready to make at the workbench: ${UPGRADES[make].name.toLowerCase()}.`, () => [bench]];
           const fresh = news.records(state(ui)).length; if (fresh > 0) return [`New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`, () => [at.archive]];
           return now >= PLANETS.filter(p => p.open).length ? ['Every world in reach has recovered. Their ecodomes are in the observatory.', () => domes] : ['Choose where to go next at the star map.', () => [at.starmap]];
         },
@@ -174,7 +174,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           film() {
             if (a.over) return; const { cam } = here.view, k = smooth(OUT + .2, END, t), far = lerp(tall ? 1.9 : 1.75, tall ? 3.6 : 3, smooth(1.6, UP + .6, t)) + 2 * clamp((t - HOP) / .8), turn = .42 - smooth(0, UP, t) * .2;
             look.set(a.x, FLOOR + lerp(.72, 1.05, smooth(UP, UP + .6, t)), lerp(z, body.z, clamp((t - HOP) / .8) * .6)); eye.set(x + Math.sin(turn) * far, FLOOR + 1.12, z + Math.cos(turn) * far);
-            // Then round ERIS's side to where play starts, in an arc that comes a little closer on the way, to stay clear of the workshop
+            // Then round ERIS's side to where play starts, in an arc that comes a little closer on the way, to stay clear of the workbench
             if (k > 0) { const { x: bx, z: bz } = body, p = cam.position, from = Math.atan2(eye.x - bx, eye.z - bz), to = Math.atan2(p.x - bx, p.z - bz), yaw = lerp(from, to < from ? to + 2 * PI : to, k), away = lerp(Math.hypot(eye.x - bx, eye.z - bz), Math.hypot(p.x - bx, p.z - bz), k) - Math.sin(k * PI) * 1.1; eye.set(bx + Math.sin(yaw) * away, lerp(eye.y, p.y, k), bz + Math.cos(yaw) * away); look.lerp(q.set(bx, FLOOR + 1.12, bz), k); }
             cam.position.copy(eye); cam.quaternion.setFromRotationMatrix(M.lookAt(eye, look, Y)); cam.updateMatrixWorld();
           },

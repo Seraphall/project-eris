@@ -1,4 +1,4 @@
-// The screens at the field station: what grows, who is out looking, and what the workshop can make.
+// The screens at the field station: what grows, who is out looking, and what the workbench can make.
 import { byId } from '../entries.js';
 import { sound } from '../sound.js';
 import { RESTS, SKILL, SKILLS } from '../bay/rules.js';
@@ -11,10 +11,12 @@ import { carried as items, dot } from './satchel.js';
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const said = k => { const { name } = ITEMS[k]; return k.startsWith('remedy_') ? name : name[0].toLowerCase() + name.slice(1); };       // an item's name inside a sentence
 const cost = r => r.uses ? `${r.n ?? 1} ${said(r.uses)}` : '';
-const NAMES = { greenhouse: 'Greenhouse', bay: 'Wildlife bay', workshop: 'Workshop', planter: 'Planter' };
+const NAMES = { greenhouse: 'Greenhouse', bay: 'Wildlife bay', workshop: 'Workbench', planter: 'Planter' };
 
-// On the ship, station is the planter and there is no bay. friends(): ids of the kinds befriended on this planet, or on any of them for the workshop. onGear(id) runs once a partner's gear is made, and onCell() once the battery has another bar. seen(id): is it in the log? onCraft(upgrade) runs once something is made, onCross(pair) once two beds are crossed, and onTake(plant) when a grown bed is emptied. bay: its own rules, see ../bay/rules.js. onFree(patient) runs once a patient is let go.
+// On the ship, station is the planter and there is no bay. friends(): ids of the kinds befriended on this planet, or on any of them for the workbench. onGear(id) runs once a partner's gear is made, and onCell() once the battery has another bar. seen(id): is it in the log? onCraft(upgrade) runs once something is made, onCross(pair) once two beds are crossed, and onTake(plant) when a grown bed is emptied. bay: its own rules, see ../bay/rules.js. onFree(patient) runs once a patient is let go.
 export function makePanel(box, { kit, station, bay, friends, seen, portrait, store, onCraft, onCross, onTake, onFree, onGear, onCell }) {
+  const ask = box.querySelector('#ask-guide');       // opens the page of the guide about this screen. Other screens that borrow the box go without it
+  let taught = '';       // the line of a lesson, on top of the screen
   let kind = '', drawn = '', bars = [];
   const body = box.querySelector('.body'), title = box.querySelector('h1');
   const button = (text, act, off = false, label) => { const b = el('button', { textContent: text, disabled: off }); if (label) b.setAttribute('aria-label', label); b.onclick = () => { act(); store(); draw(true); }; return b; };
@@ -65,12 +67,12 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
           ...(ripe ? [el('div', { className: 'pair' }, ...(w ? [button('Harvest', take(i, () => took(station.pick(i))))] : []), ...(c.rare ? [] : [button(`Lift ${LIFTED} seedlings`, take(i, () => { station.lift(i); sound.play('dig'); }))]))] : [bar(() => station.grown(i))])); return li;
       });
       const p = station.pair, cross = p ? [button(`Cross the ${names(p.a)} and the ${names(p.b)}`, () => { if (station.cross()) onCross?.(p); }, !p.free), ...(p.free ? [] : [el('p', { className: 'note', textContent: `Bed ${p.room + 1} has to be empty for what grows from it.` })])] : []; if (p) cross[0].className = 'main';
-      return [el('p', { className: 'note', textContent: one ? offered().length ? 'One bed, for a plant from any world. It likes the same climate here as in its own greenhouse.' : 'One bed, for a plant from any world. It takes the seeds, juice, berries and the like that ERIS collects from plants.' : !offered().length ? 'Collect seeds, juice, berries and the like from the plants on this planet, and grow them here.' : `Every plant likes one climate best. The closer a bed is to it, the faster the plant grows, and in a climate that is all wrong it won\'t grow. A plant that thrives gives twice as much and a remedy, and two different ones that thrive side by side can be crossed. ${station.crops.includes('hushcap') ? 'Hushcaps and nightbells give back more than they take. ' : ''}A grown bed can also be lifted as seedlings, for ground that was cut bare.` }), ...cross, el('ul', { className: 'rows' }, ...beds), ...carried([...TREATS, 'fibre', 'resin', 'cane', 'salt', 'silk', 'strut', 'wax', 'lace', 'rubber', 'lacquer', ...SEEDLINGS, ...FINDS])];
+      return [...(one || !offered().length ? [el('p', { className: 'note', textContent: one ? 'One bed, for a plant from any world.' : 'Nothing to plant yet. Plants outside have seeds and juice.' })] : []), ...cross, el('ul', { className: 'rows' }, ...beds), ...carried([...TREATS, 'fibre', 'resin', 'cane', 'salt', 'silk', 'strut', 'wax', 'lace', 'rubber', 'lacquer', ...SEEDLINGS, ...FINDS])];
     },
     bay() {
       const all = friends().filter(k => HELPERS[k]), sick = patient(), more = [...TREATS, bay.remedy, 'claw', 'spring', 'shell', 'tongue', 'down', 'lodestone', 'cinder', 'coil', 'glass', 'gasket', ...SEEDLINGS].filter(k => ITEMS[k]);
-      if (!all.length) return [...sick, el('p', { className: 'note', textContent: 'No friends here yet. Animals that ERIS befriends on this planet rest in the bay. One of them can come along, and the others can go looking for materials.' }), ...carried(more)];
-      return [...sick, el('p', { className: 'note', textContent: 'One friend can come along with ERIS. The others can go looking for things.' }), el('ul', { className: 'rows' }, ...all.map(k => {
+      if (!all.length) return [...sick, el('p', { className: 'note', textContent: 'No friends here yet.' }), ...carried(more)];
+      return [...sick, el('ul', { className: 'rows' }, ...all.map(k => {
         const h = HELPERS[k], a = station.away(k), what = `${h.yields} ${said(h.gives)}`, s = SKILLS[SKILL[k]], along = bay.partner === k, wise = bay.studied(k) ? ' Better at it since its study was finished.' : '', geared = kit.gear.has(k) ? kit.wears(k) ? ` It wears its ${gearOf(k).name.toLowerCase()}.` : ` Its ${gearOf(k).name.toLowerCase()} is hidden, and still works.` : '';
         const text = along ? `Coming along. ${s.text} ${s.how}${wise}${geared}` : a === null ? `${s.name}. ${s.text}${wise}${geared}` : a < 1 ? 'Out looking.' : `Back with ${what}.`;
         const take = button(along ? 'Let it rest' : 'Take along', () => { bay.take(along ? '' : k); sound.play(k, { treat: true }); }); if (along) take.className = 'on';
@@ -87,10 +89,10 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   };
   VIEWS.planter = VIEWS.greenhouse;
   // Drawn again only when something other than a progress bar changes, so buttons keep their focus
-  const key = () => JSON.stringify([kind, kit.bag, [...kit.upgrades], [...kit.gear], [...kit.plain], kit.battery.cells, ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), station.dials, Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends(), ...(!bay ? [] : [bay.partner, bay.stage, bay.wrong, bay.well(), bay.studies])])]);
+  const key = () => JSON.stringify([kind, taught, kit.bag, [...kit.upgrades], [...kit.gear], [...kit.plain], kit.battery.cells, ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), station.dials, Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends(), ...(!bay ? [] : [bay.partner, bay.stage, bay.wrong, bay.well(), bay.studies])])]);
   function draw(force) {
-    const now = key(); if (force || now !== drawn) { drawn = now; const at = box.contains(document.activeElement) && document.activeElement !== box.querySelector('.done') ? [...body.querySelectorAll('button')].indexOf(document.activeElement) : -1, top = box.scrollTop; bars = []; body.replaceChildren(...VIEWS[kind]()); box.scrollTop = top; if (at >= 0) { const all = [...body.querySelectorAll('button:not(:disabled)')]; (all[Math.min(at, all.length - 1)] || box.querySelector('.done')).focus({ preventScroll: true }); } }
+    const now = key(); if (force || now !== drawn) { drawn = now; const at = box.contains(document.activeElement) && document.activeElement !== box.querySelector('.done') ? [...body.querySelectorAll('button')].indexOf(document.activeElement) : -1, top = box.scrollTop; bars = []; body.replaceChildren(...(taught ? [el('p', { className: 'lesson', textContent: taught })] : []), ...VIEWS[kind]()); box.scrollTop = top; if (at >= 0) { const all = [...body.querySelectorAll('button:not(:disabled)')]; (all[Math.min(at, all.length - 1)] || box.querySelector('.done')).focus({ preventScroll: true }); } }
     for (const [i, share] of bars) i.style.width = `${(share() * 100).toFixed(1)}%`;
   }
-  return { get kind() { return kind; }, close() { kind = ''; }, show(k) { kind = k; title.textContent = NAMES[k]; box.setAttribute('aria-label', NAMES[k]); draw(true); box.scrollTop = 0; }, update() { if (kind) draw(false); } };
+  return { get kind() { return kind; }, teach(line) { taught = line; }, close() { kind = ''; ask.hidden = true; }, show(k) { kind = box.dataset.kind = k; ask.hidden = false; title.textContent = NAMES[k]; box.setAttribute('aria-label', NAMES[k]); draw(true); box.scrollTop = 0; }, update() { if (kind) draw(false); } };
 }

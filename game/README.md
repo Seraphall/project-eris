@@ -112,9 +112,9 @@ ERIS can walk onto the bay's deck. Friends rest there, each in a place that suit
 
 ### Gear for partners
 
-The workshop on the ship makes one piece of gear for each of the 24 partners, once ERIS has befriended that animal. It takes a bronze spring or a lodestone and two of something that grows on the animal's own world, and never uses up what a tool still needs. The animal wears it, in the bay and when it comes along. Gear doesn't count toward 100%.
+The workbench on the ship makes one piece of gear for each of the 24 partners, once ERIS has befriended that animal. It takes a bronze spring or a lodestone and two of something that grows on the animal's own world, and never uses up what a tool still needs. The animal wears it, in the bay and when it comes along. Gear doesn't count toward 100%.
 
-Each piece can be hidden and shown again, in the workshop or in the wildlife bay, and the workshop can do all of them at once. That only changes how the animal looks: hidden gear still works (`kit.plain`).
+Each piece can be hidden and shown again, at the workbench or in the wildlife bay, and the workbench can do all of them at once. That only changes how the animal looks: hidden gear still works (`kit.plain`).
 
 | Skill | Gear | What it does |
 | --- | --- | --- |
@@ -155,7 +155,7 @@ The first place in the game, and the way to all the others.
 
 ![The title screen, the walk up the ramp and the launch](docs/launch.jpg)
 
-- **Charging bay:** where ERIS wakes up, with the workshop across from the cradle. The way out teaches scanning and jumping.
+- **Charging bay:** where ERIS wakes up, with the workbench across from the cradle. The way out teaches scanning and jumping.
 - **Navigation:** the star map. It is also in ERIS's menu everywhere on the ship, where every planet is listed with how far it has healed.
 - **Observatory:** the ecodomes, to walk between and lean in to.
 - **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
@@ -166,6 +166,12 @@ The first place in the game, and the way to all the others.
 Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
 
 While a player is new, a marker floats over the next objective, or waits at the edge of the screen and points the way. The button it takes glows, and the goal box ticks off what is done. This lasts from the wake-up until the first find on the first planet, so it never gives away a puzzle. `src/guide.js` has the rules, and each place names its next step in `lead()`.
+
+After that, lessons take over (`src/lessons.js`). A lesson waits until its thing first becomes possible, on whichever world that is, and shows one short line at a time with the same marker. It waits while ERIS is busy with a puzzle, goes quiet for a while when nobody follows it, and never comes back once it is done or waved away. *Lessons* in the settings turns them off. Each one leaves a page in the guide. A new system adds its own entry to `LESSONS`; one without steps only adds its page, and `ui.tell(..., { learn: id })` adds a page together with a message.
+
+The book button opens the log with three pages: *Collection*, *Guide* and *Messages*. `ui.tell()` keeps every message for reading again, by place, unless it is given `keep: false`, which is for short confirmations and for anything the log or the archive keeps already. Pages, messages and tips that were shown belong to the save (`src/notes.js`).
+
+The line under the goal follows the tool that a world has the parts for, and names one part that can be had right now (`src/station/parts.js`). Tapping it makes ERIS point there, and so does asking for the goal a second time while ERIS is still pointing. A use that gives an ancient part says so with `part`.
 
 Tapping the goal box makes ERIS point at the nearest thing that goal still takes, on every planet and aboard, at any time in the game. What is done already is left out. `goal()` of each place returns its line together with a function that lists those things, so a new goal needs both. Moving, or using something, ends the pointing. A use can also have ERIS point at something by itself, with `pointAt(place)`.
 
@@ -259,7 +265,7 @@ On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried emb
 
 Damage shows on ERIS: scuffs and soot that grow as the battery drops, frost when it is cold, a red glow when it is hot, sparks when it is hit, and a limp on the last bar. At zero ERIS shuts down and wakes in its cradle on the ship with the same scene as loading a game. Nothing is lost, and the base comes back too. Nothing may say who brings ERIS back.
 
-*Recharge in the pod* at the base fills the battery, and so does *Recharge in the cradle* in the ship's charging bay. Going back to the ship doesn't by itself, so the damage and the bars stay until then. Loading a game always starts with a full battery, because ERIS wakes up in the cradle. The workshop makes up to four more bars out of ancient parts that no tool needs any more.
+*Recharge in the pod* at the base fills the battery, and so does *Recharge in the cradle* in the ship's charging bay. Going back to the ship doesn't by itself, so the damage and the bars stay until then. Loading a game always starts with a full battery, because ERIS wakes up in the cradle. The workbench makes up to four more bars out of ancient parts that no tool needs any more.
 
 The rules are in `src/battery.js`, the sparks and the look in `src/hurt.js` and `concepts/eris/kit.js`, the pod scene in `src/charge.js`, and the cradle scene is `charge()` in `src/ship/ship.js`.
 
@@ -283,11 +289,11 @@ To compare the looks and the cost of a change, build and then run `node tools/lo
 
 ## The field station
 
-Two buildings unfold beside the pod on every planet once the base is up, and the workshop is on the ship. A gold marker floats over one that has something ready.
+Two buildings unfold beside the pod on every planet once the base is up, and the workbench is on the ship. A gold marker floats over one that has something ready.
 
 - **Greenhouse:** three beds. They only take plants from the planet the greenhouse stands on. Threadgrass grows into fibre and thirstbulbs into resin. Hushcaps and nightbells give back more spores and nectar than they take.
 - **Wildlife bay:** animals befriended on that planet rest here. One can come along, and the others can be sent out. Each kind brings back something else, such as the claws that mud skitters dig up.
-- **Workshop:** in the ship's charging bay. It turns materials and salvaged ancient parts into upgrades for ERIS, and lists the ones that aren't made yet. The fitted ones are in ERIS's menu. On a planet, a message says when ERIS has everything for one.
+- **Workbench:** in the ship's charging bay. It turns materials and salvaged ancient parts into upgrades for ERIS, and lists the ones that aren't made yet. The fitted ones are in ERIS's menu. On a planet, a message says when ERIS has everything for one.
 
 The satchel and upgrades go with ERIS to every planet. Beds and helpers belong to one planet's station and carry on, by time played, while ERIS is somewhere else.
 

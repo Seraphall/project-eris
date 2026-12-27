@@ -1,4 +1,4 @@
-// The field station's buildings: a greenhouse and a wildlife bay that unfold beside the pod once the base is up. The workshop is on the ship.
+// The field station's buildings: a greenhouse and a wildlife bay that unfold beside the pod once the base is up. The workbench is on the ship.
 // Also the grips on ERIS's hands. What the buildings do is in rules.js, and where they stand is in places.js.
 import * as T from 'three';
 import ERIS from '../eris.js';
@@ -71,7 +71,7 @@ export function buildStation(scene, { modelOf, wears = () => false, station, fri
   };
 }
 
-// The workshop, which stands on the ship. ready: is there something it can make now?
+// The workbench, which stands on the ship. ready: is there something it can make now?
 export function buildWorkshop(parent, at, yaw) {
   const g = group(parent, at, 'workshop'); g.rotation.y = yaw; const { arm, elbow, wrist, top } = BUILD.workshop(g), mark = add(g, new T.OctahedronGeometry(.13, 0), amber(), [0, top, 0]); mark.castShadow = mark.visible = false; mark.scale.y = 1.5; let busy = 0;
   return {
