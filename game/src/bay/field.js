@@ -89,7 +89,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
     p.v += ((d > .15 && !p.treat ? .5 : 0) - p.v) * Math.min(1, dt * 5); if (d <= .15) return; const x = p.x + dx / d * p.v * dt, z = p.z + dz / d * p.v * dt; if (shut(x, z, p.y)) return stop(); p.x = x; p.z = z; p.walked += p.v * dt; turn(p, to, Math.min(1, dt * 4));
   }
   const mark = add(scene, glint, spark, [lying.x, places.patient.y + 1.5, lying.z]); mark.castShadow = false; mark.visible = false; let ring = null;
-  function wear() { if (ring) return; const b = new T.Box3().setFromObject(sick.g), w = clamp((b.max.x - b.min.x) / patient.size * .22, .07, .16); ring = add(sick.g, new T.TorusGeometry(w, .022, 5, 10), band, [0, (b.max.y - b.min.y) / patient.size * .42, .02], [PI / 2, 0, 0]); }
+  function wear() { if (ring) return; const b = new T.Box3().setFromObject(sick.g), w = patient.id === 'hopper' ? .195 : clamp((b.max.x - b.min.x) / patient.size * .22, .07, .16); ring = add(sick.g, new T.TorusGeometry(w, .022, 5, 10), band, [0, (b.max.y - b.min.y) / patient.size * .42, .02], [PI / 2, 0, 0]); sick.g.updateMatrixWorld(true); sick.g.children.find(o => o.isGroup)?.attach(ring); }       // on its body, so that it goes along in a leap
   function lift(on) { carried = on; if (on) { lap.add(sick.g); sick.g.position.set(0, -.12, 0); sick.g.rotation.set(0, PI / 2, 0); sick.g.scale.setScalar(patient.size * .72); } else { scene.add(sick.g); sick.g.scale.setScalar(patient.size); } }
 
   // --- Studies: watch an animal that is in the log, from a little way off and without moving
