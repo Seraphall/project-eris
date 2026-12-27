@@ -5,6 +5,7 @@ import * as T from 'three';
 import { FISH, FIXTURES, PANE, PLANTER, makeFixtures } from '../src/ship/fixtures.js';
 import { GEAR, HOMES, PARTNERS, canMake, makeGear, met, needsOf, showGear, titleOf } from '../src/bay/gear.js';
 import { SKILL } from '../src/bay/rules.js';
+import { DRAWN, blank, fit, keepArt, poolOf, readArt, stepsOf } from '../src/ship/frost-art.js';
 import { CROPS, HELPERS, ITEMS, UPGRADES, homeOf, makeKit, makeStation } from '../src/station/rules.js';
 import { LIKES, RARES } from '../src/station/climate.js';
 import { PLANETS } from '../src/entries.js';
@@ -58,4 +59,14 @@ test('all gear sits on the animal: close to it, and not a second animal in size'
 test('gear that is hidden is still there, and stays hidden in the save', () => {
   const kit = makeKit({ gear: ['dewback', 'pipfox'], plain: ['pipfox', 'mosshare', 3] }); assert.ok(kit.wears('dewback') && !kit.wears('pipfox') && !kit.wears('mosshare')); assert.deepEqual(kit.save().plain, ['pipfox']);
   showGear(kit, 'dewback', false); showGear(kit, 'mosshare', false); const again = makeKit(kit.save()); assert.ok(!again.wears('dewback')); assert.ok(again.gear.has('dewback')); assert.deepEqual([...again.plain].sort(), ['dewback', 'pipfox']); showGear(again, 'dewback', true); assert.ok(again.wears('dewback'));
+});
+test('the frost can grow every plant it says it can, in order and on the glass', () => {
+  const all = poolOf(Object.keys(DRAWN)), plants = PLANETS.flatMap(p => p.entries).filter(e => e.kind === 'Plant').map(e => e.id); assert.equal(poolOf([]).length, 4); assert.ok(poolOf(['nope', 'toString']).length === 4); for (const id of Object.keys(DRAWN)) assert.ok(plants.includes(id), id); for (const id of plants) assert.ok(id === 'hushcap' || DRAWN[id], `${id} has no drawing`);
+  for (const id of all) { const s = stepsOf(id); assert.ok(s.length > 60, id); assert.deepEqual(stepsOf(id), s); s.forEach((q, i) => { assert.ok(!i || q.t >= s[i - 1].t, id); assert.ok(q.t < 4 && q.b > 0 && q.p[0] > -.02 && q.p[0] < 1.02 && q.p[1] > -.02 && q.p[1] < 1.02, `${id} at ${q.p}`); }); } assert.deepEqual(stepsOf('toString'), []);
+});
+test('what is on the glass comes back from the save the same, and all of it fits a pane of any size', () => {
+  const art = blank(364.4, 682, 'fern'); art.lines.push({ w: 18, t: 99, p: [10, 20, 300, 400] }, { w: 18, t: .5, p: [-40, 700] }); assert.deepEqual(readArt(JSON.parse(JSON.stringify(keepArt(art)))), art);
+  for (const [w, h] of [[1024, 769], [600, 200], [300, 900]]) { const f = fit(art, w, h); for (const [x, y] of [[0, 0], [364, 682], [300, 400], [-40, 700]]) { const X = x * f.k + f.x, Y = y * f.k + f.y; assert.ok(X > -.01 && X < w + .01 && Y > -.01 && Y < h + .01, `${w} x ${h}`); } }
+  for (const bad of [null, 5, {}, { w: 0, h: 4 }, { w: 'a', h: 20 }]) assert.equal(readArt(bad), null); assert.deepEqual(readArt({ w: 100, h: 100, plant: 'x', lines: [{ w: 9, p: [1] }, 3, { w: 9, p: [1, 'b'] }] }), blank(100, 100));
+  const long = blank(100, 100); for (let i = 0; i < 40; i++) long.lines.push({ w: 9, t: 99, p: Array(1000).fill(i) }); const kept = keepArt(long); assert.equal(kept.lines.length, 24); assert.equal(kept.lines.at(-1).p[0], 39); assert.equal(long.lines.length, 40);
 });

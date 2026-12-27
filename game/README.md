@@ -190,11 +190,11 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 Three old fixtures aboard have each lost an ancient part. ERIS mends each with a spare one: a part that a tool still needs stays in the satchel. They are only for enjoyment. Nothing here counts toward 100%, and no text says who used them before.
 
 - **Listening horn** (archive, bronze tongue): plays the music of any world ERIS has been to, in its healed version once that world has recovered, and the call of any animal in the logs. The music keeps playing around the ship until it is switched off or the pod launches.
-- **Frost window** (pod bay, cold coil): the wide pane frosts over, and the frost grows into a drawing of a plant from the logs. Rubbing the glass with a finger or the mouse leaves clear lines. With keys or a controller, move the ring and hold jump. Drawings are not saved.
+- **Frost window** (pod bay, cold coil): a minigame on a page of its own, with the real view from that window behind the glass. The frost grows feathery white plants: four that always come up, and one for every plant in the logs. Rubbing the glass with a finger or the mouse leaves clear lines, and so does holding jump while moving with the keys or a stick. The button for the next target grows another plant. Whatever is on the glass stays there after stepping back, and in the save (`ship.frost`, kept as points).
 - **Glass tank** (observatory, old gasket): fills with water, and the fish in the logs swim in it.
 - **Planter** (observatory, no part needed): one bed with the same three dials as a greenhouse, for any plant from any world. It has power once the first world has recovered. A rare plant grown here goes in the log of the world it comes from.
 
-What each fixture needs, says and where it stands is in `src/ship/fixtures.js`, `toys.js` runs them, `fixture-models.js` and `frost.js` draw them.
+What each fixture needs, says and where it stands is in `src/ship/fixtures.js`, `toys.js` runs them, `fixture-models.js` and `frost.js` draw them. The plants that the frost can grow are in `frost-art.js`.
 
 ## Plants and animals
 

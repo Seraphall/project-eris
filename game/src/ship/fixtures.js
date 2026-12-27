@@ -16,7 +16,7 @@ export const FIXTURES = {
 };
 export const PLANTER = { name: 'Planter', x: 2.24, z: -13.66, y: 1.1, r: 2 }, WIDE = .62;       // WIDE: half the width of the tank and of the planter
 // The pane that frosts over: the middle of the pod bay's long window
-export const PANE = { x: 9.2, z: -17, w: 2.33, y0: 1, y1: 2.75 }, STAND = { x: 10.62, z: -17.75, yaw: -.35 };       // STAND: where ERIS stands while the pane is being drawn on
+export const PANE = { x: 9.2, z: -17, w: 2.33, y0: 1, y1: 2.75 };
 // The fish that turn up in the tank once they are in the log: which world each lives on, how many, how long they are in there, in metres,
 // and whether the model is a whole school, of which each one here is a single fish
 export const FISH = { silverskip: ['coast', 4, .2, true], glassfin: ['ice', 3, .2], threadfin: ['city', 8, .1, true], drifteel: ['city', 1, .46], dripnewt: ['sky', 1, .22] };
