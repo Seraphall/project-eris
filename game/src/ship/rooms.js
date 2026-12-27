@@ -2,6 +2,8 @@
 // It joins the observatory that space.js already has on the ship's roof, so positions are in the ship's own space. Everything lies along x = 0: the cockpit is in the bow, at -z,
 // then the charging bay, hall and navigation room, with the archive and the pod bay in the wings, and the observatory at the stern.
 
+import { FIXTURES, PLANTER, WIDE } from './fixtures.js';
+
 export const FLOOR = 3.76, TALL = 3.7, DOOR = 2.95;                    // height of the deck, of a room, and of a doorway
 export const DOME = { x: 0, z: -10.4, r: 5.3 };                        // the observatory
 export const WORLDS = 6, TURN = 1.9, RING = 3.1;                       // its ecodomes stand on a ring, spread this far to each side of straight ahead
@@ -65,6 +67,7 @@ cyl('starmap', SPOTS.starmap.x, SPOTS.starmap.z, 1.12, 1.85);       // as high a
 box('archive', -11.65, -10.75, MID - .62, MID + .62, -.5, 1.05); for (const z of RACKS) box('racks', -14.6, -7, z - .35, z + .35, -.5, 2.6);
 cyl('pod', SPOTS.droppod.x, SPOTS.droppod.z, 1.32, 2.3); box('shelf', 8, 14.4, -25.5, -24.9, -.5, 1.1);
 for (const [x, z] of TUBS) box('tub', x - .5, x + .5, z - .5, z + .5, -.5, .55);
+cyl('horn', FIXTURES.horn.x, FIXTURES.horn.z, .62, TALL); for (const p of [FIXTURES.tank, PLANTER]) cyl('stand', p.x, p.z, WIDE, TALL);
 // Crates: turn, and how many on top of each other
 export const CRATES = [{ x: -2.75, z: -31.3, turn: .15, n: 2 }, { x: 2.8, z: -31.25, turn: -.2, n: 1 }, { x: 6.75, z: -24.75, turn: .1, n: 2 }, { x: 14.2, z: -17.85, turn: -.15, n: 1 }];
 for (const c of CRATES) cyl('crate', c.x, c.z, .58, c.n * .78);

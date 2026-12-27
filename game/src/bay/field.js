@@ -12,7 +12,9 @@ import { sound } from '../sound.js';
 import { BIG, FLIES } from '../station/seats.js';
 import { ITEMS } from '../station/rules.js';
 import { layOut } from './layout.js';
+import { BETTER } from './gear.js';
 import { finds } from './rules.js';
+import { wear as dress } from './wear.js';
 import { STUDIES, TOPICS } from './studies.js';
 
 const { mat, add, group } = ERIS, PI = Math.PI, SWIFT = ['skitter', 'tilecrab'];       // these two walk sideways
@@ -39,7 +41,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
     a.y = floor(a.x, a.z, body.y + .4); a.show = 0; a.stuck = 0; a.v = 0;
   }
   function swap(id) {
-    a?.g.removeFromParent(); a = null; shown = id; if (!id) return; const { g, pose } = modelOf(id), size = BIG.includes(id) ? .85 : 1; g.scale.setScalar(size); scene.add(g); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    a?.g.removeFromParent(); a = null; shown = id; if (!id) return; const made = modelOf(id), { g, pose } = made; if (kit.gear.has(id)) dress(id, made); const size = BIG.includes(id) ? .85 : 1; g.scale.setScalar(size); scene.add(g); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     a = { id, g, pose, size, fly: FLIES.includes(id), seed: 3, walked: 0, yaw: 0, face: 0, v: 0, x: 0, y: 0, z: 0, show: 0, on: true, job: null, treat: '', side: SWIFT.includes(id) ? PI / 2 : 0, stuck: 0 }; appear();
   }
   // One step toward a place. It feels its way round what is in the way, and gives up after a while. Returns how far it still is.
@@ -49,9 +51,9 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
     a.stuck += dt * 2; a.v = 0; a.hand = -(a.hand || 1); return d;
   }
   const rest = () => { const top = Math.max(floor(a.x, a.z, a.y), wet(a.x, a.z) - .12); return a.fly ? Math.max(top + .9, body.y + 1.25) + Math.sin(clock * 1.7) * .12 : top; };
-  const more = () => bay.studied(a.id) ? 1 : 0;
+  const more = () => bay.studied(a.id) ? 1 : 0, geared = () => kit.gear.has(a.id);
   function pay(list, n, title) {
-    const k = any(list), got = n + more(); kit.gain(k, got); sound.play('pop'); ui.tell(title, `${got} ${ITEMS[k].name.toLowerCase()}, now in the satchel.`, { sec: 5 }); feel('happy', 2.4, .2); store();
+    const k = any(list), got = n + more() * (geared() && bay.skill === 'fetch' ? 2 : 1); kit.gain(k, got); sound.play('pop'); ui.tell(title, `${got} ${ITEMS[k].name.toLowerCase()}, now in the satchel.`, { sec: 5 }); feel('happy', 2.4, .2); store();
   }
   // What it does when it isn't just following
   const JOBS = {
@@ -62,11 +64,11 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
     },
     dig(j, dt) {
       const far = walk(j.to.at, 3, dt, .5); if (far > .6 && j.t < 6) return true; a.v = 0; a.treat = 'eat'; j.dug = (j.dug || 0) + dt; if ((j.say -= dt) < 0) { j.say = .45; sound.play('dig', { at: a }); dust.puff(j.to.at.x, j.to.at.y - .2, j.to.at.z, 4, 1); }
-      if (j.dug < 2.2) return true; bay.empty(j.to.key); const rare = `rare_${bay.here}`; if (ITEMS[rare] && Math.random() < .16) { kit.gain(rare, 1); sound.play('found'); ui.tell(ITEMS[rare].name, 'It was buried deep, and it looks different from the others. The greenhouse can grow it.', { sec: 8 }); feel('surprised', 2.6, .2); store(); } else pay(loot, 1, 'Dug up'); return false;
+      if (j.dug < 2.2) return true; bay.empty(j.to.key); const rare = `rare_${bay.here}`; if (ITEMS[rare] && Math.random() < (geared() ? BETTER.rare : .16)) { kit.gain(rare, 1); sound.play('found'); ui.tell(ITEMS[rare].name, 'It was buried deep, and it looks different from the others. The greenhouse can grow it.', { sec: 8 }); feel('surprised', 2.6, .2); store(); } else pay(loot, 1, 'Dug up'); return false;
     },
     fetch(j, dt) {
       const out = j.phase !== 'back', to = out ? j.to.at : { x: body.x, z: body.z }, d = Math.hypot(to.x - a.x, to.z - a.z), speed = 5.2, dx = to.x - a.x, dz = to.z - a.z, go = Math.min(d, speed * dt); if (d > .01) { a.x += dx / d * go; a.z += dz / d * go; turn(a, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); } a.v = go / dt; a.walked += go;
-      j.lift = out ? j.to.at.y + .1 : lerp(j.to.at.y, body.y + 1.2, smooth(j.far || 6, 1.4, d)); if (out && d < .25) { j.wait = (j.wait || 0) + dt; a.v = 0; if (j.wait > .8) { j.phase = 'back'; j.far = Math.hypot(body.x - a.x, body.z - a.z); bay.empty(j.to.key); sound.play(a.id, { at: a, treat: true }); } } if (!out && d < 1.3) { pay(loot, 2, 'Fetched'); return false; } return j.t < 40;
+      j.lift = out ? j.to.at.y + .1 : lerp(j.to.at.y, body.y + 1.2, smooth(j.far || 6, 1.4, d)); if (out && d < .25) { j.wait = (j.wait || 0) + dt; a.v = 0; if (j.wait > .8) { j.phase = 'back'; j.far = Math.hypot(body.x - a.x, body.z - a.z); bay.empty(j.to.key); sound.play(a.id, { at: a, treat: true }); } } if (!out && d < 1.3) { pay(loot, geared() ? 4 : 2, 'Fetched'); return false; } return j.t < 40;
     },
   };
   const start = (kind, to) => { a.job = { kind, to, t: 0, say: 0 }; a.stuck = 0; sound.play(a.id, { at: a, treat: true }); feel('happy', 1.6, .1); };
@@ -97,7 +99,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   const uses = game => [
     { get text() { return a && bay.skill === 'track' ? `Ask the ${name(a.id)} to search` : a ? `Pet the ${name(a.id)}` : ''; }, only: 'partner', quiet: true, move: 'look', at: spot, r: 2.4, on: () => !!a && shows() && !a.job, run() {
       if (bay.skill !== 'track') { a.treat = 'pet'; a.pet = 1.8; sound.play(a.id, { at: a, treat: true }); return feel('love', 2, .2); }
-      const near = ok => targets.filter(t => t.on !== false && byId[t.id] && ok(t) && (!at.sees || at.sees(t))).map(t => ({ t, d: Math.hypot(t.x - body.x, t.z - body.z) })).filter(q => q.d < SEEK[more()] && q.d > 1).sort((x, y) => x.d - y.d)[0], list = near(t => !ui.log.has(t.id)) || near(wild);       // with nothing left to scan close by, it looks for animals that are still wild
+      const near = ok => targets.filter(t => t.on !== false && byId[t.id] && ok(t) && (!at.sees || at.sees(t))).map(t => ({ t, d: Math.hypot(t.x - body.x, t.z - body.z) })).filter(q => q.d < SEEK[more()] + (geared() ? BETTER.seek : 0) && q.d > 1).sort((x, y) => x.d - y.d)[0], list = near(t => !ui.log.has(t.id)) || near(wild);       // with nothing left to scan close by, it looks for animals that are still wild
       if (list) { start('track', list.t); ui.tell('It has a scent', `Follow the ${name(a.id)}. It waits when ERIS falls behind.`, { sec: 5 }); } else { a.treat = 'pet'; a.pet = 1.4; feel('confused', 2.2, .1); ui.tell('Nothing new here', `The ${name(a.id)} turned in a circle and sat down. Everything close by is in the log already, and nothing here is still wild. Or it is hiding.`, { sec: 6 }); }
     } },
     ...mounds.map((m, i) => ({ get text() { return bay.skill === 'dig' ? `Let the ${name(bay.partner)} dig` : 'Look at the mound'; }, only: 'mound' + i, move: 'look', at: m.at, r: 2.6, on: () => shows() && bay.full(m.key) && !a?.job && m.at.y > wet(m.at.x, m.at.z), run() {
@@ -128,7 +130,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
           if (a.pet > 0 && (a.pet -= dt) <= 0) a.treat = '';
           if (a.job) { a.job.t += dt; const j = a.job; if (!JOBS[j.kind](j, dt)) { a.job = null; a.treat = ''; } } else if (d > NEAR + (a.v > .1 ? 0 : .9)) walk(body, Math.max(1.6, Math.min(6.2, Math.hypot(body.vx, body.vz) * 1.08 + (d - NEAR) * .8)), dt, NEAR); else { a.v *= Math.exp(-dt * 8); a.stuck = 0; }
           const y = a.job?.lift ?? rest(); a.y += (y - a.y) * (Math.abs(y - a.y) > 4 && !a.job ? 1 : Math.min(1, dt * (a.job?.lift !== undefined ? 5 : 12))); a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, a.size * smooth(0, 1, a.show))); if (a.life) a.life.tall = 1; pose(a, dt, t + 3, body);
-          Object.assign(spot, { x: a.x, y: a.y + (a.fly ? 0 : .35), z: a.z }); body.hush = bay.skill === 'calm' && d < CALM + more() * 5;
+          Object.assign(spot, { x: a.x, y: a.y + (a.fly ? 0 : .35), z: a.z }); body.hush = bay.skill === 'calm' && d < CALM + more() * 5 + (geared() ? BETTER.calm : 0);
         }
       }
       // The patient

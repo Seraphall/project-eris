@@ -108,6 +108,19 @@ ERIS can walk onto the bay's deck. Friends rest there, each in a place that suit
 - **Hurt animals:** each planet has one, not far from the base. ERIS carries it to the bay's table, a scan there hints at how it should rest, and a remedy from the greenhouse heals it in a minute of play. After it is let go it stays around, with a coral band.
 - Where mounds, bundles and the hurt animal are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save.
 
+### Gear for partners
+
+The workshop on the ship makes one piece of gear for each of the 24 partners, once ERIS has befriended that animal. It takes a bronze spring or a lodestone and two of something that grows on the animal's own world, and never uses up what a tool still needs. The animal wears it, in the bay and when it comes along. Gear doesn't count toward 100%.
+
+| Skill | Gear | What it does |
+| --- | --- | --- |
+| Track | Bell collar | Finds things from 35 m further away |
+| Dig | Claw caps | Half of the mounds have rare seeds, instead of one in six |
+| Fetch | Light harness | Brings back twice as much from one trip |
+| Calm | Weighted blanket | Keeps shy animals calm 5 m further out |
+
+The rules are in `src/bay/gear.js`. `src/bay/wear.js` fits each piece to the model by feeling for its skin, so a new partner only needs a line in `FIT`.
+
 ## The greenhouse, hybrids and rings
 
 - **Climates:** each of the three beds has light, water and warmth, in three steps. The climate decides how fast a plant grows: with none of the three right it won't, with one it is slow (half speed), with two average, and with all three fast (double speed). The plant shows what is wrong. With all three right, a grown plant thrives: twice the harvest, and a remedy for the wildlife bay. The answers are `LIKES` in `src/station/climate.js`.
@@ -169,6 +182,17 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 - Where ERIS stands and the camera looks from is `leanAt` in `src/ship/rooms.js`.
 - It shows the game in the autosave. "Start over" on a planet empties that planet's dome.
 - A new planet gets its dome from the `dome` part of its own file. Nothing has to be added in `src/observatory.js`.
+
+### Fixtures and the planter
+
+Three old fixtures aboard have each lost an ancient part. ERIS mends each with a spare one: a part that a tool still needs stays in the satchel. They are only for enjoyment. Nothing here counts toward 100%, and no text says who used them before.
+
+- **Listening horn** (archive, bronze tongue): plays the music of any world ERIS has been to, in its healed version once that world has recovered, and the call of any animal in the logs. The music keeps playing around the ship until it is switched off or the pod launches.
+- **Frost window** (pod bay, cold coil): the wide pane frosts over, and the frost grows into a drawing of a plant from the logs. Rubbing the glass with a finger or the mouse leaves clear lines. With keys or a controller, move the ring and hold jump. Drawings are not saved.
+- **Glass tank** (observatory, old gasket): fills with water, and the fish in the logs swim in it.
+- **Planter** (observatory, no part needed): one bed with the same three dials as a greenhouse, for any plant from any world. It has power once the first world has recovered. A rare plant grown here goes in the log of the world it comes from.
+
+What each fixture needs, says and where it stands is in `src/ship/fixtures.js`, `toys.js` runs them, `fixture-models.js` and `frost.js` draw them.
 
 ## Plants and animals
 
@@ -498,7 +522,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 
 - `src/main.js`: starts the game, runs the loop and hands over between the title, the ship and the planets
 - `src/front.js`: the title, saves and star map, and the words beside an ecodome
-- `src/ship/`: the inside of the ship. `ship.js` puts it together, `rooms.js` is the layout and `records.js` the archive's records (both without rendering), `parts.js` the rooms and things in them, and `archive.js` the archive's screen
+- `src/ship/`: the inside of the ship. `ship.js` puts it together, `rooms.js` is the layout and `records.js` the archive's records (both without rendering), `parts.js` the rooms and things in them, `archive.js` the archive's screen, `fixtures.js` the horn, window, tank and planter (without rendering), `toys.js` what they do, and `fixture-models.js` and `frost.js` how they look
 - `src/space.js`: the space around the ship, the planets, the title screen's view and the launch
 - `src/flight.js`: thruster flames and re-entry heat
 - `src/arrive.js`: the first landing on a planet

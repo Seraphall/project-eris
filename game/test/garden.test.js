@@ -30,7 +30,7 @@ test('every crop likes a climate that the planet did not start with in at least 
   assert.deepEqual(signs('threadgrass', LIKES.threadgrass), []); assert.equal(signs('threadgrass', { light: 0, water: 2, warmth: 1 }).length, 2); assert.equal(right('springbulb', { light: 0, water: 0, warmth: 0 }).length, 3);
 });
 test('the right climate doubles the harvest and gives a remedy', () => {
-  const c = clock(), kit = makeKit({ bag: { seeds: 4 } }), s = makeStation(kit, c.now, null, ['threadgrass', 'thirstbulb'], 'meadow'); s.set(0, 'warmth', 1); s.plant(0, 'threadgrass'); c.t += 61; assert.ok(!s.thriving(0)); assert.deepEqual(s.pick(0), { gives: 'fibre', yields: 2, remedy: 0 }); assert.equal(kit.bag.fibre, 2);
+  const c = clock(), kit = makeKit({ bag: { seeds: 4 } }), s = makeStation(kit, c.now, null, ['threadgrass', 'thirstbulb'], 'meadow'); s.set(0, 'warmth', 1); s.plant(0, 'threadgrass'); c.t += 61; assert.ok(!s.thriving(0)); assert.deepEqual(s.pick(0), { gives: 'fibre', yields: 2, remedy: 0, home: 'meadow' }); assert.equal(kit.bag.fibre, 2);
   s.plant(0, 'threadgrass'); for (const d in DIALS) s.set(0, d, LIKES.threadgrass[d]); assert.ok(!s.thriving(0), 'not before it is grown'); c.t += 61; assert.ok(s.thriving(0)); s.pick(0); assert.equal(kit.bag.fibre, 6); assert.equal(kit.bag.remedy_meadow, 1);
   s.set(0, 'light', 7); s.set(0, 'smell', 1); assert.deepEqual(s.dials[0], LIKES.threadgrass);
 });

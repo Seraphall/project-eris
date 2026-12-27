@@ -2,7 +2,7 @@
 //   sound.play('gate', { at: { x, z } })        plays once; leave out `at` for sounds that belong to ERIS or the menus
 //   sound.loop('stream', .5, { at: { x, z } })  sets how loud a lasting sound is; 0 fades it out
 //   sound.music('meadow', { health, night, hush })  says every frame where ERIS is and how things are there; music/band.js does the rest
-//   sound.score('ending')                       plays a piece instead of the place's own music; sound.score('') goes back
+//   sound.score('ending', state)                plays a piece instead of the place's own music; sound.score('') goes back
 import { EFFECTS, MIX, buildLoop, makeKit } from './sfx.js';
 import { makeBand } from './music/band.js';
 
@@ -40,7 +40,7 @@ export function makeDesk(ctx) {
 
 const KEYS = { effects: 'eris.volume', music: 'eris.music' }, LOUD = { effects: .8, music: .7 };
 export const sound = (() => {
-  let ctx = null, desk = null, band = null, store = null, woken = -1e9, resting = 0, piece = ''; const volume = { ...LOUD }, before = { ...LOUD }, watch = [];
+  let ctx = null, desk = null, band = null, store = null, woken = -1e9, resting = 0, piece = '', mood = {}; const volume = { ...LOUD }, before = { ...LOUD }, watch = [];
   const any = () => volume.effects > 0 || volume.music > 0, live = () => !!desk && volume.effects > 0 && (ctx.state === 'running' || performance.now() - woken < 1000);
   // Called when the page opens, which is enough where the browser lets a game make sound by itself, as for an installed one.
   // Then on every press: elsewhere the first one is allowed to start the sound, and phones sometimes need another after a call or a locked screen
@@ -64,8 +64,8 @@ export const sound = (() => {
     // ms: how much of this frame may go into getting instruments ready
     // Everything off, or back to how it was
     mute() { const off = any(); for (const k in volume) volume[k] = off ? 0 : before[k]; apply(); },
-    music(id, state, ms = 3) { if (!band || !volume.music) { if (band?.playing) band.stop(); return; } band.set(piece || id, piece ? {} : state); band.prepare(ms); },
-    score(name = '') { piece = name; },
+    music(id, state, ms = 3) { if (!band || !volume.music) { if (band?.playing) band.stop(); return; } band.set(piece || id, piece ? mood : state); band.prepare(ms); },
+    score(name = '', state = {}) { piece = name; mood = state; },
     listen(x, z, yaw) { desk?.listen(x, z, yaw); }, under(k) { desk?.under(k); },       // under: how far the ears are under water, 0 to 1
     play(name, o) { if (live() && desk.play(name, o)) band.moment(name, o?.wait); },
     // The page has just reloaded itself, halfway through a trip. Browsers that let the sound go on do so because the player pressed something on the page before; the others wait for the next press.
