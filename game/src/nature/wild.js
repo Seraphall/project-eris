@@ -13,8 +13,9 @@ import { sound } from '../sound.js';
 import { beastOf } from './beasts.js';
 import { KINDS, STRIKE, makeRage } from '../danger/temper.js';
 
+const PITCH = { rootboar: .7, galewarden: 1.6, rimehorn: .8, thunderhare: 2, gateclaw: .6 };       // how deep each hostile animal threatens
 const { group } = ERIS, PI = Math.PI, SEEN = 52, any = (a, b) => a + Math.random() * (b - a), turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
-const TALK = { heron: [14, 30, 26], cupsnail: [6, 14, 9], tuftling: [4, 10, 12], ridgeclaw: [6, 13, 20], mistback: [6, 13, 12], capling: [5, 12, 12], veilswift: [3, 8, 34], sailback: [5, 12, 14], dunepip: [4, 9, 12], foamgull: [4, 11, 44], flurrykin: [4, 9, 14], mosshare: [6, 14, 10], thawgoose: [4, 10, 46], drizzlebell: [4, 10, 14], rootpup: [5, 12, 14], kitefinch: [2, 6, 32], gutterfrog: [3, 8, 16], sillmarten: [5, 12, 13], rooftern: [5, 12, 40] };       // seconds between calls (least, most), and how far they carry
+const TALK = { heron: [14, 30, 26], cupsnail: [6, 14, 9], tuftling: [4, 10, 12], ridgeclaw: [6, 13, 20], rootboar: [5, 12, 24], galewarden: [6, 14, 30], rimehorn: [7, 15, 28], thunderhare: [4, 11, 18], gateclaw: [7, 15, 22], mistback: [6, 13, 12], capling: [5, 12, 12], veilswift: [3, 8, 34], sailback: [5, 12, 14], dunepip: [4, 9, 12], foamgull: [4, 11, 44], flurrykin: [4, 9, 14], mosshare: [6, 14, 10], thawgoose: [4, 10, 46], drizzlebell: [4, 10, 14], rootpup: [5, 12, 14], kitefinch: [2, 6, 32], gutterfrog: [3, 8, 16], sillmarten: [5, 12, 13], rooftern: [5, 12, 40] };       // seconds between calls (least, most), and how far they carry
 
 // beasts: from worlds.js. height, surface: the ground and the water on it, in metres. solids: what stands in the way. edge: how far out they go.
 // plots: [x, z] of every patch, and grown(i): has it grown over?
@@ -71,10 +72,10 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
       if (jumps) hop(a, dt, .7, .35, .36); else walk(a, .7, dt); a.down = !a.hop && a.v < .05 && Math.sin(c.t * .4 + a.seed) > .1;
     },
     fierce(a, dt, c) {
-      const kind = KINDS[a.id], [hx, hz] = a.homes[a.i], home = { x: hx, z: hz }; if (!a.show) { put(a, near(home, 0, 2.5, free, 40) || home); a.show = 1; } a.rage ||= makeRage(kind);
+      const kind = KINDS[a.id], [hx, hz] = a.homes[a.i], home = { x: hx, z: hz }, roam = a.roam || 3.5; if (surface(hx, hz) > height(hx, hz) + .3) { a.show = Math.max(0, a.show - dt); return; } if (!a.show) { put(a, near(home, 0, roam * .7, free, 40) || home); a.show = .02; } a.show = Math.min(1, a.show + dt * 2); a.rage ||= makeRage(kind);
       const does = a.rage.step(dt, { d: Math.hypot(c.far, (a.y - c.body.y) * 2), noise: c.noise, hush: c.body.hush, fed: a.friend || a.hurt || !!a.call, can: !c.safe }), { mode } = a.rage; a.fury = a.rage.rage; a.lash = mode === 'strike' ? Math.sin(Math.min(1, a.rage.t / STRIKE) * PI) : 0;
       const face = () => turn(a, Math.atan2(-c.dx, -c.dz), 1 - Math.exp(-dt * 7));
-      if (does === 'warn') { sound.play('threat', { at: a, reach: 26 }); c.onThreat?.(a); }
+      if (does === 'warn') { sound.play('threat', { at: a, reach: 26, pitch: PITCH[a.id] || 1 }); c.onThreat?.(a); }
       if (does === 'strike') { const far = Math.min(kind.lunge, Math.max(0, c.far - 1)); sound.play('lash', { at: a, reach: 26 }); Object.assign(a, { fx: a.x, fz: a.z, hx: a.x - c.dx * far, hz: a.z - c.dz * far }); if (!free(a.hx, a.hz)) { a.hx = a.x; a.hz = a.z; } }
       if (mode === 'strike') { const k = smooth(0, 1, a.rage.t / STRIKE); a.x = lerp(a.fx, a.hx, k); a.z = lerp(a.fz, a.hz, k); a.v = 0; face(); return; }
       if (does === 'land' && c.far < kind.hits && Math.abs(a.y - c.body.y) < 1.4) c.onHit?.(a, kind, -c.dx, -c.dz);
@@ -82,7 +83,7 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
         a.tx = a.call.x; a.tz = a.call.z; const left = Math.hypot(a.tx - a.x, a.tz - a.z); if (a.near) { a.near = left < .45; a.v *= Math.exp(-dt * 8); turn(a, a.call.yaw, 1 - Math.exp(-dt * 5)); } else { walk(a, Math.min((a.friend || c.body.hush ? 1.7 : 1) * (a.call.haste || 1), .35 + left * 1.6), dt, 5); a.near = left < .2; } return;
       }
       if (mode !== 'calm') { a.v *= Math.exp(-dt * 9); face(); return; }
-      if (a.wait < 0) { a.wait = any(4, 9); aim(a, near(home, 0, 3.5)); } walk(a, .55, dt, 2.5);
+      if (a.wait < 0) { a.wait = any(4, 9); aim(a, near(home, 0, roam)); } walk(a, .55, dt, 2.5);
     },
     flock(a, dt, c) {
       const f = flocks[a.id]; if (!f.on) { a.show = Math.max(0, a.show - dt); return; } const T = c.t + a.seed, spin = c.t * f.spin + a.i * 2 * PI / f.n; a.show = Math.min(1, a.show + dt * .7);

@@ -27,6 +27,6 @@ export const GROWN = {
 };
 // Their places in the ecodome: [angle, distance, size]
 export const GROWN_PLACES = {
-  meadow: { sunbulb: [1.2, 1.05, .85], springbulb: [.15, 1.85, .6] }, forest: { moonbell: [3.15, 1.88, .6], ghostbell: [.8, 1.88, .6] }, coast: { humpillow: [1.2, 1.05, .6], pearlpillow: [3.85, 1.88, .65] },
+  meadow: { sunbulb: [1.2, 1.05, .85], springbulb: [.15, 1.85, .6] }, forest: { stingbell: [2.25, 1.02, .55], moonbell: [3.15, 1.88, .6], ghostbell: [.8, 1.88, .6] }, coast: { humpillow: [1.2, 1.05, .6], pearlpillow: [3.85, 1.88, .65] },
   ice: { thawlace: [5.75, 1, .7], dawnlace: [.8, 1.88, .75] }, sky: { liftbloom: [5.75, 1, .5], stormbloom: [.1, 1.88, .5] }, city: { tidelamp: [5.95, 1.05, .6], goldkelp: [6.2, 1.88, .22] },
 };

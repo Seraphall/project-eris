@@ -19,9 +19,9 @@ export const BITES = 6, WARM = { draft: 3, ember: 9, fire: 3.5, ease: 7 };      
 export function makeTemper() {
   const w = {
     at: 0, get cold() { return w.at <= -1; }, get hot() { return w.at >= 1; },
-    // wind and ember: 0 to 1. Returns how much battery it costs.
-    step(dt, { wind = 0, ember = 0, fire = false, core = false } = {}) {
-      const push = core ? 0 : (fire ? 1 / WARM.fire : 0) + ember / WARM.ember - wind / WARM.draft, ease = dt / WARM.ease * (core ? 6 : 1);
+    // vent: beside a steam vent, which warms but never too much. wind and ember: 0 to 1. Returns how much battery it costs.
+    step(dt, { wind = 0, ember = 0, fire = false, vent = false, core = false } = {}) {
+      const push = core ? 0 : (fire || vent && w.at < .4 ? 1 / WARM.fire : 0) + ember / WARM.ember - wind / WARM.draft, ease = dt / WARM.ease * (core ? 6 : 1);
       if (Math.abs(push) > .02) w.at = Math.min(1, Math.max(-1, w.at + push * dt)); else w.at = Math.abs(w.at) < ease ? 0 : w.at - Math.sign(w.at) * ease;
       return Math.abs(w.at) >= 1 ? BITES * dt : 0;
     },

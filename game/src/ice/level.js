@@ -5,6 +5,7 @@ import { covers } from '../physics.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { POOLS, dig, holdUp, seaOf } from '../finds.js';
 import { MENDS, even, mendSolid } from '../mend/rules.js';
+import { hazardSolids, offHazard } from '../danger/hazards.js';
 import { LINES, LOCKS, keepLocks, lockSolids, offLocks, riseLocks, shapeLocks } from '../areas/locks.js';
 
 export const EDGE = 60, ICE = 0;                                      // the lake's surface, frozen or not
@@ -101,7 +102,8 @@ scatter(26, 3, (x, z) => x < -24, pine); scatter(16, 4, (x, z) => x > -12 && !(x
 scatter(30, 2, () => true, (x, z, y) => { const size = .4 + rnd() ** 2 * 1.1; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offLocks(solids[i].x, solids[i].z)) solids.splice(i, 1);
 for (let i = solids.length; i--;) if (solids[i].kind === 'rock' && (inGap(solids[i].x, solids[i].z, 1.5) || gap(LANDING, solids[i].x, solids[i].z) < 3)) solids.splice(i, 1);
-solids.push(...lockSolids, mendSolid(MENDS.ice));
+for (let i = solids.length; i--;) if (['tree', 'rock', 'kelp'].includes(solids[i].kind) && !offHazard('ice', solids[i].x, solids[i].z)) solids.splice(i, 1);       // see danger/hazards.js
+solids.push(...lockSolids, mendSolid(MENDS.ice), ...hazardSolids('ice', heightAt));
 export const drift = cyl('drift', DRIFT, DRIFT.r, DRIFT.y - .5, DRIFT.y + DRIFT.tall - .35);
 export const risers = RISERS.map(p => cyl('riser', p, p.r, GAP.y - 2, p.low, { grab: true }));
 export { solids };
