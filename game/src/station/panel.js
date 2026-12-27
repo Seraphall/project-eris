@@ -1,7 +1,7 @@
 // The screens at the field station: what grows, who is out looking, and what the workbench can make.
 import { byId } from '../entries.js';
 import { sound } from '../sound.js';
-import { RESTS, SKILL, SKILLS } from '../bay/rules.js';
+import { SKILL, SKILLS } from '../bay/rules.js';
 import { PARTNERS, canMake, gearOf, makeGear, needsOf, short, showGear, titleOf } from '../bay/gear.js';
 import { CELLS, addCell, canAdd } from '../battery.js';
 import { DIALS, signs } from './climate.js';
@@ -9,12 +9,13 @@ import { FINDS, HELPERS, ITEMS, LIFTED, MATERIALS, SEEDLINGS, TREATS, UPGRADES, 
 import { carried as items, dot } from './satchel.js';
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const said = k => { const { name } = ITEMS[k]; return k.startsWith('remedy_') ? name : name[0].toLowerCase() + name.slice(1); };       // an item's name inside a sentence
+const said = k => { const { name } = ITEMS[k]; return /^remedy_(meadow|forest|coast|ice|sky|city)$/.test(k) ? name : name[0].toLowerCase() + name.slice(1); };       // an item's name inside a sentence
+const an = text => `${/^[aeiou]/i.test(text) ? 'an' : 'a'} ${text}`;
 const cost = r => r.uses ? `${r.n ?? 1} ${said(r.uses)}` : '';
 const NAMES = { greenhouse: 'Greenhouse', bay: 'Wildlife bay', workshop: 'Workbench', planter: 'Planter' };
 
-// On the ship, station is the planter and there is no bay. friends(): ids of the kinds befriended on this planet, or on any of them for the workbench. onGear(id) runs once a partner's gear is made, and onCell() once the battery has another bar. seen(id): is it in the log? onCraft(upgrade) runs once something is made, onCross(pair) once two beds are crossed, and onTake(plant) when a grown bed is emptied. bay: its own rules, see ../bay/rules.js. onFree(patient) runs once a patient is let go.
-export function makePanel(box, { kit, station, bay, friends, seen, portrait, store, onCraft, onCross, onTake, onFree, onGear, onCell }) {
+// On the ship, station is the planter and there is no bay. friends(): ids of the kinds befriended on this planet, or on any of them for the workbench. onGear(id) runs once a partner's gear is made, and onCell() once the battery has another bar. seen(id): is it in the log? onCraft(upgrade) runs once something is made, onCross(pair) once two beds are crossed, and onTake(plant) when a grown bed is emptied. bay: its own rules, see ../bay/rules.js. onCare() starts to treat the patient by hand, and onFree(patient, case) runs once it is let go.
+export function makePanel(box, { kit, station, bay, friends, seen, portrait, store, onCraft, onCross, onTake, onFree, onCare, onGear, onCell }) {
   const ask = box.querySelector('#ask-guide');       // opens the page of the guide about this screen. Other screens that borrow the box go without it
   let taught = '';       // the line of a lesson, on top of the screen
   let kind = '', drawn = '', bars = [];
@@ -27,10 +28,10 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   const offered = () => [...station.crops.filter(k => seen(k) || kit.bag[grows(k).uses]), ...station.rares.filter(k => kit.bag[grows(k).uses])];       // what a bed can be planted with
   // The animal on the care table, if there is one
   function patient() {
-    if (!bay.aboard) return []; const p = bay.patient, face = portrait(p.id, true), name = p.name.toLowerCase(), remedy = said(bay.remedy), head = (text, ...rest) => [el('ul', { className: 'rows' }, row(face, p.name, text, ...rest))];
-    if (bay.stage === 'table') return head(`${p.clue}${bay.wrong ? ` That didn't help. ${p.hint}` : ''}`, el('p', { textContent: 'How should it rest?' }), el('div', { className: 'picks' }, ...Object.entries(RESTS).map(([k, text]) => button(text, () => { sound.play(bay.rest(k) ? 'heart' : 'cancel'); }))));
-    if (bay.stage === 'resting') return head(`${p.better} Now it needs a remedy, which comes from a plant that thrives in the greenhouse.`, button(kit.bag[bay.remedy] > 0 ? `Give the ${remedy}` : `Needs a ${remedy}`, () => { bay.give(); sound.play('friend'); }, !bay.canGive()));
-    return bay.well() ? head(`The ${name} is well again. It keeps looking outside.`, button('Let it go', () => { bay.release(); sound.play('complete'); onFree?.(p); })) : head('Getting better. It keeps healing while ERIS is away.', bar(bay.mending));
+    if (!bay.aboard) return []; const p = bay.patient, face = portrait(p.id, true), name = p.name.toLowerCase(), grown = grows(p.plant).name.toLowerCase(), head = (text, ...rest) => [el('ul', { className: 'rows' }, row(face, p.name, text, ...rest))];
+    if (bay.stage === 'table') { const b = button(`Look after the ${name}`, () => { onCare?.(); }); b.className = 'main'; return head(p.look, b); }
+    if (bay.stage === 'resting') return head(`${p.better} Now it needs a remedy, which comes from ${an(grown)} that thrives in the greenhouse.`, button(bay.cure ? `Give the ${said(bay.cure)}` : `Needs ${an(said(bay.remedy))}`, () => { bay.give(); sound.play('friend'); }, !bay.canGive()));
+    return bay.well() ? head(`The ${name} is well again. It keeps looking outside.`, button('Let it go', () => { const c = bay.release(); sound.play('complete'); onFree?.(p, c); })) : head('Getting better. It keeps healing while ERIS is away.', bar(bay.mending));
   }
   // Gear can be out of sight and still do its work
   const look = k => button(kit.wears(k) ? 'Hide gear' : 'Show gear', () => { sound.play('tap'); showGear(kit, k, !kit.wears(k)); }, false, `${kit.wears(k) ? 'Hide' : 'Show'} the ${titleOf(k)[0].toLowerCase()}${titleOf(k).slice(1)}`);
@@ -62,7 +63,7 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
       }));
       const beds = station.beds.map((b, i) => {
         if (!b) return el('li', {}, el('div', {}, el('b', { textContent: one ? 'Nothing planted' : `Bed ${i + 1}` }), climate(i), el('div', { className: 'picks' }, ...offered().map(k => { const c = grows(k), p = button('', () => { station.plant(i, k); sound.play('seeds'); }, !station.canPlant(k), `Plant ${c.name}, takes ${cost(c)}`); p.append(el('span', { textContent: c.name }), el('small', {}, dot(c.uses), cost(c))); return p; }))));
-        const c = grows(b.crop), ripe = station.grown(i) >= 1, w = station.worth(i), wrong = c.hybrid ? [] : signs(b.crop, station.dials[i]), li = row(null, c.name, !ripe ? `${station.growth(i).name}.${station.growth(i).rate ? ' It goes on while ERIS is away.' : ' It needs a better climate first.'}` : w ? `Ready: ${w.yields} ${said(w.gives)}${w.remedy ? ` and 1 ${said(`remedy_${w.home}`)}` : ''}` : `Ready to lift. ${c.name} seedlings have a job to do outside.`,
+        const c = grows(b.crop), ripe = station.grown(i) >= 1, w = station.worth(i), wrong = c.hybrid ? [] : signs(b.crop, station.dials[i]), li = row(null, c.name, !ripe ? `${station.growth(i).name}.${station.growth(i).rate ? ' It goes on while ERIS is away.' : ' It needs a better climate first.'}` : w ? `Ready: ${w.yields} ${said(w.gives)}${w.remedy ? ` and 1 ${said(w.remedy)}` : ''}` : `Ready to lift. ${c.name} seedlings have a job to do outside.`,
           el('p', { className: wrong.length > 2 ? 'sign bad' : wrong.length ? 'sign' : 'sign well', textContent: c.hybrid ? 'It grows the same in any climate.' : wrong.length ? wrong.join(' ') : ripe ? 'It is thriving. This is the climate it likes best.' : 'This is the climate it likes best.' }), climate(i),
           ...(ripe ? [el('div', { className: 'pair' }, ...(w ? [button('Harvest', take(i, () => took(station.pick(i))))] : []), ...(c.rare ? [] : [button(`Lift ${LIFTED} seedlings`, take(i, () => { station.lift(i); sound.play('dig'); }))]))] : [bar(() => station.grown(i))])); return li;
       });
@@ -70,7 +71,7 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
       return [...(one || !offered().length ? [el('p', { className: 'note', textContent: one ? 'One bed, for a plant from any world.' : 'Nothing to plant yet. Plants outside have seeds and juice.' })] : []), ...cross, el('ul', { className: 'rows' }, ...beds), ...carried([...TREATS, 'fibre', 'resin', 'cane', 'salt', 'silk', 'strut', 'wax', 'lace', 'rubber', 'lacquer', ...SEEDLINGS, ...FINDS])];
     },
     bay() {
-      const all = friends().filter(k => HELPERS[k]), sick = patient(), more = [...TREATS, bay.remedy, 'claw', 'spring', 'shell', 'tongue', 'down', 'lodestone', 'cinder', 'coil', 'glass', 'gasket', ...SEEDLINGS].filter(k => ITEMS[k]);
+      const all = friends().filter(k => HELPERS[k]), sick = patient(), more = [...TREATS, ...station.crops.map(k => `remedy_${k}`), `remedy_${bay.here}`, 'claw', 'spring', 'shell', 'tongue', 'down', 'lodestone', 'cinder', 'coil', 'glass', 'gasket', ...SEEDLINGS].filter(k => ITEMS[k]);
       if (!all.length) return [...sick, el('p', { className: 'note', textContent: 'No friends here yet.' }), ...carried(more)];
       return [...sick, el('ul', { className: 'rows' }, ...all.map(k => {
         const h = HELPERS[k], a = station.away(k), what = `${h.yields} ${said(h.gives)}`, s = SKILLS[SKILL[k]], along = bay.partner === k, wise = bay.studied(k) ? ' Better at it since its study was finished.' : '', geared = kit.gear.has(k) ? kit.wears(k) ? ` It wears its ${gearOf(k).name.toLowerCase()}.` : ` Its ${gearOf(k).name.toLowerCase()} is hidden, and still works.` : '';
@@ -89,7 +90,7 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   };
   VIEWS.planter = VIEWS.greenhouse;
   // Drawn again only when something other than a progress bar changes, so buttons keep their focus
-  const key = () => JSON.stringify([kind, taught, kit.bag, [...kit.upgrades], [...kit.gear], [...kit.plain], kit.battery.cells, ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), station.dials, Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends(), ...(!bay ? [] : [bay.partner, bay.stage, bay.wrong, bay.well(), bay.studies])])]);
+  const key = () => JSON.stringify([kind, taught, kit.bag, [...kit.upgrades], [...kit.gear], [...kit.plain], kit.battery.cells, ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), station.dials, Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends(), ...(!bay ? [] : [bay.partner, bay.patient.id, bay.stage, bay.well(), bay.studies])])]);
   function draw(force) {
     const now = key(); if (force || now !== drawn) { drawn = now; const at = box.contains(document.activeElement) && document.activeElement !== box.querySelector('.done') ? [...body.querySelectorAll('button')].indexOf(document.activeElement) : -1, top = box.scrollTop; bars = []; body.replaceChildren(...(taught ? [el('p', { className: 'lesson', textContent: taught })] : []), ...VIEWS[kind]()); box.scrollTop = top; if (at >= 0) { const all = [...body.querySelectorAll('button:not(:disabled)')]; (all[Math.min(at, all.length - 1)] || box.querySelector('.done')).focus({ preventScroll: true }); } }
     for (const [i, share] of bars) i.style.width = `${(share() * 100).toFixed(1)}%`;
