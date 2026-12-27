@@ -5,8 +5,9 @@ import { clamp, hash, lerp, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
 import { podModel } from '../waterworks.js';
 import { curve, ink, line, lit, stele, words } from '../hollow/view.js';
-import { BASE, BOARDS, CHART, CRANE, ENGINES, LEDGER, LOOSE, MOORING, POSTS, QUAY, WHEEL, bridges, cellAt, dome, heightAt, solids, stones } from './level.js';
+import { BASE, BOARDS, CHART, DOCK, CRANE, ENGINES, LEDGER, LOOSE, MOORING, POND, POSTS, QUAY, WHEEL, bridges, cellAt, dome, heightAt, solids, stones } from './level.js';
 import { CELL } from './ballast.js';
+import { buildLifts } from './lifts.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const stone = () => mat('#756f8a', { rough: .9, rim: .2, pulse: true }), cap = () => mat('#b3abbd', { rough: .9, rim: .2, pulse: true }), brass = () => mat('#c79a5b', { rough: .45, metal: .35, rim: .3 }), dark = () => mat('#35314a', { rough: 1, rim: 0 }), heavy = () => mat('#4a4560', { rough: .7, metal: .15, rim: .45, pulse: true });
@@ -48,7 +49,7 @@ export const MACHINES = {
   quaynote(g) { stele(g, 'quaynote'); add(g, LETTER(), mat('#c9b2ff', { glow: 1, double: true }), [0, .96, .245], [-.036, 0, 0]); },
 };
 
-export function buildWorks(scene, ballast, found_) {
+export function buildWorks(scene, ballast, balloon, found_) {
   const found = [], still = group(scene, [0, 0, 0], 'masonry'), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3(), M = new T.Matrix4(), below = new T.Matrix4().makeTranslation(0, -.22, 0); let turned = ballast.healed ? 1 : 0, spin = 0;
   const lamps = Object.fromEntries(LOOSE.map(id => [id, lamp(id)])); lamps.home = lamp('home');
   // --- Gravity engines. One without ballast pulls at everything around it, straight up.
@@ -58,22 +59,25 @@ export function buildWorks(scene, ballast, found_) {
     found.push({ id: 'lifter', key: id, x: p.x, y: p.y + 2.1, z: p.z }); return [id, { ...parts, beam, a: hash(p.x, p.z) * 6 }];
   }));
   // --- Loading floors. The stones float a hand above them, and the sockets are the round ones.
+  // A row of studs from a place to an engine
+  const studs = (id, b, w, d) => { const e = ENGINES[id], ux = e.x - b.x, uz = e.z - b.z, L = Math.hypot(ux, uz), edge = Math.min(Math.abs(ux) > .01 ? (w / 2 + .4) / Math.abs(ux) : 9, Math.abs(uz) > .01 ? (d / 2 + .4) / Math.abs(uz) : 9) * L, parts = []; for (let s = edge; s < L - 1.35; s += .42) { const x = b.x + ux / L * s, z = b.z + uz / L * s; parts.push([new T.OctahedronGeometry(.085, 0), [x, heightAt(x, z) + .03, z], [0, 0, 0], [1, .6, 1]]); } if (parts.length) add(scene, merge(parts), lamps[id]).castShadow = false; };
+  studs('basin', POND, POND.r * 1.8, POND.r * 1.8);
   const sockets = [], tileG = new T.BoxGeometry(CELL - .08, .5, CELL - .08), halls = [];
-  for (const id in BOARDS) {
-    const b = BOARDS[id], g = group(still, [0, b.y, 0]), w = b.cols * CELL, d = b.rows * CELL; add(g, box(w + .3, .5, d + .3, .04), stone(), [b.x, -.23, b.z]);
+  const paved = { ...BOARDS, harbour: DOCK }; for (const id in paved) {
+    const b = paved[id], g = group(still, [0, b.y, 0]), w = b.cols * CELL, d = b.rows * CELL; add(g, box(w + .3, .5, d + .3, .04), stone(), [b.x, -.23, b.z]);
     for (let c = 0; c < b.cols; c++) for (let r = 0; r < b.rows; r++) { const p = cellAt(b, c, r), n = b.sockets.findIndex(q => q[0] === c && q[1] === r); if (n < 0) { add(g, tileG, cap(), [p.x, -.17 + hash(c, r + b.cols) * .006, p.z]); continue; } add(g, tileG, dark(), [p.x, -.2, p.z]); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(g, box(.26, .06, .26, .02), cap(), [p.x + x * .56, .06, p.z + z * .56]); const m = lamp(`socket-${id}${n}`); add(scene, new T.TorusGeometry(.58, .055, 5, 28), m, [p.x, b.y + .08, p.z], [PI / 2, 0, 0]).castShadow = false; sockets.push({ id, n, m }); }
     for (const [c, r] of b.posts) { const p = cellAt(b, c, r); add(g, cyl(.34, .42, 1.3, 6), stone(), [p.x, .65, p.z]); add(g, cyl(.42, .38, .14, 6), cap(), [p.x, 1.3, p.z]); add(g, cyl(.405, .41, .07, 6), brass(), [p.x, .75, p.z]); }
-    // A row of studs from the floor to the engine
-    const e = ENGINES[id], ux = e.x - b.x, uz = e.z - b.z, L = Math.hypot(ux, uz), edge = Math.min(Math.abs(ux) > .01 ? (w / 2 + .4) / Math.abs(ux) : 9, Math.abs(uz) > .01 ? (d / 2 + .4) / Math.abs(uz) : 9) * L, parts = []; for (let s = edge; s < L - 1.35; s += .42) { const x = b.x + ux / L * s, z = b.z + uz / L * s; parts.push([new T.OctahedronGeometry(.085, 0), [x, heightAt(x, z) + .03, z], [0, 0, 0], [1, .6, 1]]); } if (parts.length) add(scene, merge(parts), lamps[id]).castShadow = false;
+    studs(id, b, w, d);
   }
-  const rocks = LOOSE.flatMap(id => ballast.stones[id].map((s, i) => { const g = group(scene, [0, 0, 0], 'ballast'), m = lamp(`stone-${id}${i}`); ballastModel(g, m); condense(g); const t = { id: 'ballast', key: id + i, board: id, i, x: 0, y: 0, z: 0 }; found.push(t); return { id, i, g, m, target: t, solid: stones[id][i], in: s.set >= 0 ? 1 : 0, seed: i * 2 + id.length }; }));
+  const lifts = buildLifts(scene, ballast, balloon, (g, m) => { ballastModel(g, m); condense(g); }, lamp); found.push(lifts.target);
+  const rocks = Object.keys(BOARDS).flatMap(id => ballast.stones[id].map((s, i) => { const g = group(scene, [0, 0, 0], 'ballast'), m = lamp(`stone-${id}${i}`); ballastModel(g, m); condense(g); const t = { id: 'ballast', key: id + i, board: id, i, x: 0, y: 0, z: 0 }; found.push(t); return { id, i, g, m, target: t, solid: stones[id][i], in: s.set >= 0 ? 1 : 0, seed: i * 2 + id.length }; }));
   // At home the ballast is where it belongs, sunk into its socket beside the engine
   { const x = ENGINES.home.x - 2.7, z = ENGINES.home.z + 1.4, y = heightAt(x, z), g = group(scene, [x, y - .98, z]); ballastModel(g, lamps.home); bake(g); add(still, cyl(1.02, 1.1, .12, 8), stone(), [x, y + .02, z]); const ring = add(scene, new T.TorusGeometry(.92, .05, 4, 28), lamps.home, [x, y + .08, z], [PI / 2, 0, 0]); ring.castShadow = false; found.push({ id: 'ballast', key: 'home', x, y: y + .3, z }); }
   // The way a push would send a stone, drawn on the floor
   const path = add(scene, new T.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(.5, 0, 0), shader('varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', 'varying vec2 u;uniform float uTime,k,len;uniform vec3 c;void main(){float x=u.x*len,y=abs(u.y-.5)*2.,a=fract((x+y*.32)*1.7-uTime*1.6),e=smoothstep(.0,.08,a)*smoothstep(.5,.42,a)*smoothstep(1.,.86,y),rim=smoothstep(.86,.93,y);float o=(e*.8+rim*.55)*k*smoothstep(0.,.25,x)*smoothstep(0.,.12,len-x);gl_FragColor=vec4(c,o);\n#include <colorspace_fragment>\n}', { k: { value: 0 }, len: { value: 1 }, c: { value: new T.Color() } })); path.castShadow = path.receiveShadow = false; path.renderOrder = 1;
 
   // --- Call posts
-  const posts = Object.fromEntries(LOOSE.map(id => { const p = POSTS[id], g = group(scene, [p.x, p.y, p.z], 'callpost'), bell = postModel(g, lamps[id]); condense(g); found.push({ id: 'callpost', key: id, x: p.x, y: p.y + 1.2, z: p.z }); return [id, { bell, swing: 0 }]; }));
+  const posts = Object.fromEntries(Object.keys(POSTS).map(id => { const p = POSTS[id], g = group(scene, [p.x, p.y, p.z], 'callpost'), bell = postModel(g, lamps[id]); condense(g); found.push({ id: 'callpost', key: id, x: p.x, y: p.y + 1.2, z: p.z }); return [id, { bell, swing: 0 }]; }));
   // --- Bridges: slabs that hang about in the air until there is a weight to pull them into line
   const slabs = bridges.flatMap((b, n) => { const m = Math.round(b.len / 1.12); return [...Array(m)].map((_, i) => ({ b, k: (i + .5) / m, w: b.len / m, n: hash(n * 7 + 1, i), q: hash(i, n * 5 + 3) })); }), top = new T.InstancedMesh(box(1, .3, 2.1, .05), cap(), slabs.length), under = new T.InstancedMesh(box(.8, .2, 1.5, .04), stone(), slabs.length); for (const m of [top, under]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m); }
   function lay(clock) {
@@ -101,7 +105,7 @@ export function buildWorks(scene, ballast, found_) {
   // --- Base
   const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let opened = 0;
   return {
-    found, rocks, pod, lid: 0, aim: null,       // aim: { id, i, dir } while ERIS stands ready to push
+    found, rocks, lifts, pod, lid: 0, aim: null,       // aim: { id, i, dir } while ERIS stands ready to push
     ring(id) { posts[id].swing = 1; },
     update(dt, clock, deployed, { scanner, log }) {
       for (const id in engines) {
@@ -109,17 +113,17 @@ export function buildWorks(scene, ballast, found_) {
         e.core.position.y = 2.45 + Math.sin(clock * 1.2 + e.a * .1) * .06 + l * Math.sin(clock * 13) * .025; if (e.beam) { e.beam.visible = l > .01; e.beam.material.uniforms.k.value = l; }
       }
       for (const r of rocks) {
-        const s = ballast.stones[r.id][r.i], b = BOARDS[r.id], [c, w] = ballast.spot(r.id, r.i), p = cellAt(b, c, w), held = ballast.held[r.id] && r.i === b.held; r.in = clamp(r.in + (s.set >= 0 ? dt * 1.6 : -dt * 4)); const k = r.in * r.in * (3 - 2 * r.in), y = b.y + lerp(.24 + Math.sin(clock * 1.3 + r.seed) * .05 + smooth(0, 1, s.lift) * 3.4, -.9, k);
-        r.g.position.set(p.x, y, p.z); r.g.rotation.set(Math.sin(clock * .9 + r.seed) * .025 * (1 - k), 0, Math.cos(clock * .8 + r.seed) * .025 * (1 - k)); Object.assign(r.solid, { x: p.x, z: p.z, y0: y - .05, y1: y + 1.18 }); Object.assign(r.target, { x: p.x, y: y + .7, z: p.z }); blend(r.m, k, held ? .25 : 1 + (s.go ? .7 : 0));
+        const s = ballast.stones[r.id][r.i], b = BOARDS[r.id], [c, w] = ballast.spot(r.id, r.i), p = cellAt(b, c, w); r.in = clamp(r.in + (s.set >= 0 ? dt * 1.6 : -dt * 4)); const k = r.in * r.in * (3 - 2 * r.in), y = b.y + lerp(.24 + Math.sin(clock * 1.3 + r.seed) * .05 + smooth(0, 1, s.lift) * 3.4, -.9, k);
+        r.g.position.set(p.x, y, p.z); r.g.rotation.set(Math.sin(clock * .9 + r.seed) * .025 * (1 - k), 0, Math.cos(clock * .8 + r.seed) * .025 * (1 - k)); Object.assign(r.solid, { x: p.x, z: p.z, y0: y - .05, y1: y + 1.18 }); Object.assign(r.target, { x: p.x, y: y + .7, z: p.z }); blend(r.m, k, 1 + (s.go ? .7 : 0));
       }
-      for (const s of sockets) { const full = ballast.stones[s.id].some(q => q.set === s.n); blend(s.m, full ? 1 : .55, full ? 1.4 : .55 + Math.sin(clock * 2.4) * .3); }
+      for (const s of sockets) { const full = BOARDS[s.id] ? ballast.stones[s.id].some(q => q.set === s.n) : ballast.done(s.id); blend(s.m, full ? 1 : .55, full ? 1.4 : .55 + Math.sin(clock * 2.4) * .3); }
       { const { aim } = this, p = aim && ballast.plan(aim.id, aim.i, aim.dir), u = path.material.uniforms; u.k.value += ((p ? .95 : 0) - u.k.value) * Math.min(1, dt * (p ? 10 : 16)); path.visible = u.k.value > .02; if (p) { const b = BOARDS[aim.id], at = cellAt(b, ...ballast.spot(aim.id, aim.i)), len = p.n * CELL + (p.out ? -.4 : .1); path.position.set(at.x, b.y + .1, at.z); path.rotation.y = Math.atan2(-aim.dir[1], aim.dir[0]); path.scale.set(len + .5, 1, .95); u.len.value = len + .5; u.c.value.set(p.out ? '#ff9fb4' : p.socket >= 0 ? '#ffd76a' : '#d9ecff'); } }
-      for (const id in posts) { const p = posts[id]; p.swing = Math.max(0, p.swing - dt * .5); p.bell.rotation.x = Math.sin(clock * 9) * .5 * p.swing; }
+      lifts.update(dt, clock); for (const id in posts) { const p = posts[id]; p.swing = Math.max(0, p.swing - dt * .5); p.bell.rotation.x = Math.sin(clock * 9) * .5 * p.swing; }
       for (const b of bridges) b.solid.off = ballast.hold[b.by] < .9; if (LOOSE.some(id => ballast.hold[id] < 1) || !lay.once) { lay(clock); lay.once = LOOSE.every(id => ballast.hold[id] === 1); }
       turned = clamp(turned + (ballast.healed ? dt / 3 : 0)); spin += dt * (ballast.healed ? .25 * turned : 0) + (ballast.healed && turned < 1 ? dt * 2.4 : 0); wheel.rotation.y = spin; blend(sling, turned, ballast.ready ? 1.2 + Math.sin(clock * 4) * .5 : 1); blend(claws, 1, .9); hoop.rotation.z = Math.sin(clock * .11) * .12 * (1 - turned) + 1.1 * (1 - smooth(0, 1, turned)); hoop.rotation.y = .45 * (1 - turned) + Math.sin(clock * .17) * .08 * (1 - turned);
       note.on = scanner; lit.value += ((scanner ? 1 : 0) - lit.value) * (1 - Math.exp(-dt * 2)); read.value += ((log.has('quaynote') ? 1 : 0) - read.value) * Math.min(1, dt * 1.5);
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened), clock, this.lid); dome.off = opened < .5;
     },
-    get gathered() { return turned; }, built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; },
+    get gathered() { return turned; }, built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; lifts.settle(); },
   };
 }

@@ -1,4 +1,5 @@
 // The night forest: ground shape, everything solid in it, and where light can travel. Pure data, no rendering.
+import { POOLS, holdUp, seaOf } from '../finds.js';
 import { clamp, lerp, makeGround, noise, random, smooth } from '../level.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { CROWN, LINES, crownSolids, offCrown, shapeCrown } from '../areas/crown.js';
@@ -24,9 +25,13 @@ export const MIRRORS = {
   m1: { ...m1, stops: [s0, { ...EYES.near, eye: 'near' }, s1] },
   m2: { ...m2, stops: [s2, { ...m3, mirror: 'm3' }, { ...m4, mirror: 'm4' }], split: [1, 2] },       // split: where the light goes once the prism is in
   m3: { ...m3, stops: [s3, { ...EYES.west, eye: 'west' }, s4] },
-  m4: { ...m4, stops: [s5, s1, { ...EYES.east, eye: 'east' }], fallen: true },
+  m4: { ...m4, stops: [s5, s1, { ...EYES.east, eye: 'east' }] },
 };
 export const WELL = { x: COURT.x, z: COURT.z, y: COURT.y + TOP };
+// The eastern mirror stands on the roof of a notched tower, in the way of the light. A lever up there makes the tower fold into itself, which sets the mirror down at the height of the beams.
+export const FOLLY = { x: m4.x, z: m4.z, y: m4.y, yaw: .5, half: 1.5, tall: 6.2, low: .9 };
+// The bare tree the veilswifts can move to, out of the lamplight
+export const ROOST = { x: -34, z: -21, y: 1.15, r: .3, tall: 3.1, limbs: [[.4, 2.05, 1.9], [2.5, 2.45, 1.8], [4.6, 2.85, 1.6]] };       // limbs: which way they point, how high, and how long
 // The big lamp in each grove. The middle one stands beside the mirror.
 export const LAMPS = [{ grove: 'near', x: NEAR.x - 4.5, z: NEAR.z + 3.6 }, { grove: 'west', x: WEST.x, z: WEST.z }, { grove: 'east', x: EAST.x, z: EAST.z }].map(l => ({ ...l, tall: 6.4, r: .55 }));
 // Light carries on through an eye to whatever is behind it
@@ -83,7 +88,7 @@ solids.push({ type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.
 // Room for a plant: away from the base, the ruins, the machines, the path of light and other round solids
 const film = (x, z) => z > BASE.z - 2 && Math.abs(x - BASE.x + 3) < 6;       // where the landing is filmed from
 const vacant = (x, z, gap = .1, path = 1) => Math.hypot(x - BASE.x, z - BASE.z) > 2.4 && Math.hypot(x - dome.x, z - dome.z) > 2.9 && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r - .5 && Math.hypot(x - HOLE.x, z - HOLE.z) > 2.2 && nearPath(x, z)[0] > path && solids.every(s => s.type === 'box' || Math.hypot(x - s.x, z - s.z) > s.r + gap);
-export const open = (x, z, gap, path) => vacant(x, z, gap, path) && offStation(BASE, x, z) && Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + .3 && Math.hypot(x - NICHE.x, z - NICHE.z) > 2.6 && Math.hypot(x - SEEDS.x, z - SEEDS.z) > SEEDS.r + .6 && offCrown(x, z);
+export const open = (x, z, gap, path) => vacant(x, z, gap, path) && offStation(BASE, x, z) && Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + .3 && Math.hypot(x - NICHE.x, z - NICHE.z) > 2.6 && Math.hypot(x - SEEDS.x, z - SEEDS.z) > SEEDS.r + .6 && Math.hypot(x - FOLLY.x, z - FOLLY.z) > 2.7 && Math.hypot(x - ROOST.x, z - ROOST.z) > 1.4 && offCrown(x, z);
 const rnd = random(23), clear = (x, z, gap) => Math.hypot(x - BASE.x, z - BASE.z) > 9 && !film(x, z) && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r + 1.5 && Math.hypot(x - HOLE.x, z - HOLE.z) > 5 && vacant(x, z, gap, 3.1);
 function scatter(n, gap, max, make) { let tries = 0; for (let got = 0; got < n && tries++ < n * 40;) { const a = rnd() * Math.PI * 2, r = 5 + (max - 5) * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (clear(x, z, gap)) { if (Math.hypot(x - TOWER.x, z - TOWER.z) > TOWER.r + 3.5 && Math.hypot(x - NICHE.x, z - NICHE.z) > 5) solids.push(make(x, z, heightAt(x, z))); got++; } } }
 scatter(74, 3.6, 47, (x, z, y) => { const size = .95 + rnd() * .7; return { type: 'cyl', kind: 'tree', x, z, r: .3 * size, y0: y - .5, y1: y + 5 * size, ground: y, size, turn: rnd() * 6.3 }; });
@@ -91,5 +96,11 @@ scatter(26, 1.8, 45, (x, z, y) => { const size = .45 + rnd() ** 2 * 1.2; return 
 // The last crown comes last and clears the way to it, so every other tree and rock stays where it was
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offCrown(solids[i].x, solids[i].z)) solids.splice(i, 1);
 solids.push(...crownSolids);
+cyl('roost', ROOST, ROOST.r, ROOST.y - .5, ROOST.y + ROOST.tall);
+const folly = { type: 'box', kind: 'folly', grab: true, climb: true, x: FOLLY.x, z: FOLLY.z, yaw: FOLLY.yaw, hx: FOLLY.half, hz: FOLLY.half, y0: FOLLY.y - .6, y1: FOLLY.y + FOLLY.tall }, post = solids.find(s => s.kind === 'mirror' && s.x === m4.x && s.z === m4.z); solids.push(folly);
+// How far the tower has folded, from 0 to 1. Returns the height of its roof.
+export function setFolly(k) { folly.y1 = FOLLY.y + lerp(FOLLY.tall, FOLLY.low, smooth(0, 1, k)); folly.climb = k < 1; post.y0 = folly.y1 - .1; post.y1 = folly.y1 + 2.3; return folly.y1; }
+export const atLever = () => ({ x: FOLLY.x + Math.sin(FOLLY.yaw + .785) * 1.45, z: FOLLY.z + Math.cos(FOLLY.yaw + .785) * 1.45 });
+setFolly(0);
 export { solids };
-export const FOREST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [CROWN] };
+export const FOREST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [CROWN], sea: seaOf(POOLS.forest), keep: b => { holdUp(b, POOLS.forest, heightAt); } };

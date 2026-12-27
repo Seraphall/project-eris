@@ -1,6 +1,7 @@
 // The old headwater, north of Sedgemere's spring: a gorge with the first dam in it. Where everything stands, and how its falls move. No rendering.
 // The way in is a door that listens for the sound emitter. The dam's walls are notched, so they take climbing grips, but nothing holds on to a wall with water running over it.
 import { box, carve, cyl, gap, plain } from './area.js';
+import { POOLS, dig } from '../finds.js';
 
 export const GORGE = {
   id: 'gorge', x: 0, z: -84, y: 4.5, r: 16.5, wall: 15, edge: 30, half: 1.7, pass: [[11.5, -42, 2.9], [10, -50, 3.1], [6, -60, 3.8], [1.5, -70, 4.5]],
@@ -35,7 +36,7 @@ export const gorgeSolids = [
   ...[[-9, 9, 1.3], [10.5, 12, 1.6], [-12, 17, 1.1], [6.5, 22, .9], [-5, 26, 1]].map(([x, z, r]) => cyl('gorgeboulder', DAM, x, z, r, -1, r * .9)),
 ];
 export const shapeGorge = (h, x, z) => {
-  h = carve(h, x, z, GORGE); const back = z < DAM.z - 1.6 && z > DAM.z - 13 && Math.abs(x) < 12; return back ? LAKE.y - .4 : h;       // the lake behind the dam is shallow right up to it, and low enough to jump back out of
+  h = carve(h, x, z, GORGE); const back = z < DAM.z - 1.6 && z > DAM.z - 13 && Math.abs(x) < 12; return back ? dig(LAKE.y - .4, x, z, POOLS.meadow) : h;       // the lake behind the dam is shallow right up to it, and low enough to jump back out of. Farther back is a deep hole, see finds.js
 };
 export const offGorge = (x, z) => gap(GORGE, x, z) > GORGE.r + 8 && GORGE.pass.every(([a, b], i, l) => i + 1 === l.length || Math.hypot(x - (a + l[i + 1][0]) / 2, z - (b + l[i + 1][1]) / 2) > 6);
 

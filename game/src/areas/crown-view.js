@@ -1,6 +1,7 @@
 // The last crown: giant trees, lanterns tied together with vines, and the animals that live on bark. Where things stand and how the lanterns are tied is in crown.js.
 import { heightAt } from '../night/level.js';
 import { PLANTS } from '../night/flora.js';
+import { POOLS, inPool } from '../finds.js';
 import { stele, words } from '../hollow/view.js';
 import { BOUGHS, CROWN, LANTERNS, NOTE, SAP, SHELVES, SPORES, STUMPS, TREE, VINES, crownSolids, makeLanterns, roots, sappy, spores } from './crown.js';
 import { T, add, bake, clamp, cyl, group, loft, mat, merge, PI, plants, random, rock, slab, smooth, sound, spread } from './view.js';
@@ -64,7 +65,7 @@ export const crown = {
     const lamps = LANTERNS.map((l, i) => { const glass = mat('#ffcf7a', { rough: .3, glow: 1, id: 'tiedlamp' + i }), g = group(scene, [l.x, l.y, l.z]); lantern(g, m, glass); return { glass, k: state.lit[i] ? 1 : 0, at: { id: 'tiedlamp', x: l.x, y: l.y + .9, z: l.z } }; }), warm = new T.Color('#ffcf7a'), cold = new T.Color('#3b5560');
     const note = group(scene, [NOTE.x, NOTE.y, NOTE.z]), ink = mat('#9ff0e4', { glow: 1, double: true, id: 'crownnote' }); note.rotation.y = NOTE.yaw; stele(note, 'crown'); add(note, merge(words(613, 5, .82)), ink, [0, 1.2, .245], [-.03, 0, 0]);
     // --- What grows on the floor once it is dark
-    const clear = (x, z) => crownSolids.every(s => s.type !== 'cyl' || Math.hypot(x - s.x, z - s.z) > s.r + .5), round = (n, seed, k) => spread(n, seed, r => { const a = r() * 6.283, d = 3.8 + r() * 12.5, x = TREE.x + Math.sin(a) * d, z = TREE.z + Math.cos(a) * d; return clear(x, z) ? [x, heightAt(x, z) - .03, z, k * (.7 + r() * .7), r() * 6] : null; });
+    const clear = (x, z) => crownSolids.every(s => s.type !== 'cyl' || Math.hypot(x - s.x, z - s.z) > s.r + .5), round = (n, seed, k) => spread(n, seed, r => { const a = r() * 6.283, d = 3.8 + r() * 12.5, x = TREE.x + Math.sin(a) * d, z = TREE.z + Math.cos(a) * d; return clear(x, z) && !inPool(POOLS.forest, x, z) ? [x, heightAt(x, z) - .03, z, k * (.7 + r() * .7), r() * 6] : null; });
     const parts = id => PLANTS[id].map(([geo, c, o, d]) => [geo, c, d && d.power > .3 ? { ...o, glow: .55 } : o]); plants(scene, parts('fern'), round(46, 21, 1)); const dark = [plants(scene, parts('hushcap'), round(46, 22, 1.3)), plants(scene, parts('starmoss'), round(40, 23, 1.2)), plants(scene, parts('nightbell'), round(30, 24, 1))];
     const motes = new T.InstancedMesh(new T.OctahedronGeometry(.055, 0), mat('#c8fff4', { glow: 1.2 }), 46), S = [...Array(46)].map(() => [rnd() * 6.3, .3 + rnd() * 1.6, rnd()]), X = new T.Matrix4(); motes.castShadow = false; motes.frustumCulled = false; scene.add(motes);
     // --- Barklings: one lives on the tall tree, the rest come back

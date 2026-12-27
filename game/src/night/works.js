@@ -5,8 +5,10 @@ import { clamp, lerp, smooth } from '../level.js';
 import { bake, col, merge } from '../living.js';
 import { buildSleepers } from '../sleepers.js';
 import { buildNiche } from '../listening.js';
+import { notched } from '../areas/view.js';
+import { beastOf } from '../nature/beasts.js';
 import { podModel } from '../waterworks.js';
-import { BASE, COURT, EYES, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, SKYGLASS, TOP, WELL, dome, heightAt, plate, SEEDS } from './level.js';
+import { BASE, COURT, EYES, FOLLY, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, ROOST, SKYGLASS, TOP, WELL, atLever, dome, heightAt, plate, setFolly, SEEDS } from './level.js';
 import { MOON } from './world.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
@@ -56,6 +58,18 @@ function standModel(g) {
   for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, c = group(g, [Math.sin(a) * .46, .92, Math.cos(a) * .46]); c.rotation.y = a; add(c, loft([[0, .08, .06, .015], [.3, .06, .05, .012, -.1], [.62, .04, .035, .01, -.08]]), bronze(), [0, 0, 0], [-PI / 2, 0, 0]); add(c, box(.1, .1, .05, .015), cap(), [0, .62, .06]); }       // padded arms, still open
   for (let i = 0; i < 8; i++) { const a = i * PI / 4; add(g, box(.03, .02, .12, .004), glyph(), [Math.sin(a) * .47, .17, Math.cos(a) * .47], [0, a, 0]); }
 }
+// The tower that folds: three floors, each one a little narrower, and a lever on the roof. Returns drop(y), which puts the roof at a height, and the lever.
+function follyModel(scene) {
+  const dark = mat('#1c2233', { rough: 1, rim: 0 }), m = { stone: stone(), cap: cap(), dark, glyph: glyph() }, each = FOLLY.tall / 3, g = group(scene, [FOLLY.x, 0, FOLLY.z], 'folly'); g.rotation.y = FOLLY.yaw;
+  const floors = [0, 1, 2].map(i => { const f = group(g), top = FOLLY.y + each * (i + 1), h = FOLLY.half - i * .05; notched(f, { x: 0, z: 0, yaw: 0, hx: h, hz: h, y0: top - each - (i ? .25 : .6), y1: top, grab: true }, m); bake(f); return { f, top }; });
+  const at = atLever(), box0 = group(scene, [at.x, 0, at.z], 'lever'); box0.rotation.y = FOLLY.yaw + .785; add(box0, box(.42, .3, .34, .04), stone(), [0, .13, 0]); add(box0, box(.3, .05, .22, .01), glyph(), [0, .29, 0]); const arm = group(box0, [0, .26, 0]); add(arm, cyl(.035, .045, .62, 6), bronze(), [0, .31, 0]); add(arm, new T.IcosahedronGeometry(.085, 0), glyph(), [0, .64, 0]);
+  return { arm, drop(y) { floors.forEach(({ f, top }, i) => { f.position.y = Math.min(0, y - (2 - i) * .05 - top); }); box0.position.y = y; } };
+}
+// A dead tree without leaves, with places to sit
+function roostModel(g) {
+  const wood = mat('#5a5468', { rough: .95, rim: .4 }); add(g, loft([[0, .75, .7, .2], [.5, .5, .48, .14], [2, .4, .38, .1, .04], [ROOST.tall, .2, .2, .05, .1]]), wood, [0, -.2, 0], [-PI / 2, 0, 0]);
+  for (const [a, y, l] of ROOST.limbs) { const q = group(g, [0, y, 0]); q.rotation.y = a; add(q, loft([[0, .2, .18, .05], [l * .6, .13, .12, .03, .04], [l, .07, .07, .02, .02]]), wood); add(q, loft([[0, .09, .08, .02], [.5, .03, .03, .01]]), wood, [0, .04, l * .7], [-.9, .5, 0]); }
+}
 export const MACHINES = {
   cradled: standModel,
   skyglass(g) { skyModel(g); },
@@ -63,7 +77,7 @@ export const MACHINES = {
   well(g) { const { dish, petals } = wellModel(g); dish.rotation.x = -.5; petals.forEach(p => { p.rotation.x = 1.9; }); },
 };
 
-export function buildWorks(scene, light) {
+export function buildWorks(scene, light, flock) {
   const found = [], still = group(scene, [0, 0, 0], 'masonry'), heads = Object.fromEntries(GROVES.map(g => [g.id, mat(WARM, { glow: 1.5, id: 'lamp-' + g.id })])), hot = new T.Color(WARM), cold = new T.Color('#39424f');
   // --- Lamps, with a halo each and a pool of light under the big ones
   const at = [], sizes = [], which = [], pools = [];
@@ -82,10 +96,29 @@ export function buildWorks(scene, light) {
     for (const [geo, m, dy] of [[box(.36, .2, .7, .05), stone(), -.07], [box(.09, .05, .45, .01), heads[g.id], .04]]) { const q = new T.InstancedMesh(geo, m, spots.length); spots.forEach(([x, z, r], i) => { o.position.set(x, heightAt(x, z) + dy, z); o.rotation.y = r; o.updateMatrix(); q.setMatrixAt(i, o.matrix); }); q.receiveShadow = true; q.frustumCulled = false; scene.add(q); }
   }
   // --- Mirrors. Each one faces halfway between where light comes from and where it goes.
-  const source = { m1: WELL, m2: EYES.near, m3: MIRRORS.m2, m4: MIRRORS.m2 }, mirrors = {};
+  const UP = new T.Vector3(0, 1, 0), source = { m1: WELL, m2: EYES.near, m3: MIRRORS.m2, m4: MIRRORS.m2 }, mirrors = {};
   const facing = (m, stop) => { const a = source[m], p = MIRRORS[m], n = q => { const d = Math.hypot(q.x - p.x, q.z - p.z); return [(q.x - p.x) / d, (q.z - p.z) / d]; }, [ax, az] = n(a), [bx, bz] = n(stop); return Math.atan2(ax + bx, az + bz); };
-  for (const k in MIRRORS) { const p = MIRRORS[k], g = group(scene, [p.x, p.y, p.z], 'mirror'), h = mirrorModel(g), yaws = p.stops.map(s => facing(k, s)); mirrors[k] = { g, h, yaws, a: yaws[light.turn[k]], up: 1 }; const t = { id: 'mirror', key: k, x: p.x, y: p.y + 2, z: p.z }; mirrors[k].target = t; found.push(t); }
-  mirrors.m4.up = light.raised ? 1 : 0; const prism = prismModel(group(scene, [MIRRORS.m2.x, MIRRORS.m2.y + HIGH, MIRRORS.m2.z], 'prism'), 1.5);
+  for (const k in MIRRORS) { const p = MIRRORS[k], g = group(scene, [p.x, p.y, p.z], 'mirror'), h = mirrorModel(g), yaws = p.stops.map(s => facing(k, s)); mirrors[k] = { g, h, yaws, a: yaws[light.turn[k]], }; const t = { id: 'mirror', key: k, x: p.x, y: p.y + 2, z: p.z }; mirrors[k].target = t; found.push(t); }
+  const folly = follyModel(scene), lever = { ...atLever(), y: 0 }, foot = { x: FOLLY.x, y: FOLLY.y + 1.2, z: FOLLY.z }; let pulled = light.raised ? 1 : 0;
+  // --- The flock on the western eye, and the tree it can move to
+  const tree = group(scene, [ROOST.x, ROOST.y, ROOST.z], 'roost'); roostModel(tree); bake(tree); const branch = { x: ROOST.x, y: ROOST.y + 1.7, z: ROOST.z }, resting = { id: 'veilswift', x: 0, y: 0, z: 0, live: true }; found.push(resting);
+  const eyeYaw = Math.atan2(MIRRORS.m3.x - EYES.west.x, MIRRORS.m3.z - EYES.west.z), turned = new T.Quaternion(), dir = new T.Vector3(), CLING = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), eyeYaw).multiply(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(-1, 0, 0), new T.Vector3(0, 0, 1), new T.Vector3(0, 1, 0))));
+  // Each bird holds on to the front of the eye, back to the light, and has a place of its own on a limb
+  const birds = [...Array(9)].map((_, i) => {
+    const { g, pose } = beastOf('veilswift'), u = (i % 3 - 1) * .4 + (Math.floor(i / 3) % 2 ? .12 : -.06), v = (Math.floor(i / 3) - 1) * .42, [a, y, l] = ROOST.limbs[i % 3], out = l * (.38 + .24 * Math.floor(i / 3)); g.scale.setScalar(1.25); scene.add(g);
+    return { g, pose, seed: i * 1.7, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, fly: 0, on: { x: EYES.west.x + Math.sin(eyeYaw) * .42 + Math.cos(eyeYaw) * u, y: EYES.west.y + HIGH + v, z: EYES.west.z + Math.cos(eyeYaw) * .42 - Math.sin(eyeYaw) * u }, bed: { x: ROOST.x + Math.sin(a) * out, y: ROOST.y + y + .09, z: ROOST.z + Math.cos(a) * out, yaw: a + PI / 2 } };
+  });
+  function flight(dt, clock, still) {
+    const m = flock.mode, home = m === 'asleep' || m === 'back' && Math.hypot(flock.x - EYES.west.x, flock.z - EYES.west.z) < 2, bed = flock.settled && Math.hypot(flock.x - ROOST.x, flock.z - ROOST.z) < 2; let sx = 0, sy = 0, sz = 0;
+    birds.forEach((b, i) => {
+      const spin = clock * 1.9 + i * .7, seat = home ? b.on : bed ? b.bed : null, tx = seat ? seat.x : flock.x + Math.cos(spin) * (1.5 + i % 3 * .4), ty = seat ? seat.y : flock.y + Math.sin(clock * 1.3 + b.seed) * .5, tz = seat ? seat.z : flock.z + Math.sin(spin) * (1.5 + i % 3 * .4);
+      const d = Math.hypot(tx - b.x, ty - b.y, tz - b.z), k = still ? 1 : 1 - Math.exp(-dt * (seat ? 3.2 : 2.6 + i * .12)), x = b.x, z = b.z; b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; b.z += (tz - b.z) * k; if (!still && Math.hypot(b.x - x, b.z - z) > dt * .4) { const w = Math.atan2(b.x - x, b.z - z); b.yaw += Math.atan2(Math.sin(w - b.yaw), Math.cos(w - b.yaw)) * Math.min(1, dt * 7); }
+      const want = seat && d < .35 ? 0 : 1; b.fly = still ? want * !seat : clamp(b.fly + Math.sign(want - b.fly) * dt * 3); if (seat === b.bed && !b.fly) b.yaw += Math.atan2(Math.sin(seat.yaw - b.yaw), Math.cos(seat.yaw - b.yaw)) * (still ? 1 : Math.min(1, dt * 4));
+      b.g.position.set(b.x, b.y, b.z); turned.setFromAxisAngle(UP, b.yaw); b.g.quaternion.copy(home ? CLING : turned); if (home && b.fly) b.g.quaternion.slerp(turned, b.fly); b.pose(home ? b.seed : clock + b.seed, 0, { fly: b.fly }); sx += b.x / 9; sy += b.y / 9; sz += b.z / 9;
+    });
+    resting.x = sx; resting.y = sy; resting.z = sz;
+  }
+  const prism = prismModel(group(scene, [MIRRORS.m2.x, MIRRORS.m2.y + HIGH, MIRRORS.m2.z], 'prism'), 1.5);
   // --- The moonwell. Its dish lies level until it is opened, then all of it turns to face the moon.
   const wg = group(scene, [WELL.x, WELL.y, WELL.z], 'well'), { dish, petals, eye } = wellModel(wg); wg.rotation.y = Math.atan2(MIRRORS.m1.x - WELL.x, MIRRORS.m1.z - WELL.z); const level = new T.Quaternion(), toMoon = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), MOON.clone().applyAxisAngle(new T.Vector3(0, 1, 0), -wg.rotation.y)); let shutter = light.open ? 1 : 0, aimed = shutter; found.push({ id: 'well', x: WELL.x, y: WELL.y + 1.1, z: WELL.z });
   const tube = 'varying vec2 u;varying float fd;varying vec3 n,v;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);fd=length(m.xyz);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}';
@@ -96,7 +129,7 @@ export function buildWorks(scene, light) {
   const sg = group(scene, [SKYGLASS.x, SKYGLASS.y, SKYGLASS.z], 'skyglass'), lens = skyModel(sg); sg.rotation.y = Math.atan2(BASE.x - SKYGLASS.x, BASE.z - SKYGLASS.z); found.push({ id: 'skyglass', x: SKYGLASS.x, y: SKYGLASS.y + 1.3, z: SKYGLASS.z });
   bake(still);
   // --- Beams, taken from a pool as the light spreads. They thin out close to the camera, so one overhead never hides ERIS.
-  const pool = [], UP = new T.Vector3(0, 1, 0), A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3();
+  const pool = [], A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3();
   function ray(i) {
     if (pool[i]) return pool[i]; const g = group(scene), u = { k: { value: 1 }, held: { value: 0 }, len: { value: 1 } };
     const sh = (c, a, pw) => shader(tube, `varying vec2 u;varying float fd;varying vec3 n,v;uniform float uTime,held,len;uniform vec3 c;void main(){float f=pow(abs(dot(normalize(n),v)),${pw});float m=u.y*len;float a=${a}*f*(.86+.14*sin(m*3.-uTime*9.));a*=mix(1.,smoothstep(1.,.45,u.y),held)*smoothstep(2.,8.,fd);gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}`, { ...u, c: col(c) }, ADD);
@@ -114,13 +147,13 @@ export function buildWorks(scene, light) {
   // --- Base
   const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let opened = 0;
   return {
-    found, mirrors, lid: 0, pod, lens: true, door: false, awake: false,       // door: has the listening door opened? awake: have the sleeping seeds been warmed?
+    found, mirrors, lever, foot, branch, resting, lid: 0, pod, lens: true, door: false, awake: false,       // door: has the listening door opened? awake: have the sleeping seeds been warmed?
     update(dt, clock, deployed, view) {
       lens.visible = this.lens; niche.update(dt, clock, this.door); sleepers.update(dt, clock, this.awake); stand.on = this.door; px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
       for (const g of GROVES) { const k = light.lit[g.id], flick = k > .02 && k < .98 ? .75 + .25 * Math.sin(clock * 43) * Math.sin(clock * 17) : 1; heads[g.id].emissiveIntensity = k * 1.5 * flick; heads[g.id].color.lerpColors(cold, hot, k); }
       for (const k in irises) { const s = light.sees[k] ? 1 : 0; irises[k].emissiveIntensity += ((s ? 2.4 : .15) - irises[k].emissiveIntensity) * Math.min(1, dt * 5); }
       for (const k in mirrors) { const m = mirrors[k], want = m.yaws[light.turn[k]], d = Math.atan2(Math.sin(want - m.a), Math.cos(want - m.a)); m.a += d * (1 - Math.exp(-dt * 6)); m.h.rotation.y = m.a; }
-      const m4 = mirrors.m4; m4.up += ((light.raised ? 1 : 0) - m4.up) * Math.min(1, dt * 3); m4.g.rotation.set((1 - m4.up) * 1.38, 0, (1 - m4.up) * .3); m4.g.position.y = MIRRORS.m4.y + (1 - m4.up) * .28; m4.target.y = MIRRORS.m4.y + lerp(.6, 2, m4.up); m4.target.z = MIRRORS.m4.z + (1 - m4.up) * 1.4;
+      const roof = setFolly(light.fold), m4 = mirrors.m4; folly.drop(roof); lever.y = roof + .5; pulled += ((light.raised ? 1 : 0) - pulled) * Math.min(1, dt * 6); folly.arm.rotation.x = lerp(-.7, .7, pulled); m4.g.position.y = roof - FOLLY.low; m4.target.y = m4.g.position.y + 2; flight(dt, clock);
       prism.visible = light.prism; prism.rotation.y = clock * .5; prism.position.y = MIRRORS.m2.y + HIGH + Math.sin(clock * 1.2) * .04; mirrors.m2.h.visible = !light.prism; loot.visible = !light.have && !light.prism; loot.rotation.y = clock * .8;
       shutter += ((light.open ? 1 : 0) - shutter) * Math.min(1, dt * 2.2); aimed += ((light.open ? 1 : 0) - aimed) * Math.min(1, dt * 1.5); dish.quaternion.slerpQuaternions(level, toMoon, smooth(0, 1, aimed)); petals.forEach(p => { p.rotation.x = shutter * 1.95; }); eye.emissiveIntensity = .35 + smooth(.3, 1, shutter) * 1.6; shaft.material.uniforms.k.value = smooth(.3, 1, shutter); shaft.visible = shutter > .05;
       light.beams.forEach((b, i) => {
@@ -129,6 +162,6 @@ export function buildWorks(scene, light) {
       for (let i = light.beams.length; i < pool.length; i++) pool[i].g.visible = pool[i].tip.visible = false;
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened, 0, 1), clock, this.lid); dome.off = opened < .5;
     },
-    built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; niche.settle(this.door); sleepers.settle(this.awake); },
+    built: () => opened >= 1, fold(k) { opened = k; }, settle() { opened = 1; flight(0, 0, true); niche.settle(this.door); sleepers.settle(this.awake); },
   };
 }

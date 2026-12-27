@@ -16,14 +16,15 @@ export const FIRSTLIGHT = [
 export const firstlight = () => { const g = new T.Group(); for (const [geo, c, o] of FIRSTLIGHT) add(g, geo, mat(c, o)); return g; };
 
 // at: { x, z, r }. height(x, z): the ground. Flowers open one after another, out from the middle.
-export function buildSleepers(scene, at, height) {
-  const rnd = random(77), g = group(scene, [0, 0, 0], 'sleepers'), husks = [], mounds = [], flowers = []; let grown = 0; const glow = mat('#ffb765', { glow: .35, id: 'sleeping' });
+// look: another flower, as { id, parts, colour }.
+export function buildSleepers(scene, at, height, { id = 'firstlight', parts, colour = '#ffb765' } = {}) {
+  const rnd = random(77), g = group(scene, [0, 0, 0], 'sleepers'), husks = [], mounds = [], flowers = []; let grown = 0; const glow = mat(colour, { glow: .35, id: 'sleeping' });
   const spots = [...[...Array(9)].map((_, i) => [i / 9 * PI * 2, at.r]), ...[...Array(5)].map((_, i) => [i / 5 * PI * 2 + .4, at.r * .5]), [0, 0]];
-  for (const [a, r] of spots) { const x = at.x + Math.sin(a) * r, z = at.z + Math.cos(a) * r, y = height(x, z); mounds.push([cyl(.13, .22, .1, 7), [x, y + .02, z]]); husks.push([new T.OctahedronGeometry(.065, 0), [x, y + .12, z], [0, a, .3], [1, 1.5, 1]]); const f = firstlight(); f.position.set(x, y + .04, z); f.rotation.y = rnd() * 6.3; f.size = 1 + rnd() * .45; f.late = r / at.r * .45 + rnd() * .1; f.visible = false; g.add(f); flowers.push(f); }
-  add(g, merge(mounds), mat('#4a3f45', { rough: 1, rim: .3 })); const seeds = add(g, merge(husks), glow), lamp = new T.PointLight('#ffb765', 0, at.r * 5, 1.6); lamp.position.set(at.x, height(at.x, at.z) + 1, at.z); scene.add(lamp);
+  for (const [a, r] of spots) { const x = at.x + Math.sin(a) * r, z = at.z + Math.cos(a) * r, y = height(x, z); mounds.push([cyl(.13, .22, .1, 7), [x, y + .02, z]]); husks.push([new T.OctahedronGeometry(.065, 0), [x, y + .12, z], [0, a, .3], [1, 1.5, 1]]); const f = parts ? new T.Group() : firstlight(); for (const [geo, c, o] of parts || []) add(f, geo, mat(c, o)); f.position.set(x, y + .04, z); f.rotation.y = rnd() * 6.3; f.size = 1 + rnd() * .45; f.late = r / at.r * .45 + rnd() * .1; f.visible = false; g.add(f); flowers.push(f); }
+  add(g, merge(mounds), mat('#4a3f45', { rough: 1, rim: .3 })); const seeds = add(g, merge(husks), glow), lamp = new T.PointLight(colour, 0, at.r * 5, 1.6); lamp.position.set(at.x, height(at.x, at.z) + 1, at.z); scene.add(lamp);
   return {
     // The log entry. It can only be scanned as a flower.
-    target: { id: 'firstlight', x: at.x, y: height(at.x, at.z) + .5, z: at.z, on: false }, settle(on) { grown = on ? 1 : 0; },
+    target: { id, x: at.x, y: height(at.x, at.z) + .5, z: at.z, on: false }, settle(on) { grown = on ? 1 : 0; },
     update(dt, t, on) {
       grown = Math.min(1, Math.max(0, grown + (on ? dt / 4.5 : -dt))); this.target.on = grown > .7; seeds.visible = grown < .6; glow.emissiveIntensity = .22 + .12 * Math.sin(t * .8); lamp.intensity = grown * 5;
       for (const f of flowers) { const k = smooth(f.late, f.late + .42, grown); f.visible = k > 0; if (k) { f.scale.setScalar(f.size * k * (1 + .12 * Math.sin(k * PI))); f.rotation.z = Math.sin(t * .9 + f.position.x * 2) * .05; } }

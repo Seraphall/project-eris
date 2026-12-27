@@ -233,17 +233,31 @@ The satchel and upgrades go with ERIS to every planet. Beds and helpers belong t
 
 ### Open planets, closed corners
 
-Every planet can be visited early and healed with ERIS as it is. Each one can also have areas that need something made with materials from another planet. The first:
+Every planet can be visited in any order. One of its three objectives can be done right away, and each of the other two takes a tool that is made on another world. Each one can also have areas that need something made with materials from another planet. The first:
+
+| Planet | Free | Takes a tool | Takes a tool |
+|---|---|---|---|
+| Sedgemere | East pond | West pond: glider | South pond: light scanner |
+| Gloamwold | Middle grove | Western grove: sound emitter | Eastern grove: climbing grips |
+| Stillsound | Dunes | Flats: heat core | Cliffs: dive seal |
+| Hoarfell | Pine wood | Lake shore: sound emitter | High shelf: light scanner |
+| Driftholm | Orchard | Basin: dive seal | Harbour: heat core |
+| Fathomstead | Market sluice | Foundry sluice: climbing grips | Belfry sluice: glider |
+
+Every tool can be made from what its own world gives after the free objective. The light scanner is the exception: it needs a lens from Gloamwold and parts from Sedgemere. `test/order.test.js` tries every order: nothing heals before the third landing, the ending takes at least nine, and there is no way to get stuck. When only blocked objectives are left on a planet, the goal box says that it has to wait.
+
+The tools:
 
 - **Climbing grips** need four threadgrass fibre, two bulb resin, two bronze springs from still pumps, and two shed claws. All of those come from Sedgemere, and Gloamwold's glintmoles can also find springs.
 - They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens.
 - **Light scanner** needs that lens, one bronze spring, two bulb resin and four spores. It brings out faded writing, which opens a hidden corner of Sedgemere.
-- **Sound emitter** needs four hollow cane, two salt crystals, two bronze tongues from quiet horns and two echo shells, all from Stillsound. It calls befriendable animals over from far away on every planet, and opens doors that listen for a note. There is one on Stillsound and one at the foot of Gloamwold's eastern hills, each with a log entry behind it.
+- **Sound emitter** needs four hollow cane, two salt crystals, one bronze tongue from a quiet horn and two echo shells, all from Stillsound. It calls befriendable animals over from far away on every planet, and opens doors that listen for a note. There is one on Stillsound and one at the foot of Gloamwold's eastern hills, each with a log entry behind it.
 - The grips also open the notched stack on Stillsound, with a log entry on top, and the notched tower on Hoarfell.
-- **Heat core** needs four ember wax, two ice lace, two cold coils from stopped chill stacks and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
-- **Glider** needs four tether silk, two plumwood, two puffkit down and two lodestones from steadied gravity engines, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
+- **Heat core** needs four ember wax, two ice lace, one cold coil from a stopped chill stack and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
+- **Glider** needs four tether silk, two plumwood, two puffkit down and one lodestone from a steadied gravity engine, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
 - The grips also open the crane tower in Driftholm's harbour, and the light scanner reads the stone on its quay.
-- **Dive seal** needs four kelp rubber, two shell lacquer, two bell glass and two old gaskets from turned sluices, all from Fathomstead. ERIS can walk into deep water, sink, walk on the bottom and swim up. There is a sunken barge to find off Stillsound.
+- **Dive seal** needs four kelp rubber, two shell lacquer, two bell glass and one old gasket from an opened sluice, all from Fathomstead. ERIS can walk into deep water, sink, walk on the bottom and swim up. There is a sunken barge to find off Stillsound.
+- Four small finds use the rest, so that each planet has something for every tool. A **ring of seeds** in the north-west of Sedgemere wakes for the heat core. With the dive seal ERIS can sink to the bottom of a **deep hole** in the lake behind the first dam, in a dark pool beside Gloamwold's tall crowntree, and in Hoarfell's lake once it has thawed. Without the seal ERIS floats, and drifts back to the rim. They are in `src/finds.js` (no rendering) and `src/finds-view.js`, and each one is a log entry.
 - Fathomstead's great well needs all of them: the light scanner, sound emitter and heat core for its three keys, the dive seal to get to them, and the grips and glider to reach the machine inside.
 
 ![ERIS on the notched tower](docs/tower.jpg)
@@ -307,7 +321,7 @@ A jump that falls short of a platform catches its edge. Keep pushing toward it a
 
 ERIS needs both hands for this and for climbing, so neither works while it carries something. A planet says so with `holding()`, and `body.laden` is what the rules look at.
 
-Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the fallen slab. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress.
+Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the spring's ledge in Sedgemere. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress.
 
 ## Day and night
 
@@ -349,8 +363,9 @@ A new planet gets music by adding a score under its id. Without one it stays qui
 *Spoilers.* A spring feeds one stone channel. At the start, the first gate sends all of the water to a turbine, and the turbine powers a pump at every pond.
 
 1. Turn the first gate away from the turbine, and the pumps stop.
-2. Two more gates share the water between the east, west and south ponds. A full pond keeps its water while the pumps are off.
-3. A fallen slab blocks the south channel until ERIS pushes it aside.
+2. A second gate sends the water to the east pond or to the tank by the south pond. A full pond keeps its water while the pumps are off.
+3. **West pond (glider):** it has a spring of its own, on a cliff, behind fallen rocks. ERIS glides there from the hill to the south and pushes the rocks away.
+4. **South pond (light scanner):** four valves without handles sit over buried pipes. The scanner's light shows which pipe each valve is on, and turns it. The two on the main pipe have to be open and the two on the side pipes closed.
 
 Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings, glass lilies and wickreeds only appear where there is some. The log has 14 entries that ERIS can find as it is: six plants, four animals and four ancient machines, one of them at the top of the ruins. Six more need the light scanner.
 
@@ -364,7 +379,9 @@ Progress is saved in the browser. Backup, on the title, puts the autosave and th
 
 1. Climb the stepped ruins and open the moonwell's shutter. It sends a beam to the first mirror.
 2. Turn the first mirror to the middle grove's eye. Lamplight drowns a beam, so the light only goes on through a grove that is already dark. The eye is clear, and the beam continues to the middle mirror.
-3. The middle mirror can send the beam west or east, but not both. The eastern mirror has fallen over and has to be stood up.
+3. The middle mirror can send the beam west or east, but not both. 
+   - **West (sound emitter):** a flock of veilswifts sleeps on the dawn eye. A note wakes them and they follow it. Another note at the bare tree north-west of the grove, out of the lamplight, makes them land there for good. If they are left alone for twelve seconds they go back to the eye.
+   - **East (climbing grips):** the mirror stands on the roof of a notched tower, high over the beam. A lever on the roof makes the tower fold into itself, which sets the mirror down at the right height.
 4. When the western grove is dark, glintmoles come out of their burrow. Give one hushcap spores and it hands over a prism.
 5. Fit the prism in the middle mirror. It splits the beam, and with all three groves dark at once the lamps shut down for good.
 
@@ -392,8 +409,8 @@ ERIS can wade, and the current carries it back when the water gets too deep.
 Hoarfell has three valleys, each with a cold hearth and a chill stack that blows freezing wind over it. Take an ember from the well north of the base, or from a hearth that already burns, and carry it to the next hearth. An ember lasts 28 seconds in still air. Full wind puts it out in just over a second, and it warms up again beside a fire. The streaks of snow show where the wind blows.
 
 1. **Pine wood, west:** the wind never stops, but an old wall keeps it off. Walk along the wall, not straight across.
-2. **Lake shore, east:** the wind comes in gusts, with a few seconds of calm between them. Run over the ice from one standing stone to the next. The ice is slippery.
-3. **High shelf, north:** nothing to hide behind. Befriend a mufflox with emberbud kernels first. While ERIS carries something warm, the closest friend walks beside it on the windy side.
+2. **Lake shore, east:** the wind comes in gusts, with a few seconds of calm between them. Run over the ice from one standing stone to the next. The ice is slippery. The hearth lies under a snowdrift (sound emitter): a deep note brings down the shelf of snow above it, which sweeps the hearth clear and piles up as a wall against the wind.
+3. **High shelf, north:** a gap that is too wide to jump runs around it (light scanner). The stepping stones in it rise only while the scanner's light is on them. The far side is higher, and the stack's wind folds the glider. Falling in puts ERIS back on the edge, ember in hand. The air is calm in the shadow of the ridge, so come from the west. A befriended mufflox also keeps the wind off: while ERIS carries something warm, the closest friend walks beside it on the windy side.
 4. With all three hearths burning, the ice in front of the winter engine breaks. Lift out the last sun and carry it to the bowl on the stepped ruins.
 
 Each valley wakes up by itself, and the lake opens, with some ice still adrift on it. Hoarfell stays a winter world when it is healed: the wind stops, flowers come up through the snow, ice crystals grow, and bare ground only shows near a fire, around the sun bowl and in thin patches. `warmAt` in `src/ice/flora.js` says what is awake, and `bareAt` where the snow is gone.
@@ -406,13 +423,13 @@ The log has 19 entries: five plants, five animals, eight ancient machines and on
 
 ![Gliding to the far island](docs/sky-glide.jpg)
 
-Each engine stands beside a loading floor. Push a ballast stone and it glides until a post or another stone stops it, or until it passes over an open socket and drops in. The arrow on the floor shows where a push would take it. A stone that slides off the edge comes back, and the call post sets the floor back to the start. The engine on the home island still works and shows what a finished one looks like.
+Every engine needs its ballast back. In the orchard that is a stone on a loading floor. Push a ballast stone and it glides until a post or another stone stops it, or until it passes over an open socket and drops in. The arrow on the floor shows where a push would take it. A stone that slides off the edge comes back, and the call post sets the floor back to the start. The engine on the home island still works and shows what a finished one looks like.
 
 The directions below are the floor's own: north is toward the harbour.
 
 1. **Orchard, west:** one stone, one socket. East, north, west, north.
-2. **Basin, east:** two stones. First stone: south, west, north. Second stone: north. First stone: west, north. When the island settles, the water hanging in the air falls as rain and fills the pond.
-3. **Harbour, north:** an anchorback is holding on to one of the stones. Give it a skyplum and it lets go. Call the freed stone the second. Second stone: south. First stone: east, south. Second stone: north, west, north.
+2. **Basin, east (dive seal):** the pond stands in the air over its own dry bed. Swim up inside it and open the clasp near the top. The water falls into its bed, and its weight pulls the island down.
+3. **Harbour, north (heat core):** one stone, too heavy to push, under an old balloon. Climb onto the deck and warm the air to rise; the cord lets warm air out. The wind blows east low down, north in the middle and back to the south-west high up, as the ribbons on the mast show. A ring on the ground marks where the stone would come down. Go high until it has gone far enough west, then sink into the middle layer, and let it down over the socket.
 4. With all three islands held, turn the harbour wheel. The great ring closes and the bridges stay.
 
 A fall is never more than a short trip. ERIS drops toward the clouds and is set down where it last stood safely, with everything it carried.
@@ -423,10 +440,12 @@ The log has 18 entries: five plants, five animals and eight ancient machines. Th
 
 *Spoilers.* Fathomstead is a city on a slope, under a sea that never stops coming in through an old mouth in its lowest square. Three sluices let it out again. Each open one uncovers one more street, and it doesn't matter which one it is, only how many.
 
-1. Open the **market** sluice on the upper street, and the **foundry** sluice on the street that comes out of the water.
-2. On the low street a gardenback is asleep on the chain of a barge. Offer it brineberries and it moves. Take off the chain.
-3. The **belfry** sluice is on the roof of a tower, and only the barge reaches it. Close the foundry sluice again and the sea lifts the barge to the roof. Open the belfry.
-4. Open the foundry again. With all three open the square is dry, and ERIS can close the sea mouth.
+1. Open the **market** sluice on the upper street. It has a wheel, and it can be closed and opened as often as you like.
+2. The **foundry** sluice on the middle street takes the climbing grips. Its gate hangs from a rope that goes over a wall to a weight, and the weight is stuck at the top. Climb the wall and stand on it. ERIS rides it down, and the gate goes up.
+3. The **belfry** sluice in the bell tower takes the glider. A causeway leads there from the high street. Take the end of the cable, glide out to the barge, and tie it on. When the sea drops, the barge goes down with it and pulls the sluice open. If the sea is already low, close the market sluice, let the water rise, and open it again.
+4. With all three open the square is dry, and ERIS can close the sea mouth.
+
+The foundry and the belfry can be done in either order. A gardenback sleeps on the barge's chain. It wakes up for brineberries.
 
 The sea then settles just below the middle street, where the animals want it. If the water rises over ERIS before it has the dive seal, it is set down on dry ground.
 
@@ -485,9 +504,13 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/dive.js`: diving, and what the world looks like under water, for any planet
 - `src/ask.js`: a question to the player, and the last title
 - `src/intro.js`: the film before a new game, its times, words and camera
+- `src/sky/balloon.js`, `src/sky/lifts.js`: the harbour's balloon and the basin's hanging water. The first has no rendering
+- `src/night/flock.js`, `src/ice/gap.js`, `src/ice/snow.js`: Gloamwold's sleeping flock, and Hoarfell's stepping stones and snow shelf
+- `src/lens.js`: the violet mark on everything that reacts to the light scanner's light
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet
+- `src/finds.js`, `src/finds-view.js`: three deep holes in quiet water for the dive seal, and Sedgemere's ring of seeds
 - `src/hollow/`: the hidden corner of the meadow. `rules.js` is the layout, the puzzle and what is saved, `pour.js` how the water of the tipping cup moves (both without rendering), and `view.js` the stones, the glowing writing, the garden and the lens ERIS wears
 - `src/level.js`: the meadow's ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping, ledges and collisions, with no rendering

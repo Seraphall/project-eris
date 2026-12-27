@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARM, BASE, BOWL, CAGE, CAVE, EDGE, EMBERS, ENGINE, ICE_LAND, LAKE, RUIN, SLATE, SLED, STEPS, TOWER, VALLEYS, heightAt, ice, open, seal, solids, walls, windOf } from '../src/ice/level.js';
+import { ARM, BASE, BOWL, CAGE, CAVE, DRIFT, EDGE, EMBERS, ENGINE, GAP, ICE_LAND, LAKE, LANDING, PILE, RISERS, RUIN, SLATE, SLED, STEPS, TOWER, VALLEYS, drift, gale, heightAt, ice, inGap, onShelf, open, pile, risers, seal, solids, walls, windOf } from '../src/ice/level.js';
 import { GUST, LIFE, ROUND, gust, makeHeat } from '../src/ice/heat.js';
+import { makeRisers } from '../src/ice/gap.js';
 import { readFileSync } from 'node:fs';
 import { FOREST, ICEWORLD, PLANETS } from '../src/entries.js';
 import { health } from '../src/save.js';
 import { SEEDS, heightAt as forestAt, solids as trees } from '../src/night/level.js';
 import { enter } from '../src/land.js';
-import { covers, makeBody, stepBody } from '../src/physics.js';
+import { FLY, SINK, STEEP, covers, makeBody, stepBody } from '../src/physics.js';
 
 const DT = 1 / 60, IDS = Object.keys(VALLEYS), RUN = 4.6, fresh = () => makeHeat(IDS, ['east']);
 // Carries an ember along a line of points at a run. at: when in the gusts it sets off. lee: walking behind a mufflox. wait(point, w): stand still there?
@@ -22,13 +23,13 @@ test('straight to the west the wind puts an ember out, and behind the old wall i
   assert.equal(carry('west', [W, to('west')]), 0); assert.ok(carry('west', [W, [-11, -9.5], [-26.5, -9.5], to('west')]) > .2);
 });
 test('across the lake there is time to run from stone to stone between gusts', () => {
-  const stops = walls.filter(q => q.x > 10).map(q => [q.x, q.z - 1.4]), hold = (p, w) => p[0] < 42 && p[0] > 15 && w.time % ROUND > GUST.calm - 1.9;       // sets off only while the pause is long enough to reach the next stone
+  const stops = walls.filter(q => q.x > 10 && q.kind === 'lee').map(q => [q.x, q.z - 1.4]), hold = (p, w) => p[0] < 42 && p[0] > 15 && w.time % ROUND > GUST.calm - 1.9;       // sets off only while the pause is long enough to reach the next stone
   for (let s = 0; s < ROUND; s += .25) assert.ok(carry('east', [W, [15.8, 5], ...stops, to('east')], { start: s, wait: hold }) > .05, `went out from ${s}`);
   let lucky = 0; for (let s = 0; s < ROUND; s += .25) lucky += carry('east', [W, [LAKE.x, 3], to('east')], { start: s }) > 0; assert.ok(lucky < ROUND * 4 * .5, `${lucky} straight runs made it`);
 });
-test('nobody carries an ember to the northern shelf alone, and a mufflox makes it easy', () => {
-  for (let a = -1.6; a < 3.2; a += .1) { const t = VALLEYS.north, via = [t.x + Math.sin(a) * 19, t.z + Math.cos(a) * 19]; if (Math.hypot(...via) > 46) continue; assert.equal(carry('north', [W, via, to('north')]), 0, `came in from ${via}`); } assert.equal(carry('north', [to('east'), to('north')]), 0);
-  assert.ok(carry('north', [W, [4, -14], to('north')], { lee: true }) > .3);
+test('the wind takes an ember on the way to the northern shelf, except in the shadow of the ridge or behind a mufflox', () => {
+  const edge = [LANDING.x, LANDING.z]; assert.equal(carry('north', [to('east'), to('north')]), 0); assert.equal(carry('north', [W, [24, -12], to('north')]), 0);
+  assert.ok(carry('north', [W, [-6, -22], [-1, -31.5], edge]) > .4); assert.ok(carry('north', [edge, ...RISERS.map(p => [p.x, p.z]), to('north')], {}) > .8); assert.ok(carry('north', [W, [4, -14], to('north')], { lee: true }) > .3);
 });
 test('the wind finishes an ember in under a second and a half', () => { const w = fresh(); w.take(); let sec = 0; while (!w.step(DT, { wind: 1 }).length) sec += DT; assert.ok(sec > .9 && sec < 1.5, `${sec}`); });
 test('embers go cold, warm up again at a fire, and never cool with a heat core', () => {
@@ -52,7 +53,7 @@ function reach({ x, z }) {       // everywhere ERIS can walk from a point: a flo
   return (p, far = 1.8) => { for (let a = 0; a < 6.3; a += .2) if (seen.has(key(Math.round((p.x + Math.cos(a) * far) / S), Math.round((p.z + Math.sin(a) * far) / S)))) return true; return false; };
 }
 test('ERIS can walk from the base to everything that needs no upgrade, frozen or thawed', () => {
-  for (const thawed of [false, true]) { ice.off = thawed; const near = reach({ x: BASE.x - 3, z: BASE.z + 4 }); for (const [name, p, far] of [['ember well', EMBERS, 1.8], ...IDS.flatMap(id => [[`hearth ${id}`, VALLEYS[id], 1.8], [`stack ${id}`, VALLEYS[id].stack, 2.4]]), ['ruin', RUIN, 6], ['tower', TOWER, 4.6], ['tablet', SLATE, 1.4], ['sled', SLED, 3], ['engine', { x: ENGINE.x, z: ENGINE.z + 4 }, .4], ['cave', { x: CAVE.x + Math.sin(CAVE.yaw) * 2.2, z: CAVE.z + Math.cos(CAVE.yaw) * 2.2 }, .3]]) assert.ok(near(p, far), `cannot reach ${name}`); } ice.off = false;
+  for (const thawed of [false, true]) { ice.off = thawed; const near = reach({ x: BASE.x - 3, z: BASE.z + 4 }); for (const [name, p, far] of [['ember well', EMBERS, 1.8], ['hearth west', VALLEYS.west, 1.8], ['drift', DRIFT, 2.8], ['edge of the gap', LANDING, .3], ...IDS.flatMap(id => [[`stack ${id}`, VALLEYS[id].stack, 2.4]]), ['ruin', RUIN, 6], ['tower', TOWER, 4.6], ['tablet', SLATE, 1.4], ['sled', SLED, 3], ['engine', { x: ENGINE.x, z: ENGINE.z + 4 }, .4], ['cave', { x: CAVE.x + Math.sin(CAVE.yaw) * 2.2, z: CAVE.z + Math.cos(CAVE.yaw) * 2.2 }, .3]]) assert.ok(near(p, far), `cannot reach ${name}`); } ice.off = false;
 });
 test('nobody walks round the back of a stack', () => {       // from the stack to the hills there is no way through
   for (const [id, a, b] of [['west', [-19.1, -36.9], [-20, -45]], ['east', [29.4, 24], [32, 40]], ['north', [40.3, -28.1], [44, -29.5]]]) for (let k = 0; k <= 1; k += .1) { const x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k; assert.ok(heightAt(x, z) - VALLEYS[id].stack.y > 1.2, `${id}: gap at ${x}, ${z}: ${heightAt(x, z)}`); }
@@ -89,3 +90,26 @@ test('no text on Hoarfell says who runs ERIS, or whether anyone does', () => {
   const code = ['../src/ice/ice.js', '../src/sleepers.js'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8').match(/'(?:[^'\\\n]|\\.)*'|`[^`\n]*`/g).filter(s => / /.test(s)).join(' ')).join(' ');
   const words = [...ICEWORLD.filter(e => e.id !== 'thawed'), ...FOREST.filter(e => e.id === 'firstlight')].flatMap(e => [e.name, e.where, e.text.replace(/^"[^"]*"/, '')]).join(' ') + PLANETS.filter(p => p.id === 'ice').map(p => ` ${p.text} ${p.done} `).join('') + code; assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|humans?|you|your|we|I|nobody|no one|someone|alone)\b/);
 });
+
+test('the eastern hearth cannot be lit until its snow is gone, and a save remembers that', () => {
+  const deep = () => makeHeat(IDS, ['east'], ['east']), w = deep(); w.take(); assert.ok(!w.light('east')); assert.ok(w.ember); assert.ok(w.sweep('east')); assert.ok(!w.sweep('east')); const k = deep(); k.load(JSON.parse(JSON.stringify(w.save()))); assert.ok(!k.buried.east); assert.ok(w.light('east'));
+  k.load({ lit: { east: true }, sun: 'in' }); assert.ok(!k.buried.east, 'an old save with the fire burning'); k.load({ lit: { west: true }, sun: 'in' }); assert.ok(k.buried.east); k.load({ sun: 'set' }); assert.ok(k.healed && !k.buried.east);
+});
+test('the fallen snow is a wall against the wind, and leaves the way to the hearth open', () => {
+  const at = [PILE.x, PILE.z - 2]; assert.ok(windOf('east', PILE.x - 1.5, at[1]) > .3); pile.off = false; drift.off = true; assert.equal(windOf('east', PILE.x - 1.5, at[1]), 0); const near = reach({ x: BASE.x - 3, z: BASE.z + 4 }); assert.ok(near(VALLEYS.east, 1.8)); pile.off = true; drift.off = false;
+});
+const hop = (b, light, lift, tx, tz, sec) => { for (let t = 0; t < sec; t += DT) { const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz) || 1e-6, v = Math.min(4.6, d * 6); lift.step(DT, b, light); if (d < .15 && b.grounded) break; const on = risers.find(s => covers(s, b.x, b.z)); stepBody(b, { x: dx / d * v, z: dz / d * v, jump: b.grounded && d > 1 && (on ? !covers(on, b.x + dx / d * .25, b.z + dz / d * .25) : inGap(b.x + dx / d * .7, b.z + dz / d * .7)), hold: true }, DT); } };
+test('the stepping stones carry ERIS to the high shelf in the light of the scanner, and the fall without it ends on the edge', () => {
+  enter(ICE_LAND); for (const light of [true, false]) {
+    const b = still(makeBody(LANDING.x, LANDING.z)), lift = makeRisers(); b.safe = { x: b.x, y: b.y, z: b.z }; for (let t = 0; t < 2; t += DT) lift.step(DT, b, light);
+    for (const p of [...RISERS, { x: GAP.x - 5, z: GAP.z }]) { hop(b, light, lift, p.x, p.z, 3); for (let t = 0; t < 1.6; t += DT) { lift.step(DT, b, light); stepBody(b, { x: 0, z: 0 }, DT); } }
+    if (light) assert.ok(onShelf(b.x, b.z) && b.y > GAP.y + 8, `got to ${b.x}, ${b.y}, ${b.z}`); else { for (let t = 0; t < 4; t += DT) stepBody(b, { x: 0, z: 0 }, DT); assert.ok(!inGap(b.x, b.z) && !onShelf(b.x, b.z) && b.y > 2.5); }
+  }
+});
+test('no jump, hill or glide gets ERIS over the gap', () => {
+  const e = .3, steep = (x, z) => Math.hypot(heightAt(x + e, z) - heightAt(x - e, z), heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e) > STEEP, seen = new Set(), q = [[Math.round((BASE.x - 3) / S), Math.round((BASE.z + 4) / S)]];
+  while (q.length) { const [i, j] = q.pop(); if (seen.has(key(i, j))) continue; seen.add(key(i, j)); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = (i + a) * S, z = (j + b) * S; if (Math.hypot(x, z) < EDGE && !steep(x, z) && !inGap(x, z)) q.push([i + a, j + b]); } }
+  for (const k of seen) { const [x, z] = k.split(',').map(v => v * S), d = Math.hypot(x - GAP.x, z - GAP.z) - GAP.inner; assert.ok(d > 0, `walked onto the shelf at ${x},${z}`); if (d > 12) continue; const up = Math.max(0, heightAt(x, z) + 1.16 - (VALLEYS.north.y - 1.4)), sec = .4 + Math.sqrt(2 * up / 15); assert.ok(sec * 4.7 < d - .3, `a jump from ${x},${z} gets across`); }
+  enter(ICE_LAND); gale.k = 1; const b = makeBody(LANDING.x, LANDING.z); Object.assign(b, { y: 14, grounded: false, glider: true, gliding: true, vx: FLY, coyote: 0 }); for (let t = 0; t < 6 && !b.grounded; t += DT) stepBody(b, { x: 4.6, z: 0, jump: false, hold: true }, DT); assert.ok(!onShelf(b.x, b.z), 'glided across');
+});
+test('nothing of what still stands high on Hoarfell can be used to fall onto the shelf', () => { for (const s of solids) if (s.grab && !risers.includes(s) && Math.hypot(s.x - GAP.x, s.z - GAP.z) < GAP.outer + 6) assert.fail(`${s.kind} at ${s.x},${s.z}`); assert.ok(SINK < 2); });

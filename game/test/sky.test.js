@@ -1,22 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CELL, SIDES, away, makeBallast } from '../src/sky/ballast.js';
-import { BASE, BOARDS, CHART, CRANE, ENGINES, FALL, GUSTS, ISLES, LEDGER, LOOSE, MOORING, POND, POSTS, QUAY, SKY_LAND, VOID, WHEEL, bridges, cellAt, floors, heightAt, hold, isleAt, meshes, open, pull, rimAt, rings, seg, solids } from '../src/sky/level.js';
+import { CELL, SIDES, away, heldIn, makeBallast } from '../src/sky/ballast.js';
+import { HEAT, LAYERS, REACH, TOP, makeBalloon, windAt } from '../src/sky/balloon.js';
+import { BASE, BOARDS, CHART, CLASP, COLUMN, CRANE, DECK, DOCK, ENGINES, FALL, GUSTS, ISLES, LEDGER, LOOSE, MOORING, POND, POSTS, QUAY, SKY_LAND, VOID, WHEEL, bridges, cellAt, column, deck, floors, heightAt, hold, isleAt, meshes, open, pull, rimAt, rings, seg, setBalloon, solids } from '../src/sky/level.js';
 import { enter } from '../src/land.js';
 import { SINK, covers, floorAt, makeBody, stepBody } from '../src/physics.js';
 import { readFileSync } from 'node:fs';
 import { PLANETS, SKY } from '../src/entries.js';
 import { CROPS, HELPERS, UPGRADES } from '../src/station/rules.js';
 
-const DT = 1 / 60, fresh = () => makeBallast(BOARDS), wait = (w, sec = 6) => { const out = []; for (let t = 0; t < sec; t += .05) out.push(...w.step(.05)); return out; };
+const DT = 1 / 60, fresh = () => makeBallast(BOARDS, ['basin', 'harbour']), wait = (w, sec = 6) => { const out = []; for (let t = 0; t < sec; t += .05) out.push(...w.step(.05)); return out; };
 const settle = v => { for (const id of LOOSE) hold[id] = typeof v === 'object' ? v[id] || 0 : v; for (const b of bridges) b.solid.off = hold[b.by] < .9; };
 // The shortest way to fill an island's sockets, found by trying every push ERIS has room for
-function solve(id, held = false) {
+function solve(id) {
   const b = BOARDS[id], start = { s: b.stones.map(p => [...p, -1]), path: [] }, key = s => s.map(q => q.join()).join('|'), seen = new Set([key(start.s)]), queue = [start];
   while (queue.length) {
     const { s, path } = queue.shift(); if (s.filter(q => q[2] >= 0).length === b.sockets.length) return path;
     s.forEach((q, i) => SIDES.forEach(dir => {
-      const w = fresh(); w.load({ stones: { [id]: s }, held: { [id]: held } }); const back = [q[0] - dir[0], q[1] - dir[1]]; if (q[2] >= 0 || b.posts.some(p => p[0] === back[0] && p[1] === back[1]) || s.some(o => o[2] < 0 && o[0] === back[0] && o[1] === back[1])) return;
+      const w = fresh(); w.load({ stones: { [id]: s } }); const back = [q[0] - dir[0], q[1] - dir[1]]; if (q[2] >= 0 || b.posts.some(p => p[0] === back[0] && p[1] === back[1]) || s.some(o => o[2] < 0 && o[0] === back[0] && o[1] === back[1])) return;
       const p = w.plan(id, i, dir); if (!p || p.out) return; const next = s.map((o, k) => k === i ? [p.c, p.r, p.socket] : o); if (!seen.has(key(next))) { seen.add(key(next)); queue.push({ s: next, path: [...path, [i, dir]] }); }
     }));
   }
@@ -24,24 +25,47 @@ function solve(id, held = false) {
 }
 const play = (w, id) => { for (const [i, dir] of solve(id)) { assert.ok(w.push(id, i, dir)); assert.equal(w.push(id, i, dir), null, 'pushed while it moves'); wait(w, 4); } };
 
-test('every island can be held, and each takes a few pushes', () => {
-  const n = LOOSE.map(id => solve(id)?.length); assert.deepEqual(n, [4, 6, 8]);
-});
-test('the harbour needs the stone that the anchorback is holding', () => {
-  assert.equal(solve('harbour', true), null); const w = fresh(); assert.equal(w.plan('harbour', 1, [1, 0]), null); w.release('harbour'); assert.ok(SIDES.some(d => w.plan('harbour', 1, d)));
-});
+test('the orchard can be held, and takes a few pushes', () => { assert.equal(solve('orchard')?.length, 4); });
 test('a stone glides until something stops it, and comes back when it leaves the floor', () => {
   const w = fresh(), at = () => [w.stones.orchard[0].c, w.stones.orchard[0].r]; assert.deepEqual(at(), [0, 4]); const p = w.push('orchard', 0, [-1, 0]); assert.ok(p.out); const far = []; for (let t = 0; t < 3; t += .05) { w.step(.05); far.push(w.spot('orchard', 0)[0]); } assert.ok(Math.min(...far) < -1); assert.deepEqual(at(), [0, 4]);
   w.push('orchard', 0, [1, 0]); wait(w); assert.deepEqual(at(), [3, 4]); assert.equal(w.plan('orchard', 0, [1, 0]), null);
   assert.ok(w.call('orchard')); assert.deepEqual(at(), [0, 4]);
 });
-test('an island gets its weight back once its sockets are full, and all three free the wheel', () => {
-  const w = fresh(); w.release('harbour'); for (const id of LOOSE) { assert.equal(w.ready, false); play(w, id); assert.ok(w.done(id)); assert.equal(w.call(id), false); wait(w, 4); assert.equal(w.hold[id], 1); } assert.ok(w.ready); assert.ok(w.heal()); assert.equal(w.ready, false); assert.equal(w.heal(), false);
+test('an island gets its weight back once it has its ballast, and all three free the wheel', () => {
+  const w = fresh(); assert.equal(w.ready, false); play(w, 'orchard'); assert.ok(w.done('orchard')); assert.equal(w.call('orchard'), false); for (const id of ['basin', 'harbour']) { assert.equal(w.ready, false); assert.ok(w.finish(id)); assert.ok(!w.finish(id)); wait(w, 4); assert.equal(w.hold[id], 1); } assert.ok(w.ready); assert.ok(w.heal()); assert.equal(w.ready, false); assert.equal(w.heal(), false);
 });
 test('a saved puzzle comes back, and a broken one starts fresh', () => {
-  const w = fresh(); play(w, 'orchard'); w.push('basin', 0, [0, 1]); wait(w); w.release('harbour'); const s = JSON.parse(JSON.stringify(w.save())), q = fresh(); q.load(s); assert.deepEqual(q.save(), w.save()); assert.equal(q.hold.orchard, 1); assert.equal(q.hold.basin, 0);
-  for (const bad of [null, 5, { stones: 3 }, { stones: { orchard: [[9, 9, 0]], basin: [[0, 0, -1], [0, 0, -1]], harbour: [['a', 1, -1], [1, 1, -1]] } }, { stones: { orchard: [[0, 0, 0]] } }]) { q.load(bad); assert.deepEqual(q.save(), fresh().save()); }
+  const w = fresh(); play(w, 'orchard'); w.finish('basin'); const s = JSON.parse(JSON.stringify(w.save())), q = fresh(); q.load(s); assert.deepEqual(q.save(), w.save()); assert.equal(q.hold.orchard, 1); assert.equal(q.hold.basin, 1); assert.equal(q.hold.harbour, 0); assert.equal(heldIn(s), 2);
+  for (const bad of [null, 5, { stones: 3 }, { stones: { orchard: [[9, 9, 0]] } }, { stones: { orchard: [[0, 0, 0]] } }, { set: { basin: 3 } }]) { q.load(bad); assert.deepEqual(q.save(), fresh().save()); }
   q.load({ healed: true }); assert.ok(LOOSE.every(id => q.done(id) && q.hold[id] === 1));
+});
+test('a save from when the basin and the harbour had stones to push keeps what was done', () => {
+  const old = { stones: { orchard: [[2, 1, 0]], basin: [[3, 1, 0], [1, 0, 1]], harbour: [[3, 5, 0], [4, 3, -1]] }, held: { harbour: false }, healed: false }, w = fresh(); w.load(old); assert.deepEqual(LOOSE.map(w.done), [true, true, false]); assert.equal(heldIn(old), 2); assert.equal(heldIn({ healed: true }), 3); assert.equal(heldIn(undefined), 0);
+});
+// --- The balloon
+const E = 2.4 * CELL, start = cellAt(DOCK, ...DOCK.start), goal = cellAt(DOCK, ...DOCK.sockets[0]), flyer = () => makeBalloon({ x0: DOCK.x - E, x1: DOCK.x + E, z0: DOCK.z - E, z1: DOCK.z + E }, start, goal);
+test('the winds can take the balloon anywhere, and never straight to its place', () => {
+  for (const l of LAYERS) { const h = Math.min(TOP - .5, (l.from + Math.min(l.to, TOP)) / 2), [x, z] = windAt(h); assert.ok(Math.abs(x - l.v[0]) + Math.abs(z - l.v[1]) < .02); const d = Math.hypot(goal.x - start.x, goal.z - start.z), k = (x * (goal.x - start.x) + z * (goal.z - start.z)) / d / Math.hypot(x, z), off = d * Math.sqrt(1 - Math.min(1, Math.max(0, k)) ** 2); assert.ok(off > REACH, 'one wind is enough'); }
+  assert.deepEqual(windAt(0), [0, 0]); for (let a = 0; a < 6.3; a += .1) assert.ok(LAYERS.some(l => l.v[0] * Math.cos(a) + l.v[1] * Math.sin(a) > .1), `nothing blows toward ${a}`);
+});
+test('warm air lifts the stone, cooling sets it down, and over its place it slips in', () => {
+  const b = flyer(); for (let t = 0; t < 5; t += DT) b.step(DT); assert.equal(b.h, 0); assert.ok(!b.vent()); b.heat(); const seen = []; for (let t = 0; t < 30; t += DT) seen.push(b.step(DT)); assert.deepEqual(seen.filter(Boolean), ['up', 'down']); assert.ok(!b.set);
+  // As the README says: high until it is far enough west, then the middle layer, then down over the socket
+  let t = 0, leg = 0; for (; t < 240 && !b.set; t += DT) { if (leg === 0 && b.x < goal.x - 1) leg = 1; if (leg === 1 && b.z < goal.z + .6) leg = 2; const want = [8, 4.8, 0][leg], lift = b.warm * TOP; if (Math.floor(t * 2) !== Math.floor((t - DT) * 2)) { if (lift < want - HEAT * TOP / 2) b.heat(); else if (lift > want + HEAT * TOP / 2) b.vent(); } b.step(DT); }
+  assert.ok(b.set, `still up at ${b.x - goal.x}, ${b.z - goal.z}, ${b.h}`); assert.ok(t < 150, `took ${t}`); assert.ok(!b.heat());
+  const k = flyer(); k.load({ x: 1e9, z: goal.z }); assert.equal(k.x, DOCK.x + E); k.load(null); assert.ok(Math.abs(k.x - start.x) < .01);
+});
+test('ERIS can climb onto the deck, and rides on it', () => {
+  enter(SKY_LAND); settle(0); setBalloon(start.x, start.z, 0, false); const b = makeBody(start.x + 3, start.z + 1); run(b, [start.x, start.z], 4.6, 5, c => c.grounded && c.y < DOCK.y + 1); assert.ok(Math.abs(b.y - deck.y1) < .1, `at ${b.y - DOCK.y}`);
+  for (let h = 0; h < 6; h += 1.5 * DT) { setBalloon(start.x, start.z, h, false); stepBody(b, { x: 0, z: 0 }, DT); } for (let h = 6; h > 0; h -= 1.15 * DT) { setBalloon(start.x, start.z, h, false); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(b.y > deck.y1 - .3); } setBalloon(start.x, start.z, 0, false); assert.ok(DECK.over > 1.4);
+});
+// --- The hanging water
+test('only a dive seal gets ERIS up to the clasp', () => {
+  enter(SKY_LAND); settle(0); for (const diver of [false, true]) for (const glider of [false, true]) for (const high of [false, true]) {
+    const b = makeBody(COLUMN.x - 5, COLUMN.z); b.diver = diver; b.glider = glider; if (high) { b.y = COLUMN.top + 6; b.grounded = false; b.gliding = glider; } let top = 99; for (let t = 0; t < 14; t += DT) { const dx = CLASP.x - b.x, dz = CLASP.z - b.z; stepBody(b, { x: dx * 3, z: dz * 3, jump: !diver && t % 1 < DT, hold: !high || !diver || b.y < CLASP.y - 1 }, DT); if (b.carry) break; if (b.y < COLUMN.top) top = Math.min(top, Math.hypot(CLASP.x - b.x, CLASP.z - b.z, Math.max(0, Math.abs(CLASP.y - b.y) - 1.6))); }
+    assert.equal(top < 1.5, diver, `diver ${diver}, glider ${glider}, from above ${high}: ${top}`);
+  }
+  const was = column.top; column.top = -99; const b = makeBody(COLUMN.x, COLUMN.z); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(!b.swimming); column.top = was; column.pushed = false;
 });
 test('a push goes away from ERIS', () => { assert.deepEqual(away(2, .5), [1, 0]); assert.deepEqual(away(-.3, -1), [0, -1]); });
 
@@ -53,7 +77,7 @@ test('the ground is exactly the triangles that are drawn', () => {
 });
 test('islands never touch, and everything stands on one', () => {
   for (const [id, p] of [...Object.entries(ENGINES), ...Object.entries(POSTS), ['harbour', WHEEL], ['harbour', CRANE], ['harbour', QUAY], ['home', CHART], ['far', MOORING], ['basin', POND], ['home', BASE]]) { assert.equal(isleAt(p.x, p.z), id); assert.ok(Math.abs(heightAt(p.x, p.z) - p.y) < 1, `${id} ${heightAt(p.x, p.z) - p.y}`); }
-  for (const id in BOARDS) { const f = floors[id]; for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) { const h = heightAt(f.x + x * (f.hx + .8), f.z + z * (f.hz + .8)); assert.ok(Math.abs(h - BOARDS[id].y) < .3, `${id} floor ${h}`); } for (const s of solids) if (!['floor', 'post', 'ballast', 'bridge'].includes(s.kind)) assert.ok(!covers(f, s.x, s.z, (s.r || 1) + .5), `${s.kind} on the floor of ${id}`); }
+  for (const id in floors) { const f = floors[id]; for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) { const h = heightAt(f.x + x * (f.hx + .8), f.z + z * (f.hz + .8)); assert.ok(Math.abs(h - ISLES[id].y) < .3, `${id} floor ${h}`); } for (const s of solids) if (!['floor', 'post', 'ballast', 'bridge', 'deck'].includes(s.kind)) assert.ok(!covers(f, s.x, s.z, (s.r || 1) + .5), `${s.kind} on the floor of ${id}`); }
   for (const s of solids) if (s.type === 'cyl') assert.ok(isleAt(s.x, s.z), s.kind); assert.ok(open(...Object.values(cellAt(BOARDS.orchard, 9, 9))) !== undefined);
 });
 const LEAPS = [['home', 'orchard'], ['orchard', 'west'], ['west', 'harbour'], ['home', 'basin'], ['basin', 'east'], ['east', 'harbour']];

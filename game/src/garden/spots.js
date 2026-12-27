@@ -6,7 +6,7 @@ export const GROW = 45;       // seconds until a hybrid is grown
 // [x, z, way]: where the ring is, and the direction in which its job happens, as an angle
 export const SPOTS = {
   meadow: [[6.5, -1.9, 0], [-22.2, -12.5, -1.57], [27.4, -31, -1.57]], forest: [[12, 11.5, 1.2], [-18, -3, -1.9], [14, -18.5, .6]], coast: [[9.5, -20, 1.57], [-12.5, 11.5, -1.2], [-30, 27.5, 0]],
-  ice: [[7.5, -3, 0], [15.5, -16.5, 0], [-15, 15, -1.57]], sky: [[-6.5, 4.6, -1.7], [32, -12, 0], [10, -34, -1.1]], city: [[1.5, 6.2, .3], [-6.2, 1.5, -1.6], [-1.5, -6.2, 3.4]],
+  ice: [[7.5, -3, 0], [15.5, -16.5, 0], [-15, 15, -1.57]], sky: [[-6.5, 4.6, -1.7], [32, -12, 0], [10, -34, -1.1]], city: [[1.5, 6.2, .3], [6.4, 1.5, -1.6], [-1.5, -6.2, 3.4]],
 };
 // How far from the ring the pod is, and how high above the ground there
 export const REACH = { meadow: 2, forest: 1.3, coast: 1.7, ice: 2.1, sky: 3.6, city: 2 }, HIGH = { meadow: 3.4, sky: 6.2, city: 5.8 };

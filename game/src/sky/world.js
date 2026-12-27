@@ -4,7 +4,7 @@ import ERIS from '../eris.js';
 import { clamp, hash, noise, random, smooth } from '../level.js';
 import { feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
-import { BOARDS, GUSTS, ISLES, MOORING, POND, WHEEL, heightAt, meshes, open, rimGap, rings, seg, solids } from './level.js';
+import { GUSTS, ISLES, MOORING, POND, SITES, WHEEL, heightAt, meshes, open, rimGap, rings, seg, solids } from './level.js';
 import { WATER, waterUniforms } from '../waterlook.js';
 import { drawGust } from '../gustview.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass } from '../carpet.js';
@@ -34,7 +34,7 @@ export function buildWorld(scene) {
       const i = ISLES[id], { rim, grid } = meshes[id], at = (k, j) => [i.x + rim[j % seg][0] * k / rings, grid[k][j % seg], i.z + rim[j % seg][1] * k / rings];
       const top = (a, b, d) => {
         const x = (a[0] + b[0] + d[0]) / 3, y = (a[1] + b[1] + d[1]) / 3, z = (a[2] + b[2] + d[2]) / 3, n = hash(x * 3.1, z * 2.3), k = grass[n < .5 ? 0 : n < .8 ? 1 : 2].clone(); k.lerp(pale, smooth(.6, .74, noise(x * .16 + 30, z * .16)) * .55); k.lerp(dirt, smooth(1.1, .1, rimGap(x, z) + n * .4) * .55);
-        if (BOARDS[id]) { const b_ = BOARDS[id], off = Math.max(Math.abs(x - b_.x) - b_.cols * .75, Math.abs(z - b_.z) - b_.rows * .75); k.lerp(stone, smooth(1.9, .3, off + n) * .8); } if (id === 'far') k.lerp(stone, smooth(4.4, 2.6, Math.hypot(x - MOORING.x, z - MOORING.z) + n) * .8); if (id === 'harbour') k.lerp(stone, smooth(3.6, 2, Math.hypot(x - WHEEL.x, z - WHEEL.z) + n) * .8);
+        if (SITES[id]) { const b_ = SITES[id], off = Math.max(Math.abs(x - b_.x) - b_.cols * .75, Math.abs(z - b_.z) - b_.rows * .75); k.lerp(stone, smooth(1.9, .3, off + n) * .8); } if (id === 'far') k.lerp(stone, smooth(4.4, 2.6, Math.hypot(x - MOORING.x, z - MOORING.z) + n) * .8); if (id === 'harbour') k.lerp(stone, smooth(3.6, 2, Math.hypot(x - WHEEL.x, z - WHEEL.z) + n) * .8);
         if (id === 'basin') k.lerp(bed, smooth(POND.r + .4, POND.r - 1, Math.hypot(x - POND.x, z - POND.z) + n * .4) * .85); if (y < i.y - 2) k.lerp(rock[0], .5); tri([a, b, d], k);
       };
       for (let j = 0; j < seg; j++) for (let k = 0; k < rings; k++) { const a = at(k, j), b = at(k, j + 1), d = at(k + 1, j), e = at(k + 1, j + 1); if (k) top(a, b, e); top(a, e, d); }
@@ -75,8 +75,8 @@ export function buildWorld(scene) {
     { geo: bloom, step: .8, material: adrift('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true, glow: .12 }, { tall: .6, bend: true }), grow: drifts({ heightAt, ok: free, colours: ['#ffffff', '#ffd9f0', '#fff0a0', '#c0b0ff'], share: .56 }) },
   ]);
 
-  // --- Water. Without weight it hangs over its bed in drops as big as ERIS; with it, it falls and fills the pond.
-  const drops = [...Array(11)].map((_, i) => ({ r: i < 3 ? 1.15 - i * .2 : .22 + rnd() * .4, a: i * 2.4, d: i < 3 ? .6 + i * .95 : 1 + rnd() * 2.6, y: 2 + (i % 4) * .62 + rnd() * .5, s: rnd() * 9 })), wet = shader('uniform float uTime;varying vec3 n,v;void main(){vec4 q=vec4(position,1.);vec3 o=normalize(position);\n#ifdef USE_INSTANCING\nfloat e=instanceMatrix[3].x*3.;q.xyz*=1.+.07*sin(uTime*1.7+e+o.y*4.)+.05*sin(uTime*2.3+e+o.x*5.);q=instanceMatrix*q;\n#endif\nvec4 m=viewMatrix*modelMatrix*q;n=normalize(mat3(viewMatrix)*o);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}',
+  // --- Water. Without weight it stands over its bed (see lifts.js) with loose drops around it; with it, it falls and fills the pond. The first three drops are only places for a dripnewt to swim.
+  const drops = [...Array(11)].map((_, i) => ({ r: i < 3 ? 1.15 - i * .2 : .22 + rnd() * .4, a: i * 2.4, d: i < 3 ? .5 + i * .5 : 3 + rnd() * 1.2, y: 2 + (i % 4) * .62 + rnd() * .5, s: rnd() * 9 })), wet = shader('uniform float uTime;varying vec3 n,v;void main(){vec4 q=vec4(position,1.);vec3 o=normalize(position);\n#ifdef USE_INSTANCING\nfloat e=instanceMatrix[3].x*3.;q.xyz*=1.+.07*sin(uTime*1.7+e+o.y*4.)+.05*sin(uTime*2.3+e+o.x*5.);q=instanceMatrix*q;\n#endif\nvec4 m=viewMatrix*modelMatrix*q;n=normalize(mat3(viewMatrix)*o);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}',
     'varying vec3 n,v;uniform vec3 uTint;void main(){float f=pow(1.-max(dot(normalize(n),v),0.),1.8),h=smoothstep(.93,.98,dot(normalize(n),normalize(vec3(-.35,.7,.6))));gl_FragColor=vec4(mix(vec3(.25,.62,.86),vec3(.85,.97,1.),f)*uTint+h*.7,.42+f*.5);\n#include <colorspace_fragment>\n}', { uTint: tint });
   const hung = new T.InstancedMesh(new T.IcosahedronGeometry(1, 3), wet, drops.length); hung.frustumCulled = false; scene.add(hung); const M = new T.Matrix4(), dropAt = (q, t) => [POND.x + Math.cos(q.a + t * .05) * q.d, POND.y + q.y + Math.sin(t * .5 + q.s) * .16, POND.z + Math.sin(q.a + t * .05) * q.d];
   const pool = add(scene, new T.CircleGeometry(POND.r - .15, 36).rotateX(-Math.PI / 2), shader('varying vec3 w;varying float r,fd;void main(){r=length(position.xz);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 m=viewMatrix*p;fd=-m.z;gl_Position=projectionMatrix*m;}',
@@ -107,7 +107,7 @@ export function buildWorld(scene) {
       feet.value.set(body.x, body.y, body.z); carpet.update(body, camera); daylight.update({ time, body, camera, health, yaw, pixels }); thicken(scene.fog, 26 + 14 * health, 120 + 50 * health); fog.fogNear.value = scene.fog.near; fog.fogFar.value = scene.fog.far;
       // The drops let go one by one, and the pond fills from them
       const was = level; level = clamp(level + (held > .25 ? dt / 5 : 0)); falling += ((level > 0 && level < 1 ? 1 : 0) - falling) * Math.min(1, dt * 2); hung.visible = level < 1;
-      if (hung.visible) { drops.forEach((q, i) => { const [x, y, z] = dropAt(q, clock), k = clamp((level * 1.5 - i / drops.length * .5) * 1.6), fall = q.fall = k * k * (q.y + .6); M.compose(V.set(x, y - fall, z), Q.identity(), S.setScalar(k >= 1 ? .0001 : q.r).multiply({ x: 1 - k * .2, y: 1 + k * .5, z: 1 - k * .2 })); hung.setMatrixAt(i, M); }); hung.instanceMatrix.needsUpdate = true; }
+      if (hung.visible) { drops.forEach((q, i) => { const [x, y, z] = dropAt(q, clock), k = clamp((level * 1.5 - i / drops.length * .5) * 1.6), fall = q.fall = k * k * (q.y + .6); M.compose(V.set(x, y - fall, z), Q.identity(), S.setScalar(k >= 1 || i < 3 ? .0001 : q.r).multiply({ x: 1 - k * .2, y: 1 + k * .5, z: 1 - k * .2 })); hung.setMatrixAt(i, M); }); hung.instanceMatrix.needsUpdate = true; }
       pool.visible = level > .02; pool.position.y = POND.y - POND.deep + .05 + (POND.deep - .25) * smooth(.1, 1, level); pool.scale.setScalar(.55 + .45 * smooth(0, .9, level)); pool.material.uniforms.wake.value = wake; pool.material.uniforms.rain.value = falling; rain.visible = falling > .02; rain.material.uniforms.k.value = falling;
       const cup = smooth(.6, 1, level); if (level !== was || !cups.set) { cups.set = true; for (const m of cups.made) m.visible = cup > 0; for (const t of cups.list) t.on = cup > .9; }
       dust.visible = looseAt(body.x, body.z) > .02; gather(smooth(0, 1, gathered));

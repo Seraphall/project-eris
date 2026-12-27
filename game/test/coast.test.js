@@ -3,26 +3,40 @@ import assert from 'node:assert/strict';
 import { leap } from '../src/coast/leap.js';
 import { readFileSync } from 'node:fs';
 import { BASE, BARGE, BEACON, BLOWHOLES, COAST_LAND, COVES, EAR, EDGE, MIRROR, RUIN, SEA, SKERRY, SLAB, SLATE, STACK, STEPS, STONES, TALLY, WADE, heightAt, open, solids } from '../src/coast/level.js';
-import { DEEP, NOTES, makeCalls } from '../src/coast/calls.js';
+import { BAND, BURST, COOL, DEEP, NOTES, makeCalls } from '../src/coast/calls.js';
 import { FOREST_LAND, NICHE } from '../src/night/level.js';
 import { COAST, FOREST, PLANETS } from '../src/entries.js';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
 
-const DT = 1 / 60, IDS = Object.keys(COVES), fresh = () => makeCalls(COVES), wait = (w, sec = 24) => { const out = []; for (let t = 0; t < sec; t += .05) out.push(...w.step(.05)); return out; };
+const DT = 1 / 60, IDS = Object.keys(COVES), fresh = () => makeCalls(COVES), wait = (w, sec = 24, hold = true) => { const out = []; for (let t = 0; t < sec; t += .05) { if (hold && w.heat.flats < BAND[0] + .1) w.warm('flats'); out.push(...w.step(.05)); } return out; };       // hold: keep the cold stone in its band
 const solve = (w, id) => COVES[id].stones.forEach((_, i) => { for (let n = 0; n < NOTES && w.notes[id][i] !== COVES[id].code[i]; n++) w.tune(id, i); });
 
 test('a horn plays its own notes, then every stone answers, closest first', () => {
   for (const id of IDS) {
-    const { code, horn, stones } = COVES[id], w = fresh(), all = wait(w, w.round(id) * 2), from = all.findIndex(e => e.call === id && e.i === 0), mine = all.slice(from).filter(e => e.call === id || e.answer === id).slice(0, code.length * 2);
+    const { code, horn, stones } = COVES[id], w = fresh(), all = wait(w, w.round(id) * 2, false), from = all.findIndex(e => e.call === id && e.i === 0), mine = all.slice(from).filter(e => e.call === id || e.answer === id).slice(0, code.length * 2);
     assert.deepEqual(mine.map(e => e.note), [...code, ...COVES[id].start, ...Array(code.length - stones.length).fill(null)]); const far = stones.map(([x, z]) => Math.hypot(x - horn.x, z - horn.z)); assert.deepEqual(far, [...far].sort((a, b) => a - b), `${id}: stones out of order`);
   }
 });
 test('a horn only stops for its own notes', () => {
-  for (const id of ['dunes', 'flats']) { const n = COVES[id].code.length; for (let k = 0; k < NOTES ** n; k++) { const w = fresh(); w.notes[id] = COVES[id].code.map((_, i) => Math.floor(k / NOTES ** i) % NOTES); wait(w); assert.equal(w.quiet[id], w.notes[id].join() === COVES[id].code.join(), w.notes[id].join()); } }
+  for (const id of ['dunes', 'flats']) { const n = COVES[id].code.length; for (let k = 0; k < NOTES ** n; k++) { const w = fresh(), all = COVES[id].code.map((_, i) => Math.floor(k / NOTES ** i) % NOTES); if (id === 'flats' && all[COVES.flats.cold] !== 1) continue; w.notes[id] = all; wait(w); assert.equal(w.quiet[id], w.notes[id].join() === COVES[id].code.join(), w.notes[id].join()); } }
 });
 test('the cliffs need the lullseal on its rock as well', () => {
   const w = fresh(); solve(w, 'cliffs'); wait(w); assert.ok(!w.quiet.cliffs); w.singer = 'a'; wait(w); assert.ok(!w.quiet.cliffs); w.here = true; wait(w); assert.ok(w.quiet.cliffs); assert.equal(COVES.cliffs.code.at(-1), DEEP);
+});
+test('without warmth the flats never get their answer, and too much of it is wrong as well', () => {
+  const w = fresh(), { cold, code } = COVES.flats; solve(w, 'flats'); assert.equal(w.tune('flats', cold), null, 'pushing does nothing'); wait(w, 60, false); assert.ok(!w.quiet.flats); assert.equal(w.notes.flats[cold], 0); assert.equal(code[cold], 1);
+  let n = 0; while (w.notes.flats[cold] < 2) { w.warm('flats'); assert.ok(++n < 9); } for (let t = 0; t < 40; t += .05) { while (w.heat.flats < BAND[1] + .02) w.warm('flats'); w.step(.05); } assert.ok(!w.quiet.flats, 'too hot');
+  assert.ok((BAND[1] - BAND[0]) / BURST >= 2, 'one burst never jumps over the band'); assert.ok((BAND[1] - BAND[0]) / COOL < w.round('flats') * 1.1, 'a stone that is left alone does not stay right for long');
+  const cooled = wait(w, 40, false).filter(e => e.cooled); assert.deepEqual(cooled.map(e => e.note).slice(0, 1), [1]);
+});
+test('the last stone of the cliffs stands where only a diver can reach it', () => {
+  const s = STONES.find(q => q.sunk); assert.ok(s && s.cove === 'cliffs'); assert.ok(s.y < SEA - 3); enter(COAST_LAND);
+  for (const [x, z] of [[22, -20], [30, -22], [34, -19], [20, -30], [10, -28], [40, -14]]) for (const jump of [false, true]) { const b = makeBody(x, z); b.glider = true; for (let t = 0; t < 25; t += DT) { const dx = s.x - b.x, dz = s.z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, { x: dx / d * 4.6, z: dz / d * 4.6, jump: jump && Math.floor(t * 6) !== Math.floor((t - DT) * 6), hold: true }, DT); assert.ok(Math.hypot(b.x - s.x, b.z - s.z) > 2.6 || Math.abs(b.y - s.y) > 1.5, `got to it from ${x}, ${z}`); } }
+  const b = makeBody(30, -21); b.diver = true; for (let t = 0; t < 30 && !(Math.hypot(b.x - s.x, b.z - s.z) < 2 && Math.abs(b.y - s.y) < 1.4); t += DT) { const dx = s.x - b.x, dz = s.z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, { x: dx / d * 3, z: dz / d * 3 }, DT); } assert.ok(Math.hypot(b.x - s.x, b.z - s.z) < 2.6 && Math.abs(b.y - s.y) < 1.5, 'a diver gets there');
+});
+test('a save from before the cold stone keeps a quiet cove quiet', () => {
+  const w = fresh(); w.load({ notes: { flats: [2, 0, 1, 0], cliffs: [1, 2, 0] }, quiet: { flats: true, cliffs: true }, singer: 'a' }); wait(w, 60, false); assert.ok(w.quiet.flats && w.quiet.cliffs); assert.equal(w.notes.flats[COVES.flats.cold], 1); w.load({ healed: true }); assert.ok(IDS.every(id => w.quiet[id]));
 });
 test('the whole puzzle can be solved from a new game, and the beacon waits for the last voice', () => {
   const w = fresh(), seen = []; w.singer = 'a'; w.here = true; assert.ok(!w.answer()); for (const id of IDS) { assert.ok(!w.ready); solve(w, id); seen.push(...wait(w)); } assert.deepEqual(seen.filter(e => e.quiet).map(e => e.quiet), IDS); assert.equal(seen.filter(e => e.ready).length, 1);
@@ -42,7 +56,7 @@ function reach({ x, z }, height, solid, deep = -99) {
 }
 test('ERIS can walk from the base to everything on the coast without upgrades', () => {
   const near = reach({ x: BASE.x - 3, z: BASE.z + 4 }, heightAt, solids, SEA - WADE);
-  for (const [name, p, far] of [...STONES.map(s => [`stone ${s.cove} ${s.i}`, s, 1.2]), ...IDS.map(id => [`horn ${id}`, COVES[id].horn, 2]), ['beacon', BEACON, 3], ['slate', SLATE, 1.4], ['barge', BARGE, 4], ['slab', SLAB, 2.4], ['ruin', RUIN, 6], ['stack', STACK, 5], ['door', { x: TALLY.x + Math.sin(TALLY.yaw) * 2, z: TALLY.z + Math.cos(TALLY.yaw) * 2 }, .3]]) assert.ok(near(p, far), `cannot reach ${name}`);
+  for (const [name, p, far] of [...STONES.filter(s => !s.sunk).map(s => [`stone ${s.cove} ${s.i}`, s, 1.2]), ...IDS.map(id => [`horn ${id}`, COVES[id].horn, 2]), ['beacon', BEACON, 3], ['slate', SLATE, 1.4], ['barge', BARGE, 4], ['slab', SLAB, 2.4], ['ruin', RUIN, 6], ['stack', STACK, 5], ['door', { x: TALLY.x + Math.sin(TALLY.yaw) * 2, z: TALLY.z + Math.cos(TALLY.yaw) * 2 }, .3]]) assert.ok(near(p, far), `cannot reach ${name}`);
 });
 test('the door in Gloamwold stands where ERIS can get to it', () => { const near = reach({ x: FOREST_LAND.base.x - 3, z: FOREST_LAND.base.z + 4 }, FOREST_LAND.heightAt, FOREST_LAND.solids); assert.ok(near({ x: NICHE.x + Math.sin(NICHE.yaw) * 2, z: NICHE.z + Math.cos(NICHE.yaw) * 2 }, .3)); });
 

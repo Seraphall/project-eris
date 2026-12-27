@@ -1,11 +1,12 @@
 // The channels, gates, pumps, turbine, ponds and the base: every machine in the valley and the water that moves through it.
 import * as T from 'three';
 import ERIS from './eris.js';
-import { BASE, CHANNELS, GATES, PONDS, SPRING, TURBINE, along, clamp, dome, heightAt, lerp, pondLevel, slab, slideSlab, smooth } from './level.js';
+import { BASE, CHANNELS, GATES, PONDS, SPRING, TURBINE, along, clamp, dome, heightAt, lerp, pondLevel, smooth } from './level.js';
 import { PLANTS, col, bake, feet, merge } from './living.js';
 import { tint } from './daylight.js';
 import { WATER, waterUniforms } from './waterlook.js';
 import { domeSize } from './pack.js';
+import { buildSprings } from './springs.js';
 
 const { mat, shader, add, group, loft, box, cyl, span } = ERIS;
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -108,14 +109,13 @@ export function buildWaterworks(scene, water) {
     const pads = group(scene, [p.x, p.y, p.z]), at = [[-.3, .35], [.42, .1], [.05, -.45], [-.45, -.25]].map(([x, z], k) => { const o = group(pads, [x * p.r, 0, z * p.r]); o.rotation.y = k * 1.9 + i; for (const [geo, c, opt] of PLANTS.lily) add(o, geo, mat(c, opt)); return o; });
     return { p, m, pads, at, spots: at.map(o => { const s = { id: 'lily', x: p.x + o.position.x, y: p.y, z: p.z + o.position.z, on: false }; found.push(s); return s; }) };
   });
-  // --- The fallen slab
-  const fallen = group(scene, [slab.x, slab.y1 - .62, slab.z], 'slab'); fallen.rotation.y = slab.yaw; add(fallen, loft([[-1.35, .9, 1, .1], [.7, 1.05, 1.2, .12], [1.35, .7, .8, .1]]), stone); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) add(fallen, box(.05, .3, .22, .01), glyph, [s * .5, .1, -.7 + i * .55]);
+  // --- The spring on the cliff, and the buried pipe
+  const springs = buildSprings(scene, water, stream, { stone, cap, dark, glyph });
 
   // --- Base
-  const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let open = 0, push = water.cleared ? 1 : 0, spin = 0;
-  slideSlab(push, water.cleared);
+  const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let open = 0, spin = 0;
   return {
-    found, pod, lid: 0, pondAt: (x, z) => { for (const q of ponds) if (Math.hypot(x - q.p.x, z - q.p.z) < q.p.r + 1.5 && q.level > .03) return q.m.position.y; return -99; },
+    found, springs, pod, lid: 0, pondAt: (x, z) => { for (const q of ponds) if (Math.hypot(x - q.p.x, z - q.p.z) < q.p.r + 1.5 && q.level > .03) return q.m.position.y; return -99; },
     update(dt, clock, wake, deployed) {
       for (const id in streams) { const { u, c } = streams[id], r = water.run[id]; u.head.value = r.head * c.length; u.tail.value = r.tail * c.length; }
       for (const id in gates) { const g = gates[id]; g.a += turnTo(g.a, g.angles[water.gates[id]]) * (1 - Math.exp(-dt * 4)); g.out.h.rotation.y = g.a; g.feed.w.visible = g.out.w.visible = water.fed(id); }
@@ -125,11 +125,11 @@ export function buildWaterworks(scene, water) {
         const k = water.ponds[q.p.id]; q.level = k; q.m.visible = k > .01; q.m.position.y = pondLevel(q.p, k); q.m.material.uniforms.wake.value = wake;
         const s = smooth(.75, 1, k); q.pads.visible = s > 0; q.pads.position.y = q.m.position.y + .02; q.at.forEach((o, i) => { o.scale.setScalar(Math.max(.01, s)); o.position.y = Math.sin(clock * .9 + i * 2) * .012; q.spots[i].on = s > .6; q.spots[i].y = q.pads.position.y + .1; });
       });
-      const want = water.cleared ? 1 : 0; push += Math.sign(want - push) * Math.min(Math.abs(want - push), dt / 1.3); slideSlab(span(push, 0, 1), water.cleared); fallen.position.x = slab.x; fallen.position.z = slab.z; fallen.position.y = lerp(slab.y1 - .62, heightAt(slab.x, slab.z) + .5, smooth(.4, 1, push));
+      springs.update(dt, clock);
       open += Math.sign(deployed - open) * Math.min(Math.abs(deployed - open), dt / 3.2); base(open, clock, this.lid); dome.off = open < .5;
     },
     built: () => open >= 1, spin: () => spin,       // spin: how far the turbine has turned, in radians
-    settle() { open = 1; push = 9; }, fold(k) { open = k; },
+    settle() { open = 1; springs.settle(); }, fold(k) { open = k; },
   };
 }
 

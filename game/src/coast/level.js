@@ -12,11 +12,12 @@ const horn = (x, z, y) => ({ x, z, y });
 // Stones are listed in the order the call reaches them, closest to the horn first.
 export const COVES = {
   dunes: { x: -3, z: -8, r: 13, horn: horn(-3, -13, .55), stones: [[-5.6, -9.2], [-1.4, -6.8], [-5, -3.4]], code: [0, 2, 1], start: [0, 0, 0] },
-  flats: { x: -31, z: -11, r: 13, horn: horn(-32, -17, -.12), stones: [[-28.4, -15.8], [-36.2, -11.8], [-26.6, -9.6], [-32.6, -5.4]], code: [2, 0, 1, 0], start: [0, 1, 1, 2] },
-  cliffs: { x: 29.5, z: -7, r: 13, horn: horn(29.5, -13, .5), stones: [[26, -11.2], [32.4, -8], [26.6, -5.2]], code: [1, 2, 0, DEEP], start: [2, 0, 0] },
+  flats: { x: -31, z: -11, r: 13, horn: horn(-32, -17, -.12), stones: [[-28.4, -15.8], [-36.2, -11.8], [-26.6, -9.6], [-32.6, -5.4]], code: [2, 0, 1, 0], start: [0, 1, 0, 2], cold: 2 },
+  cliffs: { x: 29.5, z: -7, r: 13, horn: horn(29.5, -13, .5), stones: [[26, -11.2], [32.4, -8], [30, -32]], code: [1, 2, 0, DEEP], start: [2, 0, 0] },
 };
 export const SLAB = { x: 36.2, z: -20.6, y: .28, r: 1.5 };                // a flat rock at the water's edge, where the deep note belongs
-export const STONES = Object.entries(COVES).flatMap(([cove, c]) => c.stones.map(([x, z], i) => ({ cove, i, x, z })));
+export const STONES = Object.entries(COVES).flatMap(([cove, c]) => c.stones.map(([x, z], i) => ({ cove, i, x, z, sunk: z < -25 })));      // sunk: on the sea floor, for a dive seal
+const DRY = STONES.filter(s => !s.sunk), DROWNED = STONES.find(s => s.sunk), GONE = { x: 26.6, z: -5.2 };       // GONE: the drowned stone once stood here, and the trees still keep clear of it
 export const BEACON = { x: 9, z: -40, y: 2.2, r: 5.5 };
 export const SPIT = [[8, -13, .8], [10.5, -22, 1.2], [8.5, -31, 1.6], [BEACON.x, BEACON.z, BEACON.y]];
 export const RUIN = { x: -17.5, z: 1.5, y: 1.1, r: 5.6, yaw: .55, top: 2.7 };      // steps up to the sand mirror
@@ -39,9 +40,9 @@ function shape(x, z) {
   h += 5.2 * smooth(3.5, 7.5, x - 21 - (noise(z * .12, 4) - .5) * 5) * smooth(-1.5, 2.5, z + 1) * smooth(48, 40, r);       // the cliff behind the eastern cove
   const flat = (p, q, soft, y = p.y) => { h = lerp(h, y, smooth(q + soft, q, Math.hypot(x - p.x, z - p.z))); };
   flat({ x: -31, z: -12 }, 9.5, 7, -.1 + (noise(x * .28, z * .28) - .5) * .42);       // tidal flats, half of them under a hand of water
-  flat(COVES.dunes.horn, 3, 5); flat(COVES.cliffs.horn, 6.5, 5, .5); for (const s of STONES) flat(s, .9, 2, s.cove === 'flats' ? -.05 : s.cove === 'cliffs' ? .55 : .75);
+  flat(COVES.dunes.horn, 3, 5); flat(COVES.cliffs.horn, 6.5, 5, .5); for (const s of [...DRY, { ...GONE, cove: 'cliffs' }]) flat(s, .9, 2, s.cove === 'flats' ? -.05 : s.cove === 'cliffs' ? .55 : .75);
   const [far, y] = nearSpit(x, z); const spit = y + rough - .66 * Math.max(0, far - 2.4), foot = BEACON.y - .66 * Math.max(0, Math.hypot(x - BEACON.x, z - BEACON.z) - BEACON.r); h = Math.max(h, spit, foot);       // sides gentle enough to wade back up
-  flat(SLAB, 1.4, 2.4, -.28); flat(RUIN, RUIN.r, 4); flat(TALLY, 3.2, 3); flat(STACK, STACK.r, 3.5); flat(BASE, 7.6, 5); flat(BARGE, 2, 3, .1); flat(SUNK, 3.2, 3, -3.45);
+  flat(SLAB, 1.4, 2.4, -.28); flat(RUIN, RUIN.r, 4); flat(TALLY, 3.2, 3); flat(STACK, STACK.r, 3.5); flat(BASE, 7.6, 5); flat(BARGE, 2, 3, .1); flat(SUNK, 3.2, 3, -3.45); flat(DROWNED, 1.8, 4, -3.7);
   const land = smooth(-3.5, 1, d); const out = SKERRY.y + rough * .4 - 1.15 * Math.max(0, Math.hypot(x - SKERRY.x, z - SKERRY.z) - SKERRY.r); return shapeCove(Math.max(out < -4 ? -99 : out, h - smooth(42, 52, r) * 3 * (1 - land) + (smooth(46, 56, r) * (8.5 + 9 * noise(x * .07 + 27, z * .07 + 4)) + smooth(66, 110, r) * 24 * noise(x * .05 + 9, z * .05)) * land), x, z);
 }
 export const { terrain, heightAt } = makeGround(shape, LINES);
@@ -69,7 +70,7 @@ solids.push({ type: 'cyl', kind: 'pod', x: BASE.x, z: BASE.z, r: 1.25, y0: BASE.
 const gap = (p, x, z) => Math.hypot(x - p.x, z - p.z), film = (x, z) => z > BASE.z - 2 && Math.abs(x - BASE.x + 3) < 6;       // film: where the landing is filmed from
 // Room for a plant: away from the base, the ruins, the machines and other round solids
 export const open = (x, z, pad = .1) => gap(BASE, x, z) > 2.4 && gap(dome, x, z) > 2.9 && offStation(BASE, x, z) && gap(RUIN, x, z) > RUIN.r - .8 && gap(STACK, x, z) > STACK.r + .2 && gap(BARGE, x, z) > 3.6 && gap(SUNK, x, z) > 3.4 && gap(TALLY, x, z) > 2.6 && solids.every(s => s.type === 'box' || gap(s, x, z) > s.r + pad);
-const rnd = random(61), clear = (x, z, pad) => gap(BASE, x, z) > 9 && !film(x, z) && gap(RUIN, x, z) > RUIN.r + 1.5 && gap(TALLY, x, z) > 5 && Object.values(COVES).every(c => gap(c.horn, x, z) > 5) && STONES.every(s => gap(s, x, z) > 2.4) && gap(BEACON, x, z) > 6 && open(x, z, pad);
+const rnd = random(61), clear = (x, z, pad) => gap(BASE, x, z) > 9 && !film(x, z) && gap(RUIN, x, z) > RUIN.r + 1.5 && gap(TALLY, x, z) > 5 && Object.values(COVES).every(c => gap(c.horn, x, z) > 5) && [...STONES, GONE].every(s => gap(s, x, z) > 2.4) && gap(BEACON, x, z) > 6 && open(x, z, pad);
 function scatter(n, pad, max, ok, make) { let tries = 0; for (let got = 0; got < n && tries++ < n * 60;) { const a = rnd() * Math.PI * 2, r = 5 + (max - 5) * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (ok(x, z) && clear(x, z, pad)) { solids.push(make(x, z, heightAt(x, z))); got++; } } }
 const level = (x, z) => Math.abs(heightAt(x + .8, z) - heightAt(x - .8, z)) + Math.abs(heightAt(x, z + .8) - heightAt(x, z - .8)) < 1.3;
 scatter(30, 4, 46, (x, z) => shore(x, z) > 9 && level(x, z), (x, z, y) => { const size = .85 + rnd() * .55; return { type: 'cyl', kind: 'tree', x, z, r: .22 * size, y0: y - .5, y1: y + 3.6 * size, ground: y, size, turn: (hash(x, z) - .5) * .5 }; });       // they all lean the same way
