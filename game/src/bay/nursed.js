@@ -14,13 +14,13 @@ const { mat, add, group } = ERIS, PI = Math.PI, SEEN = 50, FAR = 90, GONE = 30; 
 const LEAPS = { hopper: { far: .9, sec: .55, up: 0, rest: [.35, 1.1], sound: 'hop' }, hushowl: { far: 3, sec: 1.5, up: .9, rest: [0, 0] }, mosshare: { far: .8, sec: .4, up: 0, rest: [.3, .9] }, dunepip: { far: .8, sec: .4, up: 0, rest: [.3, .9] } };       // those that don't walk: metres and seconds of one leap, how high it carries them on top of their own pose, and the seconds between two
 const SIDEWAYS = ['skitter', 'tilecrab'], turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
 
-// bay: its rules. shut(x, z, y): is there something in the way? wet(x, z): how high the water stands. shows(): is the base up? spots(): places for the ones that keep turning up. adopt(id): one of its kind becomes a friend, see pals.js
-export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places, adopt }) {
+// bay: its rules. shut(x, z, y): is there something in the way? wet(x, z): how high the water stands. shows(): is the base up? places(): where the ones that keep turning up can lie.
+export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places }) {
   const chest = eris.root.getObjectByName('chest'), lap = group(chest, [0, -.02, .3], 'lap'), band = mat('#e8674f', { rough: .9 }), glint = new T.OctahedronGeometry(.11, 0), spark = mat('#ffcf6a', { glow: 1.3 }), name = id => byId[id].name.toLowerCase();
   let carried = null, clock = 0;
   function make(c, place) {
     const { trouble } = c, id = trouble.animal, { g, pose } = modelOf(id), size = trouble.size; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.scale.setScalar(size); g.visible = false; scene.add(g);
-    const a = { id, key: c.key, c, trouble, nursed: true, g, pose, size, seed: 1, fly: FLIES.includes(id), side: SIDEWAYS.includes(id) ? PI / 2 : 0, walked: 0, yaw: 1, v: 0, x: place.x, y: place.y, z: place.z, place, on: false, wait: 3, tx: place.x, tz: place.z, treat: '', hop: 0, air: 0, lift: 0, rest: 0, get friend() { return c.stage === 'free'; }, get well() { return c.stage === 'free' || a.left > 0; }, where: () => null };
+    const a = { id, key: c.key, c, trouble, nursed: true, get hurt() { return !a.well; }, g, pose, size, seed: 1, fly: FLIES.includes(id), side: SIDEWAYS.includes(id) ? PI / 2 : 0, walked: 0, yaw: 1, v: 0, x: place.x, y: place.y, z: place.z, place, on: false, wait: 3, tx: place.x, tz: place.z, treat: '', hop: 0, air: 0, lift: 0, rest: 0, get friend() { return c.stage === 'free'; }, get well() { return c.stage === 'free' || a.left > 0; }, where: () => null };
     a.target = { id, a, x: a.x, y: a.y + .4, z: a.z, on: false }; targets.push(a.target); a.prop = c.stage === 'free' ? null : buildProp(a); a.mark = add(scene, glint, spark, [a.x, a.y + 1.5, a.z]); a.mark.castShadow = false; a.mark.visible = false; return a;
   }
   function free(a) { a.g.removeFromParent(); a.mark.removeFromParent(); a.target.on = false; a.on = false; const i = targets.indexOf(a.target); if (i >= 0) targets.splice(i, 1); }
@@ -58,8 +58,8 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
     release(c) { if (c === sick.c) { Object.assign(sick, { x: sick.place.x, z: sick.place.z }); heal(sick); } else if (turn_) { free(turn_); turn_ = null; } },
     // film: a cinematic plays. busy: the animal that is being treated, which is posed there
     update(dt, t, game, film, busy) {
-      clock = t; const { ui, feel } = game, up = shows() && !film; const list = bay.turns.case ? null : up && dt < 1 ? places() : null;
-      const fresh = up && !film ? bay.turns.update(dt) : null; if (bay.turns.case && !turn_) turn_ = make(Object.assign(bay.turns.case, { key: 'turn' }), bay.turns.case.place);
+      clock = t; const { ui, feel } = game, up = shows() && !film; if (up && bay.turns.soon) places();       // looks for good places a little at a time
+      const fresh = up ? bay.turns.update(dt) : null; if (bay.turns.case && !turn_) turn_ = make(Object.assign(bay.turns.case, { key: 'turn' }), bay.turns.case.place);
       if (fresh) { sound.play(turn_.id, { at: turn_, reach: 60 }); ui.tell('Somebody is hurt', `ERIS picked up a small sound. A ${name(turn_.id)} needs help, ${far(turn_)}.`, { sec: 8 }); feel('alert', 2.4, .2); game.store(); }
       for (const a of [...about(), ...gone]) {
         const { c } = a, wild = !a.well && c.stage === 'wild', there = up && a !== carried && (wild || a.well), d = Math.hypot(a.x - body.x, a.z - body.z); if (a === busy) { a.on = a.target.on = false; a.mark.visible = false; continue; }
@@ -78,7 +78,6 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
         Object.assign(a.target, { x: a.x, y: a.y + (a.fly && a.well ? 0 : .4), z: a.z });
       }
     },
-    adopt,
   };
   const NONE = { x: 0, y: -99, z: 0, on: false };
   // Roughly where, seen from the base

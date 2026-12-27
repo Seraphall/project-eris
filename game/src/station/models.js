@@ -13,7 +13,7 @@ import { PLANTS as CITY } from '../city/flora.js';
 import { sound } from '../sound.js';
 import { wear } from '../bay/wear.js';
 import { partSize } from '../pack.js';
-import { buildBay } from './bay.js';
+import { FLOOR, buildBay } from './bay.js';
 import { FLIES, SIZE, seat } from './seats.js';
 import { buildGreenhouse } from './greenhouse.js';
 import { PLACES } from './places.js';
@@ -54,8 +54,10 @@ export function buildStation(scene, { modelOf, wears = () => false, station, fri
     for (const id in want) if (guests[id] && guests[id].dressed !== wears(id)) { guests[id].g.removeFromParent(); delete guests[id]; }
     for (const id in want) guests[id] ||= make(id, want[id] === 'table' ? sick.size : SIZE[id] || 1.15, want[id]);
   }
-  return {
-    green, targets: beds.targets, at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
+  const o = {
+    green, targets: beds.targets, caring: false,       // while a patient is treated, it is drawn by ../bay/care-view.js, and everyone else is out of the picture
+    // Where a patient lies, and the floor that ERIS stands on behind the table
+    table() { const s = bay.seats.table; bay.g.updateMatrixWorld(true); const at = s.getWorldPosition(new T.Vector3()); return { at: { x: at.x, y: at.y, z: at.z }, yaw: PLACES.bay.face, floor: bay.g.position.y + FLOOR }; }, at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
     // folds: how far they have unfolded, 0 to 1, while the base is being packed or unpacked
     update(dt, t, up, folds = null) {
       const was = open; if (folds !== null) up = true; open = folds !== null ? Math.min(.999, folds) : clamp(open + (up ? dt / 1.9 : -9)); if (up && folds === null && was === 0 && open < 1) sound.play('unfold', { at: base, gain: .5 });
@@ -64,11 +66,11 @@ export function buildStation(scene, { modelOf, wears = () => false, station, fri
       green.update(dt, innerHeight * 1.7); beds.update(dt, open === 1);
       const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && k !== den.partner && (station.away(k) ?? 1) === 1), sick = folds === null && den.aboard ? den.patient : null; settle(home, sick); bay.update(t, home.length, !!sick); let i = 0; const { x, z } = bay.at, d = Math.hypot(body.x - x, body.z - z), near = d < 7;
       for (const id in guests) {
-        const q = guests[id], s = t + i++ * 2.7, ill = q.place === 'table' && !den.well(); q.g.visible = d < 45; q.live.g.visible = near; q.still.g.visible = !near; if (!q.g.visible) continue;
+        const q = guests[id], s = t + i++ * 2.7, ill = q.place === 'table' && !den.well(); q.g.visible = d < 45 && !o.caring; q.live.g.visible = near; q.still.g.visible = !near; if (!q.g.visible) continue;
         q.g.position.y = q.fly ? .14 + Math.sin(s * 1.4) * .05 : 0; q.g.rotation.y = ill ? 0 : Math.sin(s * .23) * .4; q.g.rotation.z = ill ? .12 : 0; if (near) q.live.pose?.(ill ? s * .4 : s, 0, { walked: 0, treat: !ill && station.away(id) === 1 ? 'pet' : '' });
       }
     },
-  };
+  }; return o;
 }
 
 // The workbench, which stands on the ship. ready: is there something it can make now?

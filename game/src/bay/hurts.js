@@ -69,7 +69,7 @@ export function makeTurns({ here, now, saved, ready, living = () => true, healed
   let now_ = was && { trouble: troubleOf(here, was.trouble), stage: was.stage, at: Number.isFinite(was.at) ? Math.min(was.at, now()) : now(), place: { x: was.place.x, y: was.place.y, z: was.place.z }, side: was.side ? 1 : 0 }, last = typeof old.last === 'string' ? old.last : '', at = Number.isInteger(old.at) ? old.at : -1, n = Number.isInteger(old.n) && old.n > 0 ? old.n : 0;
   let left = Number.isFinite(old.left) ? Math.max(0, Math.min(old.left, WAIT * 2)) : WAIT; if (healed() ? random() < .5 : true) left = Math.min(left, SOON);       // a later landing brings the next one, on a healed planet only every other time
   const t = {
-    get case() { return now_; }, get count() { return n; }, save: () => ({ case: now_ && { trouble: now_.trouble.id, stage: now_.stage, at: now_.at, side: now_.side, place: Object.fromEntries(['x', 'y', 'z'].map(k => [k, Math.round(now_.place[k] * 100) / 100])) }, last, at, n, left: Math.round(left) }),
+    get case() { return now_; }, get count() { return n; }, get soon() { return !now_ && left < 60 && ready(); }, save: () => ({ case: now_ && { trouble: now_.trouble.id, stage: now_.stage, at: now_.at, side: now_.side, place: Object.fromEntries(['x', 'y', 'z'].map(k => [k, Math.round(now_.place[k] * 100) / 100])) }, last, at, n, left: Math.round(left) }),
     // dt: seconds of play on this planet. Returns the new one in the moment it turns up
     update(dt) {
       if (now_ || !ready() || (left -= dt) > 0) return null; const all = TROUBLES[here].filter(q => living(q.animal)), pool = all.filter(q => q.id !== last), list = places(); if (!all.length || !list.length) { left = 30; return null; }
