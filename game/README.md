@@ -108,7 +108,7 @@ ERIS can walk onto the bay's deck. Friends rest there, each in a place that suit
 - **Partners:** one friend can come along. Each planet has one animal for each skill (`SKILL`): a tracker leads ERIS to the nearest thing that is missing from the log, a digger opens small mounds of loose earth, a fetcher brings bundles down from high places, and shy animals stay put around a calmer. Mounds and bundles fill up again after four minutes of play.
 - **Studies:** standing still near an animal that is in the log, and watching it, writes up to three lines about it (`src/bay/studies.js`). What it is doing decides which line comes first, and twelve seconds of watching always give one. A partner is better at its skill once its study is finished.
 - **Hurt animals:** each planet has one, not far from the base. ERIS carries it to the bay's table, a scan there hints at how it should rest, and a remedy from the greenhouse heals it in a minute of play. After it is let go it stays around, with a coral band.
-- Where mounds, bundles and the hurt animal are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save.
+- Where mounds and the hurt animal are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save. Bundles have fixed places in `src/bay/bundles.js`, which no jump or climb reaches; `test/bay.test.js` tries them.
 
 ### Gear for partners
 

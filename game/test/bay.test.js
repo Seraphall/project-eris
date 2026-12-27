@@ -33,10 +33,30 @@ test('mounds fill up again, and a save carries on, also a damaged one', () => {
   const b = start('meadow', JSON.parse(JSON.stringify(a.bay.save()))).bay; assert.equal(b.partner, 'skitter'); assert.ok(b.seen('heron', 2)); assert.equal(b.stage, 'table');
   for (const bad of [null, 7, 'x', [], { partner: 'pipfox', studies: 4, used: [], stage: 'gone', at: 'x' }, { studies: { heron: 1 }, used: { mound0: null } }]) { const c = start('meadow', bad).bay; assert.equal(c.partner, ''); assert.equal(c.stage, 'wild'); assert.ok(!c.studied('heron')); }
 });
-test('on every planet ERIS can walk from the base to the patient, and there are mounds and bundles', async () => {
+test('on every planet ERIS can walk from the base to the patient, and there are mounds', async () => {
   const { layOut } = await import('../src/bay/layout.js');
   for (const [here, path, name] of [['meadow', 'level.js', 'VALLEY'], ['forest', 'night/level.js', 'FOREST_LAND'], ['coast', 'coast/level.js', 'COAST_LAND'], ['ice', 'ice/level.js', 'ICE_LAND'], ['sky', 'sky/level.js', 'SKY_LAND'], ['city', 'city/level.js', 'CITY_LAND']]) {
-    const land = (await import(`../src/${path}`))[name], { enter } = await import('../src/land.js'), { makeBody, stepBody } = await import('../src/physics.js'); enter(land); const out = layOut(land); assert.ok(out.patient, here); assert.ok(out.mounds.length >= 5, here); assert.ok(out.bundles.length >= 2, `${here} ${out.bundles.length}`);
+    const land = (await import(`../src/${path}`))[name], { enter } = await import('../src/land.js'), { makeBody, stepBody } = await import('../src/physics.js'); enter(land); const out = layOut(land); assert.ok(out.patient, here); assert.ok(out.mounds.length >= 5, here);
     const b = makeBody(land.base.x, land.base.z + 3.4); for (let t = 0; t < 14; t += 1 / 60) { const dx = out.patient.x - b.x, dz = out.patient.z - b.z, d = Math.hypot(dx, dz) || 1; stepBody(b, d < .5 ? { x: 0, z: 0 } : { x: dx / d * 3, z: dz / d * 3 }, 1 / 60); } assert.ok(Math.hypot(b.x - out.patient.x, b.z - out.patient.z) < 1, `${here}: stopped short`);
   }
+});
+test('no jump or climb from the ground gets ERIS to a bundle', async () => {
+  const { BUNDLES } = await import('../src/bay/bundles.js'), { enter } = await import('../src/land.js'), { covers, makeBody, stepBody } = await import('../src/physics.js');
+  for (const [here, path, name] of [['meadow', 'level.js', 'VALLEY'], ['forest', 'night/level.js', 'FOREST_LAND'], ['coast', 'coast/level.js', 'COAST_LAND'], ['ice', 'ice/level.js', 'ICE_LAND'], ['sky', 'sky/level.js', 'SKY_LAND'], ['city', 'city/level.js', 'CITY_LAND']]) {
+    const land = (await import(`../src/${path}`))[name]; enter(land); const list = BUNDLES[here]; assert.ok(list.length >= 4, here);
+    for (const p of list) {
+      for (const q of list) assert.ok(q === p || Math.hypot(p.x - q.x, p.z - q.z) > 8, `${here}: two bundles close together`);
+      const solids = land.solids.filter(s => covers({ ...s, off: false }, p.x, p.z, 9)), seen = new Set(), todo = [], where = `${here} ${p.x}, ${p.z}`, add = b => { const k = [b.x / .9, b.z / .9, b.y / .7].map(Math.round).join(); if (!seen.has(k) && Math.hypot(b.x - p.x, b.z - p.z) < 6) { seen.add(k); todo.push({ x: b.x, y: b.y, z: b.z }); } };
+      for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) { const X = p.x + x, Z = p.z + z, y = land.heightAt(X, Z); if (y > -40 && !solids.some(s => covers(s, X, Z, .24))) add({ x: X, y, z: Z }); }
+      assert.ok(todo.length > 20, where);
+      while (todo.length) { const s = todo.pop(); for (let a = 0; a < 8; a++) for (const jump of [false, true]) {
+        const b = Object.assign(makeBody(s.x, s.z), { y: s.y, climber: true, solids }), go = { x: Math.sin(a * Math.PI / 4) * 4.5, z: Math.cos(a * Math.PI / 4) * 4.5 };
+        for (let t = 0; t < (b.grip ? 260 : jump ? 45 : 8); t++) { stepBody(b, { ...go, jump: jump && !t, hold: jump }, 1 / 30); if (b.carry || jump && t > 3 && b.grounded) break; assert.ok(Math.hypot(b.x - p.x, b.z - p.z) >= 1.8 || Math.abs(p.y + .3 - b.y) >= 1.8, `${where}: ERIS gets there from ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`); }
+        if (b.grounded && !b.carry) add(b);
+      } }
+    }
+  }
+});
+test('a save from before the bundles moved keeps its mounds and its patient', () => {
+  const p = { x: 1, y: 2, z: 3 }, { bay } = start('meadow', { places: { patient: p, mounds: [p], bundles: [p] } }); assert.deepEqual(bay.places, { patient: p, mounds: [p] }); assert.deepEqual(bay.save().places, { patient: p, mounds: [p] });
 });

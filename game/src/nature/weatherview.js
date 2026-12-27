@@ -6,7 +6,7 @@ import { tint } from '../daylight.js';
 
 const { shader } = ERIS, VOID = -40, WHITE = new T.Color('#ffffff');
 // n: how many. box: the space around ERIS they fill, in metres. go: metres a second. long: length of a streak. size: width. stir: how far they wander from their path.
-// form: 0 a streak, 1 a soft dot, 2 a petal that turns over, 3 a glint. lit: shines by itself, so night doesn't darken it.
+// form: 0 a streak, lying along its path from every side, 1 a soft dot, 2 a petal that turns over, 3 a glint. lit: shines by itself, so night doesn't darken it.
 const LOOKS = {
   rain: { n: 1500, box: [15, 9, 15], go: [.7, -11, 1.3], long: 0.6, size: 0.012, colour: '#d6ebf4', alpha: 0.62 },
   slant: { n: 1500, box: [15, 9, 15], go: [3.2, -10.5, 5.2], long: 0.65, size: 0.012, colour: '#d3e3ea', alpha: 0.6 },
@@ -31,7 +31,7 @@ function layer(look, few) {
       p+=vec3(sin(uTime*(.6+s)+s*40.),sin(uTime*.8+s*70.)*.4,cos(uTime*(.5+s*.7)+s*90.))*${f(look.stir || 0)};
       vec3 o=vec3(at.x,at.y+${f(ly * .36)},at.z);p=mod(p-o+box*.5,box)-box*.5;a=smoothstep(${f(lx * .5)},${f(lx * .36)},length(p.xz))*smoothstep(${f(ly * .5)},${f(ly * .4)},abs(p.y));p+=o;
       vec4 c=viewMatrix*vec4(p,1.);a*=smoothstep(.5,1.6,-c.z);
-      ${form === 0 ? `vec2 d=normalize((viewMatrix*vec4(${dir.toArray().map(f).join(',')},0.)).xy+1e-4);c.xy+=d*position.y*${f(look.long / 2)}+vec2(-d.y,d.x)*position.x*max(${f(look.size)},-c.z*.0011);`
+      ${form === 0 ? `vec3 v=(viewMatrix*vec4(${dir.toArray().map(f).join(',')},0.)).xyz;vec2 d=normalize(c.xy*v.z-v.xy*c.z+1e-4);c.xyz+=v*position.y*${f(look.long / 2)};c.xy+=vec2(-d.y,d.x)*position.x*max(${f(look.size)},-c.z*.0011);`
       : form === 2 ? `float w=uTime*(2.+s*3.)+s*60.,e=s*30.+uTime*(s-.5)*2.;vec2 r=position.xy*vec2(1.,.55*(.25+.75*abs(sin(w))));c.xy+=mat2(cos(e),sin(e),-sin(e),cos(e))*r*${f(look.size)}*(.7+.6*s);` : `c.xy+=position.xy*${f(look.size)}*(.6+.8*s);`}
       gl_Position=projectionMatrix*c;}`,
   `varying vec2 q;varying float a,s;uniform float k,uTime;uniform vec3 colour,uTint;void main(){float r=length(q),e=1.;
