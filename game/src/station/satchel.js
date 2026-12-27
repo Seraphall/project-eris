@@ -6,10 +6,12 @@ const KINDS = [['Treats', TREATS], ['Materials', MATERIALS], ['Seedlings', SEEDL
 export const dot = k => { const i = el('i', { className: 'dot-item' }); i.style.background = ITEMS[k].colour; return i; };
 const none = () => el('p', { className: 'note', textContent: EMPTY });
 
+// A list with how many there are of each. name(k): what to call one
+export const stock = (bag, keys, name = k => ITEMS[k].name) => el('ul', { className: 'stock' }, ...keys.map(k => el('li', {}, dot(k), el('span', { textContent: name(k) }), el('b', { textContent: bag[k] }))));
 // Only the given items
 export function carried(bag, keys) { const have = keys.filter(k => bag[k]); return have.length ? el('p', { className: 'items' }, ...have.map(k => el('span', {}, dot(k), `${ITEMS[k].name} `, el('b', { textContent: bag[k] })))) : none(); }
 // Everything there is. The heading already says that they are seedlings.
 export function satchel(bag) {
   const all = KINDS.map(([kind, keys]) => [kind, keys.filter(k => bag[k])]).filter(([, have]) => have.length); if (!all.length) return [none()];
-  return all.flatMap(([kind, have]) => [el('h3', { textContent: kind }), el('ul', {}, ...have.map(k => el('li', {}, dot(k), el('span', { textContent: kind === 'Seedlings' ? ITEMS[k].name.replace(/ seedlings$/, '') : ITEMS[k].name }), el('b', { textContent: bag[k] }))))]);
+  return all.flatMap(([kind, have]) => [el('h3', { textContent: kind }), stock(bag, have, k => kind === 'Seedlings' ? ITEMS[k].name.replace(/ seedlings$/, '') : ITEMS[k].name)]);
 }

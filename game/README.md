@@ -333,7 +333,7 @@ Two buildings unfold beside the pod on every planet once the base is up, and the
 
 - **Greenhouse:** three beds. They only take plants from the planet the greenhouse stands on. Threadgrass grows into fibre and thirstbulbs into resin. Hushcaps and nightbells give back more spores and nectar than they take.
 - **Wildlife bay:** animals befriended on that planet rest here. One can come along, and the others can be sent out. Each kind brings back something else, such as the claws that mud skitters dig up.
-- **Workbench:** in the ship's charging bay. It turns materials and salvaged ancient parts into upgrades for ERIS, and lists the ones that aren't made yet. The fitted ones are in ERIS's menu. On a planet, a message says when ERIS has everything for one.
+- **Workbench:** in the ship's charging bay. It turns materials and salvaged ancient parts into upgrades for ERIS, and lists the ones that aren't made yet. The fitted ones are in ERIS's menu. It has four tabs: tools, battery, gear for partners (folded up by world), and the materials in the satchel. A dot marks a tab where something can be made now, and it opens on the tools whenever one of them is ready. On a planet, a message says when ERIS has everything for one.
 
 The satchel and upgrades go with ERIS to every planet. Beds and helpers belong to one planet's station and carry on, by time played, while ERIS is somewhere else.
 
