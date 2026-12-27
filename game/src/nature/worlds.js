@@ -7,6 +7,7 @@
 import { MENDS, offMend } from '../mend/rules.js';
 import { HERDS } from '../herds.js';
 import { PONDS } from '../level.js';
+import { offThin } from '../danger/thin.js';
 import { offPlots } from './plots.js';
 
 const CUT = 'The living ground has been cut out here, in a neat six-sided piece, and carried away. Nothing has grown back since.';
@@ -18,9 +19,9 @@ export const WORLDS = {
       mist: { when: w => w.health > .3 ? .35 + w.gold * 1.4 : 0, layers: [], cloud: .25, fog: .7, far: 44, tone: '#dfe6d6', mist: .8, name: 'Mist', text: 'It rises from the ponds and lies down in the grass.' },
     },
     wide: 3.1, plots: [[-14.5, 12, 'threadgrass'], [-32, -19, 'thirstbulb'], [-19, 34, 'threadgrass'], [24, 1.5, 'thirstbulb']], mix: 'bellfern', grass: '#86bb62', soil: ['#6e5945', '#7fae5c'], cut: CUT, sick: 'It is as dry as paper. Water has to reach it before anything will hold.',
-    beasts: { heron: { n: 2, way: 'wade', tall: 1, pools: PONDS }, cupsnail: { n: 3, way: 'creep', kind: 'rain', tall: .25 }, tuftling: { n: HERDS.meadow.tuftling, way: 'nest', tall: .25, gait: 'hop' } },
-    reach: { heron: 9, cupsnail: 5 }, size: { heron: [.45, .6, 1], cupsnail: [.35, .25, .25], tuftling: [.35, .3, .25] },
-    dome: { heron: [1.75, 1.3, .55], cupsnail: [.2, 1.18, .7], tuftling: [3, 1.35, .8] },
+    beasts: { heron: { n: 2, way: 'wade', tall: 1, pools: PONDS }, cupsnail: { n: 3, way: 'creep', kind: 'rain', tall: .25 }, tuftling: { n: HERDS.meadow.tuftling, way: 'nest', tall: .25, gait: 'hop' }, ridgeclaw: { n: HERDS.meadow.ridgeclaw, way: 'fierce', tall: .55, homes: [[37, -7], [21, 31]] } },
+    reach: { heron: 9, cupsnail: 5, ridgeclaw: 9 }, size: { heron: [.45, .6, 1], cupsnail: [.35, .25, .25], tuftling: [.35, .3, .25], ridgeclaw: [.75, .6, .55] },
+    dome: { heron: [1.75, 1.3, .55], cupsnail: [.2, 1.18, .7], tuftling: [3, 1.35, .8], ridgeclaw: [4.25, 1.45, .4] },
   },
   forest: {
     weather: {
@@ -81,4 +82,4 @@ export const WORLDS = {
   },
 };
 // Is a spot clear of a planet's cut ground? Its own plants and grass stay off it.
-export const uncut = (id, x, z) => offPlots(WORLDS[id], x, z) && offMend(id, x, z);       // and clear of the old machine, see mend/rules.js
+export const uncut = (id, x, z) => offPlots(WORLDS[id], x, z) && offMend(id, x, z) && (id !== 'meadow' || offThin(x, z));       // and clear of the old machine, see mend/rules.js, and of thin ground

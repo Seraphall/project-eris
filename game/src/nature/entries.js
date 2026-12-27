@@ -4,6 +4,7 @@ export const NEW = {
     { id: 'heron', kind: 'Animal', name: 'Mirror heron', where: 'Hunts in ponds that hold water again.', text: 'Stands so still that it sees itself in the water, and seems to forget what it came for. Moves to another pond when something runs past.', view: [3.3, .82] },
     { id: 'cupsnail', kind: 'Animal', name: 'Cupsnail', where: 'Comes out in the rain.', text: 'Carries its shell open side up. One good shower fills it, and that lasts the snail until the next one.', view: [1, .2] },
     { id: 'tuftling', kind: 'Animal', name: 'Tuftling', where: 'Moves in where the cut ground has grown over.', text: 'Seeds take root in the fur on its back, and it plants a little of the meadow wherever it sleeps. Happy with more seeds.', view: [.95, .24] },
+    { id: 'ridgeclaw', kind: 'Animal', name: 'Ridgeclaw', where: 'Stands its ground on dry land, far from the ponds.', text: 'Every other animal here runs away. This one puts its claws up, and that is the only warning it gives. It has missed the taste of thirstbulb juice since the ponds went dry.', view: [2.3, .5] },
   ],
   forest: [
     { id: 'veilswift', kind: 'Animal', name: 'Veilswift', where: 'Circles over the forest once a grove is dark.', text: 'The whole flock turns at the same moment. The light on the wing tips is how each one knows where the others are. It only lands for a short rest.', view: [1, .18] },
