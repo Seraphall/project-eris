@@ -120,7 +120,7 @@ const clear = (x, z, gap) => Math.hypot(x - BASE.x, z - BASE.z) > 9 && Math.hypo
   && PONDS.every(p => Math.hypot(x - p.x, z - p.z) > p.r + 1.8) && Math.hypot(x - ROOM.x, z - ROOM.z) > 6 && solids.every(s => s.type === 'box' || s.kind === 'valve' || Math.hypot(x - s.x, z - s.z) > s.r + gap);
 const rnd = random(11);
 function scatter(n, gap, max, make) { let tries = 0; for (let got = 0; got < n && tries++ < n * 40;) { const a = rnd() * Math.PI * 2, r = 6 + (max - 6) * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; if (clear(x, z, gap)) { solids.push(make(x, z, heightAt(x, z))); got++; } } }
-scatter(34, 4.5, 45, (x, z, y) => { const size = .8 + rnd() * .55; return { type: 'cyl', kind: 'tree', x, z, r: .24 * size, y0: y - .5, y1: y + 5 * size, ground: y, size, turn: rnd() * 6.3 }; });
+scatter(34, 4.5, 45, (x, z, y) => { const size = .8 + rnd() * .55; return { type: 'cyl', kind: 'tree', crown: [1.5, 3.2, 5.2], x, z, r: .24 * size, y0: y - .5, y1: y + 5 * size, ground: y, size, turn: rnd() * 6.3 }; });
 scatter(30, 2, 44, (x, z, y) => { const size = .45 + rnd() ** 2 * 1.1; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
 // Is a spot free of the top of the hill, the cliff, and the way between them?
 export const offSpring = (x, z) => Math.hypot(x - HILL.x, z - HILL.z) > 7 && CLIFFS.every(([cx, cz, hx, hz]) => Math.abs(x - cx) > hx + 1.2 || Math.abs(z - cz) > hz + 1.2);

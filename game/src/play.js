@@ -44,6 +44,7 @@ import { STUDIES, TOPICS } from './bay/studies.js';
 import { buildNature } from './nature/nature.js';
 import { buildSpots } from './garden/view.js';
 import { owed, setMended } from './mend/rules.js';
+import { buried, covered } from './sight.js';
 
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s);
 const READY = .6, SCAN = 1.7, SHOW = 2.6, ARM = .46;                                             // seconds until the scanner is out, until a scan ends, and for pointing. ARM: how far from a wall ERIS stands to work on it, in metres
@@ -154,7 +155,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     for (const t of targets) {
       if (t.on === false || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z); if (d > (REACH[t.id] || 4.8) || Math.abs(t.y - body.y) > 5) continue;
       to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to); if (off > .62) continue;
-      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) + (t.a?.friend ? .4 : 0) - (t === me.target ? .12 : 0); if (score < low) { low = score; best = t; }
+      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) + (t.a?.friend ? .4 : 0) - (t === me.target ? .12 : 0); if (score < low && !hidden(t)) { low = score; best = t; }
     }
     return best;
   }
@@ -168,16 +169,22 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // Tapping the target again interacts with it.
   const inReach = t => !t.only && Math.hypot(t.x - body.x, t.z - body.z) <= (REACH[t.id] || 4.8) && Math.abs(t.y - body.y) <= 5;
   const A = new T.Vector3(), B = new T.Vector3();
-  function hidden(t) { const c = view.cam.position; for (let i = 1; i < 16; i++) { const k = i / 17, x = c.x + (t.x - c.x) * k, z = c.z + (t.z - c.z) * k; if (heightAt(x, z) > c.y + (t.y + .3 - c.y) * k) return true; } return false; }
+  // Out of sight behind the ground or something solid. p: which point of it, usually its middle
+  const hidden = (t, p = t) => buried(view.cam.position, t) || covered(view.cam.position, p, t, SIZE[t.id]?.[0], veil.faded);
   function tapAt(px, py) {
-    if (at.hold?.() || ui.state.open || !free() || arrival) return false; const cam = view.cam, half = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.updateMatrixWorld(); let best = null, low = 99;
+    if (at.hold?.() || ui.state.open || !free() || arrival) return false; const cam = view.cam, half = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.updateMatrixWorld(); const eye = cam.position, way = new T.Vector3(px / W * 2 - 1, 1 - py / H * 2, .5).unproject(cam).sub(eye).normalize(), hits = [];
     for (const t of me.deployed ? [...targets, ...extras.map(u => u.at)] : [setUp.at]) {
       if (t.on === false || t.only && !t.only.on() || at.sees && !at.sees(t)) continue; const [r, up, down] = SIZE[t.id] || [.45, .3, .3], far = A.set(t.x, t.y, t.z).applyMatrix4(cam.matrixWorldInverse).z * -1; if (far < .4 || far > 45) continue;
       A.set(t.x, t.y + up, t.z).project(cam); B.set(t.x, t.y - down, t.z).project(cam); const ax = (A.x + 1) / 2 * W, ay = (1 - A.y) / 2 * H, bx = (B.x + 1) / 2 * W, by = (1 - B.y) / 2 * H, dx = bx - ax, dy = by - ay;
       // An animal tapped right in its middle wins over a thing at the same place, but not over one next to it
       const k = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)), off = Math.hypot(px - ax - dx * k, py - ay - dy * k), size = r / far * half, slack = ui.state.touch ? 20 : 8; if (off > size + slack) continue;
-      const score = Math.max(0, off - size) / slack + off / (size + slack) * .5 + far * .04 + r * .25 - (t === me.lock ? .15 : 0) - (t.a ? .35 * Math.max(0, 1 - off / size) : 0); if (score < low && !hidden(t)) { low = score; best = t; }
+      const score = Math.max(0, off - size) / slack + off / (size + slack) * .5 + far * .04 + r * .25 - (t === me.lock ? .15 : 0) - (t.a ? .35 * Math.max(0, 1 - off / size) : 0), on = off <= size, p = { x: t.x, y: t.y + up - (up + down) * k, z: t.z };
+      // Right on it, the finger's own line has to be free. Just beside it, the nearest part of it has to be in sight.
+      if (on) { const d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z); p.x = eye.x + way.x * d; p.y = eye.y + way.y * d; p.z = eye.z + way.z * d; }
+      if (!hidden(t, p)) hits.push({ t, score, far, r, squarely: off < size * .75 && (t.a || r <= .7) });
     }
+    // What is tapped squarely hides what is well behind it. Wide things other than animals are left out: what they are made of is solid, and there can be a way to look past it or through it.
+    const front = Math.min(...hits.filter(h => h.squarely).map(h => h.far + h.r)), best = hits.filter(h => h.far - h.r <= front + .3).sort((a, b) => a.score - b.score)[0]?.t || null;
     if (best && best === me.lock && canUse(useOf(best))) me.poke = true; else if (best && best !== me.lock) sound.play('lock'); me.lock = best; return !!best;
   }
   // Without a finger or a mouse, targets are picked one after another, from left to right on the screen: what is near, and animals from as far as they can be tapped
@@ -361,7 +368,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   eris.root.visible = true;       // the launch hides ERIS once it is inside the pod
   if (film) { arrival = hub ? at.arrive({ body, me, tall: W / H < .8, pace: eris.pace(0) }) : first ? makeArrival({ pod: at.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8, pace: eris.pace(0) }) : trip('back'); step(1 / 60); } else { store(); onReady(); if (first || hub) ui.firstHint(); }
   // For automated tests
-  ERIS.game = { eris, rings, moves: { MOVES, EMOTES, MEET, swim, gliding, dangle, wade, against, HELD }, nature, kit, station, bay, field, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, veil, ui, gl, life, targets, works, arrival: () => arrival };
+  ERIS.game = { eris, tapAt, aimAt, hidden, sizes: SIZE, rings, moves: { MOVES, EMOTES, MEET, swim, gliding, dangle, wade, against, HELD }, nature, kit, station, bay, field, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, veil, ui, gl, life, targets, works, arrival: () => arrival };
   // Nothing much happens: ERIS and the camera have been still for a moment, or a menu covers the view
   const calm = () => !arrival && (!!ui.state.open || me.still > 1.5 && view.idle > 1.5 && !me.act);
   return { scene, cam: view.cam, step, size, calm, tell: ui.tell, skip: () => arrival?.skip(), white: () => arrival?.white?.() || 0,
