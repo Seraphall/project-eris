@@ -61,8 +61,8 @@ import { makeCharge } from './charge.js';
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s);
 const READY = .6, SCAN = 1.7, SHOW = 2.6, ARM = .46;                                             // seconds until the scanner is out, until a scan ends, and for pointing. ARM: how far from a wall ERIS stands to work on it, in metres
 
-// breathe() lets the screen redraw between building steps. onScene() hands ERIS over from orbit. onLeave(away) goes back to the ship: away(done) first plays the way off the planet, and is missing when there is nothing to play. film: false goes straight to playing. onDown() goes back to the ship after the battery ran out.
-export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, breathe, onReady, onLeave, onDown, onScene, onMap }) {
+// breathe() lets the screen redraw between building steps. onScene() hands ERIS over from orbit. onLeave(away) goes back to the ship: away(done) first plays the way off the planet, and is missing when there is nothing to play. film: false goes straight to playing. onDown() goes back to the ship after the battery ran out. onFilm() shows Skip for a scene in the middle of playing, and onReady() takes it away again.
+export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, breathe, onReady, onFilm, onLeave, onDown, onScene, onMap }) {
   enter(planet.land); const { id: here, entries: ENTRIES, reach: REACH, hub } = planet, BASE = planet.land.base, SIZE = { greenhouse: [1.5, 1, 1], bay: [1.5, 1, 1], pod: [1.2, 1.2, 1], tablet: [.5, .5, .6], ...planet.size };
   const file = saves.read(slot) || { played: 0, skin: 'silver' }, saved = file[here] || {}, first = !hub && !landed(file, here);
   const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), veil = makeVeil(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; view.enter(saves.get('eris.eyes') === 'on'); await breathe();
@@ -117,11 +117,11 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     ui.toggle('', false); ui.quiet(); input.rest(true); for (const l of ['scan', 'gliding']) sound.loop(l, 0); me.act = me.target = me.lock = me.emote = me.next = null; me.pulse = -1; me.down = 1e-6; Object.assign(body, { grip: null, gliding: false }); field?.drop(); sound.play('shutdown'); hurt.burst(12); document.body.classList.add('film');
   }
   const OFF = 3.3, REST = { x: 0, y: 0, power: 0, look: [0, 0], zoom: 0, jump: false, hold: false, use: false, scan: false };       // OFF: seconds from shutting down until the screen is dark
-  // Into the pod at the base, or the cradle on the ship, until the battery is full. It is a short scene that any button ends.
+  // Into the pod at the base, or the cradle on the ship, until the battery is full. It is a short scene with a Skip button, like the others.
   function recharge() {
     notes.tip('charge'); const from = battery.left; me.act = me.target = me.lock = me.emote = me.next = null; wings?.(0); const how = { pod: at.pod, works, body, me, view, cam: view.cam, tall: W / H < .8, pace: eris.pace(0), onFill(k) { battery.fill(Math.max(0, from + (battery.most - from) * k - battery.left)); ui.power(battery, 0); hurt.update(1 / 60, battery, true); if (k === 1) beeped = false; } };
     if (!hub) { Object.assign(body, { x: home[0], z: home[1], y: heightAt(...home), vx: 0, vy: 0, vz: 0, grip: null, gliding: false, grounded: true }); me.yaw = view.yaw = Math.PI * .1; me.high = body.y; }       // it comes out facing the camera
-    document.body.classList.add('film', 'charging'); arrival = hub ? at.recharge(how) : makeCharge(how);
+    document.body.classList.add('film', 'charging'); arrival = hub ? at.recharge(how) : makeCharge(how); onFilm();
   }
   const steady = () => body.carry ? body.carry.to : planet.land.fall && !body.grounded ? body.safe : body;       // never save a spot in mid-air
   const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, at: hub ? file.at : here, aboard: !!hub, kit: kit.save(), news: news.save(), notes: notes.save(), [here]: hub ? { ...at.save(), planter: planter.save(), log: [...ui.log] } : { ...at.save(), nature: nature?.save(), rings: rings?.save(), station: station.save(), bay: bay.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: steady().x, z: steady().z } }); };
@@ -269,7 +269,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   function scenery(dt, wake) { game.wake = wake; game.film = !!arrival; field?.update(dt, clock, game, game.film, care?.actor); if (care) { care.update(dt, clock, game, game.hand); post.caring = care.table; if (!arrival) thank(dt); } nature?.update(dt, game); rings?.update(dt, game); at.scenery(dt, game); if (!hub) music(); if (hub) { if (!arrival) crown(dt); if (ui.state.open === 'station') panel.update(); return dust.update(dt); } garden.update(dt, clock, body, ui.log, works.built()); post.update(dt, clock, works.built(), arrival?.packed ? arrival.station : null); const tending = ui.state.open === 'station'; if (tending) panel.update(); for (const i of station.beds.keys()) post.green.open(i, tending && panel.kind === 'greenhouse');
     pals.update(dt, view.cam, body, arrival || tied() ? null : me.target); if (!arrival) crown(dt); dust.update(dt); }
   function arrive(dt) {
-    const keys = input.read(), a = arrival; if (a.charging && (keys.jump || keys.use) && a.time() > .5) a.skip(); a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
+    input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
     eris.update(clock, { act: a.act, pose: a.pose, dt, go: a.go || 0, dist: a.dist || 0, face: a.face, still: a.still, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
     view.update({ x: body.x, y: body.y, z: body.z, yaw: me.yaw, speed: 0 }, dt, false, ui.state); a.film(clock); eyes.show(view); veil.off(); scenery(dt, 0);
     if (a.over && a.leaving) { const f = done; done = null; return f?.(); }
