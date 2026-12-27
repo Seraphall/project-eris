@@ -448,7 +448,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     me.dip *= Math.exp(-dt * 7); me.crouch += (me.dip - me.crouch) * (1 - Math.exp(-dt * 26));
     const foot = Math.floor(me.phase / .62); if (foot !== me.foot) { me.foot = foot; if (moving && v > .2 && hit < 1.2) sound.play('step', { ground: underfoot(wet > .1), hard: .5 + run * .5 }); if (moving && run > .5 && !wet) dust.puff(body.x, body.y, body.z, 3, .7); }
 
-    if (v > .3 || !body.grounded || me.act) { me.still = 0; if (v > .3 && (me.walked += dt) > 3) ui.hideHint(); } else me.still += dt;
+    if (v > .3 || !body.grounded || me.act) { me.still = 0; if (v > .3 && (me.walked += dt) > 3) ui.hideHint(); } else me.still = menu.open ? Math.min(me.still + dt, 2) : me.still + dt;       // time in a menu is not idling, or ERIS would sit down the moment it closes
     const { act, pose, steady, shut, tool, face: wears } = bodily(dt, { i, menu, kept, v, run, wet, bank, deep: sea - body.y });
     me.moodFor -= dt; const face = me.moodFor > 0 ? me.mood : wears ?? (act === 'reach' || grip?.wall ? 'neutral' : '');
 
