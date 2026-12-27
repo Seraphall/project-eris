@@ -13,6 +13,8 @@ import { label } from '../device.js';
 import { makeCare } from './care.js';
 import { STICKS, buildProp, buildSpot, buildTool } from './props.js';
 
+const ALL = new T.Layers(); ALL.enableAll();       // also finds what bundle.js draws
+
 const PI = Math.PI, { group } = ERIS, el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const REACH = [1, .9, .75, .55, .3].flatMap(k => [0, .2, .4, .6, .8, 1].map(d => [k, d]));       // where to look for the animal, if there is nothing of it at a spot: first further down, then nearer to its middle
 const FINGER = 44, SLIDE = 30, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));       // pixels: how far from the middle of a place a touch may be, and how close a sliding finger has to come
@@ -29,7 +31,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
   const hud = el('section', { id: 'care', hidden: true, ariaLabel: 'Look after an animal' }), name = el('h1'), look = el('p'), away = el('button', { className: 'away', textContent: 'Step back' }), top = el('header', {}, el('div', {}, name, look), away), dots = el('div', { className: 'spots' }), sign = el('div', { className: 'sign' }), gauge = el('div', { className: 'gauge' }, el('i', { className: 'zone' }), el('i', { className: 'at' })), ends = el('div', { className: 'ends' }, el('span'), el('span')), fill = el('div', { className: 'fill' }, el('i')), pips = el('div', { className: 'pips' }), row = el('div', { className: 'three' }), press = el('button', { className: 'press', tabIndex: -1 }), how = el('p', { className: 'how' }), foot = el('footer', {}, sign, gauge, ends, row, el('div', { className: 'far' }, pips, fill), press, how);
   hud.append(dots, top, foot); document.body.append(hud); sign.setAttribute('role', 'status'); const fingers = new Set(); let sliding = null;
   let care = null, a = null, onDone = null, game = null, near = 0, spots = [], tool = null, sel = 0, over = 0, shake = 0, wasX = 0, drawn = '', mood = 0, slow = 0, ride = false, marked = false;
-  const eye = new T.Vector3(), aim = new T.Vector3(), V = new T.Vector3(), V2 = new T.Vector3(), Q = new T.Quaternion(), M = new T.Matrix4(), UP = new T.Vector3(0, 1, 0), stand = { x: 0, y: 0, z: 0, yaw: 0 }, spot = { x: 0, y: 0, z: 0, yaw: 0, az: 0, side: 1 }, ray = new T.Raycaster();
+  const eye = new T.Vector3(), aim = new T.Vector3(), V = new T.Vector3(), V2 = new T.Vector3(), Q = new T.Quaternion(), M = new T.Matrix4(), UP = new T.Vector3(0, 1, 0), stand = { x: 0, y: 0, z: 0, yaw: 0 }, spot = { x: 0, y: 0, z: 0, yaw: 0, az: 0, side: 1 }, ray = Object.assign(new T.Raycaster(), { layers: ALL });
 
   const flat = () => innerHeight <= 520;       // a phone on its side: the text and the controls are beside the animal, see #care in style.css
   const kinds = () => care && { press: ['hold', 'beat', 'echo', 'cover', 'creep'].includes(care.kind), pick: ['stroke', 'place'].includes(care.kind) };

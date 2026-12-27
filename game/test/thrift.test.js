@@ -23,4 +23,5 @@ test('the drawing choice starts calm on phones, and keeps what was chosen before
   assert.equal(chosen(store({}), true), 'balanced'); assert.equal(chosen(store({}), false), 'smooth'); assert.equal(chosen(store({ 'eris.smooth': 'on' }), true), 'smooth'); assert.equal(chosen(store({ 'eris.smooth': 'off' }), false), 'balanced');
   assert.equal(chosen(store({ 'eris.drawing': 'cool', 'eris.smooth': 'on' }), true), 'cool'); assert.equal(chosen(store({ 'eris.drawing': 'toString' }), true), 'balanced');
 });
+test('shadows can be drawn half as often', () => { const due = makeShadowClock(); let n = 0; for (let i = 0; i < 120; i++) n += due(1 / 30, true); assert.ok(Math.abs(n - 60) <= 1); });
 test('30 frames are even on every screen', () => { for (const [hz, every] of [[60, 2], [90, 3], [120, 4]]) assert.deepEqual([...new Set(gaps(hz, 30))], [every], `${hz} Hz`); });

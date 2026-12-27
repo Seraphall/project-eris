@@ -34,5 +34,6 @@ export function makeFrames() {
     },
   };
 }
-// Shadows are drawn again about 30 times a second, however fast the screen is. That is every second frame at 60, which is hard to see.
-export function makeShadowClock() { let since = 1; return dt => { since += dt; if (since < .03) return false; since = 0; return true; }; }
+// Shadows are drawn again about 30 times a second, however fast the screen is. That is every second frame at 60, which is hard to see. slow: half as often,
+// for when little moves, and always on Cool.
+export function makeShadowClock() { let since = 1; return (dt, slow) => { since += dt; if (since < (slow ? .06 : .03)) return false; since = 0; return true; }; }
