@@ -5,7 +5,7 @@ import { PLANTS, sendRing } from '../coast/flora.js';
 import { blade } from '../living.js';
 import { ink, line, lit, stele, words } from '../hollow/view.js';
 import { ARCH, BELLS, COVE, NOTE, SCALE, coveSolids, makeBells } from './cove.js';
-import { T, add, bake, block, clamp, cyl, group, loft, mat, merge, PI, plants, random, rock, slab, smooth, sound, spread } from './view.js';
+import { T, add, bake, block, clamp, cyl, group, loft, mat, merge, PI, random, rock, slab, smooth, sound, sower, spread } from './view.js';
 
 const M = () => ({ stone: mat('#6d767f', { rough: .9, rim: .2 }), cap: mat('#a5adb0', { rough: .9, rim: .2 }), dark: mat('#30363d', { rough: 1, rim: 0 }), rock: mat('#8b8f96', { rough: .95, rim: .15 }), bronze: mat('#b98a4e', { rough: .4, metal: .4, rim: .35 }), rope: mat('#6b5a44', { rough: 1 }), glyph: mat('#ffd08a', { glow: 1.1 }) });
 const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), fan = (n, f) => [...Array(n)].map((_, i) => f(i, i / n * PI * 2));
@@ -59,7 +59,7 @@ export const cove = {
     const niche = buildNiche(scene, NOTE, [m.stone, m.cap, '#ffd08a'], g => { const s = group(g, [0, 0, -.1]); s.scale.setScalar(.92); MODELS.covenote(s); }), writing = { id: 'covenote', x: NOTE.x, y: NOTE.y + 1.15, z: NOTE.z - .5, on: state.done }; niche.settle(state.done);
     // --- Plants: flowers that never had to shut, and kelp in the deep half
     const clear = (x, z, pad = .5) => coveSolids.every(s => s.type === 'cyl' ? Math.hypot(x - s.x, z - s.z) > s.r + pad : Math.hypot(x - s.x, z - s.z) > 1.9), bed = (n, seed, z0, z1, k) => spread(n, seed, r => { const x = CX + (r() - .5) * 26, z = CZ + z0 + r() * (z1 - z0); return Math.hypot(x - CX, z - CZ) < 13 && clear(x, z) ? [x, heightAt(x, z) - .03, z, k * (.75 + r() * .5), r() * 6] : null; });
-    const kelp = bed(24, 61, -12.5, -4.5, 1.05); plants(scene, BELLKELP, kelp); plants(scene, PLANTS.tidebloom, bed(38, 62, 2.6, 13, 1.1)); plants(scene, PLANTS.saltpillow, bed(20, 63, 3.5, 13, 1)); plants(scene, PLANTS.whisperreed, bed(18, 64, 1.6, 4.5, .9)); const late = [plants(scene, PLANTS.seasilk, bed(22, 65, 3, 13, 1)), plants(scene, PLANTS.tidebloom, bed(40, 66, 2.8, 13, 1.35))];
+    const sow = sower(scene, PLANTS); sow('bellkelp', bed(24, 61, -12.5, -4.5, 1.05), BELLKELP); sow('tidebloom', bed(38, 62, 2.6, 13, 1.1)); sow('saltpillow', bed(20, 63, 3.5, 13, 1)); sow('whisperreed', bed(18, 64, 1.6, 4.5, .9)); const late = [sow('seasilk', bed(22, 65, 3, 13, 1)), sow('tidebloom', bed(40, 66, 2.8, 13, 1.35))]; late.forEach(g => g.grow(state.done ? 1 : 0));
     // --- Tipplovers walk about on the beach
     const folk = [...Array(5)].map((_, i) => { const g = group(scene, [0, 0, 0], 'tipplover'), pose = tipplover(g), [x, , z] = bed(1, 90 + i, 3.5, 11, 1)[0]; g.scale.setScalar(1.35); return { g, pose, a: { id: 'tipplover', x, y: 0, z, on: true }, to: null, wait: i * 1.7, yaw: i * 2 }; });
     function stroll(f, dt, t, body) {
@@ -71,7 +71,7 @@ export const cove = {
     const place = (q, dt) => { hang(q, V); if (q.k < 1) { q.k = Math.min(1, q.k + dt / 1.3); const e = smooth(0, 1, q.k); q.g.position.lerpVectors(q.from, V, e); q.g.position.y += Math.sin(e * PI) * 1.6; q.swing = 1; } else { q.g.position.copy(V); q.swing *= Math.exp(-dt * .9); } }; bells.forEach(q => place(q, 1));
     let k = state.done ? 1 : 0, met = false;
     return {
-      state, save: () => state.save(), targets: [...bells.map(q => q.at), { id: 'quietscale', x: SCALE.x, y: SCALE.y + 2.6, z: SCALE.z }, ...kelp.filter((_, i) => i % 4 === 0).map(p => ({ id: 'bellkelp', x: p[0], y: p[1] + 1.4, z: p[2] })), ...folk.map(f => f.a), writing],
+      state, save: () => state.save(), targets: [...bells.map(q => q.at), { id: 'quietscale', x: SCALE.x, y: SCALE.y + 2.6, z: SCALE.z }, ...sow.targets, ...folk.map(f => f.a), writing],
       uses: ({ me, ui, feel, store, kit }) => bells.map(q => ({ get text() { return ['Send it left', 'Send it right', 'Call it back'][state.at[q.i]]; }, only: 'weighbell', at: q.at, r: 2, on: () => !!me.deployed && !state.done && q.k === 1, run() {
         q.from.copy(q.g.position); q.k = 0; const done = state.move(q.i); sound.play('stone', { note: q.b.n > 4 ? 0 : q.b.n > 2 ? 1 : 2, at: q.at }); if (!met) { met = true; ui.tell('The bell goes to the scale', kit.has('light') ? 'Its weight is written on the post, and only shows in the scanner\'s light.' : 'The post is smooth. The scanner gets a faint echo from it, as if something was written there. The scale itself still shows which side is heavier.', { sec: 9 }); }
         if (done) { sound.play('complete', { wait: 1.6 }); feel('love', 6, 2); ui.tell('The scale is level', 'The bells ring once, all together, and nothing is left of the sound. Behind the beach, a slab begins to sink.', { sec: 11 }); store(); }

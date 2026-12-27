@@ -2,7 +2,7 @@
 import { blade } from '../living.js';
 import { pondShader } from '../waterworks.js';
 import { stele, words } from '../hollow/view.js';
-import { T, add, bake, cyl, group, loft, mat, merge, plants, random, slab, smooth, sound, spread, PI } from '../areas/view.js';
+import { T, add, bake, cyl, group, loft, mat, merge, random, slab, smooth, sound, sower, spread, PI } from '../areas/view.js';
 import { plain } from '../areas/area.js';
 import { DEPTH, LAKE, PILLARS, spot } from './thin.js';
 import { DOOR, FLOOR, GAUGE, JAMBS, MARK, NOTE, POOL, PROPS, RIM, WALL, atDoor, below, door, makeCistern } from './cistern.js';
@@ -67,10 +67,10 @@ for (const p of PROPS) { const g = group(still, [p.x, FLOOR, p.z]), h = p.y1 - F
       const post = group(root, [GAUGE.x, LAKE.y, GAUGE.z]), level = gauge(post, m); post.rotation.y = LAKE.way; level(s.level); const note = group(still, [NOTE.x, LAKE.y, NOTE.z]); note.rotation.y = NOTE.face; MODELS.lakenote(note); bake(still);
       // --- What is left of the water, and what lives on it
       const water = add(root, new T.CircleGeometry(POOL.r, 26).rotateX(-PI / 2), pondShader(), [POOL.x, POOL.y, POOL.z]), lamp = new T.PointLight('#cfeee6', 9, 11, 1.3); lamp.position.set(POOL.x, FLOOR + 1.9, POOL.z); env.scene.add(lamp);
-      const stars = spread(17, 23, r => { const a = r() * 2 * PI, d = POOL.r + .1 + r() * .8, x = POOL.x + Math.cos(a) * d, z = POOL.z + Math.sin(a) * d; return PILLARS.every(p => Math.hypot(p.x - x, p.z - z) > .75) ? [x, FLOOR + .05, z, .8 + r() * .6, r() * 6] : null; }); plants(root, DRIPSTAR, stars);
+      const stars = spread(17, 23, r => { const a = r() * 2 * PI, d = POOL.r + .1 + r() * .8, x = POOL.x + Math.cos(a) * d, z = POOL.z + Math.sin(a) * d; return PILLARS.every(p => Math.hypot(p.x - x, p.z - z) > .75) ? [x, FLOOR + .05, z, .8 + r() * .6, r() * 6] : null; }); const sow = sower(root); sow('dripstar', stars, DRIPSTAR);
       const newts = [0, 1].map(i => { const g = group(root, [0, 0, 0], 'wellnewt'), pose = newt(g); g.scale.setScalar(1.5); return { g, pose, a: i * 3, to: i * 3, r: 1.7 + i * .4, wait: 2 + i * 2, target: { id: 'wellnewt', x: POOL.x, y: FLOOR, z: POOL.z } }; });
       const drops = [0, 1, 2].map(i => ({ m: add(root, ball(.035, 0), mat('#d8f6f4', { glow: .5 }), [0, 0, 0]), x: POOL.x + Math.cos(i * 2.2) * 1.2, z: POOL.z + Math.sin(i * 2.2) * 1.2, t: i * 1.7 }));
-      const targets = [{ id: 'cistern', x: MARK.x, y: FLOOR + 1.6, z: MARK.z }, ...stars.filter((_, i) => i % 3 === 0).map(q => ({ id: 'dripstar', x: q[0], y: q[1] + .3, z: q[2] })), ...newts.map(n => n.target), { id: 'raingauge', x: GAUGE.x, y: LAKE.y + 1.1, z: GAUGE.z }, { id: 'lakenote', x: NOTE.x, y: LAKE.y + 1, z: NOTE.z }]; at.targets.push(...targets);
+      const targets = [{ id: 'cistern', x: MARK.x, y: FLOOR + 1.6, z: MARK.z }, ...sow.targets, ...newts.map(n => n.target), { id: 'raingauge', x: GAUGE.x, y: LAKE.y + 1.1, z: GAUGE.z }, { id: 'lakenote', x: NOTE.x, y: LAKE.y + 1, z: NOTE.z }]; at.targets.push(...targets);
       return Object.assign(at, {
         cistern: s, save: () => ({ ...was.save.call(at), cistern: s.save() }), waterAt: (x, z) => Math.max(was.waterAt.call(at, x, z), Math.hypot(x - POOL.x, z - POOL.z) < POOL.r ? POOL.y : -99),
         uses: game => [...was.uses.call(at, game), { get text() { return below(game.body) ? 'Push the bar aside' : 'Push the door'; }, only: 'cisterndoor', at: { x: DOOR.x, y: FLOOR + 1, z: DOOR.z }, r: 3.3, on: () => !!game.me.deployed && !s.open && atDoor(game.body), run() {

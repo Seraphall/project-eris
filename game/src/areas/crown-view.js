@@ -4,7 +4,7 @@ import { PLANTS } from '../night/flora.js';
 import { POOLS, inPool } from '../finds.js';
 import { stele, words } from '../hollow/view.js';
 import { BOUGHS, CROWN, LANTERNS, NOTE, SAP, SHELVES, SPORES, STUMPS, TREE, VINES, crownSolids, makeLanterns, roots, sappy, spores } from './crown.js';
-import { T, add, bake, clamp, cyl, group, loft, mat, merge, PI, plants, random, rock, slab, smooth, sound, spread } from './view.js';
+import { T, add, bake, clamp, cyl, group, loft, mat, merge, PI, plants, random, rock, slab, smooth, sound, sower, spread } from './view.js';
 const M = () => ({ bark: mat('#5b4f74', { rough: .95, rim: .3 }), deep: mat('#33304a', { rough: 1, rim: .1 }), wood: mat('#8d7f9e', { rough: .9, rim: .25 }), cut: mat('#1a2032', { rough: 1, rim: 0 }), sap: mat('#e0a24a', { rough: .25, glow: .28, rim: .3 }), brass: mat('#a98a56', { rough: .45, metal: .4, rim: .3 }), vine: mat('#6d6a3a', { rough: .8, rim: .25 }), rock: mat('#48586c', { rough: .95, rim: .3 }) });
 const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), fan = (n, f) => [...Array(n)].map((_, i) => f(i, i / n * PI * 2)), cap = (r, h) => { const g = new T.SphereGeometry(r, 9, 4, 0, PI * 2, 0, PI / 2); g.scale(1, h / r, 1); return g; };
 // A trunk with ridges of bark: r wide, from y0 to y1, and a little wider at the foot
@@ -66,12 +66,12 @@ export const crown = {
     const note = group(scene, [NOTE.x, NOTE.y, NOTE.z]), ink = mat('#9ff0e4', { glow: 1, double: true, id: 'crownnote' }); note.rotation.y = NOTE.yaw; stele(note, 'crown'); add(note, merge(words(613, 5, .82)), ink, [0, 1.2, .245], [-.03, 0, 0]);
     // --- What grows on the floor once it is dark
     const clear = (x, z) => crownSolids.every(s => s.type !== 'cyl' || Math.hypot(x - s.x, z - s.z) > s.r + .5), round = (n, seed, k) => spread(n, seed, r => { const a = r() * 6.283, d = 3.8 + r() * 12.5, x = TREE.x + Math.sin(a) * d, z = TREE.z + Math.cos(a) * d; return clear(x, z) && !inPool(POOLS.forest, x, z) ? [x, heightAt(x, z) - .03, z, k * (.7 + r() * .7), r() * 6] : null; });
-    const parts = id => PLANTS[id].map(([geo, c, o, d]) => [geo, c, d && d.power > .3 ? { ...o, glow: .55 } : o]); plants(scene, parts('fern'), round(46, 21, 1)); const dark = [plants(scene, parts('hushcap'), round(46, 22, 1.3)), plants(scene, parts('starmoss'), round(40, 23, 1.2)), plants(scene, parts('nightbell'), round(30, 24, 1))];
+    const parts = id => PLANTS[id].map(([geo, c, o, d]) => [geo, c, d && d.power > .3 ? { ...o, glow: .55 } : o]); plants(scene, parts('fern'), round(46, 21, 1)); const sow = sower(scene, PLANTS), dark = [sow('hushcap', round(46, 22, 1.3), parts('hushcap')), sow('starmoss', round(40, 23, 1.2), parts('starmoss')), sow('nightbell', round(30, 24, 1), parts('nightbell'))]; dark.forEach(g => g.grow(state.done ? 1 : 0));
     const motes = new T.InstancedMesh(new T.OctahedronGeometry(.055, 0), mat('#c8fff4', { glow: 1.2 }), 46), S = [...Array(46)].map(() => [rnd() * 6.3, .3 + rnd() * 1.6, rnd()]), X = new T.Matrix4(); motes.castShadow = false; motes.frustumCulled = false; scene.add(motes);
     // --- Barklings: one lives on the tall tree, the rest come back
     const bark = (r, n) => ({ ...r, from: r.y + .6, to: r.y + r.top - .8 }), folk = [runner(scene, bark(TREE), 1, (x, y, z) => !sappy(x, y, z)), runner(scene, bark(TREE), 2, (x, y, z) => !sappy(x, y, z)), ...STUMPS.slice(0, 3).map((s, i) => runner(scene, bark(s), i + 3))];
     let k = state.done ? 1 : 0, tell = null; const writing = { id: 'crownnote', x: NOTE.x, y: NOTE.y + 1, z: NOTE.z, on: state.done };
-    const targets = [...lamps.map(l => l.at), { id: 'crowntree', x: TREE.x, y: TREE.y + 2.2, z: TREE.z - 2.6 }, { id: 'crowntree', x: TREE.x, y: TREE.y + 2.2, z: TREE.z + 2.6 }, ...SHELVES.map(s => ({ id: 'stairfungus', x: TREE.x + Math.sin(s.a) * 3.9, y: TREE.y + s.y, z: TREE.z + Math.cos(s.a) * 3.9 })), ...folk.map(f => f.target), writing];
+    const targets = [...sow.targets, ...lamps.map(l => l.at), { id: 'crowntree', x: TREE.x, y: TREE.y + 2.2, z: TREE.z - 2.6 }, { id: 'crowntree', x: TREE.x, y: TREE.y + 2.2, z: TREE.z + 2.6 }, ...SHELVES.map(s => ({ id: 'stairfungus', x: TREE.x + Math.sin(s.a) * 3.9, y: TREE.y + s.y, z: TREE.z + Math.cos(s.a) * 3.9 })), ...folk.map(f => f.target), writing];
     return {
       state, targets, save: () => state.save(), rise: b => spores(k > .5, b),
       uses: ({ me, ui, feel, store }) => lamps.map((l, i) => ({ text: 'Touch the lantern', at: l.at, r: 1.9, on: () => !!me.deployed && !state.done, run() {
