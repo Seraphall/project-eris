@@ -60,3 +60,6 @@ test('the tool line names a part that can be had now', () => {
   pumps = [pump]; assert.match(next().text, /bronze spring, 0 of 2/); assert.deepEqual(next().places(), [pump]); for (const [k, n] of Object.entries(UPGRADES.grips.needs)) kit.gain(k, n); assert.match(next().text, /workbench/); assert.deepEqual(next().places(), [pod]);
   kit.craft('grips'); assert.equal(toolFor('meadow', kit), 'light'); assert.equal(toolFor('forest', makeKit()), ''); assert.equal(toolFor('coast', kit), 'emitter');
 });
+test('a hurt animal or a low battery comes before a lesson that can wait', () => {
+  const c = world({ carrying: () => c.arms }), { lessons } = run(c); c.kit.gain('seeds', 2); assert.equal(lessons.update(.2, c, false).id, 'grow'); c.arms = true; assert.equal(lessons.update(.2, c, false).id, 'hurt'); c.arms = false; c.low = true; c.taught = () => true; assert.equal(lessons.update(.2, c, false).id, 'battery'); c.charged = true; assert.equal(lessons.update(.2, c, false).id, 'grow');
+});

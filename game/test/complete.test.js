@@ -2,14 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { allComplete, complete, percent, progressOf } from '../src/complete.js';
-import { PLANETS, byId } from '../src/entries.js';
+import { allComplete, complete, percent, progressOf, shipOf } from '../src/complete.js';
+import { FIXTURES } from '../src/ship/fixtures.js';
+import { PLANETS, SHIP, byId } from '../src/entries.js';
 import { HERDS } from '../src/herds.js';
 import { SKILL } from '../src/bay/rules.js';
 
 const HEALED = { meadow: { water: { healed: true } }, forest: { light: { healed: true } }, coast: { calls: { healed: true } }, ice: { heat: { sun: 'set' } }, sky: { ballast: { healed: true } }, city: { tide: { healed: true } } };
 const keys = id => Object.entries(HERDS[id]).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => k + i));
-const full = () => Object.fromEntries(PLANETS.map(p => [p.id, { ...HEALED[p.id], log: p.entries.map(e => e.id), friends: keys(p.id), mend: { done: true } }]));
+const full = () => ({ ...Object.fromEntries(PLANETS.map(p => [p.id, { ...HEALED[p.id], log: p.entries.map(e => e.id), friends: keys(p.id), mend: { done: true } }])), ship: { log: SHIP.map(e => e.id), fixed: Object.keys(FIXTURES) } });
 
 test('a planet is complete when it is healed, scanned, mended and befriended', () => {
   for (const { id } of PLANETS) {
@@ -18,7 +19,13 @@ test('a planet is complete when it is healed, scanned, mended and befriended', (
     const s = full(); s[id] = { log: s[id].log, friends: s[id].friends, mend: s[id].mend }; assert.ok(!complete(s, id), `${id} not healed`); const m = full(); delete m[id].mend; assert.ok(!complete(m, id), `${id} with its machine still broken`); assert.ok(progressOf(m, id).healed && progressOf(m, id).share < 1);
   }
 });
-test('everything is complete only when all six worlds are', () => {
+test('the ship is complete when everything aboard is scanned and every fixture is mended', () => {
+  assert.ok(shipOf(full()).done); assert.equal(percent(shipOf(full()).share), '100%');
+  for (const part of ['log', 'fixed']) for (let i = full().ship[part].length; i--;) { const s = full(); s.ship[part].splice(i, 1); assert.ok(!shipOf(s).done); assert.ok(shipOf(s).share < 1); assert.ok(!allComplete(s)); for (const { id } of PLANETS) assert.ok(complete(s, id), 'the ship changes nothing on a planet'); }
+  for (const f of Object.values(FIXTURES)) assert.ok(SHIP.some(e => e.id === f.entry && e.name === f.name), f.name); assert.ok(SHIP.some(e => e.id === 'planter'));
+  for (const s of [null, {}, { ship: { log: 'x', fixed: 4 } }, { ship: { log: ['gate'], fixed: ['toString', 5] } }]) assert.equal(shipOf(s).share, 0); assert.deepEqual(shipOf({ ship: { log: ['cradle', 'cradle'], fixed: ['horn', 'horn'] } }).scanned, [1, SHIP.length]); assert.equal(shipOf({ ship: { fixed: ['horn', 'horn'] } }).mended[0], 1);
+});
+test('everything is complete only when all six worlds and the ship are', () => {
   assert.ok(allComplete(full())); for (const { id } of PLANETS) { const s = full(); s[id].friends.pop(); assert.ok(!allComplete(s), id); }
   assert.ok(!allComplete({})); assert.ok(!allComplete(null));
 });

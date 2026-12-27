@@ -16,6 +16,7 @@ const name = c => c.make ? UPGRADES[c.make].name.toLowerCase() : 'tool';
 // id, group, title and page: what the guide shows. page is a list of paragraphs, or a function of what the player holds ('touch', 'keys' or 'pad').
 // done(c): it has been learned, with or without help. had(f): an older save shows that it was. f: { friends, upgrades, planted, sent, log, hurt, based }
 // steps: what to do now, first one that isn't ok yet. at(c): where the marker goes. by: the button it takes there. in: the station screen the line is shown on, instead of over the world.
+// urgent: it takes the place of a lesson that is already on.
 // when(c): can it start or go on? A lesson without steps only adds its page. One without done() is learned from a message, see `learn` in ui.tell().
 export const LESSONS = [
   { id: 'move', group: 'Getting around', title: 'Moving and looking', had: () => true, done: () => true, quiet: true, page: kind => [
@@ -39,14 +40,14 @@ export const LESSONS = [
     page: ['One friend can come along with ERIS. It searches, digs, fetches or keeps shy animals calm, depending on its kind.', 'The others can be sent out. Each kind brings back something else, and some want a treat to take along.', 'Friends stay on their own world.'] },
   { id: 'watch', group: 'Animals', title: 'Watching animals', had: f => f.studied, done: c => !c.hub && Object.values(c.bay.studies).some(s => s.some(Boolean)), when: c => !c.hub && c.up && !!c.bay.partner && !!c.near(), steps: [{ text: c => `Stand still for a moment and watch the ${c.near().name}.`, at: c => c.near().at }],
     page: ['Stand still near an animal that has been scanned, and keep it targeted. ERIS notes what it does.', 'There are three things to see for each kind. An animal with all three is better at what it does for ERIS.'] },
-  { id: 'hurt', group: 'Animals', title: 'Hurt animals', had: f => f.hurt, done: c => !c.hub && c.bay.stage !== 'wild', when: c => !c.hub && c.up && c.carrying(), steps: [{ text: () => 'Carry it to the wildlife bay.', at: c => c.spots.bay, by: 'use' }],
+  { id: 'hurt', group: 'Animals', title: 'Hurt animals', urgent: true, had: f => f.hurt, done: c => !c.hub && c.bay.stage !== 'wild', when: c => !c.hub && c.up && c.carrying(), steps: [{ text: () => 'Carry it to the wildlife bay.', at: c => c.spots.bay, by: 'use' }],
     page: ['ERIS can pick up a hurt animal and carry it to the table in the wildlife bay.', 'The scan there says what is wrong. Find out how it should rest, then give it a remedy from a plant that thrives in the greenhouse.', 'It heals while ERIS is away.'] },
   { id: 'part', group: 'Tools', title: 'Ancient parts', had: f => f.upgrades.length > 0, done: c => c.ancient(), when: c => !c.hub && c.up && !!c.loose(), steps: [{ text: () => 'This machine has stopped, and one of its parts has come loose.', at: c => c.loose(), by: 'use' }],
     page: ['A machine that has stopped can spare a part. Every tool needs at least one.', 'Parts that no tool needs any more can mend an old machine, or go into the battery.'] },
   { id: 'bench', group: 'Tools', title: 'The workbench', had: f => f.upgrades.length > 0, done: c => c.kit.upgrades.size > 0, when: c => c.hub && !!c.make, steps: [{ text: c => `Everything for the ${name(c)} is here. Go to the workbench.`, at: c => c.spots.workshop, by: 'use', ok: c => c.panel === 'workshop' }, { text: c => `The ${name(c)} can be made now.`, in: 'workshop' }],
     page: ['The workbench is in the ship\'s charging bay. It makes tools for ERIS, gear for its animal friends, and more bars for the battery.', 'It lists what each tool still needs and where that can be found. On a world, the box at the top names a part that can be had there.'] },
   ...['grips', 'emitter', 'glider', 'light', 'heat', 'dive'].map(tool),
-  { id: 'battery', group: 'Getting around', title: 'The battery', had: f => f.tipped('battery'), when: c => !c.hub && c.up && c.low && c.taught('battery') && !c.charged, steps: [{ text: () => 'ERIS can recharge in the pod.', at: c => c.spots.pod, by: 'use' }],
+  { id: 'battery', group: 'Getting around', title: 'The battery', urgent: true, had: f => f.tipped('battery'), when: c => !c.hub && c.up && c.low && c.taught('battery') && !c.charged, steps: [{ text: () => 'ERIS can recharge in the pod.', at: c => c.spots.pod, by: 'use' }],
     page: ['The battery never runs down by itself. Hard landings, deep water, and too much cold or heat take from it.', 'The pod at a base fills it up, and so does the cradle on the ship.', 'When it is empty, ERIS wakes up in the cradle. Nothing it found is lost.'] },
   { id: 'replant', group: 'The land', title: 'Ground that was cut bare', had: () => false, page: ['Some ground lost everything that held it together. Once the land around it has recovered, seedlings can take root there.', 'Grow the right plant in the greenhouse, and lift it instead of harvesting it.', 'New animals move in when all of it has grown over.'] },
   { id: 'rings', group: 'The land', title: 'Rings of pale stones', had: () => false, page: ['Each ring has room for one plant that is a bit of two others. Cross two thriving plants in the greenhouse to get it.', 'Every world has three rings. What grows there does something for the land around it.'] },
@@ -76,6 +77,8 @@ export function makeLessons({ notes, on, onLearn, facts }) {
       for (const id in quiet) if ((quiet[id] -= dt) <= 0) delete quiet[id];
       if (!on()) { now = null; return null; } const able = l => l.steps && l.when(c) && (l.id === 'battery' || !notes.has(l.id)), inside = l => stepOf(l, c).in;
       if (now && (!able(now) || quiet[now.id] > 0 && !inside(now))) now = null;
+      // What can't wait takes the place of what can
+      if (!c.panel && !busy && !now?.urgent) { const l = LESSONS.find(l => l.urgent && able(l) && !(quiet[l.id] > 0)); if (l) { now = l; line = ''; } }
       // On a station screen, only what belongs there. Otherwise the first one that is possible.
       if (c.panel ? !now || inside(now) !== c.panel : !now && !busy) { const l = LESSONS.find(l => able(l) && (c.panel ? inside(l) === c.panel : !inside(l) && !(quiet[l.id] > 0))); if (l !== now) { now = l || null; line = ''; } }
       if (!now) return null; const step = stepOf(now, c), text = step.text(c); if (step.in) return step.in === c.panel ? { id: now.id, text, in: step.in } : null; if (busy || c.panel) return null;

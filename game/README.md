@@ -163,7 +163,7 @@ The first place in the game, and the way to all the others.
 - **Sealed door:** in the hall. The light scanner reads its faint writing. It opens at the very end of the game; see [The ending](#the-ending).
 - **Cockpit:** in the bow, behind a door in the charging bay that is locked, also for ERIS. The game never says what is inside.
 
-Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with six entries.
+Rooms on standby get full power as worlds recover, and that world's plants grow in a planter in the navigation room. The ship has a log of its own with ten entries, and [a 100% of its own](#what-100-means).
 
 While a player is new, a marker floats over the next objective, or waits at the edge of the screen and points the way. The button it takes glows, and the goal box ticks off what is done. This lasts from the wake-up until the first find on the first planet, so it never gives away a puzzle. `src/guide.js` has the rules, and each place names its next step in `lead()`.
 
@@ -195,7 +195,7 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 
 ### Fixtures and the planter
 
-Three old fixtures aboard have each lost an ancient part. ERIS mends each with a spare one: a part that a tool still needs stays in the satchel. They are only for enjoyment. Nothing here counts toward 100%, and no text says who used them before.
+Three old fixtures aboard have each lost an ancient part. ERIS mends each with a spare one: a part that a tool still needs stays in the satchel. They are only for enjoyment, and no text says who used them before. All three and the planter can be scanned, broken or not, and count toward [the ship's 100%](#what-100-means). The bronze tongue, cold coil and old gasket can each be found three times, which is exactly enough for one tool, one [machine](#the-broken-machines) and one fixture. Nothing else may ever cost one; `test/toys.test.js` checks this.
 
 - **Listening horn** (archive, bronze tongue): plays the music of any world ERIS has been to, in its healed version once that world has recovered, and the call of any animal in the logs. The music keeps playing around the ship until it is switched off or the pod launches.
 - **Frost window** (pod bay, cold coil): a minigame on a page of its own, with the real view from that window behind the glass. The frost grows feathery white plants: four that always come up, and one for every plant in the logs. Rubbing the glass with a finger or the mouse leaves clear lines, and so does holding jump while moving with the keys or a stick. The button for the next target grows another plant. Whatever is on the glass stays there after stepping back, and in the save (`ship.frost`, kept as points).
@@ -217,9 +217,10 @@ What each fixture needs, says and where it stands is in `src/ship/fixtures.js`, 
 
 A planet is at 100% when it is healed, everything in its log is scanned, its [broken machine](#the-broken-machines) is mended, and every animal that can be befriended is a friend: each one of them, not one of each kind. Healing a planet and the ending don't ask for any of it.
 
-- The rule is in `src/complete.js` and works from a save alone: `complete(save, id)` for one planet, `allComplete(save)` for all six and `progressOf(save, id)` for the numbers. ERIS's menu and the star map show them.
+- The rule is in `src/complete.js` and works from a save alone: `complete(save, id)` for one planet, `allComplete(save)` for all six and the ship, and `progressOf(save, id)` for the numbers. ERIS's menu and the star map show them.
 - How many animals can be befriended is in `src/herds.js`, which the planets read when they put them out. The other kinds, such as flocks, fish and what comes with the weather, stay wild, and a scan is enough for them.
-- Behaviour studies, the hurt animal and the ship's own log don't count. Hybrids, rare plants and visiting animals do, because they are in the log.
+- The ship has its own 100%: its whole log is scanned and the three [fixtures](#fixtures-and-the-planter) are mended (`shipOf(save)`). It is listed after the planets in ERIS's menu aboard and next to "Ship" on the star map. It changes nothing on a planet, but `allComplete` asks for it too.
+- Behaviour studies, the hurt animal and partners' gear don't count. Hybrids, rare plants and visiting animals do, because they are in the log.
 - Once a log is complete, the goal counts the animals that are left and points at them, and then names the machine if it is still broken. A tracker from the wildlife bay finds wild animals too, when there is nothing left to scan nearby.
 
 ## The broken machines

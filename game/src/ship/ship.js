@@ -11,7 +11,8 @@ import { bake } from '../living.js';
 import { RAMP } from '../waterworks.js';
 import { buildWorkshop, crop } from '../station/models.js';
 import { rising } from '../moves.js';
-import { makeToys } from './toys.js';
+import { makeToys, toyModel } from './toys.js';
+import { FIXTURES } from './fixtures.js';
 import { makeArchive } from './archive.js';
 import { RECORDS, found, recovered } from './records.js';
 import { UPGRADES } from '../station/rules.js';
@@ -29,8 +30,8 @@ const WOKEN = ['', 'The hall and the archive are running on full power.', 'The p
 export const ENDING = { title: 'ERIS', text: 'Who is operating this unit? The question is cut into the wall. The space under it is polished smooth, and there is nothing on it.' };
 export function makeShip({ space, grounds, how, onMap, onDome }) {
   return {
-    id: 'ship', hub: true, scene: space.scene, entries: SHIP, land: SHIP_LAND, modelOf, treats: [], gauges: { names: {}, path: '', colour: '' }, portraits: { 'Ship part': '#c3d2de' },
-    reach: Object.fromEntries(SHIP.map(e => [e.id, 3.6])), size: { cradle: [.8, .9, 1], starmap: [1, .5, .9], archive: [.6, .4, .8], workshop: [1.2, 1.1, 1], droppod: [1, 1.1, 1], sealed: [1, 1, 1.2], cockpit: [1, 1.2, 1.3], ...Object.fromEntries(PLANETS.map((_, i) => ['dome' + i, [.95, .7, .7]])) }, words: { complete: 'ERIS has scanned everything aboard that can be scanned.' },
+    id: 'ship', hub: true, scene: space.scene, entries: SHIP, land: SHIP_LAND, modelOf: id => toyModel(id) || modelOf(id), treats: [], gauges: { names: {}, path: '', colour: '' }, portraits: { 'Ship part': '#c3d2de' },
+    reach: Object.fromEntries(SHIP.map(e => [e.id, 3.6])), size: { cradle: [.8, .9, 1], starmap: [1, .5, .9], archive: [.6, .4, .8], workshop: [1.2, 1.1, 1], droppod: [1, 1.1, 1], sealed: [1, 1, 1.2], cockpit: [1, 1.2, 1.3], listenhorn: [.6, .7, .8], frostwindow: [.9, .8, .4], glasstank: [.6, .8, .9], planter: [.6, .8, .9], ...Object.fromEntries(PLANETS.map((_, i) => ['dome' + i, [.95, .7, .7]])) }, words: { complete: 'ERIS has scanned everything aboard that can be scanned.', whole: 'Everything aboard is in the log. The horn listens, the window freezes over, and the tank holds water again.' },
 
     async build({ scene, saved, file, breathe }) {
       const { root, lamps } = space.aboard, at = {}, made = {}; await breathe();
@@ -62,7 +63,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       stuck.off = freed; const map = made.starmap, sick = map.worlds.map(m => m.material.color.clone()), fit = ['#8db75f', '#2fb3a4', '#f09ab4', '#7fd6c0', '#b8d977', '#4fd0c0'].map(c => new T.Color(c));
       map.worlds.forEach((m, i) => { if (fit[i]) { m.material.color.copy(sick[i]).lerp(fit[i], health(file, PLANETS[i].id)); m.material.emissive.copy(m.material.color); } });
       const rows = {}, shots = (p, id) => (rows[p] ||= makePortraits(here.gl, grounds[p].modelOf, grounds[p].portraits))(id, true), archive = makeArchive(document.querySelector('#station'), shots), state = ui => ({ ...file, ship: { log: [...ui.log] } });
-      const toys = makeToys({ root, file, saved, grounds, shot: shots, power: () => power });
+      const toys = makeToys({ root, file, saved, grounds, shot: shots, power: () => power }); targets.push(...toys.targets);
       racks.forEach((r, i) => { const on = i < done; r.material.emissiveIntensity = on ? 1.1 : 0; r.material.color.set(on ? '#80c0ff' : '#46545a'); });
 
       const reveal = () => { doorWriting().color.set('#c9b2ff'); doorWriting().emissive.set('#a583ff'); doorWriting().emissiveIntensity = 1; }; if (file.kit?.upgrades?.includes?.('light')) reveal();        // the light scanner brings it out
@@ -99,7 +100,13 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           if (!landed(file)) return ['Choose a planet at the star map.', () => [at.starmap]]; if (last && !beyond) return ['The sealed door in the hall is ready to open.', () => [at.sealed]];
           if (kit.battery.stage > 1) return ['ERIS can recharge in the cradle, in the charging bay.', () => [at.cradle]];
           const [make] = kit.able(); if (make) return [`Ready to make at the workbench: ${UPGRADES[make].name.toLowerCase()}.`, () => [bench]];
+          const fits = toys.left().find(toys.can); if (fits) return [`ERIS has a spare part that fits the ${FIXTURES[fits].name.toLowerCase()}.`, () => [toys.at[fits]]];
           const fresh = news.records(state(ui)).length; if (fresh > 0) return [`New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`, () => [at.archive]];
+          // With every world well, what is left aboard is next
+          if (now >= PLANETS.filter(p => p.open).length) {
+            const todo = targets.filter(t => t.on !== false && !ui.log.has(t.id)), broken = toys.left(); if (todo.length) return [`Scan everything aboard: ${ui.log.size} of ${SHIP.length}.`, () => todo];
+            if (broken.length) return [`Mend the ${broken.map(id => FIXTURES[id].name.toLowerCase()).join(broken.length > 2 ? ', ' : ' and ')}.`, () => broken.map(id => toys.at[id])];
+          }
           return now >= PLANETS.filter(p => p.open).length ? ['Every world in reach has recovered. Their ecodomes are in the observatory.', () => domes] : ['Choose where to go next at the star map.', () => [at.starmap]];
         },
         // What a new player should do next, see guide.js

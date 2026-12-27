@@ -3,7 +3,7 @@ import ERIS from './eris.js';
 import { PLANETS, byId } from './entries.js';
 import { BAG } from './pals.js';
 import { saveInto } from './front.js';
-import { percent, progressOf } from './complete.js';
+import { percent, progressOf, shipOf } from './complete.js';
 import { MENDS } from './mend/rules.js';
 import { landed, nameOf } from './save.js';
 import { device, rich } from './device.js';
@@ -76,8 +76,9 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
     if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made at the workbench on the ship.` }));
   }
   // How far a planet has come: a bar, and with it what is repaired, scanned and befriended
-  function healing(p, s) {
-    const { healed, done, share } = progressOf(s, p.id), fill = el('i'); fill.style.width = percent(share); return [el('span', { className: 'share', textContent: done ? '100% complete' : `${healed ? 'Healed, ' : ''}${percent(share)} complete` }), el('div', { className: `bar${done ? ' whole' : ''}` }, fill)];
+  const healing = (p, s) => gauge(progressOf(s, p.id));
+  function gauge({ healed, done, share }) {
+    const fill = el('i'); fill.style.width = percent(share); return [el('span', { className: 'share', textContent: done ? '100% complete' : `${healed ? 'Healed, ' : ''}${percent(share)} complete` }), el('div', { className: `bar${done ? ' whole' : ''}` }, fill)];
   }
   function trip() {
     const s = progress() || {}, box = $('#world');
@@ -85,8 +86,10 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
       const [what, n, all] = world.repaired(s[here]), facts = [[what, `${n} of ${all}`], ['Scanned', `${log.size} of ${ENTRIES.length}`], ['Animal friends', progressOf(s, here).friends.join(' of ')], ['Old machine', progressOf(s, here).mended ? 'Mended' : log.has(MENDS[here].id) ? 'Broken' : 'Not found yet']];
       return box.replaceChildren(el('p', { textContent: world.healed(s[here]) ? world.done : world.text }), ...healing(world, s), el('dl', {}, ...facts.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })])));
     }
-    box.replaceChildren(...PLANETS.map((p, i) => { const b = el('button', { className: 'to' }, el('b', { textContent: p.name }), ...(landed(s, p.id) ? healing(p, s) : [el('span', { className: 'share', textContent: p.open ? 'Not visited yet' : 'Out of reach' })])); b.onclick = () => chart(i); return b; }));
+    box.replaceChildren(...PLANETS.map((p, i) => { const b = el('button', { className: 'to' }, el('b', { textContent: p.name }), ...(landed(s, p.id) ? healing(p, s) : [el('span', { className: 'share', textContent: p.open ? 'Not visited yet' : 'Out of reach' })])); b.onclick = () => chart(i); return b; }), aboard(s));
   }
+  // The ship comes after the planets, and leads to its own log
+  function aboard(s) { const far = shipOf(s), b = el('button', { className: 'to' }, el('b', { textContent: 'The ship' }), ...gauge(far), el('span', { className: 'of', textContent: `Scanned ${far.scanned.join(' of ')}, mended ${far.mended.join(' of ')}` })); b.onclick = () => toggle('log', true); return b; }
   const chart = i => { toggle('', false); onMap(i); };
   $('#map').hidden = !onMap; $('#map').onclick = () => chart(); $('#leave').textContent = onMap ? 'Back to the title' : 'Return to ship'; $('#leave').className = onMap ? '' : 'main'; $('#keep')[onMap ? 'after' : 'before']($('#leave'));
   $('#leave').onclick = onLeave; $('#keep').onclick = () => toggle('saves', true);
