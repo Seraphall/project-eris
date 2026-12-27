@@ -1,6 +1,7 @@
 // The night forest: ground shape, everything solid in it, and where light can travel. Pure data, no rendering.
 import { POOLS, holdUp, seaOf } from '../finds.js';
 import { MENDS, even, mendSolid } from '../mend/rules.js';
+import { hazardSolids, offHazard } from '../danger/hazards.js';
 import { clamp, lerp, makeGround, noise, random, smooth } from '../level.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { CROWN, LINES, crownSolids, offCrown, shapeCrown } from '../areas/crown.js';
@@ -96,7 +97,8 @@ scatter(74, 3.6, 47, (x, z, y) => { const size = .95 + rnd() * .7; return { type
 scatter(26, 1.8, 45, (x, z, y) => { const size = .45 + rnd() ** 2 * 1.2; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
 // The last crown comes last and clears the way to it, so every other tree and rock stays where it was
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offCrown(solids[i].x, solids[i].z)) solids.splice(i, 1);
-solids.push(...crownSolids, mendSolid(MENDS.forest));
+for (let i = solids.length; i--;) if (['tree', 'rock', 'kelp'].includes(solids[i].kind) && !offHazard('forest', solids[i].x, solids[i].z)) solids.splice(i, 1);       // see danger/hazards.js
+solids.push(...crownSolids, mendSolid(MENDS.forest), ...hazardSolids('forest', heightAt));
 cyl('roost', ROOST, ROOST.r, ROOST.y - .5, ROOST.y + ROOST.tall);
 const folly = { type: 'box', kind: 'folly', grab: true, climb: true, x: FOLLY.x, z: FOLLY.z, yaw: FOLLY.yaw, hx: FOLLY.half, hz: FOLLY.half, y0: FOLLY.y - .6, y1: FOLLY.y + FOLLY.tall }, post = solids.find(s => s.kind === 'mirror' && s.x === m4.x && s.z === m4.z); solids.push(folly);
 // How far the tower has folded, from 0 to 1. Returns the height of its roof.

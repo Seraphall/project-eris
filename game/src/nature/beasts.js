@@ -2,6 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { lerp, smooth } from '../level.js';
+import { FIERCE } from '../danger/beasts.js';
 import { blade, condense, merge } from '../living.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), cone = (r, h, n = 6) => new T.ConeGeometry(r, h, n), dark = () => mat('#1b1c22', { rough: .3 });
@@ -38,6 +39,7 @@ function critter(g, { coat, pale, size = 1, round = 1, legs = .1, ears, hind = 1
 }
 
 export const BEASTS = {
+  ...FIERCE,
   // --- Sedgemere
   heron(g) {       // state.fly: 0 to 1, state.stab: 0 to 1, a strike at the water
     const slate = mat('#7f9fb0', { rough: .55, rim: .45 }), pale = mat('#eef3ee', { rough: .7, rim: .4 }), leg = mat('#d98b4a', { rough: .5 }), wing = mat('#5d8296', { rough: .6, rim: .3, double: true }), edge = mat('#2f4a5c', { rough: .6, double: true });

@@ -49,6 +49,7 @@ export const FOREST = [
   { id: 'skyglass', kind: 'Ancient machine', name: 'Sky glass', where: 'On the tall tower west of the base. Its walls are notched, for climbing with hooks.', text: 'A telescope as big as ERIS. Its bearings are locked, so it only ever looked at one point in the sky. That point is Sedgemere.', view: [3.6, 1.2] },
   { id: 'cradled', kind: 'Ancient machine', name: 'Sun stand', where: 'Behind a door that listens, at the foot of the eastern hills. It takes the right note.', text: 'A round stand, scorched in the middle and empty. Something small and very bright was kept here, until it was carried off to the third world.', view: [2.2, .8] },
   { id: 'firstlight', kind: 'Plant', name: 'Firstlight', where: 'A ring of seeds in a clearing. They sleep until something keeps them warm.', text: 'A flower for a world with mornings. The seeds wait for one warm day, and this side of Gloamwold has never had any. The ring is too neat to have been the wind.', view: [1.3, .5] },
+  { id: 'stingbell', kind: 'Plant', name: 'Stingbell', where: 'Low beds of red bells, between the groves.', text: 'Its roots feel running steps from far away. Something that walks is let through, so the slow animals here never learned to fear it.', view: [1.1, .4] },
   ...NEW.forest, ...GROWN.forest, ...(PLACES.forest || []), ...MACHINES.forest,
 ];
 // The coast's notes keep to what ERIS can see. Like aboard the ship, none of them says who sent it, or whether anyone did.

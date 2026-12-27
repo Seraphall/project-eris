@@ -5,6 +5,7 @@ import { ICEWORLD } from '../entries.js';
 import { WAITS, closest, stuck } from '../guide.js';
 import { makeClock } from '../clock.js';
 import { smooth } from '../level.js';
+import { warmAt as ventAt } from '../danger/hazards.js';
 import { sound } from '../sound.js';
 import { ARM, BOWL, CAVE, DRIFT, EMBERS, ICE, ICE_LAND, LAKE, LANDING, VALLEYS, gale, heightAt, ice as sheet, windOf } from './level.js';
 import { makeRisers } from './gap.js';
@@ -96,7 +97,7 @@ export const ice = {
         if (heat.healed && (since += dt) > .8) spread = Math.min(160, spread + dt * 12); setWarm(heat.warm, BOWL, spread); lake();
       },
       // What makes ERIS colder or warmer here, see makeTemper in battery.js
-      climate: body => ({ wind: felt > .1 ? felt : 0, ember: heat.sun === 'held' ? 0 : heat.ember, fire: !heat.ember && Math.hypot(body.x - EMBERS.x, body.z - EMBERS.z) < EMBERS.r + .55 && body.y < EMBERS.y + 2 }),
+      climate: body => ({ wind: felt > .1 ? felt : 0, ember: heat.sun === 'held' ? 0 : heat.ember, fire: !heat.ember && Math.hypot(body.x - EMBERS.x, body.z - EMBERS.z) < EMBERS.r + .55 && body.y < EMBERS.y + 2, vent: ventAt(body.x, body.z) }),
       // Everything that moves by itself
       scenery(dt, { gl, clock, wake, me, body, kit, view, film }) {
         const held = heat.sun === 'held', want = film ? 0 : held ? 6.5 : Math.max(kit.has('heat') ? 1.7 : 0, heat.ember ? 1.3 + 1.6 * heat.ember : 0); reach += (want - reach) * Math.min(1, dt * 3); carryWarm(body.x, body.z, reach); trail.snow(dt, flurry); if (!film) trail.melt(body.x, body.z, reach); drawTrail();

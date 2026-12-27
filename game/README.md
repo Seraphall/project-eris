@@ -271,7 +271,12 @@ The battery is a health bar and nothing more: it never runs down by itself. It s
 | A fall that ends in the heavy landing, over 2.8 m | 10, and 7 more for each metre past that, but never more than 90 |
 | Deep water without the dive seal, after 0.6 seconds | 10 a second, and 3 more for each metre of depth |
 | Being frozen or too hot on Hoarfell without the heat core | 6 a second |
-| A shove from a hostile animal | 22 |
+| A shove from a hostile animal | 16 to 28, by animal |
+| A stingbell | 8 |
+| A big wave | 18 |
+| Steam from a vent | 16 |
+| Lightning | 22 |
+| A torn cable | 14 |
 
 On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried ember, or standing right by the ember well, builds up heat, and that heat carries ERIS through a draft for a while. About twelve seconds with a fresh ember is too hot. The heat core keeps ERIS level.
 
@@ -283,11 +288,22 @@ The rules are in `src/battery.js`, the sparks and the look in `src/hurt.js` and 
 
 ## Dangers and hostile animals
 
-None of these is needed to heal a world, and each one gives a sign before it hurts. Sedgemere has the first two; the other worlds follow.
+None of these is needed to heal a world, and each one gives a sign before it hurts. Every world has one danger in the land and one hostile animal, two of each kind, and befriending them counts toward 100%.
+
+| World | Danger | What keeps ERIS safe | Animal | What upsets it |
+| --- | --- | --- | --- | --- |
+| Sedgemere | Thin ground | Keep moving | Ridgeclaw | Coming close, running |
+| Gloamwold | Stingbells | Walk, don't run | Rootboar | Running, from far away. It hardly sees |
+| Stillsound | Big waves on the way to the beacon | Stand behind a tall rock | Galewarden | Any step toward its nest |
+| Hoarfell | Steam vents | Stand beside one, not on it. It is warm there, even in a draft | Rimehorn | Coming close, running |
+| Driftholm | Lightning in charged spots | Leave the glowing ring, or stand right by an old rod | Thunderhare | Coming close. Quick to strike |
+| Fathomstead | Torn cables | Wait until it is dark, or drain the quarter | Gateclaw | Coming close. Slow, and hits hardest |
 
 **Hostile animals** stand their ground where others run. The ridgeclaw puts its claws up and rattles when ERIS comes within 3.8 m, or runs within 8 m. After 1.7 seconds of that it lunges and shoves ERIS away, if ERIS is still in reach. It never leaves its place to follow. Offer it a treat from outside its circle, or call it with the sound emitter, and it comes over and becomes a friend like any other animal, which counts toward 100%. A partner that calms animals makes the circle smaller, the warning longer, and running harmless. The rules are in `src/danger/temper.js`, and `fierce` in `src/nature/wild.js` moves the animal. To add one: a kind in `KINDS`, and an animal with `way: 'fierce'` and its `homes` in `src/nature/worlds.js`. An animal with `hurt` set never turns hostile.
 
 **Thin ground** is dried mud over a hollow. A plate carries ERIS for about a second, cracks, and then breaks with the ones around it. Running gets across, standing still or landing from a jump doesn't. The fall takes less than a bar, and a slope leads back up. The mud dries over again once ERIS is far away. Rules and places are in `src/danger/thin.js`, the look in `src/danger/thin-view.js`.
+
+**The other five dangers** are in `src/danger/hazards.js`: where they are, how long the sign lasts and what a hit costs. `hazards-view.js` draws them, and `DANGER` in `src/nature/nature.js` has the words and sounds. Trees, rocks and plants keep clear of them through `offHazard()`.
 
 ## Nothing holds ERIS for good
 
