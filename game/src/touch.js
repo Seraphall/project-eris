@@ -13,6 +13,7 @@ export function feel(o, space, from, dir) {
 }
 const boxIn = (o, space) => { const b = new T.Box3(), v = new T.Vector3(), M = new T.Matrix4(), inv = space.matrixWorld.clone().invert(); o.traverse(m => { const p = m.isMesh && m.geometry.attributes.position; if (!p) return; M.multiplyMatrices(inv, m.matrixWorld); for (let i = 0; i < p.count; i++) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(M)); }); return b; };
 
+const ROOM = .24, ASIDE = .13, FLAT = .75;       // metres: how much fits between ERIS's palms and its chest, how far from its middle an animal may be held for that, and how high something may be, for half of its width, to be tipped to get in there
 const STROKE = .17, HANDY = .16, SETTLE = 160;       // metres: how far behind the tip of its nose an animal is petted, and how high a claw has to be for ERIS to hold something under it. Many poses ease into place, and this many steps are enough for all of them
 // g, pose: a model fresh from modelOf. Returns, for eating and for being petted: { head: is it a place on the head?, at and up: the place and the way the surface faces there, as seen from the head or from the
 // whole animal, ahead, aside and high: how far in front of its middle, to its left and over the ground that is }, and sole: how high the underside of the middle is, for those that land on a hand. All in the size the model was built in.
@@ -34,14 +35,15 @@ export function placeOn(a, spot, space, at = new T.Vector3(), up = new T.Vector3
 }
 
 // How an animal lies across ERIS's arms, with its nose to ERIS's left. g: the animal, in the size it is carried in, turned the way it is carried, and with nothing around it moved or turned.
-// Returns { at: where its own middle goes, seen from the middle between ERIS's palms, wide: how far each hand is from that middle, up: how much higher or lower [right, left] is, deep: metres from there to ERIS }. A wide one is held nearer to the edge on ERIS's side, so that it stays clear of the chest
+// Returns { at: where its own middle goes, seen from the middle between ERIS's palms, wide: how far each hand is from that middle, up: how much higher or lower [right, left] is, deep: metres from there to ERIS, lean: how far it is tipped, with the side toward ERIS up }. A wide one is held nearer to the edge on ERIS's side, so that it stays clear of the chest
 export function cradle(g) {
-  g.updateMatrixWorld(true); const space = new T.Object3D(), b = boxIn(g, space), sum = new T.Vector3(), [p, q, r, n] = [0, 0, 0, 0].map(() => new T.Vector3()); let all = 0;
+  g.updateMatrixWorld(true); const space = new T.Object3D(); let b = boxIn(g, space); const half = (b.max.z - b.min.z) / 2, lean = half > ROOM + ASIDE && b.max.y - b.min.y < half * FLAT ? Math.min(Math.acos((ROOM + ASIDE) / half) + .08, .8) : 0;       // something wide and flat doesn't fit between ERIS's hands and chest, so it is tipped against ERIS
+  if (lean) { g.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), lean)); g.updateMatrixWorld(true); b = boxIn(g, space); } const sum = new T.Vector3(), [p, q, r, n] = [0, 0, 0, 0].map(() => new T.Vector3()); let all = 0;
   g.traverse(m => { const v = m.isMesh && m.geometry.attributes.position; if (!v) return; const ix = m.geometry.index, k = ix ? ix.count : v.count, get = (o, i) => o.fromBufferAttribute(v, ix ? ix.getX(i) : i).applyMatrix4(m.matrixWorld); for (let i = 0; i + 2 < k; i += 3) { get(p, i); get(q, i + 1); get(r, i + 2); const size = n.subVectors(q, p).cross(r.clone().sub(p)).length(); all += size; sum.addScaledVector(p.add(q).add(r), size / 3); } });
-  const x = sum.x / all, mid = sum.z / all, spare = clamp(mid - b.min.z - .24, 0, .13), under = (x, z) => feel(g, space, [x, b.min.y - 1, z], [0, 1, 0])?.at.y, own = under(x, mid) ?? b.min.y;
+  const x = sum.x / all, mid = sum.z / all, spare = clamp(mid - b.min.z - ROOM, 0, ASIDE), under = (x, z) => feel(g, space, [x, b.min.y - 1, z], [0, 1, 0])?.at.y, own = under(x, mid) ?? b.min.y;
   for (const k of [1, .75, .5, .25, 0]) for (const wide of [.16, .14, .12, .1, .08, .06]) {
-    const z = mid - spare * k, u = [under(x - wide, z), under(x + wide, z)]; if (u.some(y => y === undefined) || Math.abs(u[0] - u[1]) > .1) continue; const y = (u[0] + u[1]) / 2; if (k && y > own + .05) continue;       // a wing that rises to the side is no place to hold it
-    return { at: [-x, -y, -z], wide, up: [u[0] - y, u[1] - y], deep: z - b.min.z, tall: b.max.y - y };
+    const z = mid - spare * k, u = [under(x - wide, z), under(x + wide, z)]; if (u.some(y => y === undefined) || Math.abs(u[0] - u[1]) > .1) continue; const y = (u[0] + u[1]) / 2; if (k && !lean && y > own + .05) continue;       // a wing that rises to the side is no place to hold it
+    return { at: [-x, -y, -z], wide, up: [u[0] - y, u[1] - y], deep: z - b.min.z, tall: b.max.y - y, lean };
   }
-  return { at: [-x, -own, -mid], wide: .06, up: [0, 0], deep: mid - b.min.z, tall: b.max.y - b.min.y };
+  return { at: [-x, -own, -mid], wide: .06, up: [0, 0], deep: mid - b.min.z, tall: b.max.y - b.min.y, lean };
 }
