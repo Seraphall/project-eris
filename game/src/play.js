@@ -51,6 +51,8 @@ import { STUDIES, TOPICS } from './bay/studies.js';
 import { buildNature } from './nature/nature.js';
 import { buildSpots } from './garden/view.js';
 import { owed, setMended } from './mend/rules.js';
+import { seedsLeft } from './hollow/rules.js';
+import { PONDS } from './level.js';
 import { buried, covered } from './sight.js';
 import { GRACE, HARD, fallHarm, makeTemper, soak } from './battery.js';
 import { makeHurt } from './hurt.js';
@@ -64,7 +66,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   enter(planet.land); const { id: here, entries: ENTRIES, reach: REACH, hub } = planet, BASE = planet.land.base, SIZE = { greenhouse: [1.5, 1, 1], bay: [1.5, 1, 1], pod: [1.2, 1.2, 1], tablet: [.5, .5, .6], ...planet.size };
   const file = saves.read(slot) || { played: 0, skin: 'silver' }, saved = file[here] || {}, first = !hub && !landed(file, here);
   const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), veil = makeVeil(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; view.enter(saves.get('eris.eyes') === 'on'); await breathe();
-  const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit); for (const [item, n] of Object.entries(owed(file))) kit.gain(item, n); if (hub) setMended(file);
+  const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit); for (const [item, n] of Object.entries(owed(file))) kit.gain(item, n); kit.bag.sedge = seedsLeft(file.meadow?.hollow, PONDS.map(p => p.id)); if (hub) setMended(file);
   let played = file.played; const news = makeNews(file), tipped = id => !!saves.get(`eris.${id}`), notes = makeNotes(file, tipped);
   const nature = at.nature ? buildNature(planet, at, { scene, saved: saved.nature, kit, played: () => played, few: matchMedia('(pointer: coarse)').matches }) : null; if (nature) targets.push(...nature.targets); const rings = at.nature ? buildSpots(planet, at, { scene, saved: saved.rings, kit, played: () => played, modelOf: planet.modelOf }) : null; if (rings) targets.push(...rings.targets); await breathe();
   onScene(scene);
