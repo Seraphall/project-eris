@@ -261,6 +261,7 @@ The battery is a health bar and nothing more: it never runs down by itself. It s
 | A fall that ends in the heavy landing, over 2.8 m | 10, and 7 more for each metre past that, but never more than 90 |
 | Deep water without the dive seal, after 0.6 seconds | 10 a second, and 3 more for each metre of depth |
 | Being frozen or too hot on Hoarfell without the heat core | 6 a second |
+| A shove from a hostile animal | 22 |
 
 On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried ember, or standing right by the ember well, builds up heat, and that heat carries ERIS through a draft for a while. About twelve seconds with a fresh ember is too hot. The heat core keeps ERIS level.
 
@@ -269,6 +270,14 @@ Damage shows on ERIS: scuffs and soot that grow as the battery drops, frost when
 *Recharge in the pod* at the base fills the battery, and so does *Recharge in the cradle* in the ship's charging bay. Going back to the ship doesn't by itself, so the damage and the bars stay until then. Loading a game always starts with a full battery, because ERIS wakes up in the cradle. The workbench makes up to four more bars out of ancient parts that no tool needs any more.
 
 The rules are in `src/battery.js`, the sparks and the look in `src/hurt.js` and `concepts/eris/kit.js`, the pod scene in `src/charge.js`, and the cradle scene is `charge()` in `src/ship/ship.js`.
+
+## Dangers and hostile animals
+
+None of these is needed to heal a world, and each one gives a sign before it hurts. Sedgemere has the first two; the other worlds follow.
+
+**Hostile animals** stand their ground where others run. The ridgeclaw puts its claws up and rattles when ERIS comes within 3.8 m, or runs within 8 m. After 1.7 seconds of that it lunges and shoves ERIS away, if ERIS is still in reach. It never leaves its place to follow. Offer it a treat from outside its circle, or call it with the sound emitter, and it comes over and becomes a friend like any other animal, which counts toward 100%. A partner that calms animals makes the circle smaller, the warning longer, and running harmless. The rules are in `src/danger/temper.js`, and `fierce` in `src/nature/wild.js` moves the animal. To add one: a kind in `KINDS`, and an animal with `way: 'fierce'` and its `homes` in `src/nature/worlds.js`. An animal with `hurt` set never turns hostile.
+
+**Thin ground** is dried mud over a hollow. A plate carries ERIS for about a second, cracks, and then breaks with the ones around it. Running gets across, standing still or landing from a jump doesn't. The fall takes less than a bar, and a slope leads back up. The mud dries over again once ERIS is far away. Rules and places are in `src/danger/thin.js`, the look in `src/danger/thin-view.js`.
 
 ## Nothing holds ERIS for good
 
