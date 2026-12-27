@@ -292,3 +292,10 @@ kbd { display: inline-block; padding: 0 7px; } kbd.art { min-width: 0; height: a
 #menu .slot kbd { display: inline-block; vertical-align: middle; min-width: 0; height: auto; padding: 0; line-height: 1.2; background: none; color: inherit; max-width: 76px; } #menu .slot .glyph { margin: auto; } .how { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #aeb8c4; } .touch .how kbd { display: inline-block; }
 #unbind { display: block; width: 100%; min-height: 48px; margin-top: 22px; padding: 6px 18px; border-radius: 24px; background: rgba(255, 255, 255, .13); font-weight: 600; }
 #binds-say { position: sticky; bottom: 0; margin: 12px 0 0; padding: 10px 14px; border-radius: 16px; background: #22272e; font-size: 15px; line-height: 1.3; } #binds-say:empty { display: none; }
+/* The frost window aboard: rubbing anywhere on the view draws on the glass */
+body.drawing :is(#top, #acts, #touch, #open, #book, #hint, #mark, #beacon) { visibility: hidden; }
+#frost { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+#frost .pane { position: absolute; inset: 0; touch-action: none; cursor: crosshair; } #frost .pane i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #0c0e1188; pointer-events: none; } #frost .pane i[hidden] { display: none; }
+#frost p { position: relative; margin: 0; padding: 6px 16px; border-radius: 16px; background: #0c0e11c9; color: #fff; text-align: center; pointer-events: none; }
+#frost nav { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #frost button { min-height: 48px; padding: 0 20px; border: 0; border-radius: 24px; background: #0c0e11d9; color: #fff; font: inherit; font-weight: 600; cursor: pointer; } #frost .main { background: var(--eye); color: #0c0e11; }
+@media (max-width: 480px) { #frost button { padding: 0 14px; } #frost nav { gap: 6px; } }
