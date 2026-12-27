@@ -307,7 +307,7 @@ A jump that falls short of a platform catches its edge. Keep pushing toward it a
 
 ERIS needs both hands for this and for climbing, so neither works while it carries something. A planet says so with `holding()`, and `body.laden` is what the rules look at.
 
-Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the fallen slab. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress.
+Only solids marked `grab: true` in a planet's level can be held: the ruins' blocks on both planets, and the spring's ledge in Sedgemere. The rules are in `src/physics.js`. While ERIS holds on, `body.grip` has the wall's direction, the edge and the climb's progress.
 
 ## Day and night
 
@@ -349,8 +349,9 @@ A new planet gets music by adding a score under its id. Without one it stays qui
 *Spoilers.* A spring feeds one stone channel. At the start, the first gate sends all of the water to a turbine, and the turbine powers a pump at every pond.
 
 1. Turn the first gate away from the turbine, and the pumps stop.
-2. Two more gates share the water between the east, west and south ponds. A full pond keeps its water while the pumps are off.
-3. A fallen slab blocks the south channel until ERIS pushes it aside.
+2. A second gate sends the water to the east pond or to the tank by the south pond. A full pond keeps its water while the pumps are off.
+3. **West pond (glider):** it has a spring of its own, on a cliff, behind fallen rocks. ERIS glides there from the hill to the south and pushes the rocks away.
+4. **South pond (light scanner):** four valves without handles sit over buried pipes. The scanner's light shows which pipe each valve is on, and turns it. The two on the main pipe have to be open and the two on the side pipes closed.
 
 Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings, glass lilies and wickreeds only appear where there is some. The log has 14 entries that ERIS can find as it is: six plants, four animals and four ancient machines, one of them at the top of the ruins. Six more need the light scanner.
 
@@ -364,7 +365,9 @@ Progress is saved in the browser. Backup, on the title, puts the autosave and th
 
 1. Climb the stepped ruins and open the moonwell's shutter. It sends a beam to the first mirror.
 2. Turn the first mirror to the middle grove's eye. Lamplight drowns a beam, so the light only goes on through a grove that is already dark. The eye is clear, and the beam continues to the middle mirror.
-3. The middle mirror can send the beam west or east, but not both. The eastern mirror has fallen over and has to be stood up.
+3. The middle mirror can send the beam west or east, but not both. 
+   - **West (sound emitter):** a flock of veilswifts sleeps on the dawn eye. A note wakes them and they follow it. Another note at the bare tree north-west of the grove, out of the lamplight, makes them land there for good. If they are left alone for twelve seconds they go back to the eye.
+   - **East (climbing grips):** the mirror stands on the roof of a notched tower, high over the beam. A lever on the roof makes the tower fold into itself, which sets the mirror down at the right height.
 4. When the western grove is dark, glintmoles come out of their burrow. Give one hushcap spores and it hands over a prism.
 5. Fit the prism in the middle mirror. It splits the beam, and with all three groves dark at once the lamps shut down for good.
 
