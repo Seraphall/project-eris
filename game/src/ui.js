@@ -4,6 +4,7 @@ import { PLANETS, byId } from './entries.js';
 import { BAG } from './pals.js';
 import { saveInto } from './front.js';
 import { percent, progressOf } from './complete.js';
+import { MENDS } from './mend/rules.js';
 import { landed, nameOf } from './save.js';
 import { device, rich } from './device.js';
 import { makeSettings } from './settings.js';
@@ -77,7 +78,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   function trip() {
     const s = progress() || {}, box = $('#world');
     if (world) {
-      const [what, n, all] = world.repaired(s[here]), facts = [[what, `${n} of ${all}`], ['Scanned', `${log.size} of ${ENTRIES.length}`], ['Animal friends', progressOf(s, here).friends.join(' of ')]];
+      const [what, n, all] = world.repaired(s[here]), facts = [[what, `${n} of ${all}`], ['Scanned', `${log.size} of ${ENTRIES.length}`], ['Animal friends', progressOf(s, here).friends.join(' of ')], ['Old machine', progressOf(s, here).mended ? 'Mended' : log.has(MENDS[here].id) ? 'Broken' : 'Not found yet']];
       return box.replaceChildren(el('p', { textContent: world.healed(s[here]) ? world.done : world.text }), ...healing(world, s), el('dl', {}, ...facts.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })])));
     }
     box.replaceChildren(...PLANETS.map((p, i) => { const b = el('button', { className: 'to' }, el('b', { textContent: p.name }), ...(landed(s, p.id) ? healing(p, s) : [el('span', { className: 'share', textContent: p.open ? 'Not visited yet' : 'Out of reach' })])); b.onclick = () => chart(i); return b; }));

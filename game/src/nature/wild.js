@@ -3,6 +3,7 @@
 //   creep, dash, leap, drift: comes out for one kind of weather, close to ERIS, and is gone when that ends
 //   nest: moves in on a patch that has been replanted, and can become a friend
 //   flock: circles high up and lands every now and then, where it can be scanned
+import { mended } from '../mend/rules.js';
 import { pose } from '../lively.js';
 import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
@@ -56,14 +57,15 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
     dash(a, dt, c) { if (!guest(a, dt, c, 8, 15, 1.2)) return; if (a.wait < 0) { a.wait = any(1.6, 4.5); aim(a, near({ x: a.x + 2, z: a.z + 3 }, 0, 4.5) || near(a, 1, 4)); } if (c.d < 1.8 && c.noise > 1.6 && a.wait < 3) { a.wait = 4; aim(a, near({ x: a.x + c.dx * 4, z: a.z + c.dz * 4 }, 0, 2)); } a.sail = lerp(a.sail ?? 1, a.v > .5 ? 1 : .8, Math.min(1, dt * 5)); walk(a, 3.4, dt, 8); },
     leap(a, dt, c) { if (!guest(a, dt, c, 7, 13, 1.1)) return; if (a.wait < 0) { a.wait = any(2.4, 5); aim(a, near(a, 2, 5)); } if (c.d < 1.7 && c.noise > 1.6 && a.wait < 4) { a.wait = 5; aim(a, near({ x: a.x + c.dx * 4, z: a.z + c.dz * 4 }, 0, 2)); } const was = a.hop; hop(a, dt, 1.25, .16, .6); if (was > 0 && !a.hop) sound.play('step', { ground: a.kind === 'snow' ? 'snow' : 'water', at: a, reach: 12 }); },
     drift(a, dt, c) { if (!guest(a, dt, c, 5, 11, .5)) return; if (a.wait < 0) { a.wait = any(5, 9); aim(a, near(a, 1, 4)); } const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz); if (d > .2) { a.x += dx / d * .4 * dt; a.z += dz / d * .4 * dt; turn(a, Math.atan2(dx, dz), dt); } a.lift = 1.5 + Math.sin(c.t * .5 + a.seed) * .45; },
+    // seat: all but the first live beside an old machine, once it runs
     nest(a, dt, c) {
-      const homes = plots.filter(([x, z], i) => grown(i) && surface(x, z) < height(x, z)), want = homes.length > a.i * 2, home = homes[a.i ? homes.length - 1 : 0]; a.show = clamp(a.show + (want ? 1 : -1) * dt * .8); if (!want) return; const p = { x: home[0], z: home[1] };
-      if (a.home !== home && !a.call) { if (a.home && c.far < 26) { /* it walks over once ERIS is somewhere else */ } else { const q = near(p, .3, 2.6); if (q) { a.home = home; put(a, q); } else { a.show = 0; return; } } }
+      const seat = a.i ? a.seat : null, homes = seat ? mended.has(seat.id) ? [seat.home ||= [seat.x, seat.z]] : [] : plots.filter(([x, z], i) => grown(i) && surface(x, z) < height(x, z)), want = homes.length > (seat ? 0 : a.i * 2), home = homes[a.i ? homes.length - 1 : 0], rim = seat ? seat.r : 0; a.show = clamp(a.show + (want ? 1 : -1) * dt * .8); if (!want) return; const p = { x: home[0], z: home[1] };
+      if (a.home !== home && !a.call) { if (a.home && c.far < 26) { /* it walks over once ERIS is somewhere else */ } else { const q = near(p, .3 + rim, 2.6 + rim); if (q) { a.home = home; put(a, q); } else { a.show = 0; return; } } }
       const jumps = a.gait === 'hop'; if (a.call) {       // called over by ERIS: go to the spot, then turn to face it
         a.hide = clamp(a.hide - dt * 4); a.tx = a.call.x; a.tz = a.call.z; const left = Math.hypot(a.tx - a.x, a.tz - a.z); if (a.near) { a.near = left < .45; a.v *= Math.exp(-dt * 8); turn(a, a.call.yaw, 1 - Math.exp(-dt * 5)); a.hop = 0; } else { if (jumps && left > .5) hop(a, dt, .8 * (a.call.haste || 1), .05, .34); else { a.hop = 0; walk(a, Math.min(1.3 * (a.call.haste || 1), .35 + left * 1.6), dt, 6); } a.near = left < .18 && !a.hop; } return;
       }
       const scared = !a.friend && c.d < (c.noise > 3 ? 4 : 1.5) && c.noise > .4; if (scared && !a.hop) { a.hide = 1; a.sat = 1.6; a.v = 0; } a.sat = (a.sat || 0) - dt; if (a.sat < 0) a.hide = clamp(a.hide - dt * 1.6);
-      const out = Math.hypot(a.x - home[0], a.z - home[1]); if (a.wait < 0) { a.wait = any(2.5, 8); aim(a, near(out > 4 ? p : a, .5, out > 4 ? 2.2 : 2.4, (x, z) => free(x, z) && Math.hypot(x - home[0], z - home[1]) < 4.5)); } if (a.hide > .1) return;
+      const out = Math.hypot(a.x - home[0], a.z - home[1]); if (a.wait < 0) { a.wait = any(2.5, 8); aim(a, near(out > 4 + rim ? p : a, .5, out > 4 + rim ? 2.2 + rim : 2.4, (x, z) => free(x, z) && Math.hypot(x - home[0], z - home[1]) < 4.5 + rim)); } if (a.hide > .1) return;
       if (jumps) hop(a, dt, .7, .35, .36); else walk(a, .7, dt); a.down = !a.hop && a.v < .05 && Math.sin(c.t * .4 + a.seed) > .1;
     },
     flock(a, dt, c) {

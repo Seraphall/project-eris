@@ -43,6 +43,7 @@ import { SKILL, makeBay } from './bay/rules.js';
 import { STUDIES, TOPICS } from './bay/studies.js';
 import { buildNature } from './nature/nature.js';
 import { buildSpots } from './garden/view.js';
+import { owed, setMended } from './mend/rules.js';
 
 const WALK = 1.5, SPRINT = 4.6, $ = s => document.querySelector(s);
 const READY = .6, SCAN = 1.7, SHOW = 2.6, ARM = .46;                                             // seconds until the scanner is out, until a scan ends, and for pointing. ARM: how far from a wall ERIS stands to work on it, in metres
@@ -52,7 +53,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   enter(planet.land); const { id: here, entries: ENTRIES, reach: REACH, hub } = planet, BASE = planet.land.base, SIZE = { greenhouse: [1.5, 1, 1], bay: [1.5, 1, 1], pod: [1.2, 1.2, 1], tablet: [.5, .5, .6], ...planet.size };
   const file = saves.read(slot) || { played: 0, skin: 'silver' }, saved = file[here] || {}, first = !hub && !landed(file, here);
   const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), veil = makeVeil(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; await breathe();
-  const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit);
+  const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit); for (const [item, n] of Object.entries(owed(file))) kit.gain(item, n); if (hub) setMended(file);
   let played = file.played; const news = makeNews(file);
   const nature = at.nature ? buildNature(planet, at, { scene, saved: saved.nature, kit, played: () => played, few: matchMedia('(pointer: coarse)').matches }) : null; if (nature) targets.push(...nature.targets); const rings = at.nature ? buildSpots(planet, at, { scene, saved: saved.rings, kit, played: () => played, modelOf: planet.modelOf }) : null; if (rings) targets.push(...rings.targets); await breathe();
   onScene(scene);
@@ -94,11 +95,11 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r;
 
   const pals = hub ? { useOf: () => null, update() {} } : makePals({ life: nature ? { all: [...life.all, ...nature.animals] } : life, eris, ui, scene, modelOf: planet.modelOf, saved, kit, body, onFriend(a) { const more = at.onFriend?.(a); if (saves.get('eris.heart')) return more; saves.set('eris.heart', 'seen'); return [more, 'Friends carry a small heart from now on, so they are easy to tell from the wild ones.'].filter(Boolean).join(' '); } });       // no animals aboard
-  // 100%: healed, everything scanned, and every animal that can be befriended is a friend. Said once, as soon as nothing else is going on.
+  // 100%: healed, everything scanned, the old machine mended, and every animal that can be befriended is a friend. Said once, as soon as nothing else is going on.
   const standing = () => ({ ...at.save(), log: [...ui.log], ...pals.save() }); let whole = hub || complete(file, here), look = 0;
   function crown(dt) {
     if (whole || (look -= dt) > 0) return; look = 1; if (ui.telling || ui.state.open || me.act || ui.log.size < ENTRIES.length || pals.wild().length || !complete({ [here]: standing() }, here)) return;
-    whole = true; sound.play('complete'); feel('love', 5, .8); emote('cheer', .3); ui.tell(`${world.name} is at 100%`, 'It is healed, the log is complete, and every animal that can make friends with ERIS has done so.', { sec: 12 }); store();
+    whole = true; sound.play('complete'); feel('love', 5, .8); emote('cheer', .3); ui.tell(`${world.name} is at 100%`, `It is healed, the log is complete, the old ${at.mend.name} is running again, and every animal that can make friends with ERIS has done so.`, { sec: 12 }); store();
   }
   // --- The field station
   const station = hub ? null : makeStation(kit, () => played, saved.station, cropsOf(ENTRIES), here), crops = cropsOf(ENTRIES), bay = hub ? null : makeBay({ here, kit, now: () => played, helpers: ENTRIES.map(e => e.id).filter(id => SKILL[id]), saved: saved.bay }), post = hub ? null : buildStation(scene, { modelOf: planet.modelOf, station, friends: pals.kinds, planet: here, den: bay, body }); if (me.deployed) post?.settle(); if (post) targets.push(...post.targets);
@@ -137,7 +138,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // What is left to do in the story comes before the patches of cut ground, and those come before a log that only wants finishing
   const goal = () => { if (!me.deployed) return ['Set up a base at the landing pod.', () => [setUp.at]]; const g = [at.goal(game)].flat(); const all = /log is complete/.test(g[0]), pets = all && friendly(); if (pets && !whole && pets[1]().length) return pets; return (all || /Finish the log/.test(g[0])) && (rings?.goal() || nature?.goal(ui, body)) || pets || g; };
   // The last thing to do on a planet: the animals that are still wild. Some only move in on replanted ground, so when none is out, the patches come first.
-  const friendly = () => { const left = pals.wild(); return left.length ? [`The log is complete. Make friends: ${pals.total - left.length} of ${pals.total}.`, () => left.filter(a => a.on).map(a => a.target)] : whole ? [`${world.name} is at 100%.`] : null; };
+  const friendly = () => { const left = pals.wild(); return left.length ? [`The log is complete. Make friends: ${pals.total - left.length} of ${pals.total}.`, () => left.filter(a => a.on).map(a => a.target)] : whole ? [`${world.name} is at 100%.`] : at.mend.done ? null : [`The log is complete. The old ${at.mend.name} is still broken.`, () => [at.mend.target]]; };
   // Tapping the goal: ERIS points at the nearest thing it still takes. Anything else the player does ends it.
   const free = () => !me.act || me.act.kind === 'point';
   function point() {

@@ -2,6 +2,7 @@
 import ERIS from './eris.js';
 import { PLANETS } from './entries.js';
 import { percent, progressOf } from './complete.js';
+import { MENDS } from './mend/rules.js';
 import { AUTO, domeLog, landed, nameOf } from './save.js';
 import { sound } from './sound.js';
 import { makeBackup } from './backup.js';
@@ -75,7 +76,7 @@ export function makeFront({ saves, onScreen, onPick, onSlot, onGo, onDomes, onLo
   function planet(lap = 0) {
     const p = PLANETS[pick], s = saves.read(AUTO) || saves.read(saves.create(AUTO)), down = p.open && landed(s, p.id), b = $('#launch'); onPick(pick, lap);
     planets.querySelector('h2').textContent = p.name; planets.querySelector('p').textContent = p.open && p.healed(s[p.id]) ? p.done : p.text;
-    const facts = []; if (p.open) facts.push(['Scanned', scanned(s, p)]); if (down) { const [what, n, all] = p.repaired(s[p.id]); const far = progressOf(s, p.id); facts.push([what, `${n} of ${all}`], ['Animal friends', far.friends.join(' of ')], ['Complete', percent(far.share)]); }
+    const facts = []; if (p.open) facts.push(['Scanned', scanned(s, p)]); if (down) { const [what, n, all] = p.repaired(s[p.id]); const far = progressOf(s, p.id); facts.push([what, `${n} of ${all}`], ['Animal friends', far.friends.join(' of ')], ['Old machine', far.mended ? 'Mended' : (s[p.id].log || []).includes(MENDS[p.id].id) ? 'Broken' : 'Not found yet'], ['Complete', percent(far.share)]); }
     planets.querySelector('dl').replaceChildren(...facts.flatMap(([a, c]) => [el('dt', { textContent: a }), el('dd', { textContent: c })]));
     b.textContent = !p.open ? 'Out of reach' : 'Launch ERIS'; b.disabled = !p.open;
     paged();

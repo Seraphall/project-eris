@@ -1,6 +1,7 @@
 // The sky islands: seven pieces of land with nothing in between, and everything solid on them. Pure data, no rendering.
 // ERIS lands on the home island in the south (+z). The orchard is in the west, the basin in the east and the harbour in the north. Two small
 // rocks lie on the way to the harbour, and one island is too far for any jump.
+import { MENDS, mendSolid } from '../mend/rules.js';
 import { clamp, hash, lerp, noise, random, smooth } from '../level.js';
 import { rising } from '../gusts.js';
 import { offStation, stationSolids } from '../station/places.js';
@@ -37,7 +38,7 @@ const near = (p, x, z) => Math.hypot(x - p.x, z - p.z);
 // Bridges: from one island's rim to the next. They hang in pieces until the island named first has its weight back.
 const LINKS = [['orchard', 'home'], ['orchard', 'west'], ['basin', 'home'], ['basin', 'east'], ['harbour', 'west'], ['harbour', 'east']];
 const wobble = (i, a) => i.r * (1 + .07 * Math.sin(a * 3 + i.seed * 1.7) + .045 * Math.sin(a * 5 + i.seed * 4.1) + (hash(i.seed, Math.round(a / TAU * SEG) % SEG) - .5) * .05);
-const FLAT = [[BASE, 7.6, 3], ...Object.values(ENGINES).map(p => [p, 1.8, 2]), ...[...Object.values(POSTS), ...CLEAR].map(p => [p, 1, 1.5]), [CHART, 2, 2], [CRANE, 3.2, 2], [WHEEL, 2.6, 2], [QUAY, 1.2, 1.5], [MOORING, 3.6, 1.5], [DIAL, 13.4, 1], [PERCH, 2.6, 1], [NEST_NOTE, 1.4, 1.5]];
+const FLAT = [[BASE, 7.6, 3], ...Object.values(ENGINES).map(p => [p, 1.8, 2]), ...[...Object.values(POSTS), ...CLEAR].map(p => [p, 1, 1.5]), [CHART, 2, 2], [MENDS.sky, 1.6, 1.5], [CRANE, 3.2, 2], [WHEEL, 2.6, 2], [QUAY, 1.2, 1.5], [MOORING, 3.6, 1.5], [DIAL, 13.4, 1], [PERCH, 2.6, 1], [NEST_NOTE, 1.4, 1.5]];
 function rise(id, x, z, k) {       // k: 0 in the middle, 1 at the rim
   const i = ISLES[id]; let h = i.y + ((noise(x * .17 + i.seed * 9, z * .17 + 5) - .45) * 1.7 + (noise(x * .5, z * .5 + i.seed) - .5) * .35) * smooth(1, .8, k) * smooth(2, 8, i.r);
   const flat = (d, r, soft, y) => { h = lerp(h, y, smooth(r + soft, r, d)); };
@@ -121,7 +122,7 @@ function scatter(id, n, pad, make) { let tries = 0; const i = ISLES[id]; for (le
 const tree = (x, z, y, id) => { const size = .8 + rnd() * .45; return { type: 'cyl', kind: 'tree', x, z, r: .22 * size, y0: y - .5, y1: y + 4.6 * size, ground: y, size, turn: rnd() * TAU, id }; }, rock = (x, z, y) => { const size = .35 + rnd() ** 2 * .8; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * TAU }; };
 for (const [id, n, m] of [['home', 7, 6], ['orchard', 7, 5], ['basin', 4, 6], ['harbour', 5, 7], ['far', 1, 2]]) { scatter(id, n, 2.2, tree); scatter(id, m, 1.1, rock); }
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offRings(solids[i].x, solids[i].z)) solids.splice(i, 1);
-solids.push(...ringSolids);
+solids.push(...ringSolids, mendSolid(MENDS.sky));
 export { solids };
 // While the basin's water hangs in the air, its surface is column.top. It carries a body with a dive seal, and pushes anything else back out: column.pushed says it just did.
 export const column = { top: COLUMN.top, pushed: false };

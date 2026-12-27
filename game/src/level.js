@@ -1,5 +1,6 @@
 // The first planet's valley: ground shape and everything solid in it. Pure data, so the physics tests can use it without a renderer.
 import { POOLS, holdUp, seaOf } from './finds.js';
+import { MENDS, even, mendSolid } from './mend/rules.js';
 import { enter, land } from './land.js';
 import { stationSolids } from './station/places.js';
 import { hollowSolids, offHollow, shapeHollow } from './hollow/rules.js';
@@ -62,7 +63,7 @@ function shape(x, z) {
   const [d, y] = nearChannel(x, z); h = lerp(h, y, smooth(5, 1.5, d));
   h = Math.max(h, HILL.y + (noise(x * .4 + 7, z * .4) - .5) * .4 * smooth(2, 5, Math.hypot(x - HILL.x, z - HILL.z)) - HILL.fall * Math.max(0, Math.hypot(x - HILL.x, z - HILL.z) - HILL.r));
   for (const p of PONDS) { const d = Math.hypot(x - p.x, z - p.z) + (noise(x * .4, z * .4) - .5) * 1.4; h -= DEEP * smooth(p.r, p.r - 3.4, d); }
-  const r = Math.hypot(x, z);
+  const r = Math.hypot(x, z); h = even(h, x, z, MENDS.meadow);
   return shapeGorge(shapeHollow(h + smooth(46, 56, r) * (8.5 + 8 * noise(x * .07 + 7, z * .07)) + smooth(66, 110, r) * 26 * noise(x * .05 + 3, z * .05), x, z), x, z);
 }
 
@@ -125,7 +126,7 @@ scatter(30, 2, 44, (x, z, y) => { const size = .45 + rnd() ** 2 * 1.1; return { 
 export const offSpring = (x, z) => Math.hypot(x - HILL.x, z - HILL.z) > 7 && CLIFFS.every(([cx, cz, hx, hz]) => Math.abs(x - cx) > hx + 1.2 || Math.abs(z - cz) > hz + 1.2);
 // The hidden corner comes last and clears its own room, so every other tree and rock stays where it was
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !(offHollow(solids[i].x, solids[i].z) && offGorge(solids[i].x, solids[i].z) && offSpring(solids[i].x, solids[i].z))) solids.splice(i, 1);
-solids.push(...hollowSolids(heightAt), ...gorgeSolids);
+solids.push(...hollowSolids(heightAt), ...gorgeSolids, mendSolid(MENDS.meadow));
 export { solids };
 // The valley is where ERIS stands until another planet is entered
 export const VALLEY = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [GORGE], sea: seaOf(POOLS.meadow), keep: b => { holdUp(b, POOLS.meadow, heightAt); } };

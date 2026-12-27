@@ -9,13 +9,13 @@ import { SKILL } from '../src/bay/rules.js';
 
 const HEALED = { meadow: { water: { healed: true } }, forest: { light: { healed: true } }, coast: { calls: { healed: true } }, ice: { heat: { sun: 'set' } }, sky: { ballast: { healed: true } }, city: { tide: { healed: true } } };
 const keys = id => Object.entries(HERDS[id]).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => k + i));
-const full = () => Object.fromEntries(PLANETS.map(p => [p.id, { ...HEALED[p.id], log: p.entries.map(e => e.id), friends: keys(p.id) }]));
+const full = () => Object.fromEntries(PLANETS.map(p => [p.id, { ...HEALED[p.id], log: p.entries.map(e => e.id), friends: keys(p.id), mend: { done: true } }]));
 
-test('a planet is complete when it is healed, scanned and befriended', () => {
+test('a planet is complete when it is healed, scanned, mended and befriended', () => {
   for (const { id } of PLANETS) {
     assert.ok(complete(full(), id), id); assert.equal(progressOf(full(), id).share, 1);
     for (const part of ['log', 'friends']) { const s = full(); s[id][part].pop(); assert.ok(!complete(s, id), `${id} without one of its ${part}`); assert.ok(progressOf(s, id).share < 1); }
-    const s = full(); s[id] = { log: s[id].log, friends: s[id].friends }; assert.ok(!complete(s, id), `${id} not healed`);
+    const s = full(); s[id] = { log: s[id].log, friends: s[id].friends, mend: s[id].mend }; assert.ok(!complete(s, id), `${id} not healed`); const m = full(); delete m[id].mend; assert.ok(!complete(m, id), `${id} with its machine still broken`); assert.ok(progressOf(m, id).healed && progressOf(m, id).share < 1);
   }
 });
 test('everything is complete only when all six worlds are', () => {

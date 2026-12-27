@@ -4,6 +4,7 @@ import { clamp, hash, lerp, makeGround, noise, random, smooth } from '../level.j
 import { covers } from '../physics.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { POOLS, dig, holdUp, seaOf } from '../finds.js';
+import { MENDS, even, mendSolid } from '../mend/rules.js';
 import { LINES, LOCKS, keepLocks, lockSolids, offLocks, riseLocks, shapeLocks } from '../areas/locks.js';
 
 export const EDGE = 60, ICE = 0;                                      // the lake's surface, frozen or not
@@ -50,7 +51,7 @@ function shape(x, z) {
   flat(LANDING, 2.2, 3); for (const id in VALLEYS) flat(VALLEYS[id].stack, 1.6, 1);
   h += smooth(46, 56, r) * (9 + 9 * noise(x * .07 + 71, z * .07 + 13)) + smooth(66, 110, r) * 30 * noise(x * .05 + 19, z * .05 + 6);
   const [d, out] = round(x, z); if (d < GAP.inner + .5) h = lerp(VALLEYS.north.y, h, smooth(GAP.inner + .3, GAP.inner + .5, d)); h = lerp(h, GAP.y, smooth(GAP.inner - .1, GAP.inner + .8, d) * smooth(out + .1, out - .8, d));
-  return shapeLocks(dig(h, x, z, POOLS.ice), x, z);
+  h = even(h, x, z, MENDS.ice); return shapeLocks(dig(h, x, z, POOLS.ice), x, z);
 }
 export const { terrain, heightAt } = makeGround(shape, LINES);
 
@@ -100,7 +101,7 @@ scatter(26, 3, (x, z) => x < -24, pine); scatter(16, 4, (x, z) => x > -12 && !(x
 scatter(30, 2, () => true, (x, z, y) => { const size = .4 + rnd() ** 2 * 1.1; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offLocks(solids[i].x, solids[i].z)) solids.splice(i, 1);
 for (let i = solids.length; i--;) if (solids[i].kind === 'rock' && (inGap(solids[i].x, solids[i].z, 1.5) || gap(LANDING, solids[i].x, solids[i].z) < 3)) solids.splice(i, 1);
-solids.push(...lockSolids);
+solids.push(...lockSolids, mendSolid(MENDS.ice));
 export const drift = cyl('drift', DRIFT, DRIFT.r, DRIFT.y - .5, DRIFT.y + DRIFT.tall - .35);
 export const risers = RISERS.map(p => cyl('riser', p, p.r, GAP.y - 2, p.low, { grab: true }));
 export { solids };
