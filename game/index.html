@@ -80,7 +80,8 @@
 </aside>
 <aside id="station" class="panel" aria-label="Field station" inert>
   <header><h1></h1><button id="ask-guide" aria-label="Read about this in the guide">?</button><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
-  <div class="body"></div>
+  <div class="tabs" role="tablist" aria-label="Workbench" hidden><button role="tab" id="tab-tools" aria-controls="page-station">Tools</button><button role="tab" id="tab-battery" aria-controls="page-station">Battery</button><button role="tab" id="tab-gear" aria-controls="page-station">Gear</button><button role="tab" id="tab-materials" aria-controls="page-station">Materials</button></div>
+  <div class="body" id="page-station"></div>
 </aside>
 <aside id="saves" class="panel" aria-label="Save game" inert>
   <header><h1>Save game</h1><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
