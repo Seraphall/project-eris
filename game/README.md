@@ -204,7 +204,7 @@ What each fixture needs, says and where it stands is in `src/ship/fixtures.js`, 
 - Dewbacks come over for seeds and mud skitters for juice. After that they are friends: dewbacks can be petted and skitters wave back.
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
 - In the forest, hushcaps give spores and nightbells give nectar. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
-- Friends carry a small heart over their heads. A wild animal has none, and the words under a target say which it is. In the log, each kind that can be befriended has a row of hearts, one for each animal.
+- A friend shows a small heart over its head while it is the target. A wild animal has none, and the words under a target say which it is. In the log, each kind that can be befriended has a row of hearts, one for each animal.
 - Moving off ends a meeting. The log counts friends, and both friends and collected items are saved. The code is in `src/pals.js`.
 
 ## What 100% means
