@@ -210,7 +210,8 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (!p) { feel('confused', 2.6, .1); return ui.tell('Nothing to point at right now', 'What is left for this is hiding, or needs a little more time. The collection log says where everything lives.', { keep: false, sec: 6 }); }
     me.act = { keep: false, kind: 'point', t: 0, thing: { at: p }, pose: ['grass', 'dry', 'sand', 'snow'].includes(underfoot(at.waterAt(body.x, body.z) > body.y + .05)) ? 'point' : 'show' }; feel('alert', SHOW, .1);
   }
-  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) || closest(true) : null;       // quiet: only when there is nothing else to do, such as asking the partner
+  // unseen: a use with nothing there to tap, such as bare ground on a bank. It is offered with auto-target off too.
+  const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) || closest(true) : uses.find(u => u.unseen && canUse(u)) || null;       // quiet: only when there is nothing else to do, such as asking the partner
   // The best thing to scan: close, near the middle of the view, new things first, and wild animals before friends
   const to = new T.Vector3(), AHEAD = 14;       // AHEAD: from how far ERIS's own eyes pick out what they look at, in metres, before magnifying
   function aimAt() {
