@@ -2,7 +2,7 @@
 import { byId } from '../entries.js';
 import { sound } from '../sound.js';
 import { RESTS, SKILL, SKILLS } from '../bay/rules.js';
-import { PARTNERS, canMake, gearOf, makeGear, needsOf, short, titleOf } from '../bay/gear.js';
+import { PARTNERS, canMake, gearOf, makeGear, needsOf, short, showGear, titleOf } from '../bay/gear.js';
 import { DIALS, signs } from './climate.js';
 import { FINDS, HELPERS, ITEMS, LIFTED, MATERIALS, SEEDLINGS, TREATS, UPGRADES, grows } from './rules.js';
 import { carried as items, dot } from './satchel.js';
@@ -29,13 +29,21 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
     if (bay.stage === 'resting') return head(`${p.better} Now it needs a remedy, which comes from a plant that thrives in the greenhouse.`, button(kit.bag[bay.remedy] > 0 ? `Give the ${remedy}` : `Needs a ${remedy}`, () => { bay.give(); sound.play('friend'); }, !bay.canGive()));
     return bay.well() ? head(`The ${name} is well again. It keeps looking outside.`, button('Let it go', () => { bay.release(); sound.play('complete'); onFree?.(p); })) : head('Getting better. It keeps healing while ERIS is away.', bar(bay.mending));
   }
+  // Gear can be out of sight and still do its work
+  const look = k => button(kit.wears(k) ? 'Hide gear' : 'Show gear', () => { sound.play('tap'); showGear(kit, k, !kit.wears(k)); }, false, `${kit.wears(k) ? 'Hide' : 'Show'} the ${titleOf(k)[0].toLowerCase()}${titleOf(k).slice(1)}`);
   // Gear for the partners ERIS has made friends with, one piece each
   function gear() {
     const all = friends(), left = all.filter(k => !kit.gear.has(k)).sort((a, b) => canMake(kit, b) - canMake(kit, a)), head = el('h2', {}, 'Gear for partners', el('span', { textContent: `${kit.gear.size} of ${PARTNERS.length}` }));
     return [head, el('p', { className: 'note', textContent: !all.length ? 'Animals that can come along from the wildlife bay each have a piece of gear, once ERIS has made friends with them.' : left.length ? 'One piece for each partner. Nothing here uses up what an upgrade still needs.' : 'Every partner that ERIS has met has its gear.' }), ...(left.length ? [el('ul', { className: 'rows' }, ...left.map(k => {
       const needs = el('ul', { className: 'needs' }, ...Object.entries(needsOf(k)).map(([i, n]) => { const have = Math.min(kit.spare(i), n), why = short(kit, i, n), li = el('li', { className: have >= n ? 'ok' : '' }, el('span', {}, dot(i), ITEMS[i].name, el('b', { textContent: `${have} of ${n}` }))); if (why) li.append(el('small', { textContent: why })); return li; }));
       return row(portrait(k, true), titleOf(k), gearOf(k).text, needs, button('Make it', () => { if (makeGear(kit, k)) { sound.play('complete'); onGear?.(k); } }, !canMake(kit, k), `Make the ${titleOf(k)[0].toLowerCase()}${titleOf(k).slice(1)}`));
-    }))] : [])];
+    }))] : []), ...worn()];
+  }
+  // What has been made, and whether it can be seen
+  function worn() {
+    const all = [...kit.gear], seen = all.some(kit.wears); if (!all.length) return [];
+    return [el('p', { className: 'note', textContent: 'Gear that is hidden still does its work.' }), ...(all.length > 1 ? [el('div', { className: 'pair' }, button(seen ? 'Hide all gear' : 'Show all gear', () => { sound.play('tap'); for (const k of all) showGear(kit, k, !seen); }))] : []),
+      el('ul', { className: 'rows' }, ...all.map(k => row(portrait(k, true), titleOf(k), kit.wears(k) ? 'Made, and worn.' : 'Made. It is hidden, and still works.', look(k))))];
   }
   const VIEWS = {
     greenhouse() {
@@ -56,10 +64,10 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
       const all = friends().filter(k => HELPERS[k]), sick = patient(), more = [...TREATS, bay.remedy, 'claw', 'spring', 'shell', 'tongue', 'down', 'lodestone', 'cinder', 'coil', 'glass', 'gasket', ...SEEDLINGS].filter(k => ITEMS[k]);
       if (!all.length) return [...sick, el('p', { className: 'note', textContent: 'No friends here yet. Animals that ERIS befriends on this planet rest in the bay. One of them can come along, and the others can go looking for materials.' }), ...carried(more)];
       return [...sick, el('p', { className: 'note', textContent: 'One friend can come along with ERIS. The others can go looking for things.' }), el('ul', { className: 'rows' }, ...all.map(k => {
-        const h = HELPERS[k], a = station.away(k), what = `${h.yields} ${said(h.gives)}`, s = SKILLS[SKILL[k]], along = bay.partner === k, wise = bay.studied(k) ? ' Better at it since its study was finished.' : '', geared = kit.gear.has(k) ? ` It wears its ${gearOf(k).name.toLowerCase()}.` : '';
+        const h = HELPERS[k], a = station.away(k), what = `${h.yields} ${said(h.gives)}`, s = SKILLS[SKILL[k]], along = bay.partner === k, wise = bay.studied(k) ? ' Better at it since its study was finished.' : '', geared = kit.gear.has(k) ? kit.wears(k) ? ` It wears its ${gearOf(k).name.toLowerCase()}.` : ` Its ${gearOf(k).name.toLowerCase()} is hidden, and still works.` : '';
         const text = along ? `Coming along. ${s.text} ${s.how}${wise}${geared}` : a === null ? `${s.name}. ${s.text}${wise}${geared}` : a < 1 ? 'Out looking.' : `Back with ${what}.`;
         const take = button(along ? 'Let it rest' : 'Take along', () => { bay.take(along ? '' : k); sound.play(k, { treat: true }); }); if (along) take.className = 'on';
-        return row(byId[k] ? portrait(k, true) : null, h.name, text, along ? take : a === null ? el('div', { className: 'pair' }, take, button(h.uses ? `Send with ${cost(h)}` : 'Send out', () => { station.send(k); sound.play(k, { treat: true }); }, !station.canSend(k), `Send the ${h.name.toLowerCase()} for ${what}${h.uses ? `, takes ${cost(h)}` : ''}`)) : a < 1 ? bar(() => station.away(k)) : button('Take it', () => { took(station.welcome(k)); sound.play('heart'); }));
+        return row(byId[k] ? portrait(k, true) : null, h.name, text, along ? take : a === null ? el('div', { className: 'pair' }, take, button(h.uses ? `Send with ${cost(h)}` : 'Send out', () => { station.send(k); sound.play(k, { treat: true }); }, !station.canSend(k), `Send the ${h.name.toLowerCase()} for ${what}${h.uses ? `, takes ${cost(h)}` : ''}`)) : a < 1 ? bar(() => station.away(k)) : button('Take it', () => { took(station.welcome(k)); sound.play('heart'); }), ...(kit.gear.has(k) ? [look(k)] : []));
       })), ...carried(more)];
     },
     workshop() {
@@ -72,7 +80,7 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   };
   VIEWS.planter = VIEWS.greenhouse;
   // Drawn again only when something other than a progress bar changes, so buttons keep their focus
-  const key = () => JSON.stringify([kind, kit.bag, [...kit.upgrades], [...kit.gear], ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), station.dials, Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends(), ...(!bay ? [] : [bay.partner, bay.stage, bay.wrong, bay.well(), bay.studies])])]);
+  const key = () => JSON.stringify([kind, kit.bag, [...kit.upgrades], [...kit.gear], [...kit.plain], ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), station.dials, Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends(), ...(!bay ? [] : [bay.partner, bay.stage, bay.wrong, bay.well(), bay.studies])])]);
   function draw(force) {
     const now = key(); if (force || now !== drawn) { drawn = now; const at = box.contains(document.activeElement) && document.activeElement !== box.querySelector('.done') ? [...body.querySelectorAll('button')].indexOf(document.activeElement) : -1, top = box.scrollTop; bars = []; body.replaceChildren(...VIEWS[kind]()); box.scrollTop = top; if (at >= 0) { const all = [...body.querySelectorAll('button:not(:disabled)')]; (all[Math.min(at, all.length - 1)] || box.querySelector('.done')).focus({ preventScroll: true }); } }
     for (const [i, share] of bars) i.style.width = `${(share() * 100).toFixed(1)}%`;

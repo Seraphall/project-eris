@@ -34,14 +34,14 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   const bundles = places.bundles.map((p, i) => { const g = group(scene, [p.x, p.y, p.z], 'bundle'); add(g, new T.IcosahedronGeometry(.24, 0), cloth, [0, .18, 0]).scale.y = .85; add(g, new T.TorusGeometry(.225, .025, 4, 9), cord, [0, .18, 0], [0, .4, 0]); add(g, new T.ConeGeometry(.1, .16, 5), cloth, [0, .42, 0], [PI, 0, 0]); bake(g); const m = add(g, glint, spark, [0, .95, 0]); m.castShadow = false; g.visible = false; return { key: 'bundle' + i, g, m, at: { x: p.x, y: p.y + .3, z: p.z } }; });
 
   // --- The partner
-  let a = null, shown = '', ui = null, feel = () => {}, store = () => {}, clock = 0;
+  let a = null, gear = [], shown = '', ui = null, feel = () => {}, store = () => {}, clock = 0;
   const spot = { x: 0, y: -99, z: 0 };
   function appear() {      // beside and a little behind ERIS
     for (const w of [2.6, -2.6, PI, 1.6, -1.6, 0]) { const x = body.x + Math.sin(a.face + w) * 1.5, z = body.z + Math.cos(a.face + w) * 1.5; if (!shut(x, z, body.y)) { Object.assign(a, { x, z }); break; } if (w === 0) Object.assign(a, { x: body.x, z: body.z }); }
     a.y = floor(a.x, a.z, body.y + .4); a.show = 0; a.stuck = 0; a.v = 0;
   }
   function swap(id) {
-    a?.g.removeFromParent(); a = null; shown = id; if (!id) return; const made = modelOf(id), { g, pose } = made; if (kit.gear.has(id)) dress(id, made); const size = BIG.includes(id) ? .85 : 1; g.scale.setScalar(size); scene.add(g); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    a?.g.removeFromParent(); a = null; gear = []; shown = id; if (!id) return; const made = modelOf(id), { g, pose } = made; if (kit.gear.has(id)) { dress(id, made); g.traverse(o => { if (o.name === 'gear') gear.push(o); }); } const size = BIG.includes(id) ? .85 : 1; g.scale.setScalar(size); scene.add(g); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     a = { id, g, pose, size, fly: FLIES.includes(id), seed: 3, walked: 0, yaw: 0, face: 0, v: 0, x: 0, y: 0, z: 0, show: 0, on: true, job: null, treat: '', side: SWIFT.includes(id) ? PI / 2 : 0, stuck: 0 }; appear();
   }
   // One step toward a place. It feels its way round what is in the way, and gives up after a while. Returns how far it still is.
@@ -119,7 +119,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
     hand() { if (!carried || !bay.lay()) return false; lift(false); sound.play('pop'); store(); return true; },
     // film: a cinematic plays, so nobody is around
     update(dt, t, game, film) {
-      ({ ui, feel, store } = game); clock = t; const up = shows() && !film; if (bay.partner !== shown) swap(bay.partner);
+      ({ ui, feel, store } = game); clock = t; const up = shows() && !film; if (bay.partner !== shown) swap(bay.partner); for (const o of gear) o.visible = kit.wears(shown);
       body.hush = false;
       for (const m of mounds) m.g.visible = up && bay.full(m.key) && dist(m.at, body) < 40 && m.at.y > wet(m.at.x, m.at.z);
       for (const b of bundles) { b.g.visible = up && bay.full(b.key) && b.at.y > wet(b.at.x, b.at.z) && dist(b.at, body) < 45; if (b.g.visible) { b.m.rotation.y = t * 1.6; b.m.position.y = .95 + Math.sin(t * 2.4) * .06; } }

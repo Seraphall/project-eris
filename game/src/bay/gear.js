@@ -25,6 +25,8 @@ export const BETTER = { seek: 35, rare: .5, calm: 5 };       // metres a tracker
 // Only what no tool needs any more can go into gear, so it never holds up an upgrade
 export const canMake = (kit, id) => !kit.gear.has(id) && Object.entries(needsOf(id)).every(([k, n]) => kit.spare(k) >= n);
 export function makeGear(kit, id) { if (!PARTNERS.includes(id) || !canMake(kit, id)) return false; for (const [k, n] of Object.entries(needsOf(id))) kit.bag[k] -= n; kit.gear.add(id); return true; }
+// Shows or hides gear that has been made. That only changes how the animal looks: what the gear does stays on.
+export const showGear = (kit, id, on) => { if (kit.gear.has(id)) kit.plain[on ? 'delete' : 'add'](id); };
 // Who has been befriended, on any planet. save: the whole save
 export const met = save => PARTNERS.filter(id => { const list = save?.[homeOf(id)]?.friends; return Array.isArray(list) && list.some(k => typeof k === 'string' && k.replace(/\d+$/, '') === id); });
 // What to say about a thing that is short: where it comes from, or that a tool comes first

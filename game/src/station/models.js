@@ -41,16 +41,17 @@ const BUILD = {
 export function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id] || COAST[id] || SKY[id] || ICE[id] || CITY[id]) if (!o?.snow)  add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
 export const TALL = { threadgrass: .75, thirstbulb: .95, hushcap: 1, nightbell: .85, whisperreed: .62, saltpillow: 1, tetherbloom: .8, skyplum: .8, emberbud: .95, frostlace: .9, lanternkelp: .3, sillbloom: .95 };
 
-// geared: the partners that wear their gear. den: the bay's own rules, see ../bay/rules.js. modelOf: models of this planet's animals. friends(): ids of the kinds ERIS has befriended here.
-export function buildStation(scene, { modelOf, geared = new Set(), station, friends, planet, den, body }) {
+// wears(id): does this partner have gear on that can be seen? den: the bay's own rules, see ../bay/rules.js. modelOf: models of this planet's animals. friends(): ids of the kinds ERIS has befriended here.
+export function buildStation(scene, { modelOf, wears = () => false, station, friends, planet, den, body }) {
   const { base } = land, marks = new T.OctahedronGeometry(.13, 0), parts = Object.entries(PLACES).map(([id, p]) => {
     const g = group(scene, [base.x + p.x, base.y, base.z + p.z], id); g.rotation.y = p.face; const it = BUILD[id](g, planet), mark = add(g, marks, amber(), [0, it.top, 0]); mark.castShadow = false; mark.scale.y = 1.5;
     return { id, g, mark, ...it, solids: land.solids.filter(s => s.kind === 'station' && s.id === id), at: { x: base.x + p.x, y: base.y + 1.1, z: base.z + p.z } };
   }), [green, bay] = parts; let open = 0; const guests = {}, beds = tend(green, station, green.at, PLACES.greenhouse.face);
   // Who is home sits in the bay, everyone in their own place. From a few steps away each of them is one still shape, which costs far less to draw.
-  const make = (id, size, seat) => { const g = group(bay.seats[seat], [0, 0, 0], id), live = modelOf(id), still = modelOf(id); if (geared.has(id)) { wear(id, live); wear(id, still); } live.g.scale.setScalar(size); still.g.scale.setScalar(size); still.pose?.(1.2, 0, { walked: 0, treat: '' }); g.add(live.g, still.g); bake(still.g); for (const q of [live.g, still.g]) q.traverse(o => { o.castShadow = q === still.g; }); return { g, live, still, place: seat, fly: FLIES.includes(id) }; };
+  const make = (id, size, seat) => { const g = group(bay.seats[seat], [0, 0, 0], id), live = modelOf(id), still = modelOf(id); const dressed = wears(id); if (dressed) { wear(id, live); wear(id, still); } live.g.scale.setScalar(size); still.g.scale.setScalar(size); still.pose?.(1.2, 0, { walked: 0, treat: '' }); g.add(live.g, still.g); bake(still.g); for (const q of [live.g, still.g]) q.traverse(o => { o.castShadow = q === still.g; }); return { g, live, still, dressed, place: seat, fly: FLIES.includes(id) }; };
   function settle(home, sick) {
     const want = seat(home); if (sick) want[sick.id] = 'table'; for (const id in guests) if (guests[id].place !== want[id]) { guests[id].g.removeFromParent(); delete guests[id]; }
+    for (const id in want) if (guests[id] && guests[id].dressed !== wears(id)) { guests[id].g.removeFromParent(); delete guests[id]; }
     for (const id in want) guests[id] ||= make(id, want[id] === 'table' ? sick.size : SIZE[id] || 1.15, want[id]);
   }
   return {

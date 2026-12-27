@@ -112,6 +112,8 @@ ERIS can walk onto the bay's deck. Friends rest there, each in a place that suit
 
 The workshop on the ship makes one piece of gear for each of the 24 partners, once ERIS has befriended that animal. It takes a bronze spring or a lodestone and two of something that grows on the animal's own world, and never uses up what a tool still needs. The animal wears it, in the bay and when it comes along. Gear doesn't count toward 100%.
 
+Each piece can be hidden and shown again, in the workshop or in the wildlife bay, and the workshop can do all of them at once. That only changes how the animal looks: hidden gear still works (`kit.plain`).
+
 | Skill | Gear | What it does |
 | --- | --- | --- |
 | Track | Bell collar | Finds things from 35 m further away |

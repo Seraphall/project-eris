@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { FISH, FIXTURES, PANE, PLANTER, makeFixtures } from '../src/ship/fixtures.js';
-import { GEAR, HOMES, PARTNERS, canMake, makeGear, met, needsOf, titleOf } from '../src/bay/gear.js';
+import { GEAR, HOMES, PARTNERS, canMake, makeGear, met, needsOf, showGear, titleOf } from '../src/bay/gear.js';
 import { SKILL } from '../src/bay/rules.js';
 import { CROPS, HELPERS, ITEMS, UPGRADES, homeOf, makeKit, makeStation } from '../src/station/rules.js';
 import { LIKES, RARES } from '../src/station/climate.js';
@@ -54,4 +54,8 @@ test('all gear sits on the animal: close to it, and not a second animal in size'
     const gear = []; made.g.traverse(o => { if (o.name === 'gear') gear.push(o); }); assert.ok(gear.length, id); const size = bare.getSize(new T.Vector3()).length(), all = new T.Box3(); made.g.updateMatrixWorld(true);
     for (const q of gear) { const b = new T.Box3().setFromObject(q); assert.ok(Number.isFinite(b.min.x) && !b.isEmpty(), id); all.union(b); } assert.ok(all.getSize(new T.Vector3()).length() < size * 1.05, `${id}: too big`); assert.ok(bare.clone().expandByScalar(size * .12).containsBox(all), `${id}: too far off`);
   }
+});
+test('gear that is hidden is still there, and stays hidden in the save', () => {
+  const kit = makeKit({ gear: ['dewback', 'pipfox'], plain: ['pipfox', 'mosshare', 3] }); assert.ok(kit.wears('dewback') && !kit.wears('pipfox') && !kit.wears('mosshare')); assert.deepEqual(kit.save().plain, ['pipfox']);
+  showGear(kit, 'dewback', false); showGear(kit, 'mosshare', false); const again = makeKit(kit.save()); assert.ok(!again.wears('dewback')); assert.ok(again.gear.has('dewback')); assert.deepEqual([...again.plain].sort(), ['dewback', 'pipfox']); showGear(again, 'dewback', true); assert.ok(again.wears('dewback'));
 });
