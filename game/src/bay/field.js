@@ -14,7 +14,7 @@ import { ITEMS } from '../station/rules.js';
 import { BUNDLES } from './bundles.js';
 import { layOut, makeSpots } from './layout.js';
 import { makeNursed } from './nursed.js';
-import { uncut } from '../nature/worlds.js';
+import { calm } from '../nature/worlds.js';
 import { BETTER } from './gear.js';
 import { finds } from './rules.js';
 import { wear as dress } from './wear.js';
@@ -25,7 +25,7 @@ const NEAR = 1.7, LOST = 13, SEEK = [45, 80], CALM = 9, WATCH = 2.6, PATIENCE = 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
 
 // wild(target): an animal that could still be befriended. at: the planet, for its water. modelOf: its models. shows(): is the base up?
-export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals, crops, body, eris, reach, shows, dust, places = bay.places || layOut(land, (x, z) => at.waterAt(x, z), (x, z) => uncut(bay.here, x, z)) }) {
+export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals, crops, body, eris, reach, shows, dust, places = bay.places || layOut(land, (x, z) => at.waterAt(x, z), (x, z) => calm(bay.here, x, z)) }) {
   bay.places = places;      // kept in the save, because water that comes and goes would change where there is room
   const wet = (x, z) => at.waterAt(x, z), loot = finds(crops, bay.helpers), name = id => byId[id].name.toLowerCase(), any = list => list[Math.floor(Math.random() * list.length)];
   const floor = (x, z, y) => { let f = land.heightAt(x, z); for (const s of land.solids) if (!s.off && covers(s, x, z, .05)) { const q = topAt(s, x, z); if (q <= y + .4 && q > f) f = q; } return f; };
@@ -77,7 +77,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   const start = (kind, to) => { a.job = { kind, to, t: 0, say: 0 }; a.stuck = 0; sound.play(a.id, { at: a, treat: true }); feel('happy', 1.6, .1); };
 
   // --- The hurt animals. Saves from before there were two of them don't know where the first one lies, so that is worked out again.
-  if (!places.first) places.first = layOut(land, wet, (x, z) => uncut(bay.here, x, z)).first || places.patient; let look = null; const where = () => (look ||= makeSpots(land, wet, [places.patient, places.first, ...places.mounds], (x, z) => uncut(bay.here, x, z)))();
+  if (!places.first) places.first = layOut(land, wet, (x, z) => calm(bay.here, x, z)).first || places.patient; let look = null; const where = () => (look ||= makeSpots(land, wet, [places.patient, places.first, ...places.mounds], (x, z) => calm(bay.here, x, z)))();
   const nursed = makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places: where });
 
   // --- Studies: watch an animal that is in the log, from a little way off and without moving

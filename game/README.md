@@ -114,6 +114,8 @@ ERIS can walk onto the bay's deck. Friends rest there, each in a place that suit
 
 Every planet has two hurt animals from the start, not far from the base: one that ERIS helps where it lies, and one that has to be carried to the bay. Both stay around as friends, with a coral band. After that more of them turn up, one at a time: about ten minutes of play apart, or soon after a later landing, and half as often once the planet is healed. Each lies somewhere else, is never the same trouble twice in a row, and waits until ERIS finds it. A wild one of its kind becomes a friend, and about one in four comes back later with something from the planet. Nothing here is needed to heal a planet or for the ending. Animals never die and never get worse.
 
+They lie down until they are well: `src/bay/lying.js` finds the legs of any animal and folds them. They keep away from hazards and from the homes of hostile animals (`calm` in `src/nature/worlds.js`).
+
 - **Look:** the scan says what can be seen, never what to do.
 - **Care:** ERIS does one thing by hand, with a close camera. There are four moves: hold something at the right distance, stroke places in the right order, wait for the right moment, and place what fits. If it goes wrong the animal flinches and that step starts again. Everything works with one thumb, or with left, right and one button. ERIS can step back at any time.
 - **Remedy:** only for those in the bay. Each of a planet's two plants helps against other troubles, and a remedy from the rare plant helps against all of them. The animal is well after a minute of play.
