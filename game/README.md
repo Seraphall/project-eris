@@ -268,7 +268,7 @@ Damage shows on ERIS: scuffs and soot that grow as the battery drops, frost when
 
 *Recharge in the pod* at the base fills the battery, and so does *Recharge in the cradle* in the ship's charging bay. Going back to the ship doesn't by itself, so the damage and the bars stay until then. Loading a game always starts with a full battery, because ERIS wakes up in the cradle. The workbench makes up to four more bars out of ancient parts that no tool needs any more.
 
-The rules are in `src/battery.js`, the sparks and the look in `src/hurt.js` and `concepts/eris/kit.js`, the pod scene in `src/charge.js`, and the cradle scene is `charge()` in `src/ship/ship.js`.
+The rules are in `src/battery.js`, the sparks and the look in `src/hurt.js` and `concepts/eris/kit.js`, the pod scene in `src/charge.js` (the mast goes down and the roof opens first, because ERIS is taller than the doorway), and the cradle scene is `charge()` in `src/ship/ship.js`.
 
 ## Nothing holds ERIS for good
 
