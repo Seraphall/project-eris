@@ -16,6 +16,8 @@ import { makeThin } from './danger/thin.js';
 import { buildThin } from './danger/thin-view.js';
 import { buildHollow } from './hollow/view.js';
 
+// The spot on a pond's bank that is nearest to ERIS. Measured from the middle of the pond, anything else around it would count as closer.
+const bank = (p, body) => { const way = () => Math.atan2(body.x - p.x, body.z - p.z); return { get x() { return p.x + Math.sin(way()) * p.r; }, y: p.y, get z() { return p.z + Math.cos(way()) * p.r; } }; };
 const NEEDS = { east: '', west: 'glider', south: 'light' };       // the tool each pond takes
 
 export const meadow = {
@@ -54,8 +56,8 @@ export const meadow = {
         ...PONDS.map(p => ({ text: 'Take a spring', part: 'spring', at: targets.find(t => t.id === 'pump' && t.x === p.pump[0] && t.z === p.pump[1]), r: 3, on: () => !!me.deployed && water.power === 0 && !taken.has(p.id), run() { taken.add(p.id); kit.gain('spring', 1); sound.play('raise', { at: { x: p.pump[0], z: p.pump[1] } }); ui.tell('A bronze spring', `The pump won't miss it. ERIS has ${kit.bag.spring}. The workbench on the ship can use ancient parts like this.`, { sec: 6 }); } })),
         // The hidden corner
         ...TURNERS.map((t, i) => ({ text: 'Turn the stone', only: 'turner' + i, at: { ...secret.turners[i] }, r: 1.9, on: () => !!me.deployed && kit.has('light') && !hollow.open, run() { const won = hollow.turn(i); sound.play('gate', { at: t }); if (!won) return; sound.play('slab', { at: t }); sound.play('complete'); feel('surprised', 4, .8); ui.tell('The blank wall sinks into the ground', 'There is green behind it.', { sec: 7 }); } })),
-        { text: 'Gather sedge seeds', only: 'sedgebed', at: { ...secret.targets.keeper }, r: 4.4, on: () => !!me.deployed && !hollow.seed && inside(body.x, body.z), run() { hollow.seed = true; sound.play('seeds'); feel('happy', 3, .4); ui.tell('Sedge seeds', 'Enough for all three ponds. They need a pond that is full.', { sec: 7 }); } },
-        ...PONDS.map(p => ({ text: 'Plant the sedge', only: 'sow-' + p.id, at: { x: p.x, y: p.y, z: p.z }, r: p.r + 2, on: () => !!me.deployed && hollow.seed && !hollow.sown.has(p.id) && water.full[p.id], run() { hollow.sow(p.id); sound.play('seeds'); sound.play('raise', { at: p, gain: .5 }); feel('love', 4, .8); const n = hollow.sown.size; ui.tell(n === PONDS.length ? 'Sedge at every pond' : 'The sedge takes hold', n === PONDS.length ? 'The valley looks the way it does in the hollow.' : `Blue heads open along the bank. ${n} of ${PONDS.length} ponds planted.`, { sec: 7 }); } })),
+        { text: 'Gather sedge seeds', only: 'sedgebed', at: { ...secret.targets.keeper }, r: 4.4, on: () => !!me.deployed && !hollow.seed && inside(body.x, body.z), run() { hollow.seed = true; kit.gain('sedge', PONDS.length); sound.play('seeds'); feel('happy', 3, .4); ui.tell('Sedge seeds', 'Three, now in the satchel: one for each pond in the valley. Stand beside a full pond to plant one.', { sec: 9 }); } },
+        ...PONDS.map(p => ({ text: 'Plant the sedge', only: 'sow-' + p.id, at: bank(p, body), r: p.r, on: () => !!me.deployed && hollow.seed && !hollow.sown.has(p.id) && water.full[p.id] && Math.hypot(p.x - body.x, p.z - body.z) < p.r + 2, run() { if (!hollow.sow(p.id)) return; kit.bag.sedge--; sound.play('seeds'); sound.play('raise', { at: p, gain: .5 }); feel('love', 4, .8); const n = hollow.sown.size; ui.tell(n === PONDS.length ? 'Sedge at every pond' : 'The sedge takes hold', n === PONDS.length ? 'The valley looks the way it does in the hollow.' : `Blue heads open along the bank. ${n} of ${PONDS.length} ponds planted.`, { sec: 7 }); } })),
       ],
       goal({ ui, kit, body, every, missing }) {
         const has = id => ui.log.has(id), n = PONDS.filter(p => water.full[p.id]).length;
@@ -64,8 +66,11 @@ export const meadow = {
           const read = STONES.filter(s => has(s.id)).length;
           if (hollow.open ? !has('kept') : false) return ['Look around the hidden hollow.', () => every('kept')];
           if (!hollow.open) return read < STONES.length ? [`Find writing on the blank stones: ${read} of ${STONES.length} read.`, () => STONES.filter(s => !has(s.id))] : ['Set the three turning stones, past the broken ring in the north-west.', () => TURNERS];
-          if (hollow.seed && hollow.sown.size < PONDS.length) return [`Plant the sedge at full ponds: ${hollow.sown.size} of ${PONDS.length}.`, () => PONDS.filter(p => !hollow.sown.has(p.id) && water.full[p.id])];
+          if (!hollow.seed) return ['Gather sedge seeds beside the tipping cup.', () => [secret.targets.keeper]];
         }
+        // With seeds in the satchel, a full pond without sedge comes first, also before the valley is well
+        const bare = PONDS.filter(p => water.full[p.id] && !hollow.sown.has(p.id));
+        if (hollow.seed && bare.length) return [`Plant sedge seeds beside a full pond: ${hollow.sown.size} of ${PONDS.length} planted.`, () => bare];
         if (water.healed) return ui.log.size === MEADOW.length ? 'The meadow is thriving, and the log is complete.' : [`The meadow is alive again. Finish the log: ${ui.log.size} of ${MEADOW.length}.`, missing];
         if (water.power > 0 && Object.values(water.ponds).some(k => k > .05)) return ['The pumps are draining the ponds.', () => [GATES.a]];
         const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r, south = () => VALVES;
