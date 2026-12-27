@@ -30,7 +30,7 @@ test('ERIS can get close enough to use everything, and to every ecodome', () => 
 });
 test('nobody gets into the cockpit, through the sealed door or out of the ship', () => {
   stuck.off = true; let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, inside = b => roomAt(b.x, b.z) || DOORS.some(d => Math.hypot(d.x - b.x, d.z - b.z) < 1.2) || Math.hypot(b.x - DOME.x, b.z - DOME.z) < DOME.r;
-  for (const s of [...Object.values(ROOMS).map(r => ({ x: r.x0 + 1.1, z: (r.z0 + r.z1) / 2 + .1 })), { x: 0, z: -10.4 }, { x: 1.75, z: -36.9 }, { x: .9, z: -28 }]) for (let k = 0; k < 24; k++) { const b = aboard(s), a = k / 24 * 6.283; for (let t = 0; t < 5; t += DT) { const w = a + (rnd() - .5) * .6; stepBody(b, { x: Math.sin(w) * 4.6, z: Math.cos(w) * 4.6, jump: rnd() < .06, hold: true }, DT); assert.ok(inside(b), `out at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`); } }
+  for (const s of [...Object.values(ROOMS).map(r => ({ x: r.x0 + (r === ROOMS.archive ? 2.6 : 1.1), z: (r.z0 + r.z1) / 2 + .1 })), { x: 0, z: -10.4 }, { x: 1.75, z: -36.9 }, { x: .9, z: -28 }]) for (let k = 0; k < 24; k++) { const b = aboard(s), a = k / 24 * 6.283; for (let t = 0; t < 5; t += DT) { const w = a + (rnd() - .5) * .6; stepBody(b, { x: Math.sin(w) * 4.6, z: Math.cos(w) * 4.6, jump: rnd() < .06, hold: true }, DT); assert.ok(inside(b), `out at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`); } }
   const c = SHIP_LAND.solids.filter(s => covers(s, SPOTS.cockpit.x, SPOTS.cockpit.z - .2)); assert.equal(c.length, 1); assert.equal(c[0].kind, 'wall');
 });
 test('the sealed door is shut until it is opened, and there is a room behind it', () => {

@@ -53,8 +53,8 @@ function sign(text, k) {
   const t = new T.CanvasTexture(c); document.fonts?.load('600 50px Oxanium').then(() => { x.clearRect(0, 0, 512, 72); x.fillText(text, 256, 40); t.needsUpdate = true; }, () => {});       // drawn again once the font is there
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.Mesh(new T.PlaneGeometry(2.6, .366), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: new T.Color('#cfe6ff').multiplyScalar(k) }));
 }
-// Windows: which wall they are in, and from where to where along it
-const WINDOWS = [['nav', 'x', 1, -4.9, -1.95], ['nav', 'x', 1, 1.95, 4.9], ['charge', 'z', -1, -35.9, -32.1], ['archive', 'z', -1, -24.2, -18.3], ['bay', 'x', 1, 7.3, 13.7], ['bay', 'z', 1, -24.2, -18.3], ['beyond', 'z', 1, -29.1, -26.9]], LOW = .95, HIGH = 2.8;
+// Windows: which wall they are in, from where to where along it, and where the bars are, if they aren't evenly spaced. The wide pane in the pod bay is the frost window.
+const WINDOWS = [['nav', 'x', 1, -4.9, -1.95], ['nav', 'x', 1, 1.95, 4.9], ['charge', 'z', -1, -35.9, -32.1], ['archive', 'z', -1, -24.2, -18.3], ['bay', 'x', 1, 7.3, 13.7, [8, 10.4, 12.05]], ['bay', 'z', 1, -24.2, -18.3], ['beyond', 'z', 1, -29.1, -26.9]], LOW = .95, HIGH = 2.8;
 const NICHES = [['charge', 'x', -1, SPOTS.cockpit.x - doorWide - .04, SPOTS.cockpit.x + doorWide + .04]];       // where a closed door is set into the wall
 const cutout = (list, w) => list.filter(v => v[0] === w.room && v[1] === w.along && v[2] === w.out);
 
@@ -78,7 +78,7 @@ export function buildRooms(root, body) {
       let from = p; for (const [m, n, y0, y1] of holes) { S(from, m, lo, hi, 0, TALL, along, panel()); if (y0) S(m, n, lo, hi, 0, y0, along, panel()); S(m, n, lo, hi, y1, TALL, along, panel()); from = n; } S(from, q, lo, hi, 0, TALL, along, panel());
       for (const [m, n] of shut ? [[a, shut[3]], [shut[4], b]] : [[a, b]]) { W(m, n, ...face(0, .05), 0, .16, along, dark()); W(m, n, ...face(0, .035), .16, .82, along, deep()); W(m, n, ...face(0, .06), .82, .88, along, shell()); }
       const n = Math.max(1, Math.round((b - a) / 1.75)), free = c => !holes.some(h => c > h[0] - .14 && c < h[1] + .14); for (let i = 0; i <= n; i++) { const c = a + (b - a) * i / n; if (free(c)) W(Math.max(a, c - .06), Math.min(b, c + .06), ...face(0, .08), 0, TALL - .19, along, shell()); }
-      if (hole) { const [, , , m, n] = hole; for (const [p, q, y0, y1] of [[m - .08, n + .08, LOW - .07, LOW + .05], [m - .08, n + .08, HIGH - .05, HIGH + .07], [m - .08, m + .05, LOW + .05, HIGH - .05], [n - .05, n + .08, LOW + .05, HIGH - .05]]) W(p, q, Math.min(...face(.09, 0), lo - (out < 0 ? .02 : 0)), Math.max(...face(.09, 0), hi + (out > 0 ? .02 : 0)), y0, y1, along, shell()); const k = Math.round((n - m) / 1.6); for (let i = 1; i < k; i++) { const c = m + (n - m) * i / k; W(c - .035, c + .035, (lo + hi) / 2 - .05, (lo + hi) / 2 + .05, LOW, HIGH, along, deep()); } }
+      if (hole) { const [, , , m, n, own] = hole; for (const [p, q, y0, y1] of [[m - .08, n + .08, LOW - .07, LOW + .05], [m - .08, n + .08, HIGH - .05, HIGH + .07], [m - .08, m + .05, LOW + .05, HIGH - .05], [n - .05, n + .08, LOW + .05, HIGH - .05]]) W(p, q, Math.min(...face(.09, 0), lo - (out < 0 ? .02 : 0)), Math.max(...face(.09, 0), hi + (out > 0 ? .02 : 0)), y0, y1, along, shell()); const k = Math.round((n - m) / 1.6); for (const c of own || Array.from({ length: k - 1 }, (_, i) => m + (n - m) * (i + 1) / k)) { W(c - .035, c + .035, (lo + hi) / 2 - .05, (lo + hi) / 2 + .05, LOW, HIGH, along, deep()); } }
     }
     W(w.from, w.to, ...face(0, .09), TALL - .2, TALL, along, shell()); W(w.from + .06, w.to - .06, ...face(.02, .07), TALL - .26, TALL - .2, along, lamp).castShadow = false;       // runs on above the doorways
     for (const g of w.gaps) S(g - doorWide, g + doorWide, lo, hi, DOOR, TALL, along, panel());
