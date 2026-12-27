@@ -55,15 +55,18 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
     }
     p.v += ((d > .15 && !p.treat ? .5 : 0) - p.v) * Math.min(1, dt * 5); if (d <= .15) return; const x = p.x + dx / d * p.v * dt, z = p.z + dz / d * p.v * dt; if (shut(x, z, p.y)) return stop(); p.x = x; p.z = z; p.walked += p.v * dt; turn(p, to + p.side, Math.min(1, dt * 4));
   }
+  // Wings that keep beating would go through ERIS, so they are held still in ERIS's arms: folded far enough to fit there, or else as flat as they get. Returns the moment of its own pose where they are like that
+  const folded = a => { let best = 0, low = 9; for (let t = 0; t < 8; t += .2) { a.lying.pose(t); a.g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(a.g), deep = (b.max.z - b.min.z) / 2, bad = deep < .3 ? deep - 1 : b.max.y - b.min.y; if (bad < low) { low = bad; best = t; } } return best; };
+  const held = a => a.lying.pose(a.fold === null ? clock * .4 : a.fold + Math.sin(clock * 1.3) * .03);
   // Up from the ground and into both arms. It rests on ERIS's palms, so it goes wherever they go.
   function lift(a, on) {
     carried = on ? a : null; arms = null; if (!on) { scene.add(a.g); a.g.scale.setScalar(a.size); return; }
-    a.g.getWorldPosition(was); a.g.getWorldQuaternion(turned); a.g.removeFromParent(); a.g.position.set(0, 0, 0); a.g.rotation.set(0, PI / 2, 0); a.g.scale.setScalar(a.size * .72); a.lying.pose(clock * .4); a.lap = cradle(a.g); arms = carrying(a.lap); a.up = 0;
+    a.g.getWorldPosition(was); a.g.getWorldQuaternion(turned); a.g.removeFromParent(); a.g.position.set(0, 0, 0); a.g.rotation.set(0, PI / 2, 0); a.g.scale.setScalar(a.size * .72); a.fold = a.fly ? folded(a) : null; held(a); a.lap = cradle(a.g); arms = carrying(a.lap); a.up = 0;
     lap.updateWorldMatrix(true, false); a.from = { at: lap.worldToLocal(was.clone()), turn: lap.getWorldQuaternion(new T.Quaternion()).invert().multiply(turned) }; a.flat = a.g.quaternion.clone(); lap.add(a.g);
   }
   function hold(a, dt) {
     lap.position.set(0, 0, 0); for (const h of hands) { h.updateWorldMatrix(true, false); lap.position.addScaledVector(eris.root.worldToLocal(h.localToWorld(palm.set(0, -.034, .055))), .5); }
-    a.up = Math.min(1, a.up + dt / .35); const k = a.up * a.up * (3 - 2 * a.up); a.g.position.lerpVectors(a.from.at, palm.set(...a.lap.at), k); a.g.quaternion.slerpQuaternions(a.from.turn, a.flat, k); a.g.scale.setScalar(a.size * lerp(1, .72, k)); a.lying.pose(clock * .4);
+    a.up = Math.min(1, a.up + dt / .35); const k = a.up * a.up * (3 - 2 * a.up); a.g.position.lerpVectors(a.from.at, palm.set(...a.lap.at), k); a.g.quaternion.slerpQuaternions(a.from.turn, a.flat, k); a.g.scale.setScalar(a.size * lerp(1, .72, k)); held(a);
   }
   const drop = () => { if (carried) lift(carried, false); }, about = () => [...actors, ...(turn_ ? [turn_] : [])], patient = () => bay.case === sick.c ? sick : turn_;
   // It is well: the prop goes, and it starts to walk about. `x, y, z` is where it is now.
