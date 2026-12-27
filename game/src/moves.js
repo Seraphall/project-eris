@@ -9,7 +9,7 @@ const STAND = {
   hip: [0, .62, 0], tilt: [0, 0, 0], bend: [0, 0, 0], look: [.04, 0, 0], ear: [0, .06], rock: [0],
   hand: pair(.3, .665, .05), elbow: pair(.6, 0, -1), dir: pair(.22, -1, .12), back: pair(1, 0, .1), curl: [[.18, .3, .1], [.18, .3, .1]], foot: [[-.1, 0, -.035], [.105, 0, .04]], knee: pair(.12, 0, 1),
 };
-const mix = (a, b, k) => Array.isArray(a) ? a.map((v, i) => mix(v, b[i], k)) : a + (b - a) * k;
+const mix = (a, b, k) => Array.isArray(a) ? a.map((v, i) => mix(v, b[i], k)) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(n => [n, mix(a[n], b[n], k)])) : a + (b - a) * k;
 const blend = (a, b, k) => Object.fromEntries(Object.keys(STAND).map(n => [n, mix(a[n] ?? STAND[n], b[n] ?? STAND[n], k)]));
 const at = (t, ...stops) => {       // a value or a list that passes through [time, value] stops, resting at each
   if (t <= stops[0][0]) return stops[0][1];
@@ -71,7 +71,7 @@ export const MOVES = {
   } },
   // Up from where it lies, with both hands under it
   lift: { sec: 1.4, hit: .55, close: true, pose(t, h) {
-    const y = clamp(h, .25, 1), k = smooth(.8, .3, y), under = low(k, { ...HELD, ...wide, hand: pair(.1, y - .04, .33), look: [.2, 0, 0] }), up = { ...HELD, hip: [0, .6, -.03], bend: [-.05, 0, 0], look: [.16, 0, 0], ear: [0, 0], hand: pair(.1, .9, .24) };
+    const y = clamp(h, .14, 1), k = smooth(.8, .3, y), under = low(k, { ...HELD, ...wide, hand: pair(.1, y - .04, .33), look: [.2, 0, 0] }), up = { ...HELD, hip: [0, .6, -.03], bend: [-.05, 0, 0], look: [.16, 0, 0], ear: [0, 0], hand: pair(.1, .9, .24) };
     return through(t, [0, STAND], [.34, under], [.56, under], [.95, up], [1.2, up], [1.4, { ...HELD, look: [.12, 0, 0] }]);
   } },
   place: { sec: 1.5, hit: .75, close: true, pose(t, h) {
@@ -109,18 +109,33 @@ const DO = {
 };
 export const moveOf = (text, own) => own || DO[text] || DO[text.split(' ')[0]] || 'press';
 
-// --- Meeting animals. These go on for as long as the meeting does; t: seconds into it.
+// --- Hands on an animal. at: the place where it is touched, in robot space, and up: the way its surface faces there. Both come from touch.js.
+const unit = ([x, y, z]) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], within = ([x, y, z]) => [clamp(x, -.36, .36), clamp(y, .06, 1.24), clamp(z, .1, .5)];
+const PALM = .055, THICK = .036;       // metres from the wrist to the middle of the palm, and from there to its skin
+// A hand laid flat on something. gap: how far over it. ahead: which way the fingers point, as far as the surface lets them
+function laid({ at, up }, { gap = 0, ahead = [0, 0, 1], curl = [.1, .14, .1], side = -1 } = {}) {
+  const n = unit(up), k = dot(ahead, n), dir = unit(ahead.map((v, i) => v - n[i] * k)); return { hand: within(at.map((v, i) => v - dir[i] * PALM + n[i] * (THICK + gap))), elbow: [side * .7, -.5, -.3], dir, back: n, curl };
+}
+// The body that goes with a hand at a height h: standing, down on the haunches, or bent right down to the ground
+const NEAR = { hip: [0, .58, -.02], tilt: [.06, -.1, 0], bend: [.12, -.08, 0], look: [.12, -.04, .06], ear: [0, .1], foot: [[-.12, 0, .06], [.12, 0, -.08]], knee: [[-.2, .2, 1], [.2, .1, 1]] };
+const stoop = (h, both = false) => blend({ ...NEAR, ...(both && { tilt: [.1, 0, 0], bend: [.16, 0, 0] }) }, mix({ ...DOWN, hip: [0, .27, -.08], tilt: [.14, 0, 0], bend: [.32, 0, 0], look: [.1, 0, .04], ear: [0, 0] }, { ...DOWN, hip: [0, .24, -.12], tilt: [both ? .36 : .46, 0, 0], bend: [both ? .5 : .72, 0, 0], look: [-.35, 0, .04], ear: [0, .1] }, smooth(.52, .2, h)), smooth(.86, .5, h));
+const body = (h, both) => { const { hand, elbow, dir, back, curl, ...rest } = stoop(h, both); return { ...rest, look: [clamp(rest.look[0] + (.8 - h) * .25, -.4, .4), rest.look[1], rest.look[2]] }; }, spare = h => { const k = smooth(.86, .5, h), a = hung(1); return mix(a, REST_KNEE, k); };
+const FRONT = { at: [-.15, .95, .4], up: [0, 1, 0] };
+
+// --- Meeting animals. These go on for as long as the meeting does; t: seconds into it. spot: where the hand goes, { at, up }.
 const wave = (t, k = 1) => ({ ...arms({ hand: [-.42 + sin(t * 9) * .06 * k, 1.18, .1], elbow: [-1, -.7, 0], dir: [-.2 + sin(t * 9) * .55 * k, 1, .1], back: [0, .1, -1], curl: [.02, .02, .05] }), bend: [0, 0, -.05], look: [.04, 0, .1], ear: [0, -.1] });
 export const MEET = {
   wave: t => wave(t),
-  knock: t => ({ ...arms({ hand: [-.18, 1.08, .17 + .16 * max(beat(t % 1.5, .1, .3), beat(t % 1.5, .36, .56))], elbow: [-.8, -.9, -.1], dir: [.05, 1, .25], back: [0, .25, -1], curl: fists[0] }), look: [.16, 0, .12], ear: [0, 0] }),
-  // Down low with the palm up, and the food on it
-  low: () => low(1, { hip: [0, .27, -.1], look: [.1, -.05, .05], ear: [0, 0], ...arms({ hand: [-.15, .34, .36], elbow: [-.8, -.3, -.2], dir: [.05, -.05, 1], back: [-.1, -1, .05], curl: [.15, .2, .1] }, REST_KNEE) }),
+  // Knuckles on a shell
+  knock: (t, { at } = FRONT) => { const h = at[1], up = .06 - .06 * max(beat(t % 1.5, .1, .3), beat(t % 1.5, .36, .56)); return { ...body(h), ...arms({ hand: within([at[0], h + .035 + up, at[2] - .075]), elbow: [-.8, -.1, -.3], dir: [.05, -.35 + up * 4, 1], back: [0, 1, .3], curl: fists[0] }, spare(h)) }; },
+  // The palm up, and the food on it, right under the animal's mouth
+  offer: (t, { at } = FRONT) => ({ ...body(at[1]), ...arms({ hand: within([at[0], at[1] - FOOD - .02, at[2] - .065]), elbow: [-.7, -.6, -.2], dir: [.05, -.12, 1], back: [-.05, -1, -.12], curl: [.05, .08, .1] }, spare(at[1])) }),
   // A perch for something with wings: the arm up, the rest dead still
-  perch: () => ({ ...arms({ hand: [-.16, 1.1, .33], elbow: [-.6, -.9, -.2], dir: [.05, .12, 1], back: [-.1, -1, .15], curl: [0, .35, .3] }), bend: [-.04, -.06, 0], look: [-.02, -.12, .05], ear: [0, 0], foot: [[-.12, 0, .03], [.12, 0, -.05]] }),
-  // head: where the animal's head is, in robot space
-  pet: (t, head) => ({ hip: [0, .58, -.02], tilt: [.06, -.1, 0], bend: [.12, -.08, 0], look: [.12, -.04, .1], ear: [0, .1], ...arms({ hand: head ? [clamp(head[0], -.26, .02), clamp(head[1] + .16, .78, 1.16), clamp(head[2] - .06, .22, .42)] : [-.16, 1, .32], elbow: [-.7, -.7, -.2], dir: [.05, -.2, 1], back: [-.1, 1, .25], curl: [.3, .4, .15] }), foot: [[-.12, 0, .06], [.12, 0, -.08]], knee: [[-.2, .2, 1], [.2, .1, 1]] }),
+  perch: () => ({ ...arms({ hand: [-.17, 1, .37], elbow: [-.6, -.9, -.2], dir: [.05, .06, 1], back: [-.1, -1, .08], curl: [0, .12, .1] }), bend: [.04, -.06, 0], look: [-.02, -.12, .05], ear: [0, 0], foot: [[-.12, 0, .03], [.12, 0, -.05]] }),
+  pet: (t, { at, up } = FRONT) => ({ ...body(at[1]), ...arms(laid({ at, up: [up[0], max(.5, up[1]), up[2]] }), spare(at[1])) }),
 };
+// Where things sit in a hand that is held palm up, seen from the wrist: the food, and the feet of something that has landed
+export const FOOD = .045, PERCH = [0, -.034, .08];
 
 // --- On the way. Laid over the pose for walking, falling and so on.
 // A breaststroke. p: 0 to 1, and the pull starts at 0, together with its sound. v: metres per second
@@ -181,5 +196,7 @@ export const goodbye = t => wave(t, 1);
 export const rising = t => { const push = { hip: [0, .4, -.1], tilt: [.34, 0, 0], bend: [.3, 0, 0], look: [.1, 0, 0], ear: [0, .5], hand: pair(.24, .3, -.08), elbow: pair(1, .2, -.6), dir: pair(.1, -1, .1), curl: cup, foot: pair(.11, 0, .06) }, p = through(t, [0, push], [.3, push], [.62, STAND], [1.1, STAND]); p.look = [p.look[0], p.look[1] + sin(t * 24) * .3 * beat(t, .55, 1.05), 0]; return p; };
 // Bent over an ecodome with its hands on its knees, by a share k
 export const leaning = k => blend(STAND, { hip: [0, .56, -.13], tilt: [.4, 0, 0], bend: [.34, 0, 0], look: [-.38, 0, 0], ear: [0, 0], hand: pair(.17, .43, .14), elbow: pair(1, .3, -.3), dir: pair(-.1, -.7, .6), back: pair(.3, .5, .8), curl: cup, foot: pair(.13, 0, 0), knee: pair(.25, 0, 1) }, k);
-// Looking after a hurt animal, with both hands at it. y, z: how high and how far ahead they are. low: 1 down on the haunches, 0 standing
-export const tending = (t, { y, z, low: k }) => low(k, { ...HELD, tilt: [.1 + .04 * k, 0, 0], bend: [.16 + k * .1, 0, 0], look: [.2, sin(t * .8) * .05, sin(t * .6) * .04], ear: [0, .1], hand: pair(.12, y, z).map(([a, b, c], i) => [a, b + sin(t * 1.7 + i) * .006, c]), dir: pair(-.3, -.15, .95), back: pair(.5, .8, .1), ...(k ? {} : { foot: pair(.12, 0, -.02) }) });
+// Looking after a hurt animal, with both hands at it. h: how high it is. spots: where the hands go, [right, left]. gaps: how far each of them is from it. holds: the right hand has hold of something from above
+export const tending = (t, { h, spots, gaps, holds }) => { const [r, l] = spots.map((s, i) => laid(s, { gap: gaps[i] + sin(t * 1.7 + i) * .004, side: i ? 1 : -1, ahead: [i ? -.3 : .3, 0, 1], curl: holds && !i ? [.9, 1, .5] : undefined })); return { ...body(h, true), look: [lerp(-.3, .24, smooth(.15, .5, h)), sin(t * .8) * .05, sin(t * .6) * .04], ear: [0, .1], ...arms(r, l) }; };
+// An animal lying across both arms. c: how it lies, from cradle() in touch.js
+export const carrying = c => { const z = clamp(.15 + min(c.deep, .22) - PALM, .19, .31), y = .85 - clamp(c.tall - .22, 0, .3) * .5; return { ...HELD, hand: [[-c.wide - .03, y + c.up[0], z], [c.wide + .03, y + c.up[1], z]], dir: pair(-.5, 0, .85), back: pair(0, -1, 0), curl: [[.1, .12, .1], [.1, .12, .1]], bend: [-.05, 0, 0], look: [.16, 0, 0] }; };

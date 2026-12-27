@@ -38,20 +38,25 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
 
   // --- The partner
   let a = null, gear = [], shown = '', ui = null, feel = () => {}, store = () => {}, clock = 0;
-  const spot = { x: 0, y: -99, z: 0 };
+  const spot = { x: 0, y: -99, z: 0, get a() { return a; } };
   function appear() {      // beside and a little behind ERIS
     for (const w of [2.6, -2.6, PI, 1.6, -1.6, 0]) { const x = body.x + Math.sin(a.face + w) * 1.5, z = body.z + Math.cos(a.face + w) * 1.5; if (!shut(x, z, body.y)) { Object.assign(a, { x, z }); break; } if (w === 0) Object.assign(a, { x: body.x, z: body.z }); }
     a.y = floor(a.x, a.z, body.y + .4); a.show = 0; a.stuck = 0; a.v = 0;
   }
   function swap(id) {
     a?.g.removeFromParent(); a = null; gear = []; shown = id; if (!id) return; const made = modelOf(id), { g, pose } = made; if (kit.gear.has(id)) { dress(id, made); g.traverse(o => { if (o.name === 'gear') gear.push(o); }); } const size = BIG.includes(id) ? .85 : 1; g.scale.setScalar(size); scene.add(g); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    a = { id, g, pose, size, fly: FLIES.includes(id), seed: 3, walked: 0, yaw: 0, face: 0, v: 0, x: 0, y: 0, z: 0, show: 0, on: true, job: null, treat: '', side: SWIFT.includes(id) ? PI / 2 : 0, stuck: 0 }; appear();
+    a = { id, g, pose, size, fly: FLIES.includes(id), seed: 3, walked: 0, yaw: 0, face: 0, v: 0, x: 0, y: 0, z: 0, show: 0, on: true, friend: true, helper: true, target: spot, call: null, near: false, job: null, treat: '', side: SWIFT.includes(id) ? PI / 2 : 0, stuck: 0 }; appear();
   }
   // One step toward a place. It feels its way round what is in the way, and gives up after a while. Returns how far it still is.
   function walk(to, speed, dt, gap = .15) {
     const dx = to.x - a.x, dz = to.z - a.z, d = Math.hypot(dx, dz), want = d > gap ? Math.min(speed, (d - gap) * 3 + .2) : 0; a.v += (want - a.v) * (1 - Math.exp(-dt * 7)); if (d <= gap || a.v < .03) return d; const yaw = Math.atan2(dx, dz);
     for (const w of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9]) { const q = yaw + w * (a.hand || 1), x = a.x + Math.sin(q) * a.v * dt, z = a.z + Math.cos(q) * a.v * dt, look = a.fly ? .1 : .3; if (!a.fly && shut(x + Math.sin(q) * look, z + Math.cos(q) * look, a.y)) continue; if (w) a.stuck += dt; else a.stuck = Math.max(0, a.stuck - dt * .5); a.x = x; a.z = z; a.walked += a.v * dt; turn(a, q + a.side, 1 - Math.exp(-dt * 8)); return d; }
     a.stuck += dt * 2; a.v = 0; a.hand = -(a.hand || 1); return d;
+  }
+  // To where ERIS's hand waits for it, and then it stays there
+  function come(to, dt) {
+    const dx = to.x - a.x, dz = to.z - a.z, d = Math.hypot(dx, dz), high = a.fly ? Math.abs(to.y - a.y) : 0; if (d > .6 && !a.near && !a.fly) { walk(to, 2.8, dt); return; }
+    const go = Math.min(d, dt * Math.max(.5, Math.min(2.6, d * 6))); if (d > .001) { a.x += dx / d * go; a.z += dz / d * go; } a.walked += go; a.v = 0; turn(a, to.yaw, 1 - Math.exp(-dt * 6)); a.near = d < .25 && high < .25 && Math.cos(to.yaw - a.yaw) > .9;
   }
   const rest = () => { const top = Math.max(floor(a.x, a.z, a.y), wet(a.x, a.z) - .12); return a.fly ? Math.max(top + .9, body.y + 1.25) + Math.sin(clock * 1.7) * .12 : top; };
   const more = () => bay.studied(a.id) ? 1 : 0, geared = () => kit.gear.has(a.id);
@@ -97,8 +102,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   }
 
   const uses = (game, care) => [
-    { get text() { return a && bay.skill === 'track' ? `Ask the ${name(a.id)} to search` : a ? `Pet the ${name(a.id)}` : ''; }, only: 'partner', quiet: true, move: 'look', at: spot, r: 2.4, on: () => !!a && shows() && !a.job, run() {
-      if (bay.skill !== 'track') { a.treat = 'pet'; a.pet = 1.8; sound.play(a.id, { at: a, treat: true }); return feel('love', 2, .2); }
+    { get text() { return a && bay.skill === 'track' ? `Ask the ${name(a.id)} to search` : a ? `Pet the ${name(a.id)}` : ''; }, only: 'partner', quiet: true, move: 'look', at: spot, r: 2.4, on: () => !!a && shows() && !a.job, get meet() { return bay.skill !== 'track'; }, pet: true, run() {       // petted the same way as any friend, see meet() in pals.js
       const near = ok => targets.filter(t => t.on !== false && byId[t.id] && ok(t) && (!at.sees || at.sees(t))).map(t => ({ t, d: Math.hypot(t.x - body.x, t.z - body.z) })).filter(q => q.d < SEEK[more()] + (geared() ? BETTER.seek : 0) && q.d > 1).sort((x, y) => x.d - y.d)[0], list = near(t => !ui.log.has(t.id)) || near(wild);       // with nothing left to scan close by, it looks for animals that are still wild
       if (list) { start('track', list.t); ui.tell('It has a scent', `Follow the ${name(a.id)}. It waits when ERIS falls behind.`, { keep: false, sec: 5 }); } else { a.treat = 'pet'; a.pet = 1.4; feel('confused', 2.2, .1); ui.tell('Nothing new here', `The ${name(a.id)} turned in a circle and sat down. Everything close by is in the log already, and nothing here is still wild. Or it is hiding.`, { keep: false, sec: 6 }); }
     } },
@@ -123,10 +127,10 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
       if (a) {
         a.g.visible = up; if (up) {
           a.face = game.me.yaw; const d = dist(a, body), away = body.gliding || body.carry || !body.grounded && Math.abs(a.y - body.y) > 3; a.show = Math.min(1, a.show + dt * 2.5);
-          if (!a.job && !away && (d > LOST || Math.abs(a.y - body.y) > 3.2 && body.grounded || a.stuck > 1.6 && d > 3)) appear();
+          if (!a.call) a.near = false; if (!a.job && !a.call && !away && (d > LOST || Math.abs(a.y - body.y) > 3.2 && body.grounded || a.stuck > 1.6 && d > 3)) appear();
           if (a.pet > 0 && (a.pet -= dt) <= 0) a.treat = '';
-          if (a.job) { a.job.t += dt; const j = a.job; if (!JOBS[j.kind](j, dt)) { a.job = null; a.treat = ''; } } else if (d > NEAR + (a.v > .1 ? 0 : .9)) walk(body, Math.max(1.6, Math.min(6.2, Math.hypot(body.vx, body.vz) * 1.08 + (d - NEAR) * .8)), dt, NEAR); else { a.v *= Math.exp(-dt * 8); a.stuck = 0; }
-          const y = a.job?.lift ?? rest(); a.y += (y - a.y) * (Math.abs(y - a.y) > 4 && !a.job ? 1 : Math.min(1, dt * (a.job?.lift !== undefined ? 5 : 12))); a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, a.size * smooth(0, 1, a.show))); if (a.life) a.life.tall = 1; pose(a, dt, t + 3, body);
+          if (a.job) { a.job.t += dt; const j = a.job; if (!JOBS[j.kind](j, dt)) { a.job = null; a.treat = ''; } } else if (a.call) come(a.call, dt); else if (d > NEAR + (a.v > .1 ? 0 : .9)) walk(body, Math.max(1.6, Math.min(6.2, Math.hypot(body.vx, body.vz) * 1.08 + (d - NEAR) * .8)), dt, NEAR); else { a.v *= Math.exp(-dt * 8); a.stuck = 0; }
+          const y = a.job?.lift ?? (a.fly && a.call ? a.call.y : rest()); a.y += (y - a.y) * (Math.abs(y - a.y) > 4 && !a.job ? 1 : Math.min(1, dt * (a.job?.lift !== undefined ? 5 : 12))); a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, a.size * smooth(0, 1, a.show))); if (a.life) a.life.tall = 1; pose(a, dt, t + 3, body);
           Object.assign(spot, { x: a.x, y: a.y + (a.fly ? 0 : .35), z: a.z }); body.hush = bay.skill === 'calm' && d < CALM + more() * 5 + (geared() ? BETTER.calm : 0);
         }
       }

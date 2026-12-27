@@ -329,11 +329,11 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     const v = way > 0 ? 1.9 : -1.1; return { x: ux * v, z: uz * v };
   }
   // What ERIS's body does this frame: { act, pose, ... } for eris.update(). What the poses look like is in moves.js.
-  const head = new T.Vector3(), beasts = hub ? [] : [...life.all, ...(nature?.animals || [])];
+  const beasts = hub ? [] : [...life.all, ...(nature?.animals || [])];
   function bodily(dt, { i, menu, kept, v, run, wet, deep }) {
     if (care?.open) return { act: 'rest', pose: care.pose(clock), steady: .6 };
     if (me.down) return body.grounded || body.swimming ? { act: 'sit', still: true } : { act: 'fall' };
-    const { grip, act: does } = body.grip ? body : { act: me.act }, air = me.air > .05, busyHands = holding();
+    const { grip, act: does } = body.grip ? body : { act: me.act }, air = me.air > .05, busyHands = holding(), full = busyHands && (field?.nursed.arms || HELD);
     // Moments and idles give way to anything else
     const still = body.grounded && !grip && !me.act && v < .3 && i.power < .15 && !i.jump && (!menu.open || kept);
     if (me.emote && !still) { if (me.emote.name === 'doze' && me.emote.t > 3) feel('surprised', 1.2, 0); me.emote = null; }
@@ -350,12 +350,11 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (grip) return { act: grip.climb > .78 ? 'rest' : grip.climb ? 'climb' : grip.wall ? 'wall' : 'hang' };
     if (body.gliding) return { act: 'glide', pose: gliding(clock, me.bank, body.vy < 0 && !planet.land.rise?.(body) ? smooth(1.5, .5, body.y - floorAt(body.x, body.z, body.y)) : 0) };
     if (body.swimming && air) return { act: 'swim', pose: swim(me.stroke, Math.hypot(body.vx, body.vz)) };
-    if (air) return { act: body.vy > 0 && !body.carry ? 'jump' : 'fall', pose: body.carry ? dangle(clock) : busyHands ? HELD : undefined };
+    if (air) return { act: body.vy > 0 && !body.carry ? 'jump' : 'fall', pose: body.carry ? dangle(clock) : busyHands ? full : undefined };
     if (does?.kind === 'scan') return { act: 'scan' };
-    if (does?.kind === 'use') return does.t === 0 && does.near > 0 ? { act: me.go > .1 ? 'go' : 'rest', pose: busyHands ? HELD : undefined, steady: busyHands ? 1 : 0, face: 'neutral' } : { act: 'rest', pose: does.move.pose(does.t, does.thing.at.y - body.y), face: 'neutral' };
+    if (does?.kind === 'use') return does.t === 0 && does.near > 0 ? { act: me.go > .1 ? 'go' : 'rest', pose: busyHands ? full : undefined, steady: busyHands ? 1 : 0, face: 'neutral' } : { act: 'rest', pose: does.move.pose(does.t, (does.thing.low ?? does.thing.at.y) - body.y), face: 'neutral' };
     if (does?.kind === 'meet') {
-      let at = null; if (does.pose === 'pet') { const h = does.a.g?.getObjectByName('head'); if (h) { const p = eris.root.worldToLocal(h.getWorldPosition(head)); at = [p.x, p.y, p.z]; } }
-      return { act: does.pose, pose: MEET[does.pose]?.(does.t, at), face: does.pose === 'wave' || does.pose === 'knock' ? 'happy' : undefined };
+      return { act: does.pose, pose: MEET[does.pose](does.t, does.spot || undefined), face: does.pose === 'wave' || does.pose === 'knock' ? 'happy' : undefined };
     }
     if (does) return { act: does.pose };
     if (me.emote) {
@@ -363,7 +362,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
       const side = m.look && Math.atan2(m.look.x - body.x, m.look.z - body.z) - me.yaw; return { act: e.on || 'rest', pose: e.pose(m.t, m.look ? Math.atan2(Math.sin(side), Math.cos(side)) : 0), shut: e.shut?.(m.t), tool: e.tool?.(m.t), face: e.face };
     }
     const moving = me.go > .1, act = moving ? run > .4 ? 'run' : 'go' : me.still > 25 && !view.first && !menu.open && !wet && !busyHands ? 'sit' : 'rest';
-    if (busyHands) return { act, pose: HELD, steady: 1 };
+    if (busyHands) return { act, pose: full, steady: 1 };
     if (deep > .6) return { act, pose: wade(-Math.cos(me.phase / .62 * Math.PI) * me.go), steady: .8 };
     if (under > .3 && battery.stage < 3) return { act, face: 'surprised' };
     if (battery.stage > 2) return { act, pose: moving ? { bend: [.16, 0, Math.sin(me.phase / .62 * Math.PI) * .09], ear: [0, .5] } : act === 'rest' ? { bend: [.2, 0, .07], look: [.16, 0, .06], ear: [0, .6] } : undefined, face: 'speechless' };

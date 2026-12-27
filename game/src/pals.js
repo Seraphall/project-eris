@@ -3,8 +3,11 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
+import { clamp, lerp, smooth } from './level.js';
+import { PERCH } from './moves.js';
 import { sound } from './sound.js';
 import { ITEMS, TREATS } from './station/rules.js';
+import { placeOn, places } from './touch.js';
 
 const { mat, add, group } = ERIS, HEAR = 48, COME = 26, STAY = 7, MEET = 13;                        // how far the sound emitter carries, seconds an animal has to get here when it is called and how long it waits, and seconds before one that was offered something gives up
 const PICK = {
@@ -21,7 +24,7 @@ const PICK = {
   lanternkelp: { item: 'pearls', n: 2, text: 'Collect pearls', title: 'Kelp pearls', note: 'They float, and they glow. Rillotters roll them around for a while before they eat them.' },
   nightbell: { item: 'nectar', n: 2, text: 'Collect nectar', title: 'Nightbell nectar', note: 'Moonharts drink this straight from the flower. Hold some out and stand still.' },
 };
-// eats: what wins it over. fly: lands on the hand. small: ERIS bends down to it. treat: what it does once they are friends. far: how close ERIS has to be. gap: where it stops, in metres from ERIS. hold: seconds it stays.
+// eats: what wins it over. fly: lands on the hand. small: ERIS bends down to it. treat: what it does once they are friends. far: how close ERIS has to be. gap: about how much room it takes in front of ERIS, in metres. Where exactly it stops comes from its own model, see touch.js. hold: seconds it stays.
 const PET = {
   dewback: { eats: 'seeds', offer: 'Offer seeds', again: 'Pet the dewback', likes: 'Likes threadgrass seeds', far: 6, gap: 1.72, hold: 2.8, won: 'It ate from ERIS\'s hand. This dewback won\'t run from ERIS any more, and it likes to be petted.' },
   skitter: { small: true, treat: 'wave', eats: 'juice', offer: 'Offer juice', again: 'Wave hello', likes: 'Likes thirstbulb juice', far: 4.5, gap: .66, hold: 2.6, won: 'It came right up for a drink. Wave to this skitter and it will wave back.' },
@@ -57,7 +60,7 @@ const PET = {
 };
 // The rare ones that are only met hurt, see bay/hurts.js: once they are well, they come when ERIS says hello
 const RARE = { hopper: { small: true, gap: .7 }, hushowl: { gap: .95 }, foamgull: { small: true, gap: .85 }, thawgoose: { gap: 1 }, kitefinch: { small: true, gap: .7 }, rooftern: { small: true, gap: .8 } }; for (const id in RARE) Object.assign(RARE[id], { again: 'Say hello', far: 4.5, hold: 2.6 });
-export const kindOf = a => a.nursed ? a.hurt ? null : PET[a.id] || RARE[a.id] : PET[a.id];       // how ERIS meets an animal, or null: a hurt one has to be looked after first
+export const kindOf = a => a.nursed && a.hurt ? null : PET[a.id] || (a.nursed || a.helper) && RARE[a.id];       // how ERIS meets an animal, or nothing: a hurt one has to be looked after first. helper: the partner from the bay
 export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));
 
 // modelOf: the planet's models, to know how tall each animal is. kit holds the satchel. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
@@ -67,6 +70,16 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   // nursed: the first two hurt animals of the planet, which are friends once they are well. See bay/nursed.js, which hands them over.
   const nursed = [], everyone = () => [...life.all.filter(a => PET[a.id]), ...nursed], tally = id => { const kind = everyone().filter(a => a.id === id); return [kind.filter(a => a.friend).length, kind.length]; }; ui.setFriends(id => { const t = tally(id); return t[1] ? t : null; });
   const tame = life.all.filter(a => PET[a.id]), wild = () => everyone().filter(a => !a.friend);
+
+  // Where each kind is touched. The hand waits a little to ERIS's right, and the animal comes up until its mouth or its head is there.
+  const known = {}, touchOf = id => known[id] ??= places(modelOf(id)), SIDE = .15, spot = { at: new T.Vector3(), up: new T.Vector3() };
+  // Once it is close, it takes the last small step, so that what is left between the two closes on its own. Works on the animal itself, because each planet has its own way of bringing it here.
+  function join(m, dt) {
+    const { a, touch, base } = m, root = eris.root; if (!a.near && !m.stay) { const h = touch.high * a.g.scale.y + a.y - base.y; m.spot.at[1] += (h - m.spot.at[1]) * (1 - Math.exp(-dt * 6)); return; }
+    placeOn(a, touch, root, spot.at, spot.up); const k = 1 - Math.exp(-dt * (m.food ? 7 : 9)); m.spot.at[1] += (spot.at.y - m.spot.at[1]) * k; ['x', 'y', 'z'].forEach((n, i) => { m.spot.up[i] += (spot.up[n] - m.spot.up[i]) * k; });
+    const far = Math.hypot(m.spot.at[0] - spot.at.x, m.spot.at[2] - spot.at.z), go = Math.min(1, dt * Math.min(4, .6 / Math.max(far, .01))), dx = (m.spot.at[0] - spot.at.x) * go, dz = (m.spot.at[2] - spot.at.z) * go, s = Math.sin(root.rotation.y), c = Math.cos(root.rotation.y), x = dx * c + dz * s, z = dz * c - dx * s;
+    if (Math.hypot(m.off.x + x, m.off.z + z) > .7) return; m.off.x += x; m.off.z += z; a.x += x; a.z += z; a.walked += Math.hypot(x, z);
+  }
 
   // What ERIS holds out, sitting in the palm
   const hand = eris.root.getObjectByName('hand'), held = Object.fromEntries(Object.keys(BAG).map(k => [k, group(hand, [0, k === 'seeds' ? -.035 : -.045, .05], k)])), at = new T.Vector3();
@@ -131,16 +144,20 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
     // Meeting an animal: ERIS holds out a hand, it comes over, and the two spend a moment together
     meet(thing, body) {
       if (called?.a === thing.at.a) called = null; else release();
-      const a = thing.at.a, c = kindOf(a), food = !a.friend && c.eats, small = c.small || !c.fly && a.size < .8;
-      return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: Math.atan2(a.x - body.x, a.z - body.z), gap: a.id === 'dewback' ? (small ? 1.22 : food ? c.gap : c.gap - .12) : c.gap, pose: c.fly ? 'perch' : small ? food ? 'low' : c.treat === 'wave' ? c.again.startsWith('Knock') ? 'knock' : 'wave' : 'reach' : food ? 'offer' : 'pet' };       // offer and reach are poses in eris.js, the others are in moves.js
+      const a = thing.at.a, c = kindOf(a), food = !a.friend && c.eats, wave = c.treat === 'wave' && !food && !thing.pet, knock = wave && c.again.startsWith('Knock'), touch = c.fly || wave && !knock ? null : touchOf(a.id)[food ? 'eat' : 'pet'], size = a.size || 1, ahead = touch ? lerp(.36, .42, smooth(.25, .5, touch.high * size)) : 0;       // low down the arm doesn't reach as far
+      return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: Math.atan2(a.x - body.x, a.z - body.z), touch, base: body, off: { x: 0, y: 0, z: 0 }, gap: touch ? ahead + touch.ahead * size : c.gap,
+        spot: touch && { at: [-SIDE, touch.high * size + (a.y || body.y) - body.y, ahead], up: [0, 1, 0] }, pose: c.fly ? 'perch' : knock ? 'knock' : wave ? 'wave' : food ? 'offer' : 'pet' };       // the poses are MEET in moves.js, and spot is where the hand goes
     },
     // Returns true while the meeting goes on
     step(m, dt, body, stop) {
       const { a, c } = m, end = () => { a.call = null; a.treat = ''; a.wait = 2.5; for (const g of Object.values(held)) g.visible = false; return false; };
       if (stop || !a.on || m.t > (m.stay ? MEET * 2 : MEET)) return end();       // also when it came close and was then kept away
-      if (c.fly) { hand.getWorldPosition(at); a.call = { x: at.x + Math.sin(m.yaw) * .11, y: at.y + .035, z: at.z + Math.cos(m.yaw) * .11, yaw: m.yaw + 2.4 }; }
-      else { const s = Math.sin(m.yaw), k = Math.cos(m.yaw), x = body.x - k * .15, z = body.z + s * .15; a.call = { x: x + s * m.gap, z: z + k * m.gap, yaw: m.yaw + Math.PI, drop: a.y - body.y }; }
-      if (a.near && m.t > .7) { if (!m.stay) greet(m); m.stay += dt; a.treat = m.food ? 'eat' : c.treat || 'pet'; }
+      if (c.fly) {       // its underside comes down on the palm, whatever else moves it up and down there
+        const { off } = m, { sole } = touchOf(a.id); hand.updateWorldMatrix(true, false); hand.localToWorld(at.set(...PERCH)); if (a.near) { const k = Math.min(1, dt * 5); a.g.updateWorldMatrix(false, false); a.g.localToWorld(spot.at.set(0, sole, 0)); for (const n of ['x', 'y', 'z']) off[n] = clamp(off[n] + (at[n] - spot.at[n]) * k, -.3, .3); }
+        a.call = { x: at.x + off.x, y: at.y - sole * a.g.scale.y + off.y, z: at.z + off.z, yaw: m.yaw + 2.9 };       // facing ERIS, so that its wings stay out of ERIS's face
+      }
+      else { const s = Math.sin(m.yaw), k = Math.cos(m.yaw), x = body.x - k * SIDE, z = body.z + s * SIDE; if (m.touch) join(m, dt); a.call = { x: x + s * m.gap + m.off.x, z: z + k * m.gap + m.off.z, yaw: m.yaw + Math.PI, drop: a.y - body.y }; }
+      if (a.near && m.t > .7) { if (!m.stay) greet(m); m.stay += dt; a.treat = m.food ? 'eat' : m.thing.pet ? 'pet' : c.treat || 'pet'; }
       for (const n in held) held[n].visible = m.food === n && m.stay < c.hold * .7;
       if (m.stay > c.hold * .7 && !m.done) {
         m.done = true; love(a, 4); sound.play(a.friend ? 'heart' : 'friend'); if (m.food) bag[m.food]--;

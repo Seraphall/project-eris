@@ -10,6 +10,7 @@ import { buried, covered } from '../sight.js';
 import { sound } from '../sound.js';
 import { BIG } from '../station/seats.js';
 import { label } from '../device.js';
+import { feel } from '../touch.js';
 import { makeCare } from './care.js';
 import { STICKS, buildProp, buildSpot, buildTool } from './props.js';
 
@@ -60,6 +61,20 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
     }
     Object.assign(spot, { x: a.x, y: a.place.y, z: a.z, az: best.az, side: best.s }); Object.assign(stand, { x: best.X, y: best.y, z: best.Z, yaw: Math.atan2(a.x - best.X, a.z - best.Z) });
   }
+  // Where ERIS's hands go: the side of the animal that faces ERIS, a little right and left of its middle. ERIS moves up until they reach it.
+  const robot = new T.Object3D(), AT = .38, FAR = .5, ROOM = { low: .3, high: .24 }, THICK = { ember: .11, ice: .1, fibre: .09, kelp: .09 };       // metres: how far ahead the hands work, and at most, how much room ERIS leaves for its knees and its chest, and how much room what they hold takes
+  function grasp() {
+    const { half: h, trouble } = a, place = () => { robot.position.set(stand.x, stand.y, stand.z); robot.rotation.y = stand.yaw; robot.updateMatrixWorld(); }; place(); a.g.updateWorldMatrix(true, true); const mid = robot.worldToLocal(V.set(a.mid.x, a.mid.y, a.mid.z).applyAxisAngle(UP, turned()).add(a.g.position)).clone(), high = Math.min(mid.y + Math.max(h.y, .1) + .35, 1.5);
+    // how close ERIS's own body can get: what of the animal stands nearest in its way
+    const back = Math.min(.1, mid.z - Math.max(h.x, h.z) - .4), near = (x, y) => feel(a.lying.root, robot, [x, y, back], [0, 0, 1])?.at.z ?? 9, wall = Math.min(...[-.16, 0, .16].flatMap(x => [.1, .3, .5, .7, .9].map(y => near(x, y)))), low = mid.y + h.y < .5, clear = wall - (low ? ROOM.low : ROOM.high);
+    // from over ERIS's side down onto the animal, first at its upper half, and closer to its middle where there is nothing. What is too far in from there is touched on the side it turns to ERIS instead
+    const hands = [-1, 1].map(s => {
+      let best = null; for (const wide of [.13, .1, .07, .04, .01]) { const x = mid.x * .6 + s * wide; for (const y of [.35, .6, .1, -.2, -.5]) { const from = [x, high, Math.min(.1, mid.z - .3)], hit = feel(a.lying.root, robot, from, [0, mid.y + h.y * y - high, mid.z - from[2]]); if (hit && (trouble.bay || hit.at.z - clear < FAR)) return hit; best ||= hit; }
+        if (!trouble.bay) for (const y of [.85, .75, .95, .65, .55, .45, .35, .25, .15]) { const hit = feel(a.lying.root, robot, [x, y, back], [0, 0, 1]); if (hit && hit.at.z - clear < FAR) return hit; } }
+      return best || { at: new T.Vector3(mid.x * .6 + s * .1, mid.y, mid.z), up: new T.Vector3(0, .7, -.7) };
+    });
+    const reach = Math.min(hands[0].at.z, hands[1].at.z) - AT, step = trouble.bay ? clamp(reach, 0, .17) : clamp(Math.min(reach, clear), -.6, .9), [x, z] = side(stand.yaw, step); stand.x += x; stand.z += z; place(); a.grip = { y: a.g.position.y, top: mid.y + h.y, mid: mid.z - step, spots: hands.map(({ at, up }) => ({ at: [at.x, at.y, at.z - step], up: up.toArray() })) };
+  }
   const turned = () => spot.az + spot.side * (PI / 2 - (ride ? .5 : a.trouble.care.kind === 'stroke' ? .12 : .55));       // which way the animal faces
 
   // The places to stroke, in front of the camera
@@ -76,7 +91,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
   const across = by => { if (care.kind === 'place') { sel = clamp(sel + by, 0, 2); return; } const list = order().filter(i => !care.gone[i]), i = list.indexOf(sel); if (list.length) sel = list[clamp(i + by, 0, list.length - 1)]; };
 
   function start(actor, done) {
-    a = actor; onDone = done; a.prop ||= buildProp(a); care = makeCare(a.trouble); tool = a.trouble.tool ? buildTool(scene, a.trouble.tool) : null; over = shake = mood = a.reach = 0; sel = 0; drawn = ''; care.lock = true; fingers.clear(); sliding = null; if (a.g.parent !== scene) scene.add(a.g); a.g.visible = true; a.g.scale.setScalar(a.size);
+    a = actor; onDone = done; a.prop ||= buildProp(a); care = makeCare(a.trouble); tool = a.trouble.tool ? buildTool(scene, a.trouble.tool) : null; over = shake = mood = a.reach = 0; a.grip = null; sel = 0; drawn = ''; care.lock = true; fingers.clear(); sliding = null; if (a.g.parent !== scene) scene.add(a.g); a.g.visible = true; a.g.scale.setScalar(a.size);
     name.textContent = byId[a.id].name; look.textContent = a.trouble.look; press.replaceChildren(el('kbd'), el('span', { textContent: a.trouble.button })); press.firstChild.dataset.act = 'use'; how.textContent = care.how; hud.dataset.kind = care.kind; hud.hidden = false; document.body.classList.add('caring'); label(hud); slow = 0; marked = false; near = still() ? 1 : near; pips.replaceChildren(...Array.from({ length: care.steps }, () => el('i')));
     settle(); press.setAttribute('aria-label', a.trouble.button); sound.play(a.id, { at: a, gain: .7 });
   }
@@ -121,11 +136,11 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
       // The animal
       const flinch = c.sore > 0 ? c.sore / 1.1 : 0, calm = c.done ? 1 : c.kind === 'beat' || c.kind === 'creep' ? +!!c.calm : c.kind === 'cover' ? +(c.near > 1) : c.kind === 'hold' ? +!!c.inside : 1; mood += (calm - mood) * Math.min(1, dt * 8); slow += dt * lerp(2.2, .5, mood) * (c.sore ? 2 : 1); shake = Math.max(0, shake - dt * 1.6); const j = still() ? 0 : Math.sin(t * 38) * .02 * shake, lean = c.kind === 'place' && a.trouble.care.what === 'stone' && !c.done ? TILT[c.want] : [0, 0], [ex, ez] = side(spot.az, -.06 * flinch);
       a.prop?.set(c, dt, t); a.lean ||= [0, 0]; for (const k of [0, 1]) a.lean[k] += (lean[k] - a.lean[k]) * Math.min(1, dt * 4); const y = spot.y + (a.fly ? .06 : 0) + (a.prop?.lift || 0) + (c.done && over ? Math.abs(Math.sin(over * 6)) * .05 * (1 - smooth(.8, 1.6, over)) : 0);
-      a.g.position.set(spot.x + j - ex, y, spot.z - ez); a.g.rotation.set(a.lean[0], turned(), a.lean[1] + j, 'YXZ'); a.lying.pose(slow, { treat: c.done ? 'pet' : '', rest: c.kind === 'beat' ? calm : 1, tuck: a.id === 'knockshell' ? 1 - c.share : 0 }); Object.assign(a, { x: spot.x, y, z: spot.z });
+      a.g.position.set(spot.x + j - ex, y, spot.z - ez); a.g.rotation.set(a.lean[0], turned(), a.lean[1] + j, 'YXZ'); if (!a.grip) { for (let k = 0; k < 90; k++) a.lying.pose(slow, { rest: 1 }); grasp(); } a.lying.pose(slow, { treat: c.done ? 'pet' : '', rest: c.kind === 'beat' ? calm : 1, tuck: a.id === 'knockshell' ? 1 - c.share : 0 }); Object.assign(a, { x: spot.x, y, z: spot.z });
       for (const [n, s] of spots.entries()) { s.k += ((c.gone[n] ? 0 : 1) - s.k) * Math.min(1, dt * 9); s.g.scale.setScalar(Math.max(.001, s.k)); s.g.position.copy(s.p).x += j; }
       // ERIS's hands, and what is in them
       const most = c.kind === 'hold' ? c.p : c.kind === 'creep' ? c.share : c.down || c.kind === 'beat' && c.fill ? 1 : c.kind === 'stroke' || c.kind === 'place' ? .5 : .2, want = c.sore ? 0 : c.done ? .1 : most; a.reach += (want - a.reach) * Math.min(1, dt * 9);
-      if (tool) { const [fx, fz] = side(spot.az, -h.x * .4), up = a.mid.y + h.y + .08 + (1 - a.reach) * .3; tool.visible = !c.done; const held = a.trouble.tool !== 'shade'; if (held) { const [hx, hz] = side(spot.az, -lerp(h.x + .3, h.x + .04, a.reach)); tool.position.set(spot.x + hx, spot.y + Math.min(a.mid.y + h.y * .5, .42), spot.z + hz); } else tool.position.set(spot.x + fx, spot.y + up, spot.z + fz); tool.rotation.y = spot.az + Math.sin(t) * .2; }
+      if (tool) { tool.visible = !c.done; const hand = eris.root.getObjectByName('hand'), by = a.trouble.tool === 'shade'; hand.updateWorldMatrix(true, false); tool.position.set(0, by ? -.05 : -.034 - THICK[a.trouble.tool] / 2, by ? .06 : .065); hand.localToWorld(tool.position); if (by) tool.position.y -= .09; tool.rotation.y = spot.az + Math.sin(t) * .2; }       // in ERIS's right hand
     },
     // Runs after the camera has been placed: goes up to the animal, and back again afterward. w, h: the screen
     film(view, w, h) {
@@ -137,6 +152,10 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
       const k = smooth(0, 1, near); cam.position.lerp(eye, k); cam.quaternion.slerp(Q, k); cam.updateMatrixWorld(); if (care) draw(cam, w, h);
     },
     // ERIS's place and pose while it is at it
-    pose(t) { const y = a.trouble.bay ? .98 : clamp(a.mid.y + a.half.y * .9, .2, .8); return tending(t, { y: y + (tool ? (1 - a.reach) * .16 : 0), z: lerp(.26, ride ? .46 : .38, a.reach), low: a.trouble.bay ? 0 : 1 }); },
+    pose(t) {
+      if (!a.grip) return; const { spots, y, top, mid } = a.grip, up = a.g.position.y - y, off = 1 - a.reach, shade = tool && a.trouble.tool === 'shade', at = spots.map(s => ({ at: [s.at[0], s.at[1] + up, s.at[2]], up: s.up }));
+      if (shade) at[0] = { at: [-.08, top + .16 + off * .22, clamp(mid, .3, .42)], up: [0, 1, 0] };       // held over the animal by its handle, and the other hand stays with it
+      return tending(t, { h: Math.min(at[0].at[1], at[1].at[1]), spots: at, gaps: [shade ? 0 : (tool ? THICK[a.trouble.tool] : 0) + off * .09, shade ? .005 : .005 + off * .07], holds: shade });
+    },
   };
 }
