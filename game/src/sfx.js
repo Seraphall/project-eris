@@ -187,6 +187,7 @@ export const EFFECTS = {
   puffkit(s, { treat }) { const n = treat ? 4 : 2; for (let i = 0; i < n; i++) { const f = s.rnd(1250, 1650); s.tone([f, f * 1.28, f * 1.1], { at: i * .13, len: .09, attack: .012, gain: .06, type: 'triangle', echo: .2 }); } if (treat) s.tone([420, 470, 440], { at: .5, len: .7, hold: .4, attack: .1, gain: .05, vib: [24, 30] }); },
   ribbonray(s) { const f = s.rnd(720, 880); s.tone([f, f * 1.5, f * 1.33], { len: .7, hold: .2, attack: .12, gain: .045, echo: .7 }); s.hiss([700, 1300, 600], { len: .5, attack: .14, gain: .035, q: 1.2 }); },
   cloudwhale(s) { s.tone([82, 110, 98, 73], { len: 4.2, hold: 2, attack: .8, gain: .24, type: 'triangle', cut: 600, vib: [3, 12], echo: .9 }); s.tone([164, 247, 196, 147], { at: .3, len: 3.6, hold: 1.4, attack: .9, gain: .07, vib: [3.4, 14], echo: .9 }); },
+  wellnewt(s) { for (let i = 0; i < 2; i++) bubble(s, s.rnd(900, 1500), i * .13, .04); s.tone([1900, 1500], { at: .28, len: .09, gain: .025, echo: .7 }); },
   dripnewt(s) { for (let i = 0; i < 3; i++) bubble(s, s.rnd(600, 1100), i * .1, .05); s.tone([1400, 1900], { at: .3, len: .07, gain: .03, echo: .5 }); },
   // --- The frozen world
   ember(s) { s.hiss([500, 1700, 700], { len: .4, gain: .14, attack: .03, q: .8 }); s.grains(9, .5, [1600, 4800], { gain: .1, len: .02 }); s.bells([587, 880], .09, { at: .12, len: .6, gain: .06, echo: .35 }); },

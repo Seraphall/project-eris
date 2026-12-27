@@ -305,6 +305,8 @@ None of these is needed to heal a world, and each one gives a sign before it hur
 
 **Thin ground** is dried mud over a hollow. A plate carries ERIS for about a second, cracks, and then breaks with the ones around it. Running gets across, standing still or landing from a jump doesn't. The fall takes less than a bar, and a slope leads back up. The mud dries over again once ERIS is far away. Rules and places are in `src/danger/thin.js`, the look in `src/danger/thin-view.js`.
 
+**The dry lake** in the east of Sedgemere is thin ground on a larger scale, with an old cistern under it. The grey plates are the heads of the cistern's pillars and never give way, the pale ones break in half the time, and some are gone already. Across it is a shelf with two finds, which can't be reached any other way. Whoever falls through lands in the cistern, with three more finds and a door that only opens from the inside and stays open. Nothing down there is needed to heal the valley, but the five finds are part of the log. Places are in `src/danger/thin.js` (`LAKE`, `PILLARS`, `HOLES`) and `src/danger/cistern.js`, the look in `src/danger/cistern-view.js`.
+
 **The other five dangers** are in `src/danger/hazards.js`: where they are, how long the sign lasts and what a hit costs. `hazards-view.js` draws them, and `DANGER` in `src/nature/nature.js` has the words and sounds. Trees, rocks and plants keep clear of them through `offHazard()`.
 
 ## Nothing holds ERIS for good

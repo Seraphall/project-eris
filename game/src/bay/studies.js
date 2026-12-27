@@ -11,6 +11,7 @@ export const STUDIES = {
   cupsnail: ['Drinks from its own shell by leaning back.', 'Tucks in and becomes a cup.', 'Shares water by tipping a little into a neighbour\'s shell.'],
   tuftling: ['Eats every third seed and plants the rest by accident.', 'Sleeps in a ball, and grass grows out of the top.', 'Others follow it around, because it is soft to lie against.'],
   ridgeclaw: ['Scrapes the salt off dry stones, one stone at a time.', 'Sleeps with one claw up, just in case.', 'Two of them wave at each other from far away, and leave it at that.'],
+  wellnewt: ['Walks round the pool one way, and then back the other way.', 'Holds its gills still just before a drop lands.', 'Sleeps with its tail in the water, so that it notices when there is less.'],
   wren: ['Picks things out of the spray without getting wet.', 'Naps behind the water, where it is loudest.', 'The whole family has to agree before anyone moves.'],
   // Hostile until they are friends
   rootboar: ['Turns the ground over with its tusks and eats what glows.', 'Lies down with one ear flat on the soil.', 'Two of them hum through the ground, too low to hear.'],

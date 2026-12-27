@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KINDS, REST, makeRage } from '../src/danger/temper.js';
-import { BACK, BULBS, DEPTH, HOLDS, PANS, makeThin, offThin, plates } from '../src/danger/thin.js';
+import { BACK, BULBS, DEPTH, HOLDS, LAKE, PANS, PILLARS, SHELF, WEAK, makeThin, offThin, plates, spot } from '../src/danger/thin.js';
+import { atDoor, below, door, makeCistern } from '../src/danger/cistern.js';
 import { fallHarm } from '../src/battery.js';
 import { VALLEY, heightAt, solids } from '../src/level.js';
 import { floorAt, makeBody, stepBody } from '../src/physics.js';
@@ -36,7 +37,7 @@ test('hostile animals live on open ground, away from the base, each other and wh
 
 const run = (thin, body, wish, sec) => { const seen = []; for (let t = 0; t < sec; t += dt) { stepBody(body, wish, dt); seen.push(...thin.step(dt, body)); } return seen; };
 test('thin ground carries ERIS at a run, and breaks under it when it stands still', () => {
-  for (const p of PANS) {
+  for (const p of PANS.filter(p => !p.lake)) {
     const thin = makeThin(), b = makeBody(p.x - p.dz * 6.5, p.z + p.dx * 6.5); const seen = run(thin, b, { x: p.dz * 5, z: -p.dx * 5 }, 2.6); assert.ok(!seen.some(e => e.fall), 'it held'); assert.ok(b.y > p.y - 1.5);
     thin.reset(); const c = makeBody(p.x, p.z); assert.ok(Math.abs(c.y - p.y) < .1); let high = c.y; const fell = run(thin, c, { x: 0, z: 0 }, HOLDS + 2); assert.ok(fell.some(e => e.crack !== undefined) && fell.some(e => e.fall)); assert.ok(c.grounded && Math.abs(c.y - (p.y - DEPTH)) < .3, `at ${c.y - p.y}`); const harm = fallHarm(high - c.y); assert.ok(harm > 10 && harm < 30);
     // and there is a way out
@@ -45,9 +46,29 @@ test('thin ground carries ERIS at a run, and breaks under it when it stands stil
   }
 });
 test('the plates close the whole hollow, and nothing else stands on them', () => {
-  makeThin(); for (const p of PANS) for (let a = 0; a < 6.28; a += .05) for (let r = 0; r < p.r; r += .15) { const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; assert.ok(floorAt(x, z, p.y + .1) > p.y - .35, `${x}, ${z}`); }
+  makeThin(); for (const p of PANS.filter(p => !p.lake)) for (let a = 0; a < 6.28; a += .05) for (let r = 0; r < p.r; r += .15) { const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; assert.ok(floorAt(x, z, p.y + .1) > p.y - .35, `${x}, ${z}`); }
   for (const s of solids) if (s.kind === 'tree' || s.kind === 'rock') assert.ok(offThin(s.x, s.z)); for (const [x, z] of BULBS) assert.ok(PANS.some(p => Math.abs(heightAt(x, z) - p.y + DEPTH) < .3));
   for (const [x, z] of WORLDS.meadow.plots) assert.ok(offThin(x, z, 4));
+});
+
+// Runs from place to place on the lake, given as [along, across]
+const cross = (thin, b, way, speed = 4.4) => { const seen = []; for (const [u, v] of way) { const g = spot(LAKE, u, v); for (let i = 0; i < 400 && Math.hypot(g.x - b.x, g.z - b.z) > .35; i++) { const d = Math.hypot(g.x - b.x, g.z - b.z); stepBody(b, { x: (g.x - b.x) / d * speed, z: (g.z - b.z) / d * speed }, dt); seen.push(...thin.step(dt, b)); } } return seen; };
+const ROUTE = [[7.5, 4.8], [4, 4.8], [1.4, 2.2], [-.8, 2], [-4.4, 1.4], [-6.5, .6], [-9.5, 0]], from = (u, v) => { const g = spot(LAKE, u, v); return makeBody(g.x, g.z); };
+test('ERIS can run across the dry lake to the shelf, and there is no way around it', () => {
+  const thin = makeThin(), b = from(9.5, 5); cross(thin, b, ROUTE); assert.ok(Math.hypot(b.x - SHELF.x, b.z - SHELF.z) < SHELF.r + .5 && Math.abs(b.y - LAKE.y) < .2, `at ${b.x}, ${b.y}, ${b.z}`);
+  // Walking around the shore from either side ends at the hills
+  for (const side of [-1, 1]) { thin.reset(); const w = from(8.6, side * 6); for (let a = .6; a < 3; a += .12) cross(thin, w, [[Math.cos(a) * (LAKE.r + 1.6), side * Math.sin(a) * (LAKE.r + 1.6)]].map(p => p), 3); assert.ok(Math.hypot(w.x - SHELF.x, w.z - SHELF.z) > SHELF.r + .5, `walked around to ${w.x}, ${w.z}`); }
+  makeThin();
+});
+test('the heads of the pillars hold, and the pale plates hold less long than the others', () => {
+  const thin = makeThin(); for (const p of PILLARS) { const b = makeBody(p.x, p.z); assert.ok(Math.abs(b.y - LAKE.y - .06) < .1); assert.equal(run(thin, b, { x: 0, z: 0 }, 5).length, 0); }
+  const timed = holds => { thin.reset(); const q = plates.find(p => p.holds === holds && p.pan === 0 && Math.hypot(p.x - LAKE.x, p.z - LAKE.z) < 6), b = makeBody(q.x, q.z); for (let t = 0; t < 3; t += dt) { stepBody(b, { x: 0, z: 0 }, dt); if (thin.step(dt, b).some(e => e.fall)) return t; } return 9; }; assert.ok(timed(WEAK) < timed(HOLDS) - .3); makeThin();
+});
+test('falling through the lake lands in the cistern, and its door lets ERIS out, but not in', () => {
+  const thin = makeThin(), b = from(1, -2.6); let high = b.y; run(thin, b, { x: 0, z: 0 }, 3); assert.ok(below(b)); const harm = fallHarm(high - b.y); assert.ok(harm > 10 && harm < 25);
+  door.off = false; cross(thin, b, [[3, .4], [7.5, 0], [12, 0]], 3); assert.ok(below(b) && atDoor(b), 'the door is shut'); const o = from(13, 0); cross(thin, o, [[8, 0]], 3); assert.ok(!below(o) && atDoor(o), 'from outside too');
+  door.off = true; cross(thin, b, [[12, 0], [18, 0]], 3); assert.ok(!below(b) && Math.abs(b.y - heightAt(b.x, b.z)) < .1); assert.ok(Math.hypot(b.x - LAKE.x, b.z - LAKE.z) > LAKE.r + 8, 'walked up the slope'); door.off = false; makeThin();
+  assert.deepEqual(makeCistern({ open: true, met: 'x' }).save(), { open: true, met: false }); assert.deepEqual(makeCistern(null).save(), { open: false, met: false });
 });
 
 // ERIS on flat ground for `sec` seconds: everything the hazard did. at(t) is where it is and how fast it goes
