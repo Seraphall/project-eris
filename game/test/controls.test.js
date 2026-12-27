@@ -43,3 +43,7 @@ test('a menu gets the controller to itself, and directions repeat', () => {
 });
 test('a button that is being picked does nothing else', () => { const { pad, heard, now } = rig(); let got = null; now(G()); now(G([0])); pad.capture = n => { got = n; pad.capture = null; }; now(G([0])); assert.equal(got, null); now(G()); now(G([3])); assert.equal(got, 3); now(G([3])); assert.deepEqual(heard, ['jump']); assert.equal(binds.of('pad', 'jump')[0], 0); });
 test('the highlight goes to the closest box that way', () => { const B = (x, y, w = 40, h = 20) => ({ left: x, right: x + w, top: y, bottom: y + h }), boxes = [B(0, 40), B(50, 40), B(0, 80, 90), B(50, 0)]; assert.equal(toward(B(0, 0), boxes, 'down'), 0); assert.equal(toward(B(0, 0), boxes, 'right'), 3); assert.equal(toward(boxes[2], boxes, 'up'), 0); assert.equal(toward(boxes[2], boxes, 'down'), -1); });
+
+test('an action that is newer than the kept controls takes nothing away', () => {
+  const kept = { keys: { mute: ['KeyV'] }, pad: { mute: 11 } }, b = makeBinds(); b.load({ get: () => JSON.stringify(kept), set() {} }); assert.deepEqual(b.of('keys', 'mute'), ['KeyV']); assert.deepEqual(b.of('keys', 'eyes'), []); assert.deepEqual(b.of('pad', 'mute'), [11]); assert.deepEqual(b.of('pad', 'eyes'), []);
+});

@@ -24,3 +24,4 @@ test('places are right after hiding, moving and a pose that was only tried', () 
   const scene = new T.Scene(), a = new T.Group(), b = new T.Group(); scene.add(a); a.add(b); b.position.x = 1; const x = () => (settle(scene), b.matrixWorld.elements[12]); assert.equal(x(), 1); a.position.x = 2; assert.equal(x(), 3); a.visible = false; a.position.x = 5; x(); a.visible = true; assert.equal(x(), 6);
   a.rotation.z = 1; b.updateWorldMatrix(true, false); a.rotation.z = 0; assert.equal(x(), 6); a.position.x = 9; scene.updateMatrixWorld(); a.position.x = 5; assert.equal(x(), 6);
 });
+test('an unseen part still casts its shadow', () => { const s = setup(); s.count(); s.parts[0].unseen = true; assert.equal(s.count(), 3 * BOX); assert.equal(s.b.made[0].count[1], 4 * BOX); s.parts[0].unseen = false; assert.equal(s.count(), 4 * BOX); });

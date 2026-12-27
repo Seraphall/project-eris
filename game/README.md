@@ -77,6 +77,7 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 | Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick | Right stick |
 | Call a far animal, with the sound emitter | Click it, then E | Tap it, then Call | Bumpers, then X |
 | Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu | Triggers, or ERIS's menu |
+| Through ERIS's eyes | V, or zoom in all the way and then once more | Pinch in all the way and then once more, or ERIS's menu | Right stick pressed, or zoom in all the way and then once more |
 | Close a message | Its X, or Escape | Its X | B; once more lets go of the target |
 | Have ERIS point the way | Q, or click the goal | Tap the goal | D-pad up |
 | Collection log | L, or the book button | Book button | View |
@@ -94,6 +95,8 @@ Labels follow what was used last: keys, touch, or the buttons of an Xbox, PlaySt
 Buttons also work while a thumb is on the joystick. Browsers don't make a click out of a second finger, so `src/tap.js` does.
 
 The camera keeps the distance and angle you choose. Things between it and ERIS turn see-through, and on the ship the walls in front of a room drop away. `src/veil.js` picks what fades, and the materials in `concepts/eris/kit.js` do the fading. Only the ground stops the camera.
+
+Through ERIS's eyes, the stick steps sideways and back instead of turning ERIS, zooming in further magnifies up to five times, and nothing turns see-through. Auto-target only takes what is on the screen there, and also picks what is right ahead further away. The view stays there for climbing, gliding and swimming; only ERIS's menu, treating a hurt animal and the scenes show ERIS from outside. On a wall, up on the stick stays up while ERIS looks around. The camera follows the head slowly, and not at all while walking, so that it doesn't bob. `src/camera.js` has the way in and out, and `src/eyes.js` where the eyes are, what is hidden and the edge of the visor.
 
 What stands in front of something keeps it from being targeted, by tapping, by the next-target button and by auto-target (`src/sight.js`). It works with the solids of a level, so scenery that should hide things needs a solid, and a tree's solid needs `crown`, which says where its leaves are. Things that have turned see-through can be looked through.
 
@@ -649,6 +652,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/soundscape.js`: wind, water, machines and animal calls in the meadow
 - `src/portraits.js`: pictures for the log
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu
+- `src/eyes.js`: looking through ERIS's eyes
 - `src/binds.js`: which key or controller button does what, and the rules for changing it, with no rendering. A new action needs a line in `ACTIONS` and an answer in `act()` in `src/input.js`
 - `src/pad.js`, `src/menus.js`: reading a controller, and moving the highlight in menus with it or with keys
 - `src/controls.js`, `src/device.js`, `src/glyphs.js`: the Controls page, what the labels on screen show, and the drawings of buttons

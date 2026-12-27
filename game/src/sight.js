@@ -23,12 +23,13 @@ function crown(s, eye, way) { if (!s.crown) return null; const [r, low, high, le
 const part = (s, t, r) => { const d = Math.hypot(s.x - t.x, s.z - t.z), wide = s.type === 'cyl' ? s.r : Math.max(s.hx, s.hz); return t.y > s.y0 - .3 && t.y < s.y1 + .9 && (s.id && s.id === t.id || s.kind === t.id && d < r + wide || d < Math.max(.3, r, wide * .5) && wide < r * 2 + .6); };
 
 // Does something solid cover the target t on the way from `eye` to the point p? r: how wide the target is, because what is that close to it doesn't cover it.
+// What the camera itself is in, such as the leaves of a low tree, covers nothing.
 // faded: the solids that are see-through right now. Walls of a ship's room (`shell`) are left out, because the ship knows which room can be seen.
 export function covered(eye, p, t, r = .45, faded = null) {
   const x = p.x - eye.x, y = p.y - eye.y, z = p.z - eye.z, far = Math.hypot(x, y, z) || 1e-6, way = { x: x / far, y: y / far, z: z / far }, end = far - r - .15;
   return land.solids.some(s => {
     if (s.off || s.shell || s.clear || faded?.get(s) > .5) return false; const hit = through(s, eye, way), top = crown(s, eye, way);
-    return (hit && hit[0] < end && hit[1] - hit[0] > .08 || top && top[0] < end) && !part(s, t, r);
+    return (hit && hit[0] > 0 && hit[0] < end && hit[1] - hit[0] > .08 || top && top[0] > 0 && top[0] < end) && !part(s, t, r);
   });
 }
 // Does the ground itself rise between the camera and the target?

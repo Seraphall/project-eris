@@ -1,6 +1,6 @@
 // Draws many small moving parts at once. ERIS alone is about eighty meshes, and every mesh is one more order from the processor to the graphics chip, twice
 // with its shadow. This copies parts of the same material into one mesh, and a table says where each part is. The parts stay in the scene and are posed as
-// before; they are only no longer drawn one by one. Whatever changes about a part (hidden, taken away, another material) is noticed in the same frame.
+// before; they are only no longer drawn one by one. A part marked `unseen` only casts its shadow. Whatever changes about a part (hidden, taken away, another material) is noticed in the same frame.
 import * as T from 'three';
 
 // Three.js can bend a mesh between four bones, and works all four out for every point. A part follows one place, so one is enough. Nothing else here has bones.
@@ -79,7 +79,7 @@ export function makeBundle(scene, sun) {
       eye.setFromMatrixPosition(cam.matrixWorld); const box = sun.shadow.camera, wide = Math.hypot(box.right, box.top); at.setFromMatrixPosition(sun.target.matrixWorld); way.setFromMatrixPosition(sun.matrixWorld).sub(at).normalize();
       parts.forEach((p, i) => {
         const { o } = p, loose = o.material !== p.material || o.geometry !== p.geometry || o.castShadow !== p.casts || p.material.transparent; if (loose !== p.loose || o.layers.mask !== (loose ? 1 : 1 << AWAY)) { p.loose = loose; o.layers.set(loose ? 0 : AWAY); }
-        p.seen = 0; if (!loose && shown(o)) { ball.copy(p.geometry.boundingSphere).applyMatrix4(o.matrixWorld); p.seen = (view.intersectsSphere(ball) ? 1 : 0) + (p.casts && off.copy(ball.center).sub(at).addScaledVector(way, -off.dot(way)).length() < wide + ball.radius ? 2 : 0); }
+        p.seen = 0; if (!loose && shown(o)) { ball.copy(p.geometry.boundingSphere).applyMatrix4(o.matrixWorld); p.seen = (!o.unseen && view.intersectsSphere(ball) ? 1 : 0) + (p.casts && off.copy(ball.center).sub(at).addScaledVector(way, -off.dot(way)).length() < wide + ball.radius ? 2 : 0); }
         if (p.seen) { o.matrixWorld.toArray(places, i * 16); p.far = ball.center.distanceTo(eye) - ball.radius; }
       });
       table.boneTexture.needsUpdate = true;

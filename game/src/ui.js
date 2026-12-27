@@ -45,7 +45,7 @@ const DEEDS = {
 // mask is ERIS's face, which the menu button copies. here is this planet's id, kit holds the upgrades, and progress() returns the game so far, shaped like a save.
 // onMap(i) opens the star map, on planet i if given. It only exists aboard the ship. onLeave() goes back to the ship, or from the ship to the title.
 // notes: the guide and the messages that can be read again, see notes.js. onWave() hears that a lesson was waved away, and onPart() a tap on the line that follows a tool.
-export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, here, kit, progress, portrait, isNew, onOpen, onClear, onPoint, mask, zoom, onZoom }) {
+export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, here, kit, progress, portrait, isNew, onOpen, onClear, onPoint, mask, zoom, onZoom, onEyes }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: true }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'); icon.imageSmoothingQuality = 'high'; let shown = null;
   // The menu button wears the same face as ERIS, blinks included. It is only copied when the face was redrawn.
@@ -102,7 +102,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   function save(n) { const ok = onSave(n); toggle('', false); if (ok) sound.play('saved'); if (ok) tell('Game saved', `Kept in ${nameOf(n).toLowerCase()}.`, { sec: 3, keep: false }); else tell('Not saved', 'This browser is not letting the game store anything.', { keep: false }); }
 
   // The controls on the Settings page are shared with the title
-  const { setAuto, showZoom } = makeSettings({ store, zoom, onZoom, onAuto: on => { state.auto = on; } });
+  const { setAuto, showZoom, showEyes } = makeSettings({ store, zoom, onZoom, onEyes, onAuto: on => { state.auto = on; } });
 
   // --- Panels. The world keeps running behind them.
   function measure() { const p = panels[state.open]; if (!p) return; const r = p.getBoundingClientRect(), wide = r.width >= innerWidth - 1; state.side = wide ? 0 : r.width; state.bottom = wide ? r.height : 0; }
@@ -229,7 +229,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   return {
     get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setStudies: f => { studies = f; }, setAuto, learn, tell, power, sting, toggle, touch, setSkin, hideHint, dismiss, quiet,
     // How to move and look: shown once, on the first landing on this device
-    showZoom,
+    showZoom, showEyes,
     firstHint() { if (!notes.tip('tip')) return; say(); tipping = true; hint.classList.remove('gone'); }, get hinting() { return tipping || noted > 0; }, added, consult,
     // Once per frame
     room, refresh({ clock, lesson, part, lead, goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {

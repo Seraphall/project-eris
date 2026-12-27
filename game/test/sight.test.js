@@ -41,3 +41,8 @@ for (const [name, land] of Object.entries({ VALLEY, FOREST_LAND, COAST_LAND, ICE
   }
   assert.ok(met > 50);
 });
+
+test('what the camera itself is in covers nothing', () => {
+  const tree = { type: 'cyl', kind: 'pine', x: 0, z: 0, r: .1, y0: 0, y1: 1, ground: 0, size: 1, turn: 0, crown: [2, .5, 4] }; enter({ heightAt: () => 0, solids: [tree], edge: 50 }); const t = { x: 6, y: 1.2, z: 1, id: 'x' };
+  assert.equal(covered({ x: 1, y: 1.36, z: 1 }, t, t), false); assert.equal(covered({ x: -5, y: 1.36, z: 1 }, t, t), true);
+});

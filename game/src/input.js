@@ -6,7 +6,7 @@ const MOVE = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
 const SLOP = 9;        // pixels a finger may slip and still count as a tap
 const REACH = 58;      // how far the thumb travels for full speed, in pixels
 
-export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, onAuto, onMenu, onLog, onNext, onPoint, onTouch }) {
+export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, onAuto, onMenu, onLog, onNext, onPoint, onEyes, onTouch }) {
   const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, off = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0, began = 0;
   const fingers = new Map(), span = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };       // where each finger on the view is; two of them pinch
   const reset = () => { keys.clear(); held = false; drag = null; fingers.clear(); letGo(); };
@@ -22,7 +22,7 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, on
   addEventListener('keyup', e => { keys.delete(e.code); });
   // What a key, a mouse button or a controller button starts. Moving, running and holding a jump are read from what is down.
   function act(a) {
-    if (a === 'jump') pressed = true; if (a === 'use') using = true; if (a === 'scan') scanning = true; if (a === 'auto') onAuto(); if (a === 'log') onLog(); if (a === 'point') onPoint();
+    if (a === 'jump') pressed = true; if (a === 'use') using = true; if (a === 'scan') scanning = true; if (a === 'auto') onAuto(); if (a === 'log') onLog(); if (a === 'point') onPoint(); if (a === 'eyes') onEyes();
     if (a === 'menu') onMenu(); if (a === 'close') onMenu(false, true); if (a === 'next') onNext(1); if (a === 'prev') onNext(-1);
   }
   function press(code, again) { const a = binds.actionOf('keys', code); if (!a) return false; keys.add(code); if (a === 'closer') zoom--; if (a === 'further') zoom++; if (!again) act(a); return true; }
