@@ -12,7 +12,7 @@ export function stationSolids(base) {
   return [one('greenhouse', g, { type: 'box', hx: g.hx, hz: g.hz, tall: g.tall }), one('bay', b, { type: 'cyl', r: b.r, tall: DECK }), ...[-2, -1, 0, 1, 2].map(wall),
     one('bay', b, { type: 'cyl', x: -1.02, z: -.5, r: .9, tall: DECK + .9 }), one('bay', b, { type: 'cyl', x: 1.25, z: -.42, r: .74, tall: DECK + .5 }), one('bay', b, { type: 'box', x: .16, z: -1.12, hx: .5, hz: .3, tall: DECK + .7 }), one('bay', b, { type: 'cyl', x: 1.86, z: .78, r: .12, tall: DECK + 1.4 })];
 }
-// Is a spot clear of the buildings and the ground in front of them? For keeping plants out. The bay used to stand on the second spot, and the workshop on the third.
+// Is a spot clear of the buildings and the ground in front of them? For keeping plants out. The bay used to stand on the second spot, and the workbench on the third.
 // Those stay as they were, because plants are strewn by chance in a fixed order, and moving a spot would move everything else on every planet.
 const CLEAR = [PLACES.greenhouse, { x: -2.9, z: -5.7 }, { x: 2, z: -5.5 }];
 export const offStation = (base, x, z) => CLEAR.every(p => Math.hypot(x - base.x - p.x, z - base.z - p.z) > 2.4);

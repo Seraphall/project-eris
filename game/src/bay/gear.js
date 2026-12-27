@@ -1,4 +1,4 @@
-// Gear for partners: one piece for each animal that can come along, made in the workshop on the ship. It makes a partner better at its skill, and the animal wears it.
+// Gear for partners: one piece for each animal that can come along, made at the workbench on the ship. It makes a partner better at its skill, and the animal wears it.
 // None of it is needed for anything, and it doesn't count toward 100%. No rendering; wear.js has the models. Names and texts are first drafts for Koji to change.
 import { HELPERS, ITEMS } from '../station/rules.js';
 import { SKILL } from './rules.js';

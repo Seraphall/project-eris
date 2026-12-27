@@ -3,6 +3,7 @@
 // A save is { made, last, played, skin, at, aboard, ship: { log, x, z, ... }, meadow: { water, log, deployed, x, z, ... }, forest: { light, log, ... }, coast: { calls, log, ... }, ice: { heat, log, ... }, city: { tide, well, log, ... } }. A planet's part stays
 // empty until ERIS has landed there, and `at` is the planet visited last. `aboard` says that ERIS is on the ship and not down there.
 // `kit` is what ERIS carries to every planet: { bag, upgrades }. `news` is what the player has not read yet, see news.js; a save from before it has none.
+// `notes` is the guide and the messages that can be read again, see notes.js.
 import { heldIn } from './sky/ballast.js';
 import { cleanBag } from './station/rules.js';
 export const SLOTS = [1, 2, 3], AUTO = 'auto';
@@ -28,9 +29,9 @@ export function makeSaves(disk, now = Date.now) {
   const key = n => `eris.slot.${n}`;
   const s = {
     get, set,
-    read(n) { const o = json(key(n)); return o && { made: +o.made || 0, last: +o.last || 0, played: +o.played || 0, skin: typeof o.skin === 'string' ? o.skin : 'silver', at: PLANETS.includes(o.at) ? o.at : 'meadow', aboard: !!o.aboard, ship: plain(o.ship) ? o.ship : {}, kit: plain(o.kit) ? o.kit : oldKit(o), ...(plain(o.news) && { news: o.news }), ...Object.fromEntries(PLANETS.map(p => [p, plain(o[p]) ? o[p] : {}])) }; },
+    read(n) { const o = json(key(n)); return o && { made: +o.made || 0, last: +o.last || 0, played: +o.played || 0, skin: typeof o.skin === 'string' ? o.skin : 'silver', at: PLANETS.includes(o.at) ? o.at : 'meadow', aboard: !!o.aboard, ship: plain(o.ship) ? o.ship : {}, kit: plain(o.kit) ? o.kit : oldKit(o), ...(plain(o.news) && { news: o.news }), ...(plain(o.notes) && { notes: o.notes }), ...Object.fromEntries(PLANETS.map(p => [p, plain(o[p]) ? o[p] : {}])) }; },
     write(n, o) { return set(key(n), JSON.stringify({ ...o, last: now() })); },
-    create(n) { s.write(n, { made: now(), played: 0, skin: 'silver', aboard: true, news: {}, meadow: {} }); return n; },
+    create(n) { s.write(n, { made: now(), played: 0, skin: 'silver', aboard: true, news: {}, notes: {}, meadow: {} }); return n; },
     remove(n) { drop(key(n)); },
     copy(from, to) { const o = s.read(from); return !!o && s.write(to, o); },
     // True when the autosave holds a game that no manual save has, give or take half a minute

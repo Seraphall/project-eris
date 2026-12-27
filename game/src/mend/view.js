@@ -47,7 +47,7 @@ export function repair(planet) {
               kit.bag[m.part]--; done = true; mended.add(id); sound.play('locked', { at: m }); sound.play('windup', { at: m, wait: .5 }); sound.play('healed', { wait: 2.6, gain: .5, pitch: 1.12 }); feel('love', 6, 1.1); emote('cheer', 2.8); ui.tell(word.title, word.mended, { sec: 12 }); store();
             } },
             { text: word.look, at: target, r, tall: 5, quiet: true, on: () => up() && !done && kit.spare(m.part) <= 0, run() {
-              const tool = kit.bag[m.part] > 0 && stuck(); feel('confused', 2.6, .4); ui.tell(`A ${name}, broken`, `${word.broken} ${tool ? `ERIS has the right part, but the ${UPGRADES[tool].name.toLowerCase()} still needs it.` : `It takes ${/^[aeiou]/i.test(part.name) ? 'an' : 'a'} ${part.name.toLowerCase()}. ${part.where}`}`, { sec: 12 });
+              const tool = kit.bag[m.part] > 0 && stuck(); feel('confused', 2.6, .4); ui.tell(`A ${name}, broken`, `${word.broken} ${tool ? `ERIS has the right part, but the ${UPGRADES[tool].name.toLowerCase()} still needs it.` : `It takes ${/^[aeiou]/i.test(part.name) ? 'an' : 'a'} ${part.name.toLowerCase()}. ${part.where}`}`, { learn: 'mend', sec: 12 });
             } },
             ...(word.play ? [{ text: word.play, at: target, r, tall: 5, quiet: true, on: () => up() && k >= 1 && !push && !loop && ring < .05, run() {
               feel('happy', 3, .4); if (id === 'kitewinch') { loop = .001; sound.play('swoosh', { at: m, pitch: 1.3 }); return; }

@@ -2,7 +2,7 @@
 // or too hot take from it, and the pod at the base fills it up again. When it is empty, ERIS shuts down and wakes up on the ship.
 // No rendering; hurt.js shows the damage, charge.js is the visit to the pod, and play.js puts it all together.
 export const CELL = 25, FIRST = 4;                       // one bar on the screen, and how many ERIS starts with
-// More bars, made in the ship's workshop, one after the other. Ancient parts that no tool needs any more go into them, and two things that grow back.
+// More bars, made in the ship's workbench, one after the other. Ancient parts that no tool needs any more go into them, and two things that grow back.
 export const CELLS = [
   { spring: 1, resin: 2, fibre: 2 },
   { lodestone: 1, silk: 2, cane: 2 },

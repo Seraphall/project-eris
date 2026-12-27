@@ -56,9 +56,9 @@ function start() {
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #settings, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
   const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(() => { mute.classList.toggle('off', !sound.on); mute.setAttribute('aria-label', sound.on ? 'Turn sound off' : 'Turn sound on'); });
-  const hush = () => { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, '{mute} switches it. The volumes are in ERIS\'s menu, under Settings.', { sec: 3 }); };
+  const hush = () => { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, '{mute} switches it. The volumes are in ERIS\'s menu, under Settings.', { keep: false, sec: 3 }); };
   addEventListener('keydown', e => { if (binds.is(e.code, 'mute') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input:not([type=range]), textarea')) hush(); }); pad.onPress(a => { if (a === 'mute') hush(); });
-  pad.onGone = () => (game || walking && hub)?.tell('Controller disconnected', 'Touch or the keyboard works until it is back.', { sec: 5 });
+  pad.onGone = () => (game || walking && hub)?.tell('Controller disconnected', 'Touch or the keyboard works until it is back.', { keep: false, sec: 5 });
 
   // --- On the ship. It is built the first time ERIS walks aboard, and waits while the star map is open or ERIS leans in to an ecodome.
   function look(name) { document.body.classList.remove('front', 'film'); if (name) document.body.classList.add(name); }       // which of the screens the page is showing
