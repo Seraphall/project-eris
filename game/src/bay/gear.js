@@ -2,6 +2,7 @@
 // None of it is needed for anything, and it doesn't count toward 100%. No rendering; wear.js has the models. Names and texts are first drafts for Koji to change.
 import { HELPERS, ITEMS } from '../station/rules.js';
 import { SKILL } from './rules.js';
+import { firstOf } from './hurts.js';
 
 export const GEAR = {
   track: { name: 'Bell collar', part: 'spring', text: 'Finds things from further away.' },
@@ -28,6 +29,6 @@ export function makeGear(kit, id) { if (!PARTNERS.includes(id) || !canMake(kit, 
 // Shows or hides gear that has been made. That only changes how the animal looks: what the gear does stays on.
 export const showGear = (kit, id, on) => { if (kit.gear.has(id)) kit.plain[on ? 'delete' : 'add'](id); };
 // Who has been befriended, on any planet. save: the whole save
-export const met = save => PARTNERS.filter(id => { const list = save?.[homeOf(id)]?.friends; return Array.isArray(list) && list.some(k => typeof k === 'string' && k.replace(/\d+$/, '') === id); });
+export const met = save => PARTNERS.filter(id => { const home = homeOf(id), list = save?.[home]?.friends; return firstOf(home).animal === id && save?.[home]?.bay?.spot === 'free' || Array.isArray(list) && list.some(k => typeof k === 'string' && k.replace(/\d+$/, '') === id); });
 // What to say about a thing that is short: where it comes from, or that a tool comes first
 export const short = (kit, k, n) => kit.spare(k) >= n ? '' : kit.bag[k] >= n ? 'The one in the satchel is for an upgrade that is still to be made.' : ITEMS[k].where || '';

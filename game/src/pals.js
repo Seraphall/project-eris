@@ -61,8 +61,9 @@ export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[
 export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onFriend }) {
   const { bag } = kit, told = new Set(), bare = [];
   const friends = new Set(Array.isArray(saved.friends) ? saved.friends : []); for (const a of life.all) a.friend = friends.has(a.key);
-  const tally = id => [life.all.filter(a => a.id === id && a.friend).length, life.all.filter(a => a.id === id).length]; ui.setFriends(id => PET[id] ? tally(id) : null);
-  const tame = life.all.filter(a => PET[a.id]), wild = () => tame.filter(a => !a.friend);
+  // nursed: the first two hurt animals of the planet, which are friends once they are well. See bay/nursed.js, which hands them over.
+  const nursed = [], everyone = () => [...life.all.filter(a => PET[a.id]), ...nursed], tally = id => { const kind = everyone().filter(a => a.id === id); return [kind.filter(a => a.friend).length, kind.length]; }; ui.setFriends(id => { const t = tally(id); return t[1] ? t : null; });
+  const tame = life.all.filter(a => PET[a.id]), wild = () => everyone().filter(a => !a.friend);
 
   // What ERIS holds out, sitting in the palm
   const hand = eris.root.getObjectByName('hand'), held = Object.fromEntries(Object.keys(BAG).map(k => [k, group(hand, [0, k === 'seeds' ? -.035 : -.045, .05], k)])), at = new T.Vector3();
@@ -105,9 +106,12 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
 
   return {
     // For the lessons: the closest wild animal that likes something ERIS carries, and the plants an item can be collected from now
-    shy(body, far) { const a = wild().filter(a => a.on && !a.busy && PET[a.id].eats && bag[PET[a.id].eats] > 0).map(a => ({ a, d: Math.hypot(a.x - body.x, a.z - body.z) })).filter(q => q.d < far).sort((p, q) => p.d - q.d)[0]?.a; return a ? { name: byId[a.id].name.toLowerCase(), at: a.target } : null; },
+    shy(body, far) { const a = tame.filter(a => !a.friend && a.on && !a.busy && PET[a.id].eats && bag[PET[a.id].eats] > 0).map(a => ({ a, d: Math.hypot(a.x - body.x, a.z - body.z) })).filter(q => q.d < far).sort((p, q) => p.d - q.d)[0]?.a; return a ? { name: byId[a.id].name.toLowerCase(), at: a.target } : null; },
     picked: (item, targets) => targets.filter(t => PICK[t.id]?.item === item && !t.bare && t.on !== false),
-    friends, wild, total: tame.length, bond: t => !t.a || !PET[t.id] ? '' : t.a.friend ? 'friend' : 'wild', save: () => ({ friends: [...friends] }), kinds: () => [...new Set(life.all.filter(a => a.friend).map(a => a.id))],
+    friends, wild, won: () => tame.some(a => a.friend), get total() { return tame.length + nursed.length; }, nurse(list) { nursed.push(...list); },
+    // A nursed animal of this kind goes back to the others as a friend. Returns what that means on its planet, or null when all of them are friends already. The first of a kind is left out, because some of those hold something that ERIS has to earn.
+    adopt(id) { const a = tame.find(a => a.id === id && !a.friend && a.key !== `${id}0`); if (!a) return null; a.friend = true; friends.add(a.key); return onFriend?.(a) || ''; },
+    bond: t => !t.a || !t.a.nursed && !PET[t.id] ? '' : t.a.friend ? 'friend' : 'wild', save: () => ({ friends: [...friends] }), kinds: () => [...new Set(everyone().filter(a => a.friend).map(a => a.id))],
     // What can be done with a target, if anything
     useOf(t) {
       const p = PICK[t?.id], c = PET[t?.id];

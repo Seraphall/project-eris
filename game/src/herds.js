@@ -1,5 +1,6 @@
 // How many animals of each kind can be befriended on each planet. Only data, so saves and tests can use it. The planets take their
 // numbers from here, and how each kind is won over is PET in pals.js. A friend is kept in the save as its kind and number, such as dewback0.
+// Each planet has two more friends to make: its first two hurt animals, see bay/hurts.js.
 // The other kinds (flocks, fish, what comes with the weather) stay wild.
 export const HERDS = {
   meadow: { dewback: 5, skitter: 6, petalwing: 12, tuftling: 2, ridgeclaw: 2 },

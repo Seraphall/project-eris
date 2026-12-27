@@ -107,8 +107,20 @@ ERIS can walk onto the bay's deck. Friends rest there, each in a place that suit
 
 - **Partners:** one friend can come along. Each planet has one animal for each skill (`SKILL`): a tracker leads ERIS to the nearest thing that is missing from the log, a digger opens small mounds of loose earth, a fetcher brings bundles down from high places, and shy animals stay put around a calmer. Mounds and bundles fill up again after four minutes of play.
 - **Studies:** standing still near an animal that is in the log, and watching it, writes up to three lines about it (`src/bay/studies.js`). What it is doing decides which line comes first, and twelve seconds of watching always give one. A partner is better at its skill once its study is finished.
-- **Hurt animals:** each planet has one, not far from the base. ERIS carries it to the bay's table, a scan there hints at how it should rest, and a remedy from the greenhouse heals it in a minute of play. After it is let go it stays around, with a coral band.
-- Where mounds and the hurt animal are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save. Bundles have fixed places in `src/bay/bundles.js`, which no jump or climb reaches; `test/bay.test.js` tries them.
+- **Hurt animals:** see [below](#hurt-animals). Some need the bay's table and a remedy from the greenhouse.
+- Where mounds and hurt animals are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save. Bundles have fixed places in `src/bay/bundles.js`, which no jump or climb reaches; `test/bay.test.js` tries them.
+
+### Hurt animals
+
+Every planet has two hurt animals from the start, not far from the base: one that ERIS helps where it lies, and one that has to be carried to the bay. Both stay around as friends, with a coral band. After that more of them turn up, one at a time: about ten minutes of play apart, or soon after a later landing, and half as often once the planet is healed. Each lies somewhere else, is never the same trouble twice in a row, and waits until ERIS finds it. A wild one of its kind becomes a friend, and about one in four comes back later with something from the planet. Nothing here is needed to heal a planet or for the ending. Animals never die and never get worse.
+
+They lie down until they are well: `src/bay/lying.js` finds the legs of any animal and folds them. They keep away from hazards and from the homes of hostile animals (`calm` in `src/nature/worlds.js`).
+
+- **Look:** the scan says what can be seen, never what to do.
+- **Care:** ERIS does one thing by hand, with a close camera. There are four moves: hold something at the right distance, stroke places in the right order, wait for the right moment, and place what fits. If it goes wrong the animal flinches and that step starts again. Everything works with one thumb, or with left, right and one button. ERIS can step back at any time.
+- **Remedy:** only for those in the bay. Each of a planet's two plants helps against other troubles, and a remedy from the rare plant helps against all of them. The animal is well after a minute of play.
+
+Who they are is in `src/bay/hurts.js`, the rules of the four moves in `src/bay/care.js`, the camera and the controls in `src/bay/care-view.js`, what is stuck to them in `src/bay/props.js`, and the animals out on the planet in `src/bay/nursed.js`. To add a trouble, add it to `TROUBLES` and, if something should be seen on the animal, to `BUILD` in `props.js`. `test/hurts.test.js` plays every one of them.
 
 ### Gear for partners
 
@@ -127,7 +139,7 @@ The rules are in `src/bay/gear.js`. `src/bay/wear.js` fits each piece to the mod
 
 ## The greenhouse, hybrids and rings
 
-- **Climates:** each of the three beds has light, water and warmth, in three steps. The climate decides how fast a plant grows: with none of the three right it won't, with one it is slow (half speed), with two average, and with all three fast (double speed). The plant shows what is wrong. With all three right, a grown plant thrives: twice the harvest, and a remedy for the wildlife bay. The answers are `LIKES` in `src/station/climate.js`.
+- **Climates:** each of the three beds has light, water and warmth, in three steps. The climate decides how fast a plant grows: with none of the three right it won't, with one it is slow (half speed), with two average, and with all three fast (double speed). The plant shows what is wrong. With all three right, a grown plant thrives: twice the harvest, and a remedy for the wildlife bay. Each plant gives its own, and a rare plant gives one that helps any animal of its planet. The answers are `LIKES` in `src/station/climate.js`.
 - **Crossing:** the planet's two crops, thriving next to each other with the third bed empty, make that planet's hybrid. It can only be lifted, for three seedlings.
 - **Rings:** each planet has three rings of pale stones, `SPOTS` in `src/garden/spots.js`. A hybrid planted in one does its job there: springbulbs bounce ERIS onto pillars, moonbells bring out a shy animal, humpillows open buds, thawlace melts a drift, liftblooms lift the glider and tidelamps throw ERIS out of the water. Each leads to a seed pod with a rare seed or remedies.
 - **Rare plants:** a rare seed grows into an uncommon form of one of the planet's crops, with its own log entry.
@@ -220,7 +232,7 @@ A planet is at 100% when it is healed, everything in its log is scanned, its [br
 - The rule is in `src/complete.js` and works from a save alone: `complete(save, id)` for one planet, `allComplete(save)` for all six and the ship, and `progressOf(save, id)` for the numbers. ERIS's menu and the star map show them.
 - How many animals can be befriended is in `src/herds.js`, which the planets read when they put them out. The other kinds, such as flocks, fish and what comes with the weather, stay wild, and a scan is enough for them.
 - The ship has its own 100%: its whole log is scanned and the three [fixtures](#fixtures-and-the-planter) are mended (`shipOf(save)`). It is listed after the planets in ERIS's menu aboard and next to "Ship" on the star map. It changes nothing on a planet, but `allComplete` asks for it too.
-- Behaviour studies, the hurt animal and partners' gear don't count. Hybrids, rare plants and visiting animals do, because they are in the log.
+- The first two hurt animals of a planet become friends once they are well, and count like every other friend. The ones that turn up later never count. Behaviour studies and partners' gear don't count either. Hybrids, rare plants and visiting animals do, because they are in the log.
 - Once a log is complete, the goal counts the animals that are left and points at them, and then names the machine if it is still broken. A tracker from the wildlife bay finds wild animals too, when there is nothing left to scan nearby.
 
 ## The broken machines

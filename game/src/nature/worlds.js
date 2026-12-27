@@ -7,7 +7,7 @@
 import { MENDS, offMend } from '../mend/rules.js';
 import { HERDS } from '../herds.js';
 import { PONDS } from '../level.js';
-import { offHazard } from '../danger/hazards.js';
+import { STORMS, offHazard } from '../danger/hazards.js';
 import { offThin } from '../danger/thin.js';
 import { offPlots } from './plots.js';
 
@@ -84,3 +84,5 @@ export const WORLDS = {
 };
 // Is a spot clear of a planet's cut ground? Its own plants and grass stay off it.
 export const uncut = (id, x, z) => offPlots(WORLDS[id], x, z) && offMend(id, x, z) && (id === 'meadow' ? offThin(x, z) : offHazard(id, x, z));       // and clear of the old machine, see mend/rules.js, and of thin ground
+// A place where a hurt animal can lie in peace: with room around it to all of that, and not in the home of something that defends it
+export const calm = (id, x, z) => [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].every(([p, q]) => uncut(id, x + p, z + q)) && Object.values(WORLDS[id].beasts).every(b => (b.homes || []).every(([p, q]) => Math.hypot(p - x, q - z) > 9)) && (id !== 'sky' || STORMS.every(p => Math.hypot(x - p.x, z - p.z) > p.r + 1.5));

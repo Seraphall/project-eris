@@ -83,7 +83,7 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, on
         power = d ? binds.held(keys, 'run') ? 1 : .6 : 0; if (!d && p) { const far = Math.hypot(...p.move); if (far) { x = p.move[0] / far; y = p.move[1] / far; power = far; } }
       } else if (power > 0) { x /= power; y /= power; power = clamp((power - .12) / .8); }
       if (p) { look[0] += p.look[0]; look[1] += p.look[1]; zoom += p.zoom; }
-      const out = { x, y, power, look: [look[0] * feel.speed, look[1] * feel.speed * (feel.invert ? -1 : 1)], zoom, jump: pressed, hold: held || binds.held(keys, 'jump') || !!pad?.held('jump'), use: using, scan: scanning }; look[0] = look[1] = zoom = 0; pressed = using = scanning = false; return out;
+      const out = { x, y, power, look: [look[0] * feel.speed, look[1] * feel.speed * (feel.invert ? -1 : 1)], zoom, jump: pressed, hold: held || binds.held(keys, 'jump') || !!pad?.held('jump'), use: using, scan: scanning, grab: binds.held(keys, 'use') || !!pad?.held('use') }; look[0] = look[1] = zoom = 0; pressed = using = scanning = false; return out;
     },
   };
 }

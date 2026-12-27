@@ -48,8 +48,8 @@ test('the fish in the tank are in a log and have a model, and the pane fits its 
 test('the planter grows every plant there is, each in the climate it likes at home', () => {
   let t = 0; const kit = makeKit({ even: true }), s = makeStation(kit, () => t, null, undefined, 'ship', 1), all = [...Object.keys(CROPS), ...Object.keys(RARES)]; assert.equal(s.beds.length, 1); for (const k in kit.bag) kit.bag[k] = 9;
   for (const id of all) {
-    for (const d in LIKES[id] || LIKES[RARES[id].of]) s.set(0, d, (LIKES[id] || LIKES[RARES[id].of])[d]); assert.ok(s.plant(0, id), id); t += 9999; const home = homeOf(id), was = kit.bag[`remedy_${home}`], w = s.worth(0); assert.ok(home, id); assert.equal(w.home, home); assert.ok(PLANETS.find(p => p.id === home).entries.some(e => e.id === id), `${id} is not from ${home}`);
-    assert.ok(s.pick(0), id); assert.equal(kit.bag[`remedy_${home}`], was + w.remedy + (w.gives === `remedy_${home}` ? w.yields : 0)); assert.equal(s.beds[0], null);
+    for (const d in LIKES[id] || LIKES[RARES[id].of]) s.set(0, d, (LIKES[id] || LIKES[RARES[id].of])[d]); assert.ok(s.plant(0, id), id); t += 9999; const home = homeOf(id), own = CROPS[id] ? `remedy_${id}` : `remedy_${home}`, was = kit.bag[own], w = s.worth(0); assert.ok(home, id); assert.equal(w.home, home); assert.ok(PLANETS.find(p => p.id === home).entries.some(e => e.id === id), `${id} is not from ${home}`);
+    assert.ok(s.pick(0), id); assert.equal(kit.bag[own], was + (CROPS[id] ? 1 : w.yields)); assert.equal(w.remedy, CROPS[id] ? own : ''); assert.equal(s.beds[0], null);
   }
   assert.deepEqual(makeStation(kit, () => t, s.save(), undefined, 'ship', 1).save(), s.save());
   const base = makeStation(kit, () => t, null, ['threadgrass'], 'meadow'); assert.ok(!base.plant(0, 'nightbell'), 'a greenhouse still only grows what is at home there');
