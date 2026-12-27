@@ -11,6 +11,7 @@ import { bake } from '../living.js';
 import { RAMP } from '../waterworks.js';
 import { buildWorkshop, crop } from '../station/models.js';
 import { rising } from '../moves.js';
+import { mount } from '../charge.js';
 import { makeToys, toyModel } from './toys.js';
 import { FIXTURES } from './fixtures.js';
 import { makeArchive } from './archive.js';
@@ -146,16 +147,16 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       }
       // Filling up the battery: ERIS walks to the cradle, hops on, sits until it is full and hops down again to where it stands after waking up. onFill(k): 0 to 1
       function charge({ body, me, view, tall, pace, onFill }) {
-        const { x, z } = SPOTS.cradle, x0 = body.x, z0 = body.z, yaw0 = me.yaw, { wake: to } = START, front = z + 1.3, far = Math.hypot(x0 - x, z0 - front), way = far > .2 ? Math.atan2(x - x0, front - z0) : PI, GO = .1 + .15 * Math.abs(Math.atan2(Math.sin(way - yaw0), Math.cos(way - yaw0))), WALK = GO + far / 2.6, ON = WALK + .5, SIT = ON + .6, FILL = SIT + .3, FULL = FILL + 1.6, UP = FULL + .3, HOP = UP + 1.1, OUT = HOP + .65, END = OUT + .9;
+        const { x, z } = SPOTS.cradle, x0 = body.x, z0 = body.z, yaw0 = me.yaw, { wake: to } = START, { hop, from: spot, walk: far, way, face } = mount(x0 - x, z0 - z), still = hop && !far, GO = .1 + .15 * Math.abs(Math.atan2(Math.sin(way - yaw0), Math.cos(way - yaw0))), WALK = GO + far / 2.6 + still * .2, ON = WALK + hop * .5, SIT = ON + .6, FILL = SIT + .3, FULL = FILL + 1.6, UP = FULL + .3, HOP = UP + 1.1, OUT = HOP + .65, END = OUT + .9;
         const eye = new T.Vector3(), look = new T.Vector3(), q = new T.Vector3(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0), angle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k; let t = 0; Object.assign(body, { x: to.x, z: to.z, y: FLOOR, vx: 0, vy: 0, vz: 0, grounded: true }); me.yaw = to.yaw; view.yaw = to.aim;
-        const cue = makeCues([...[...Array(Math.floor((WALK - GO) / .29))].map((_, i) => [GO + .1 + i * .29, 'step', { ground: 'stone', hard: .7 }]), [WALK, 'jump'], [ON, 'land', { ground: 'stone', hard: .5 }], [SIT, 'servo'], [FILL - .1, 'recharge'], [FULL, 'chirp', 'happy'], [UP, 'servo'], [HOP, 'jump'], [OUT, 'land', { ground: 'stone', hard: .7 }]]);
+        const cue = makeCues([...[...Array(Math.floor(far / 2.6 / .29))].map((_, i) => [GO + .1 + i * .29, 'step', { ground: 'stone', hard: .7 }]), ...(hop ? [[WALK, 'jump'], [ON, 'land', { ground: 'stone', hard: .5 }]] : []), [SIT, 'servo'], [FILL - .1, 'recharge'], [FULL, 'chirp', 'happy'], [UP, 'servo'], [HOP, 'jump'], [OUT, 'land', { ground: 'stone', hard: .7 }]]);
         const a = {
           charging: true, over: false, act: 'rest', face: '', crouch: 0, go: 0, dist: 0, hidden: false, x: x0, y: FLOOR, z: z0, yaw: yaw0, skip() { t = END; }, time: () => t,
           step(dt) {
-            t += dt; if (t < END) cue(t); onFill(span(t, FILL, FULL)); const w = clamp((t - GO) / (WALK - GO)), up = clamp((t - WALK) / (ON - WALK)), j = clamp((t - HOP) / (OUT - HOP)), air = k => k > 0 && k < 1 && (k < .5 ? 'jump' : 'fall');
-            a.x = t < WALK ? lerp(x0, x, w) : lerp(x, to.x, j); a.z = t < WALK ? lerp(z0, front, w) : t < HOP ? lerp(front, z, up) : lerp(z, to.z, j); a.y = Math.max(FLOOR + .18 * up * (1 - j) + Math.sin(up * PI) * .3 + Math.sin(j * PI) * .35, Math.hypot(a.x - x, a.z - z) < .85 ? FLOOR + .16 : FLOOR);
-            a.go = far > .2 ? smooth(GO, GO + .15, t) * (1 - smooth(WALK - .15, WALK, t)) : 0; a.dist = w * far * pace; a.act = air(up) || air(j) || (a.go > .1 ? 'go' : t > SIT && t < UP ? 'sit' : 'rest'); a.pose = t > UP && t < HOP - .02 ? rising(t - UP) : undefined; a.still = t > SIT && t < UP;
-            a.yaw = angle(angle(angle(yaw0, way, smooth(0, GO + .1, t)), PI, smooth(WALK - .2, WALK + .05, t)), 0, smooth(ON, SIT, t)); a.face = t < SIT ? 'neutral' : t < FULL ? 'speechless' : 'happy'; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
+            t += dt; if (t < END) cue(t); onFill(span(t, FILL, FULL)); const w = far ? clamp((t - GO) / (WALK - GO)) : 1, up = hop ? clamp((t - WALK) / (ON - WALK)) : +(t >= WALK), dip = (from, to) => span(t, from - .2, from) * (1 - span(t, from, from + .1)) * .13 + (t < to ? 0 : Math.max(0, .15 * (1 - (t - to) * 3))), j = clamp((t - HOP) / (OUT - HOP)), air = k => k > 0 && k < 1 && (k < .5 ? 'jump' : 'fall');
+            a.x = t < WALK ? lerp(x0, x + spot.x, w) : t < HOP ? lerp(x + spot.x, x, up) : lerp(x, to.x, j); a.z = t < WALK ? lerp(z0, z + spot.z, w) : t < HOP ? lerp(z + spot.z, z, up) : lerp(z, to.z, j); a.y = Math.max(FLOOR + .18 * up * (1 - j) + Math.sin(up * PI) * .3 + Math.sin(j * PI) * .35, Math.hypot(a.x - x, a.z - z) < .85 ? FLOOR + .16 : FLOOR);
+            a.go = far ? smooth(GO, GO + .15, t) * (1 - (hop ? smooth(WALK, WALK + .12, t) : smooth(WALK - .15, WALK, t))) : 0; a.dist = w * far * pace; a.act = air(up) || air(j) || (a.go > .1 ? 'go' : t > SIT && t < UP ? 'sit' : 'rest'); a.pose = t > UP && t < HOP - .02 ? rising(t - UP) : undefined; a.still = t > SIT && t < UP;
+            a.yaw = angle(angle(angle(yaw0, way, smooth(0, GO + .1, t)), face, smooth(WALK - .2, WALK + .05, t)), 0, smooth(ON, SIT, t)); a.face = t < SIT ? 'neutral' : t < FULL ? 'speechless' : 'happy'; a.crouch = dip(HOP, OUT) + (still ? dip(WALK, ON) : hop ? Math.max(0, .15 * (1 - (t - ON) * 3)) * (t >= ON) : 0);
             if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
           },
           film() {
