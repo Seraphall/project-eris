@@ -48,6 +48,8 @@ export function along(c, k) {       // point and direction at a share of a chann
 }
 // Four old valves without handles. The first and the last stand on the pipe itself, the other two on the side pipes. side: which way a side pipe leaves
 export const VALVES = [{ at: .16 }, { at: .38, side: -1 }, { at: .58, side: 1 }, { at: .8 }].map(v => { const p = along(PIPE, v.at), s = v.side || 0; return { ...v, x: p.x - p.dz * s * 2.4, z: p.z + p.dx * s * 2.4, from: p, end: s && { x: p.x - p.dz * s * 6.5, z: p.z + p.dx * s * 6.5 } }; });
+// How a shut valve is turned: its bar, along local x, lies across the pipe it belongs to. Opening it turns it a quarter, along the pipe.
+export const barYaw = v => { const { dx, dz } = v.from; return v.side ? Math.atan2(-dz, dx) : Math.atan2(dx, dz); };
 // The west pond had a spring of its own, on a cliff across the water. The hill on the near side is the only place to glide there from.
 export const CLIFF = { x: -41, z: -2.2, y: 4.4, hx: 3.4, hz: 3.2 }, HILL = { x: -34, z: 18, y: 7.6, r: 2.2, fall: .64 };
 const CLIFFS = [[CLIFF.x, CLIFF.z, CLIFF.hx, CLIFF.hz, CLIFF.y], [-47.2, -2.5, 3.6, 7.6, 10.4], [-42.2, 3.6, 3, 2.6, 6.6], [-42.6, -8.2, 3.2, 2.8, 7.4]];

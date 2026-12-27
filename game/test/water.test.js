@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE, CHANNELS, CLIFF, HILL, PIPE, PONDS, VALLEY, VALVES, heightAt } from '../src/level.js';
+import { BASE, CHANNELS, CLIFF, HILL, PIPE, PONDS, VALLEY, TURBINE, VALVES, barYaw, heightAt } from '../src/level.js';
 import { FOUND, RIGHT, makeWater } from '../src/water.js';
 import { enter } from '../src/land.js';
 import { makeBody, stepBody } from '../src/physics.js';
@@ -14,6 +14,15 @@ test('turning the first gate stops the pumps', () => { const w = fresh(); w.turn
 test('only one setting of the valves brings water to the south pond', () => {
   assert.equal(FOUND.length, VALVES.length); assert.notDeepEqual(FOUND, RIGHT); VALVES.forEach((v, i) => assert.equal(RIGHT[i], v.end ? 0 : 1, 'side pipes lead away'));
   for (let k = 0; k < 16; k++) { const w = fresh(), set = VALVES.map((_, i) => k >> i & 1); w.turn('a'); w.turn('b'); set.forEach((v, i) => { if (v !== w.valves[i]) w.valve(i); }); wait(w, 60); const good = set.join() === RIGHT.join(); assert.equal(w.ponds.south, good ? 1 : 0, set.join()); assert.equal(w.leak, good || !set[0] ? -1 : set[1] ? 1 : set[2] ? 2 : -1); }
+});
+test('the bar on a valve lies along its own pipe when open, and across it when shut', () => {
+  for (const v of VALVES) for (const open of [0, 1]) {
+    const yaw = barYaw(v) + open * Math.PI / 2, [px, pz] = v.side ? [v.end.x - v.x, v.end.z - v.z] : [v.from.dx, v.from.dz], along = Math.abs(Math.cos(yaw) * px - Math.sin(yaw) * pz) / Math.hypot(px, pz);
+    assert.ok(Math.abs(along - open) < .001, `${v.at}: ${along}`);
+  }
+});
+test('the turbine stands clear of the hills', () => {
+  for (let x = -3; x <= 3; x += .25) for (let z = -2.5; z <= 2.5; z += .25) assert.ok(Math.abs(heightAt(TURBINE.x + x, TURBINE.z + z) - TURBINE.y) < .3, `${x}, ${z}`);
 });
 test('the west pond only fills from its own spring', () => { const w = fresh(); w.turn('a'); w.turn('b'); w.valves = [...RIGHT]; wait(w, 90); assert.equal(w.ponds.west, 0); w.spring = true; wait(w, 30); assert.equal(w.ponds.west, 1); });
 test('only the glider gets ERIS to the spring, from the hill across the water', () => {
