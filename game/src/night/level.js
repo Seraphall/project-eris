@@ -42,7 +42,11 @@ export const BEHIND = { near: { ...m2, mirror: 'm2' }, west: { ...LAMPS[1], y: W
 export const TOWER = { x: -19, z: 28, y: 1, r: 4.6, yaw: 1.9, tiers: [[0, 0, 6.4, 5.6], [0, -1.4, 3.4, 10.4]] };
 export const NICHE = { x: 41, z: 12, y: 2.2, yaw: -1.86 };                // a stone niche whose door listens for the sound emitter
 export const SEEDS = { x: 28, z: 28, r: 2.1 };                         // a ring of seeds that sleep until something warms them
-export const HOLE = { x: -36.5, z: -1.5, y: 1.5 };                     // the glintmoles' burrow
+export const HOLE = { x: -36.5, z: -1.5, y: 1.5 };                     // the glintmoles' burrow in the western grove
+export const DEN = { x: 5.5, z: -5, r: 2.2 };                          // the one in the middle grove, with their collection beside it
+// Where each glintmole lives. It comes out when that grove is dark. The first two are in the middle, the grove that takes no tools, so the prism can be had before either of the far ones.
+export const DENS = [{ ...DEN, grove: 'near' }, { ...DEN, grove: 'near' }, { ...HOLE, grove: 'west' }];
+export const offDen = (x, z) => Math.hypot(x - DEN.x, z - DEN.z) > DEN.r;       // keeps plants off it. Used on what has been scattered already, so that the other plants stay where they were
 
 const PATHS = [[WELL, m1], ...Object.values(MIRRORS).flatMap(m => m.stops.map(s => [m, s])), ...Object.entries(EYES).map(([k, e]) => [e, BEHIND[k]])];
 // Distance to the closest line that light can take, and the ground height under it

@@ -4,7 +4,7 @@ import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, merge, scatter } from '../living.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
-import { COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, open, solids, terrain } from './level.js';
+import { COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, offDen, open, solids, terrain } from './level.js';
 import { PLANTS, dusky, lampAt } from './flora.js';
 import { air, thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
@@ -54,7 +54,7 @@ export function buildWorld(scene) {
     return { made, ms };
   }
   function spots(n, max, k0, k1, tilt, { from = 2, path = 1, near } = {}) {       // near: only around these places
-    const out = []; let guard = 0; while (out.length < n && guard++ < n * 12) { const c = near ? near[guard % near.length] : { x: 0, z: 0 }, a = rnd() * 6.283, r = from + (max - from) * rnd() ** .7, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (Math.hypot(x, z) < 47 && open(x, z, .1, path)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => uncut('forest', q[0], q[2]));
+    const out = []; let guard = 0; while (out.length < n && guard++ < n * 12) { const c = near ? near[guard % near.length] : { x: 0, z: 0 }, a = rnd() * 6.283, r = from + (max - from) * rnd() ** .7, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (Math.hypot(x, z) < 47 && open(x, z, .1, path)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => uncut('forest', q[0], q[2]) && offDen(q[0], q[2]));
   }
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.veilwood, trees); for (const t of trees) found.push({ id: 'veilwood', x: t[0], y: t[1] + 1.5, z: t[2] });
   const rock = new T.DodecahedronGeometry(1, 0); rock.applyQuaternion(Q.setFromUnitVectors(V.set(0, 1, 1.618034).normalize().clone(), new T.Vector3(0, 1, 0))); rock.computeBoundingBox();
@@ -68,7 +68,7 @@ export function buildWorld(scene) {
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .022, h = .2 + (i % 3) * .08, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .4, h, z + s * h * .4]; }), 3)); tuft.computeVertexNormals();
   plant([[tuft, '#39707a', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }, { glow: '#3fb8c8', power: .1, wake: .35 }]], spots(1500, 44, .7, 1.4, .2, { from: .3 }), { shadow: false, dark: { bend: true, shrink: .2 } });
 
-  const free = (x, z) => open(x, z, .1, .9) && uncut('forest', x, z), carpet = buildCarpet(scene, [
+  const free = (x, z) => open(x, z, .1, .9) && uncut('forest', x, z) && offDen(x, z), carpet = buildCarpet(scene, [
     { geo: five, step: .44, material: dusky('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { bend: true, shrink: .3, glow: '#2f9fb0', power: .05, wake: .3 }), grow: meadowGrass({ heightAt, tint, ok: free, tip: '#4fb0b4', much: .3 }) },
     { geo: bloom, step: .9, material: dusky('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true }, { bend: true, shrink: .7, glow: '#6f8fe0', power: .7, wake: .5 }), grow: drifts({ heightAt, ok: free, colours: ['#8fd8ff', '#b8a0ff', '#8dffd0'], share: .5 }) },
   ]);

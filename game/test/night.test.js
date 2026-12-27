@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE, BEHIND, COURT, EDGE, EYES, FOLLY, FOREST_LAND, GROVES, HIGH, HOLE, LAMPS, MIRRORS, ROOST, STEPS, STONES, TOP, WELL, heightAt, open, place, setFolly, solids } from '../src/night/level.js';
+import { BASE, BEHIND, COURT, DEN, DENS, EDGE, EYES, FOLLY, FOREST_LAND, GROVES, HIGH, HOLE, LAMPS, MIRRORS, ROOST, STEPS, STONES, TOP, WELL, heightAt, nearPath, offDen, open, place, setFolly, solids } from '../src/night/level.js';
 import { NEAR, PATIENCE, makeFlock, roosted } from '../src/night/flock.js';
 import { makeLight } from '../src/night/light.js';
 import { enter } from '../src/land.js';
 import { FLY, SINK, STEEP, covers, makeBody, stepBody } from '../src/physics.js';
+import { HERDS } from '../src/herds.js';
+import { offHazard } from '../src/danger/hazards.js';
 
 enter(FOREST_LAND);
 const DT = 1 / 60, fresh = () => makeLight({ mirrors: MIRRORS, eyes: EYES, behind: BEHIND, well: WELL }), wait = (l, sec = 12) => { const out = []; for (let t = 0; t < sec; t += .05) out.push(...l.step(.05)); return out; };
@@ -43,7 +45,7 @@ test('ERIS can walk from the base to every machine and the burrow', () => {
   // flood fill on a half-metre grid, moving only where the slope can be walked and nothing solid stands
   const S = .5, key = (i, j) => `${i},${j}`, free = (x, z) => Math.hypot(x, z) < EDGE && !solids.some(s => covers(s, x, z, .3)), seen = new Set(), q = [[Math.round((BASE.x - 3) / S), Math.round((BASE.z + 4) / S)]];
   while (q.length) { const [i, j] = q.pop(); if (seen.has(key(i, j))) continue; seen.add(key(i, j)); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = (i + a) * S, z = (j + b) * S; if (free(x, z) && Math.abs(heightAt(x, z) - heightAt(i * S, j * S)) < S * .95) q.push([i + a, j + b]); } }
-  for (const [name, p] of [...Object.entries(MIRRORS), ...Object.entries(EYES), ['burrow', HOLE], ...LAMPS.map(l => ['lamp', l]), ...STONES.map(s => ['stone', s])]) { let ok = false; for (let a = 0; a < 6.3; a += .3) if (seen.has(key(Math.round((p.x + Math.cos(a) * 1.8) / S), Math.round((p.z + Math.sin(a) * 1.8) / S)))) ok = true; assert.ok(ok, `cannot reach ${name}`); }
+  for (const [name, p] of [...Object.entries(MIRRORS), ...Object.entries(EYES), ['burrow', HOLE], ['middle burrow', DEN], ...LAMPS.map(l => ['lamp', l]), ...STONES.map(s => ['stone', s])]) { let ok = false; for (let a = 0; a < 6.3; a += .3) if (seen.has(key(Math.round((p.x + Math.cos(a) * 1.8) / S), Math.round((p.z + Math.sin(a) * 1.8) / S)))) ok = true; assert.ok(ok, `cannot reach ${name}`); }
 });
 test('the ruins can be climbed to the moonwell and the tablet', () => {
   const start = place(-1.2, 7.4), b = drop(...start); const ways = STEPS.map(([x, z, h], i) => [i === 4 ? [1.8, .3] : i === 5 ? [-4, .3] : [x, z], h]);
@@ -94,4 +96,14 @@ test('nothing that ERIS can stand on without grips is high enough to glide to th
   while (q.length) { const [i, j] = q.pop(); if (seen.has(key(i, j))) continue; seen.add(key(i, j)); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = (i + a) * S, z = (j + b) * S; if (Math.hypot(x, z) < EDGE && !steep(x, z)) q.push([i + a, j + b]); } }
   const enough = (x, y, z) => y + 1.2 - Math.max(0, Math.hypot(x - FOLLY.x, z - FOLLY.z) - 2.2) * SINK / FLY > roof; for (const k of seen) { const [x, z] = k.split(',').map(v => v * S); assert.ok(!enough(x, heightAt(x, z), z), `from ${x},${z}`); }
   for (const s of solids) if (!s.climb && !['tree', 'mirror', 'lamp', 'eye', 'skyglass'].includes(s.kind)) assert.ok(!enough(s.x, s.y1, s.z) || !s.grab, `from a ${s.kind} at ${s.x},${s.z}`);
+});
+test('glintmoles, and so the prism, can be met once the middle grove is dark, whatever ERIS carries', () => {
+  assert.equal(DENS.length, HERDS.forest.glintmole); assert.ok(DENS.filter(d => d.grove === 'near').length > 0); for (const d of DENS) assert.ok(Math.hypot(d.x - GROVES.find(g => g.id === d.grove).x, d.z - GROVES.find(g => g.id === d.grove).z) < 12);
+  assert.ok(nearPath(DEN.x, DEN.z)[0] > 3 && offHazard('forest', DEN.x, DEN.z) && !offDen(DEN.x, DEN.z)); for (const s of solids) assert.ok(Math.hypot(s.x - DEN.x, s.z - DEN.z) > (s.r || 1.5) + 1.4, `a ${s.kind} on the burrow`);
+});
+test('with the prism in, the far groves can be darkened in either order, and the first stays dark', () => {
+  for (const order of ['we', 'ew']) {
+    const l = near(fresh()), west = () => { l.flown = true; point(l, 'm3', 1); wait(l); }, east = () => { l.raised = true; wait(l); point(l, 'm4', 2); wait(l); }; l.prism = true; wait(l);
+    for (const [i, k] of [...order].entries()) { (k === 'w' ? west : east)(); assert.ok(l.dark(k === 'w' ? 'west' : 'east')); assert.equal(l.healed, i === 1); }
+  }
 });
