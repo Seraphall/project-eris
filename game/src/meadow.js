@@ -14,6 +14,8 @@ import { makeSoundscape } from './soundscape.js';
 import { STONES, TURNERS, inside, makeHollow } from './hollow/rules.js';
 import { buildHollow } from './hollow/view.js';
 
+const NEEDS = { east: '', west: 'glider', south: 'light' };       // the tool each pond takes
+
 export const meadow = {
   id: 'meadow', entries: MEADOW, land: VALLEY, modelOf,
   treats: ['seeds', 'juice'],
@@ -65,7 +67,7 @@ export const meadow = {
         if (water.healed) return ui.log.size === MEADOW.length ? 'The meadow is thriving, and the log is complete.' : [`The meadow is alive again. Finish the log: ${ui.log.size} of ${MEADOW.length}.`, missing];
         if (water.power > 0 && Object.values(water.ponds).some(k => k > .05)) return ['The pumps are draining the ponds.', () => [GATES.a]];
         const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r, south = () => VALVES;
-        if (water.power === 0 && stuck({ east: '', west: 'glider', south: 'light' }, water.full, kit)) return [WAITS, () => PONDS.filter(p => !water.full[p.id])];
+        if (water.power === 0 && stuck(NEEDS, water.full, kit)) return [WAITS, () => PONDS.filter(p => !water.full[p.id])];
         if (water.power === 0 && !water.spring && (near(PONDS[1], 15) || near(HILL, 9))) return [kit.has('glider') ? 'Rocks have closed the spring on the cliff. The hill beside the pond is high enough to glide there.' : 'The west pond\'s spring is up on the cliff across the water, too far for a jump.', () => [kit.has('glider') && body.y < HILL.y - 1.5 ? HILL : CLIFF]];
         if (water.power === 0 && !water.full.south && !water.fills('south') && VALVES.some(v => near(v, 7))) return [!kit.has('light') ? 'Four valves without handles stand over a buried pipe. They need another kind of light.' : water.fed('tank') ? 'Open the valves that lead to the south pond, and shut the ones that lead away from it.' : 'The tank is dry. Send the water there first.', kit.has('light') && !water.fed('tank') ? () => [GATES.b] : south];
         if (water.power === 0) return [`Bring water back to the ponds: ${n} of 3 full.`, () => PONDS.filter(p => !water.full[p.id])];

@@ -17,6 +17,8 @@ import { makeVoices } from './voices.js';
 const GROVE = { near: 'middle', west: 'western', east: 'eastern' };
 const WOKE = { near: 'Nightbells are opening, and the moonharts have noticed.', west: 'Something is digging its way up near a burrow.', east: 'A hushowl has come back to hunt.' };
 
+const NEEDS = { near: '', west: 'emitter', east: 'grips' };       // the tool each grove takes
+
 export const forest = {
   id: 'forest', entries: FOREST, land: FOREST_LAND, modelOf,
   treats: ['spores', 'nectar'],
@@ -63,7 +65,7 @@ export const forest = {
         const ahead = () => { const left = Object.keys(MIRRORS).filter(k => light.reached[k] && (!aimed(k) || k === 'm4' && light.fold < 1)); return left.length ? left.map(mirror) : Object.keys(EYES).filter(k => !light.dark(k)).map(k => EYES[k]); };
         if (light.healed) return ui.log.size === FOREST.length ? 'The forest is glowing, and the log is complete.' : [`The forest is dark again. Finish the log: ${ui.log.size} of ${FOREST.length}.`, missing];
         if (flock.mode === 'aloft') return ['The flock is following. Lead it to a tree out of the lamplight, and call it down.', () => [works.branch]];
-        if (light.open && light.dark('near') && stuck({ west: 'emitter', east: 'grips' }, { west: flock.settled, east: light.raised }, kit)) return [WAITS];
+        if (light.open && light.dark('near') && stuck(NEEDS, { near: true, west: flock.settled, east: light.raised }, kit)) return [WAITS];
         if (light.reached.m3 && aimed('m3') && light.turn.m3 === 1 && !flock.gone) return ['A sleeping flock covers the western eye. Find a way to wake it.', () => [works.resting]];
         if (light.open && light.dark('east') && !flock.settled) return ['The flock on the western eye keeps the light out. Find a way to wake it.', () => [works.resting]];
         if (light.prism) return [`The prism splits the light. Bring it to both far groves: ${n} of 3 dark.`, ahead];

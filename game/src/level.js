@@ -1,4 +1,5 @@
 // The first planet's valley: ground shape and everything solid in it. Pure data, so the physics tests can use it without a renderer.
+import { POOLS, holdUp, seaOf } from './finds.js';
 import { enter, land } from './land.js';
 import { stationSolids } from './station/places.js';
 import { hollowSolids, offHollow, shapeHollow } from './hollow/rules.js';
@@ -127,5 +128,5 @@ for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].ki
 solids.push(...hollowSolids(heightAt), ...gorgeSolids);
 export { solids };
 // The valley is where ERIS stands until another planet is entered
-export const VALLEY = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [GORGE] };
+export const VALLEY = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [GORGE], sea: seaOf(POOLS.meadow), keep: b => { holdUp(b, POOLS.meadow, heightAt); } };
 if (!land.heightAt) enter(VALLEY);

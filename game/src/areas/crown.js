@@ -1,6 +1,7 @@
 // The last crown, south of Gloamwold's base: a ring of giant trees, most of them broken off, with a lantern on each. Where everything stands, and how the lanterns are tied together. No rendering.
 // The way in is a wall of roots that takes climbing grips. The tall tree's bark can be climbed, but the broken ones are worn smooth: ERIS glides to their tops.
 import { box, carve, cyl, gap, plain } from './area.js';
+import { POOLS, dig } from '../finds.js';
 
 export const CROWN = { id: 'crown', x: 0, z: 88, y: 3, r: 17, wall: 17, edge: 30, half: 1.9, pass: [[6, 40, 1.2], [4, 50, 1.6], [1, 60, 2.4], [0, 70, 3]] };
 export const LINES = { z: [47, 113, 42] };                          // extra lines for the ground mesh, see makeGround
@@ -32,7 +33,7 @@ export const crownSolids = [
   ...BOUGHS.map(b => cyl('bough', { ...b, y: TREE.y + TREE.top }, 0, 0, .34, -.5, 6)), ...LANTERNS.map(l => cyl('lantern', l, 0, 0, .42, -.3, 1.7)), box('stele', NOTE, 0, 0, 1.1, .4, -.3, 1.75),
   ...[[-7, 12.5, 1.2], [8, 13.5, 1], [14.5, 1, 1.4], [-15, 2, 1.1]].map(([x, z, r]) => cyl('crownrock', TREE, x, z, r, -1, r * .9)),
 ];
-export const shapeCrown = (h, x, z) => carve(h, x, z, CROWN);
+export const shapeCrown = (h, x, z) => dig(carve(h, x, z, CROWN), x, z, POOLS.forest);
 export const offCrown = (x, z) => gap(CROWN, x, z) > CROWN.r + 8 && !(z > 38 && z < 74 && Math.abs(x - 3) < 6.5);
 
 export function makeLanterns(saved) {

@@ -1,4 +1,5 @@
 // The night forest: ground shape, everything solid in it, and where light can travel. Pure data, no rendering.
+import { POOLS, holdUp, seaOf } from '../finds.js';
 import { clamp, lerp, makeGround, noise, random, smooth } from '../level.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { CROWN, LINES, crownSolids, offCrown, shapeCrown } from '../areas/crown.js';
@@ -102,4 +103,4 @@ export function setFolly(k) { folly.y1 = FOLLY.y + lerp(FOLLY.tall, FOLLY.low, s
 export const atLever = () => ({ x: FOLLY.x + Math.sin(FOLLY.yaw + .785) * 1.45, z: FOLLY.z + Math.cos(FOLLY.yaw + .785) * 1.45 });
 setFolly(0);
 export { solids };
-export const FOREST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [CROWN] };
+export const FOREST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [CROWN], sea: seaOf(POOLS.forest), keep: b => { holdUp(b, POOLS.forest, heightAt); } };

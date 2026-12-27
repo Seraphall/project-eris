@@ -13,6 +13,7 @@ import { ICE_LAND } from '../src/ice/level.js';
 import * as L from '../src/areas/locks.js';
 import * as K from '../src/sky/level.js';
 import * as R from '../src/areas/rings.js';
+import { POOLS } from '../src/finds.js';
 import * as CITY from '../src/city/level.js';
 import * as D from '../src/areas/deep.js';
 const { CITY_LAND } = CITY;
@@ -40,8 +41,8 @@ test('the gorge is shut until its door hears the note, and can be walked into af
 });
 test('nobody climbs out of the gorge, over the dam or into a wall', () => { for (const id in G.panels) G.panels[id].holds = undefined; roam(VALLEY, G.GORGE, G.gorgeSolids); });
 test('ERIS can get back out of the lake behind the dam from anywhere in it, with jumps alone', () => {
-  const { DAM, LAKE } = G; for (let x = -11; x <= 11; x += 2) for (let z = DAM.z - 12; z <= DAM.z - 3; z += 1.5) {
-    const b = drop(VALLEY, x, z); assert.ok(b.y > LAKE.y - .6, `a hole at ${x}, ${z}: ${b.y}`); let n = 0; const out = hold(b, { x: x > 10 ? -1 : x < -10 ? 1 : 0, z: 3, get jump() { return n++ % 50 === 0; } }, 14, q => q.grounded && q.y > DAM.y + DAM.top - .1 && q.z > DAM.z - 2.7); assert.ok(out, `stuck from ${x}, ${z} at ${b.z}`);
+  const { DAM, LAKE } = G, HOLE = POOLS.meadow; for (let x = -11; x <= 11; x += 2) for (let z = DAM.z - 12; z <= DAM.z - 3; z += 1.5) {
+    const b = drop(VALLEY, x, z), deep = Math.hypot(x - HOLE.x, z - HOLE.z) < HOLE.r; assert.ok(deep || b.y > LAKE.y - .6, `a hole at ${x}, ${z}: ${b.y}`); let n = 0; const out = hold(b, { get x() { return Math.abs(b.x) < HOLE.r + .6 && b.z < HOLE.z + HOLE.r ? (b.x < 0 ? -3 : 3) : b.x > 10 ? -1 : b.x < -10 ? 1 : 0; }, z: 3, get jump() { return n++ % 50 === 0; } }, 14, q => q.grounded && q.y > DAM.y + DAM.top - .1 && q.z > DAM.z - 2.7); assert.ok(out, `stuck from ${x}, ${z} at ${b.z}`);
   }
 });
 test('the first dam can be climbed from every way its wheels can stand, and never without turning one twice', () => {

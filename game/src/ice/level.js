@@ -3,6 +3,7 @@
 import { clamp, hash, lerp, makeGround, noise, random, smooth } from '../level.js';
 import { covers } from '../physics.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
+import { POOLS, dig, holdUp, seaOf } from '../finds.js';
 import { LINES, LOCKS, keepLocks, lockSolids, offLocks, riseLocks, shapeLocks } from '../areas/locks.js';
 
 export const EDGE = 60, ICE = 0;                                      // the lake's surface, frozen or not
@@ -49,7 +50,7 @@ function shape(x, z) {
   flat(LANDING, 2.2, 3); for (const id in VALLEYS) flat(VALLEYS[id].stack, 1.6, 1);
   h += smooth(46, 56, r) * (9 + 9 * noise(x * .07 + 71, z * .07 + 13)) + smooth(66, 110, r) * 30 * noise(x * .05 + 19, z * .05 + 6);
   const [d, out] = round(x, z); if (d < GAP.inner + .5) h = lerp(VALLEYS.north.y, h, smooth(GAP.inner + .3, GAP.inner + .5, d)); h = lerp(h, GAP.y, smooth(GAP.inner - .1, GAP.inner + .8, d) * smooth(out + .1, out - .8, d));
-  return shapeLocks(h, x, z);
+  return shapeLocks(dig(h, x, z, POOLS.ice), x, z);
 }
 export const { terrain, heightAt } = makeGround(shape, LINES);
 
@@ -108,7 +109,7 @@ const slick = b => !ice.off && b.y < ICE + .1 && covers(ice, b.x, b.z) && height
 // Falling into the gap ends on the edge that ERIS came from. The stack's wind goes over the ridge, and folds the glider for as long as it blows: `gale` says how hard.
 export const gale = { k: 1, hit: false };
 const keep = (b, x0, z0) => {
-  keepLocks(b); if (b.carry) return; if (b.gliding && gale.k > .1 && Math.hypot(b.x - GAP.x, b.z - GAP.z) < GAP.outer + 5) { b.gliding = false; gale.hit = true; }
+  keepLocks(b); if (b.carry || holdUp(b, POOLS.ice, heightAt, () => ice.off)) return; if (b.gliding && gale.k > .1 && Math.hypot(b.x - GAP.x, b.z - GAP.z) < GAP.outer + 5) { b.gliding = false; gale.hit = true; }
   if (b.y > GAP.near - 2.2 || !inGap(b.x, b.z)) return; const s = b.safe.y != null && !inGap(b.safe.x, b.safe.z, .1) ? b.safe : LANDING; b.gliding = false; b.trap = null; b.carry = { from: [b.x, b.y, b.z], to: { x: s.x, y: s.y, z: s.z }, t: 0 };
 };
-export const ICE_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, slick, areas: [LOCKS], keep, rise: riseLocks };
+export const ICE_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, slick, areas: [LOCKS], keep, sea: seaOf(POOLS.ice, () => ice.off), rise: riseLocks };

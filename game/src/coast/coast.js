@@ -22,6 +22,8 @@ const LEVEL = ['low', 'middle', 'high'];
 // On the flats, or on the way from there to the sand mirror, which shows what the broken horn can't
 const byFlats = b => Math.hypot(b.x - COVES.flats.horn.x, b.z - COVES.flats.horn.z) < 18 || Math.hypot(b.x - MIRROR.x, b.z - MIRROR.z) < 9;
 
+const NEEDS = { dunes: '', flats: 'heat', cliffs: 'dive' };       // the tool each cove takes
+
 export const coast = {
   id: 'coast', entries: COAST, land: COAST_LAND, modelOf,
   treats: ['berries', 'syrup'],
@@ -72,7 +74,7 @@ export const coast = {
         if (calls.healed) return ui.log.size === COAST.length ? 'The coast is in bloom, and the log is complete.' : [`The coast is in bloom. Finish the log: ${ui.log.size} of ${COAST.length}.`, missing];
         if (calls.ready) return ['Every horn has its answer. The beacon at the end of the spit is still waiting for one.', () => every('beacon')];
         const flatsLeft = COVES.flats.stones.every((_, i) => calls.isCold('flats', i) || calls.notes.flats[i] === COVES.flats.code[i]), cold = () => every('stone').filter(t => calls.isCold(t.cove, t.i)), sunk = () => every('stone').filter(t => STONES.find(s => s.cove === t.cove && s.i === t.i).sunk);
-        if (stuck({ dunes: '', flats: 'heat', cliffs: 'dive' }, calls.quiet, kit)) return [WAITS, () => [...calls.quiet.flats ? [] : cold(), ...calls.quiet.cliffs ? [] : [COVES.cliffs.horn]]];
+        if (stuck(NEEDS, calls.quiet, kit)) return [WAITS, () => [...calls.quiet.flats ? [] : cold(), ...calls.quiet.cliffs ? [] : [COVES.cliffs.horn]]];
         if (!calls.quiet.flats && flatsLeft && byFlats(body)) return [kit.has('heat') ? 'Warm the cold stone until it gives the note the horn is waiting for, and keep it there.' : 'The last stone on the flats is frozen. It needs a steady heat.', cold];
         if (!calls.quiet.cliffs && [0, 1].every(i => calls.notes.cliffs[i] === COVES.cliffs.code[i]) && Math.hypot(body.x - COVES.cliffs.horn.x, body.z - COVES.cliffs.horn.z) < 26) return [kit.has('dive') ? 'One stone answers from under the water, straight out from the cliffs. Follow its rings down.' : 'One stone answers from the sea floor, deeper than ERIS can wade.', kit.has('dive') ? sunk : () => [COVES.cliffs.horn]];
         if (has('horn') && has('stone') && !calls.quiet.flats && byFlats(body)) return has('sand') ? ['The sand mirror draws the notes of the horn on the flats. Tune the stones there to match.', () => every('stone').filter(t => t.cove === 'flats')] : ['The horn on the flats sounds, but its lights are broken. Something close by still moves to its notes.', () => every('sand')];

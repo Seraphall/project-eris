@@ -233,17 +233,31 @@ The satchel and upgrades go with ERIS to every planet. Beds and helpers belong t
 
 ### Open planets, closed corners
 
-Every planet can be visited early and healed with ERIS as it is. Each one can also have areas that need something made with materials from another planet. The first:
+Every planet can be visited in any order. One of its three objectives can be done right away, and each of the other two takes a tool that is made on another world. Each one can also have areas that need something made with materials from another planet. The first:
+
+| Planet | Free | Takes a tool | Takes a tool |
+|---|---|---|---|
+| Sedgemere | East pond | West pond: glider | South pond: light scanner |
+| Gloamwold | Middle grove | Western grove: sound emitter | Eastern grove: climbing grips |
+| Stillsound | Dunes | Flats: heat core | Cliffs: dive seal |
+| Hoarfell | Pine wood | Lake shore: sound emitter | High shelf: light scanner |
+| Driftholm | Orchard | Basin: dive seal | Harbour: heat core |
+| Fathomstead | Market sluice | Foundry sluice: climbing grips | Belfry sluice: glider |
+
+Every tool can be made from what its own world gives after the free objective. The light scanner is the exception: it needs a lens from Gloamwold and parts from Sedgemere. `test/order.test.js` tries every order: nothing heals before the third landing, the ending takes at least nine, and there is no way to get stuck. When only blocked objectives are left on a planet, the goal box says that it has to wait.
+
+The tools:
 
 - **Climbing grips** need four threadgrass fibre, two bulb resin, two bronze springs from still pumps, and two shed claws. All of those come from Sedgemere, and Gloamwold's glintmoles can also find springs.
 - They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens.
 - **Light scanner** needs that lens, one bronze spring, two bulb resin and four spores. It brings out faded writing, which opens a hidden corner of Sedgemere.
-- **Sound emitter** needs four hollow cane, two salt crystals, two bronze tongues from quiet horns and two echo shells, all from Stillsound. It calls befriendable animals over from far away on every planet, and opens doors that listen for a note. There is one on Stillsound and one at the foot of Gloamwold's eastern hills, each with a log entry behind it.
+- **Sound emitter** needs four hollow cane, two salt crystals, one bronze tongue from a quiet horn and two echo shells, all from Stillsound. It calls befriendable animals over from far away on every planet, and opens doors that listen for a note. There is one on Stillsound and one at the foot of Gloamwold's eastern hills, each with a log entry behind it.
 - The grips also open the notched stack on Stillsound, with a log entry on top, and the notched tower on Hoarfell.
-- **Heat core** needs four ember wax, two ice lace, two cold coils from stopped chill stacks and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
-- **Glider** needs four tether silk, two plumwood, two puffkit down and two lodestones from steadied gravity engines, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
+- **Heat core** needs four ember wax, two ice lace, one cold coil from a stopped chill stack and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
+- **Glider** needs four tether silk, two plumwood, two puffkit down and one lodestone from a steadied gravity engine, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
 - The grips also open the crane tower in Driftholm's harbour, and the light scanner reads the stone on its quay.
-- **Dive seal** needs four kelp rubber, two shell lacquer, two bell glass and two old gaskets from turned sluices, all from Fathomstead. ERIS can walk into deep water, sink, walk on the bottom and swim up. There is a sunken barge to find off Stillsound.
+- **Dive seal** needs four kelp rubber, two shell lacquer, two bell glass and one old gasket from an opened sluice, all from Fathomstead. ERIS can walk into deep water, sink, walk on the bottom and swim up. There is a sunken barge to find off Stillsound.
+- Four small finds use the rest, so that each planet has something for every tool. A **ring of seeds** in the north-west of Sedgemere wakes for the heat core. With the dive seal ERIS can sink to the bottom of a **deep hole** in the lake behind the first dam, in a dark pool beside Gloamwold's tall crowntree, and in Hoarfell's lake once it has thawed. Without the seal ERIS floats, and drifts back to the rim. They are in `src/finds.js` (no rendering) and `src/finds-view.js`, and each one is a log entry.
 - Fathomstead's great well needs all of them: the light scanner, sound emitter and heat core for its three keys, the dive seal to get to them, and the grips and glider to reach the machine inside.
 
 ![ERIS on the notched tower](docs/tower.jpg)
@@ -496,6 +510,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet
+- `src/finds.js`, `src/finds-view.js`: three deep holes in quiet water for the dive seal, and Sedgemere's ring of seeds
 - `src/hollow/`: the hidden corner of the meadow. `rules.js` is the layout, the puzzle and what is saved, `pour.js` how the water of the tipping cup moves (both without rendering), and `view.js` the stones, the glowing writing, the garden and the lens ERIS wears
 - `src/level.js`: the meadow's ground shape and solid objects, with no rendering
 - `src/physics.js`: walking, jumping, ledges and collisions, with no rendering

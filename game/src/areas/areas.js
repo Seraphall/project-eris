@@ -6,6 +6,7 @@ import { cove } from './cove-view.js';
 import { locks } from './locks-view.js';
 import { rings } from './rings-view.js';
 import { deep } from './deep-view.js';
+import { hide } from '../finds-view.js';
 
 export const AREAS = { meadow: gorge, forest: crown, coast: cove, ice: locks, sky: rings, city: deep };
-export const extend = planet => AREAS[planet.id] ? expand(planet, AREAS[planet.id]) : planet;
+export const extend = planet => hide(AREAS[planet.id] ? expand(planet, AREAS[planet.id]) : planet);
