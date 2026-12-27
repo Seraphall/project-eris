@@ -58,6 +58,8 @@ export const troubleOf = (here, id) => TROUBLES[here].find(t => t.id === id);
 // The two that count toward 100% on a planet. part: that planet's part of a save. Saves from before there were two have only the patient.
 export const NURSED = 2;
 export const nursedIn = part => (part?.bay?.spot === 'free') + (part?.bay?.stage === 'free');
+// All that ERIS has nursed there so far, also those that came and went
+export const nursedAll = part => nursedIn(part) + (Number.isInteger(part?.bay?.turns?.n) && part.bay.turns.n > 0 ? part.bay.turns.n : 0);
 
 export const WAIT = 600, SOON = 25, GIFT = .25;        // seconds of play on a planet until the next hurt animal turns up, the same right after landing, and how often one comes back with something
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o), STAGES = ['wild', 'table', 'resting', 'healing', 'free'];

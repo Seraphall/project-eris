@@ -30,6 +30,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
   let care = null, a = null, onDone = null, game = null, near = 0, spots = [], tool = null, sel = 0, over = 0, shake = 0, wasX = 0, drawn = '', mood = 0, slow = 0, ride = false, marked = false;
   const eye = new T.Vector3(), aim = new T.Vector3(), V = new T.Vector3(), V2 = new T.Vector3(), Q = new T.Quaternion(), M = new T.Matrix4(), UP = new T.Vector3(0, 1, 0), stand = { x: 0, y: 0, z: 0, yaw: 0 }, spot = { x: 0, y: 0, z: 0, yaw: 0, az: 0, side: 1 }, ray = new T.Raycaster();
 
+  const flat = () => innerHeight <= 520;       // a phone on its side: the text and the controls are beside the animal, see #care in style.css
   const kinds = () => care && { press: ['hold', 'beat', 'echo', 'cover', 'creep'].includes(care.kind), pick: ['stroke', 'place'].includes(care.kind) };
   away.onclick = () => leave(); press.onclick = e => { if (e.detail === 0 && kinds()?.pick) touch(sel); };
   hud.addEventListener('pointerdown', e => {
@@ -103,7 +104,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
   return {
     get open() { return !!care; }, get actor() { return care ? a : null; }, get care() { return care; }, get table() { return !!care && a.trouble.bay; }, start, leave, touch, hud,
     // How much of the screen the controls take, so that the animal is in the middle of what is left
-    get cover() { return care ? foot.offsetHeight + 24 - top.offsetHeight : 0; }, get at() { return stand; }, next: by => { if (!care) return false; across(by); return true; },
+    get cover() { return care && !flat() ? foot.offsetHeight + 24 - top.offsetHeight : 0; }, get at() { return stand; }, next: by => { if (!care) return false; across(by); return true; },
     // hand: what the player does, see input.js. Runs once a frame, also while the camera goes back.
     update(dt, t, g, hand) {
       game = g; near = clamp(near + (care && !over ? 1 : over > 1.7 || !care ? -1 : 0) * dt / .7); if (!care) return; const c = care, i = hand || { x: 0, y: 0, power: 0 }, use = !!(i.grab || i.hold), { half: h } = a;
@@ -124,8 +125,9 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
     // Runs after the camera has been placed: goes up to the animal, and back again afterward. w, h: the screen
     film(view, w, h) {
       if (!near) return; const { cam } = view; if (care) {
-        const { half: q, mid } = a, free = Math.max(.35, 1 - (foot.offsetHeight + top.offsetHeight + 40) / h), tan = Math.tan(cam.fov * PI / 360), wide = ride ? q.z * .85 + .7 : Math.max(.46, Math.max(q.x, q.z) * 1.25), tall = ride ? Math.max(.95, q.y * 1.15) : Math.max(.6, q.y * 1.3) + (a.trouble.id === 'tether' ? .2 : 0), far = clamp(Math.max(tall / (tan * free), wide / (tan * w / h)), 1.25, a.trouble.bay ? 2.7 : 7), tilt = a.trouble.bay ? .3 : ride ? .2 : .26, [x, z] = side(spot.az, Math.cos(tilt) * far), [sx, sz] = ride ? side(spot.az + spot.side * PI / 2, .5) : [0, 0];
-        aim.set(spot.x + sx, spot.y + (ride ? q.y : mid.y + .16) + (a.trouble.id === 'tether' ? .3 : 0), spot.z + sz); eye.set(aim.x + x, aim.y + Math.sin(tilt) * far, aim.z + z); const low = land.heightAt(eye.x, eye.z) + .25; if (!a.trouble.bay && eye.y < low) eye.y = low; M.lookAt(eye, aim, UP); Q.setFromRotationMatrix(M);
+        const { half: q, mid } = a, free = flat() ? .86 : Math.max(.35, 1 - (foot.offsetHeight + top.offsetHeight + 40) / h), tan = Math.tan(cam.fov * PI / 360), wide = ride ? q.z * .85 + .7 : Math.max(.46, Math.max(q.x, q.z) * 1.25), tall = ride ? Math.max(.95, q.y * 1.15) : Math.max(.6, q.y * 1.3) + (a.trouble.id === 'tether' ? .2 : 0), far = clamp(Math.max(tall / (tan * free), wide / (tan * w / h)), 1.25, a.trouble.bay ? 2.7 : 7), tilt = a.trouble.bay ? .3 : ride ? .2 : .26, [x, z] = side(spot.az, Math.cos(tilt) * far), [sx, sz] = ride ? side(spot.az + spot.side * PI / 2, .5) : [0, 0];
+        aim.set(spot.x + sx, spot.y + (ride ? q.y : mid.y + .16) + (a.trouble.id === 'tether' ? .3 : 0), spot.z + sz); eye.set(aim.x + x, aim.y + Math.sin(tilt) * far, aim.z + z); if (!a.trouble.bay) for (const k of [1, .8, .6, .45, .3]) eye.y = Math.max(eye.y, spot.y + .1 + (land.heightAt(spot.x + (eye.x - spot.x) * k, spot.z + (eye.z - spot.z) * k) + (k === 1 ? .25 : .08) - spot.y - .1) / k);       // over a rise in the ground
+        M.lookAt(eye, aim, UP); Q.setFromRotationMatrix(M);
       }
       const k = smooth(0, 1, near); cam.position.lerp(eye, k); cam.quaternion.slerp(Q, k); cam.updateMatrixWorld(); if (care) draw(cam, w, h);
     },
