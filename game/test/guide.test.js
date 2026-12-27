@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closest, learning, nearest, place } from '../src/guide.js';
+import { closest, learning, makeFold, nearest, place } from '../src/guide.js';
 
 const ROOM = { x0: 34, x1: 359, y0: 120, y1: 600 }, at = (x, y, z) => place({ x, y, z }, 700, 393, 852, ROOM);
 const inside = p => p.x >= ROOM.x0 && p.x <= ROOM.x1 && p.y >= ROOM.y0 && p.y <= ROOM.y1;
@@ -27,4 +27,10 @@ test('the guide is for the first planet only', () => {
 
 test('ERIS points at the closest of what is left', () => {
   const a = { x: 3, z: 0 }, b = { x: -9, z: 2 }, c = { x: 0, z: -4 }; assert.equal(nearest([b, c, a], { x: 0, z: 0 }), a); assert.equal(nearest([b, c], { x: 0, z: 0 }), c); assert.equal(nearest([], a), null);
+});
+
+test('the goal box folds once nothing in it changes, and opens again for news or a tap', () => {
+  const f = makeFold(8); assert.equal(f.step('a', 0), false); assert.equal(f.step('a', 7.9), false); assert.equal(f.step('a', 8), true);
+  assert.equal(f.step('b', 20), false); assert.equal(f.step('b', 28), true); f.open(); assert.equal(f.step('b', 30), false); assert.equal(f.step('b', 37), false); assert.equal(f.step('b', 38), true);
+  assert.equal(f.step('b', 50, true), false); assert.equal(f.step('b', 57), false); assert.equal(f.step('b', 58), true);
 });

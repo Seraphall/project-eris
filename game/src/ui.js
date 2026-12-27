@@ -8,6 +8,7 @@ import { nursedAll } from './bay/hurts.js';
 import { MENDS } from './mend/rules.js';
 import { landed, nameOf } from './save.js';
 import { device, rich } from './device.js';
+import { makeFold } from './guide.js';
 import { makeSettings } from './settings.js';
 import { sound } from './sound.js';
 import { UPGRADES } from './station/rules.js';
@@ -207,7 +208,15 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
     beacon.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; beacon.classList.toggle('edge', edge); arrow.style.rotate = `${turn.toFixed(2)}rad`; if (lead.press === 'jump' && !state.touch) { if (!label.firstElementChild) label.replaceChildren(rich('{jump}')); } else text(label, lead.far > 8 ? `${Math.round(lead.far)} m` : '');
   }
   const bit = $('#part'); bit.onclick = () => { onPart(); $('#view').focus({ preventScroll: true }); };
-  $('#point').onclick = () => { onPoint(); $('#view').focus({ preventScroll: true }); };
+  // Folding only shows on phones, see style.css. The meters count in tenths, so that a slow trickle doesn't keep the box open.
+  const fold = makeFold(); box.classList.remove('folded');
+  function folding(clock, part, meters, bag) {
+    const says = JSON.stringify([asked, part, meters && Object.entries(meters).map(([k, v]) => [k, Math.round(v * 10)]), Object.keys(items).map(k => bag[k] || 0)]);
+    const on = fold.step(says, clock, led || box.classList.contains('fresh')); if (on === box.classList.contains('folded')) return; box.classList.toggle('folded', on); since = 0;
+    // The arrow only shows when there is more to see
+    if (on) box.classList.toggle('more', !drops.hidden || !bagEl.hidden || !bit.hidden || goal.scrollHeight > goal.clientHeight + 1);
+  }
+  $('#point').onclick = () => { fold.open(); onPoint(); $('#view').focus({ preventScroll: true }); };
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
   const goal = $('#goal p'), drops = $('#drops'), { names: NAMES, path: DROP, colour } = gauges;
   drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="${colour}" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
@@ -239,6 +248,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
     room, refresh({ clock, lesson, part, lead, goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
       wear(); if (state.open === 'menu' && tab === 'eris' && JSON.stringify(kit.bag) !== held) carry(); guide(lead, goalText, clock); lessonLine(lesson, clock); if (bit.hidden !== !part) bit.hidden = !part; text(bit.firstElementChild, part); drops.hidden = !meters; if (meters) for (const p in NAMES) { const none = !(p in meters), box = rects[p].closest('span'); if (box.hidden !== none) box.hidden = none; if (none) continue; const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.keys(items).some(k => bag[k]); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
+      folding(clock, part, meters, bag);
       use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[useText] || DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 
         if (tag.textContent !== (name || '')) { tag.textContent = name || ''; tagWide = tag.offsetWidth / 2 + 10; }
