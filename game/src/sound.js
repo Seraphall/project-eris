@@ -54,7 +54,7 @@ export const sound = (() => {
   function setVolume(kind, v) { volume[kind] = Math.min(1, Math.max(0, v)); apply(); }
   setInterval(() => {
     if (!band || ctx.state !== 'running' || !volume.music) return; band.plan(); const p = band.playing; if (piece && p?.id === piece && p.over && ctx.currentTime > p.next + 8) piece = '';       // a piece that has ended leaves a silence, then hands back
-  }, 100);
+  }, 100).unref?.();       // only Node has unref: a test that loads this file can end
   return {
     start(saves) {
       store = saves; for (const k in volume) { const kept = parseFloat(saves.get(KEYS[k])); if (kept >= 0 && kept <= 1) volume[k] = kept; else if (k === 'music' && !volume.effects) volume.music = 0; if (volume[k]) before[k] = volume[k]; }       // whoever had the sound off before there was music keeps it off
