@@ -7,6 +7,8 @@ export const RADIUS = .24, TALL = 1.6, STEP_UP = .34, GRAVITY = 15, JUMP = 5.9, 
 export const SINK = 1.15, FLY = 6.2, ROOM = .5;
 // Under water, with the dive seal: how far the surface is above ERIS's feet when it floats and when swimming begins, and how fast it rises and sinks
 export const FLOAT = 1.06, SWIM = 1.02, UP = 2.5, DOWN = 1.7;
+// Can it go under water? `diver`: with a dive seal. `dares`: without one, which the battery pays for (see battery.js). A body with neither is held back by the planet's `keep`.
+export const swims = b => !!(b.diver || b.dares);
 
 const local = (s, x, z) => { const dx = x - s.x, dz = z - s.z, c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [dx * c - dz * n, dx * n + dz * c]; };
 export function topAt(s, x, z) {
@@ -158,7 +160,7 @@ function stepGrip(b, wish, dt) {
 export function wallAhead(b, ux, uz, h, far = .8) {
   for (let d = 0; d < far; d += .02) { const x = b.x + ux * d, z = b.z + uz * d, y = b.y + h; if (b.solids.some(s => !s.off && s.y0 < y && covers(s, x, z, 0) && topAt(s, x, z) > y)) return d; } return far;
 }
-export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, glider: false, gliding: false, diver: false, swimming: false, safe: { x, z }, trap: null, carry: null, lean: 0, reach: null, slipped: false, laden: false, refused: false, solids: land.solids });
+export const makeBody = (x = 0, z = 0) => ({ x, z, y: floorAt(x, z, 99), vx: 0, vy: 0, vz: 0, grounded: true, coyote: 0, buffer: 0, landed: 0, grip: null, regrab: 0, climber: false, glider: false, gliding: false, diver: false, dares: false, swimming: false, safe: { x, z }, trap: null, carry: null, lean: 0, reach: null, slipped: false, laden: false, refused: false, solids: land.solids });
 
 // Where the ground ends in nothing (land.fall), a body that has dropped far enough is carried back up to the last place it stood safely
 const CARRY = 1.9;
@@ -189,8 +191,8 @@ export function stepBody(b, wish, dt) {
   b.regrab -= dt; if (b.carry) { b.landed = 0; return stepCarry(b, dt); } if (b.grip) { b.gliding = false; b.landed = 0; return stepGrip(b, wish, dt); }
   // With the glider, a jump pressed in the air opens or folds it
   if (b.grounded || !b.glider) b.gliding = false; else if (wish.jump && b.coyote <= 0 && (b.gliding || b.y - floorAt(b.x, b.z, b.y) > ROOM)) { b.gliding = !b.gliding; wish = { ...wish, jump: false }; }
-  // Deep water carries a body with a dive seal. Holding jump rises, letting go sinks, and a fresh jump at the surface leaps out.
-  const under = land.sea ? land.sea(b.x, b.z) - b.y : -99, swim = b.swimming = !!b.diver && under > SWIM; if (swim) b.gliding = false;
+  // Deep water carries a body that can swim. Holding jump rises, letting go sinks, and a fresh jump at the surface leaps out.
+  const under = land.sea ? land.sea(b.x, b.z) - b.y : -99, swim = b.swimming = swims(b) && under > SWIM; if (swim) b.gliding = false;
   const aim = Math.hypot(wish.x, wish.z), fast = b.gliding ? aim > .3 ? FLY / Math.max(aim, 3) : 0 : 1, grip = swim && !b.grounded ? 3.4 : b.grounded ? 14 * (land.slick?.(b) ?? 1) : b.gliding ? 1.9 : 4, k = 1 - Math.exp(-grip * dt);
   b.vx += (wish.x * fast - b.vx) * k; b.vz += (wish.z * fast - b.vz) * k;
   b.landed = 0;

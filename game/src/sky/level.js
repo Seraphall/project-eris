@@ -127,5 +127,5 @@ export { solids };
 // While the basin's water hangs in the air, its surface is column.top. It carries a body with a dive seal, and pushes anything else back out: column.pushed says it just did.
 export const column = { top: COLUMN.top, pushed: false };
 const inColumn = (x, z, pad = 0) => column.top > -50 && near(COLUMN, x, z) < COLUMN.r + pad;
-const keep = b => { if (b.diver || b.carry || !inColumn(b.x, b.z, .2) || b.y > column.top + .2) return; const dx = b.x - COLUMN.x, dz = b.z - COLUMN.z, d = Math.hypot(dx, dz) || 1, r = COLUMN.r + .2; b.x = COLUMN.x + (d < .01 ? 1 : dx / d) * r; b.z = COLUMN.z + dz / d * r; b.vx += dx / d * 1.6; b.vz += dz / d * 1.6; column.pushed = true; };
+const keep = b => { if (b.diver || b.dares || b.carry || !inColumn(b.x, b.z, .2) || b.y > column.top + .2) return; const dx = b.x - COLUMN.x, dz = b.z - COLUMN.z, d = Math.hypot(dx, dz) || 1, r = COLUMN.r + .2; b.x = COLUMN.x + (d < .01 ? 1 : dx / d) * r; b.z = COLUMN.z + dz / d * r; b.vx += dx / d * 1.6; b.vz += dz / d * 1.6; column.pushed = true; };
 export const SKY_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, fall: FALL, keep, sea: (x, z) => inColumn(x, z) ? column.top : -99, inside, rim: rimAt, pull, rise: b => gustAt(b) || riseRings(b), areas: [WIND] };

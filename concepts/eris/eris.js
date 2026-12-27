@@ -3,7 +3,7 @@
 ERIS.designs.eris = function () {
   const { mat, beam, shader, box, cyl, add, group, joint, cone, lerp, span } = ERIS, V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
   // One material per recolourable part. The names are the keys used in skins.js.
-  const part = (name, o) => { const m = mat(ERIS.skins.silver[name], { ...o, part: name }); m.name = name; return m; };
+  const part = (name, o) => { const m = mat(ERIS.skins.silver[name], { ...o, part: name, ...(['Shell', 'Accent', 'Hands'].includes(name) && { worn: true }) }); m.name = name; return m; };
   const suit = part('Shell', { rough: .28, metal: .1, rim: .2 }), silver = suit, deep = part('Accent', { rough: .35, metal: .25 }), steel = deep, under = part('Joints', { rough: .85, rim: .3 }),
     white = part('Hands', { rough: .3, metal: .1, rim: .2 }), cuffM = part('Hands', { rough: .3, metal: .1, rim: .2, double: true }), grey = mat('#8d95a1', { rough: .45, metal: .25 }), glow = part('Eyes', { glow: 1.1 });
   const root = new THREE.Group(); root.name = 'ERIS';
@@ -206,7 +206,7 @@ ERIS.designs.eris = function () {
   const STEP = .62, reachOf = run => lerp(STEP, .66, run), down = run => lerp(1, .6, run);
   const pace = run => STEP * down(run) / reachOf(run);     // multiply distance travelled by this before adding it to `dist`, so feet don't slide
   const turn = (t, n) => (t % n + n) % n;       // how far into a round of n seconds, also before 0, where the film before a new game runs
-  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `pose` is laid over what `act` stands for, with any of the keys of `base`, `steady` 0..1 keeps the arms from swinging with the steps, `shut` closes the eyes, `tool` brings the scanner out without its beam, and `aim` is how far up it points, in radians (see game/src/moves.js); `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres, `grip` is { at: [right, left], k, feet, step, wall, sway, up, side, leap }: it holds the wrists at points in robot space by a share k and the feet by a share step, wall says whether the feet stand on something, and the rest moves the body with them (see game/src/limbs.js)
+  function update(t, s) {     // s: { act, go, dist, dt, face, view }; `pose` is laid over what `act` stands for, with any of the keys of `base`, `steady` 0..1 keeps the arms from swinging with the steps, `shut` closes the eyes, `off` turns the screen black, `tool` brings the scanner out without its beam, and `aim` is how far up it points, in radians (see game/src/moves.js); `face` is an expression or empty for automatic, `view` is the camera position; without dt the pose snaps into place. In the game: `run` 0..1 blends the gait, `crouch` is metres the hips drop, `ground(x, z)` is the ground height in robot space, `rate` is how fast poses change, `swap` is the seconds the scanner takes to come out, `beam` is its length in metres, `grip` is { at: [right, left], k, feet, step, wall, sway, up, side, leap }: it holds the wrists at points in robot space by a share k and the feet by a share step, wall says whether the feet stand on something, and the rest moves the body with them (see game/src/limbs.js)
     if (fade < 1) { fade = Math.min(1, fade + (s.dt ?? 9) * 2.5); for (const n in tint) { goal.set(skin[n]); for (const c of tint[n]) c.lerp(goal, fade); } }
     const act = full[s.act] ? s.act : 'rest', dt = s.dt ?? 9, go = s.go || 0, run = s.run || 0, T = s.pose ? { ...full[act], ...s.pose } : full[act], loose = 1 - (s.steady || 0);
     for (const key in now) ease(now[key], T[key], 1 - Math.exp(-dt * (s.rate || 7)));
@@ -234,14 +234,14 @@ ERIS.designs.eris = function () {
     // Expression: explicit, or whatever suits the pose. Eyes squash shut for a moment on every change.
     const next = FACES[s.face] ? s.face : act === 'scan' && tr === 1 ? 'happy' : AUTO[act]; if (next !== mood) { mood = next; since = s.dt == null ? 9 : 0; } since += dt;
     const F = FACES[mood], fresh = Math.min(1, since / .16), wink = turn(t, 4.3) < .13 && !['happy', 'love', 'alert'].includes(mood) ? .08 : 1;
-    const o = Math.round(Math.min(fresh, s.shut ? 0 : wink) * 8) / 8, gl = Math.round(Math.sin(t * .5) * Math.sin(t * .23) * 6) / 6, busy = { alert: 12, angry: 20, confused: 14, speechless: 5 }[mood], tick = busy ? Math.floor(t * busy) / busy : 0, key = mood + o + gl + tick + skin.Eyes + skin.Alert;
-    if (key !== drawn) { drawn = key; draw(ctx, mood, { open: o, look: gl, t: tick, eyes: skin.Eyes, alert: skin.Alert }); tex.needsUpdate = true; }
+    const o = Math.round(Math.min(fresh, s.shut ? 0 : wink) * 8) / 8, gl = Math.round(Math.sin(t * .5) * Math.sin(t * .23) * 6) / 6, busy = { alert: 12, angry: 20, confused: 14, speechless: 5 }[mood], tick = busy ? Math.floor(t * busy) / busy : 0, key = mood + o + gl + tick + skin.Eyes + skin.Alert + !!s.off;
+    if (key !== drawn) { drawn = key; draw(ctx, s.off ? '' : mood, { open: o, look: gl, t: tick, eyes: skin.Eyes, alert: skin.Alert }); tex.needsUpdate = true; }
     roll = lerp(roll, F.tilt || 0, 1 - Math.exp(-dt * 8)); nod = lerp(nod, F.nod || 0, 1 - Math.exp(-dt * 8)); head.rotation.z += roll; head.rotation.x += nod;
     head.updateWorldMatrix(true, false);
     const view = s.view ? root.worldToLocal(s.view.clone()) : V(1.5, 1.4, 3), hc = out(head, V(0, .3, 0)), to = V(view.x - hc.x, 0, view.z - hc.z).normalize();
     fx.position.set(hc.x - to.z * .27 + to.x * .1, hc.y + .14, hc.z + to.x * .27 + to.z * .1); fx.rotation.y = Math.atan2(to.x, to.z);
     const pop = since < .35 ? span(since, 0, .2) * (1 + .35 * Math.sin(span(since, .08, .35) * PI)) : 1;
-    for (const [n, g] of Object.entries(FX)) { g.visible = F.fx === n; if (g.visible && n !== 'anger') g.scale.setScalar(Math.max(.01, pop)); }
+    for (const [n, g] of Object.entries(FX)) { g.visible = F.fx === n && !s.off; if (g.visible && n !== 'anger') g.scale.setScalar(Math.max(.01, pop)); }
     if (F.fx === 'hearts') FX.hearts.children.forEach((h, i) => { h.position.y = [0, .085, -.09][i] + Math.sin(t * 2.2 + i * 1.7) * .012; });
     if (F.fx === 'bangs') FX.bangs.rotation.z = Math.sin(t * 22) * .05 * Math.max(0, 1 - since);
     if (F.fx === 'dots') FX.dots.children.forEach((d, i) => d.position.y = i * .02 + Math.max(0, Math.sin(t * 4 - i * .8)) * .014);

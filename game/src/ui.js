@@ -10,6 +10,7 @@ import { device, rich } from './device.js';
 import { makeSettings } from './settings.js';
 import { sound } from './sound.js';
 import { UPGRADES } from './station/rules.js';
+import { CELL } from './battery.js';
 import { satchel } from './station/satchel.js';
 
 const $ = s => document.querySelector(s);
@@ -22,6 +23,7 @@ const HEART = 'M12 20C6.5 16 3.5 12.8 3.5 9.2A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1
 const FLAME = 'M12.6 2.5C13.4 7 19.8 9.8 19.8 17A7.8 8 0 0 1 4.2 17C4.2 13.4 6 11.8 7 9.2 8.4 10.2 8.9 11.3 9 12.6 11.4 10.3 12.8 6.7 12.6 2.5Z';
 const DEEDS = {
   Set: ['Set up', 'M3.5 11.5 12 4.5l8.5 7M6 10v9.5h12V10M10 19.5v-5h4v5'], Collect: ['Collect', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 13.5v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
+  Recharge: ['Charge', 'M13 3 6 13.500h5L10.500 21 18 10.500h-5.500Z'],
   Return: ['Return', 'M12 3c3 2.500 4 5.500 4 9v3H8v-3c0-3.500 1-6.500 4-9ZM8 11.500 5 15v3l3-1.500M16 11.500l3 3.500v3l-3-1.500M12 18v3'], Turn: ['Turn', 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5'], Push: ['Push', 'M3 12h9.5M9 8l4 4-4 4M17 4.5h3.5v15H17Z'], Open: ['Open', 'M12 9.5V3M9 5.8 12 2.9l3 2.9M12 14.5V21M9 18.2l3 2.9 3-2.9M4 12h16'],
   Tune: ['Tune', 'M4 7h16M4 12h16M4 17h16M8 4.500v5M15 9.500v5M10 14.500v5'], Answer: ['Answer', 'M4 5h16v11h-9l-4.500 4v-4H4ZM8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01'], Call: ['Call', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'], Sound: ['Play', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'], Knock: ['Knock', PALM],
   Ring: ['Ring', 'M12 3.500v2M6.500 16.500c1.500-1.500 1.500-3.500 1.500-6a4 4 0 0 1 8 0c0 2.500 0 4.500 1.500 6ZM10.500 19.500h3'], Fit: ['Fit', 'M12 4 20 18.5H4ZM12 4v14.5'], Stand: ['Lift', 'M12 16V4.5M7.5 9 12 4.5 16.5 9M5 20h14'], Offer: ['Offer', GIFT], Pet: ['Pet', HEART], Wave: ['Wave', PALM], Say: ['Greet', PALM], Hold: ['Reach', PALM],
@@ -68,7 +70,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   function carry() { held = JSON.stringify(kit.bag); $('#satchel').replaceChildren(...satchel(kit.bag)); }
   function tools() {
     const row = (name, text) => el('li', {}, el('div', {}, el('b', { textContent: name }), el('p', { textContent: text }))), all = Object.keys(UPGRADES), left = all.filter(u => !kit.has(u)).length;
-    $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
+    $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), row('Battery', `${kit.battery.bars} bars. Hard landings, deep water, and too much cold or heat take from it. The pod at a base fills it up.`), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
     if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made in the workshop on the ship.` }));
   }
   // How far a planet has come: a bar, and with it what is repaired, scanned and befriended
@@ -131,6 +133,17 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   function learn(id, quiet) { const fresh = !log.has(id); log.add(id); count(); if (fresh && !quiet) $('#book').classList.add('new'); return fresh; }
   count();
 
+  // --- The battery: a row of bars under the face, and below it how cold or hot ERIS is, while that is anything but fine
+  const cells = $('#power'), row = cells.querySelector('span'), heat = cells.querySelector('b'); cells.hidden = !world; let lit = '', stung = 0;
+  function power(battery, temper) {
+    const now = `${battery.bars} ${Math.ceil(battery.left * 2)} ${Math.round(temper * 40)}`; if (now === lit) return; lit = now;
+    if (row.childElementCount !== battery.bars) row.replaceChildren(...Array.from({ length: battery.bars }, () => el('i')));
+    [...row.children].forEach((c, i) => c.style.setProperty('--k', Math.min(1, Math.max(0, battery.left / CELL - i)).toFixed(2))); cells.classList.toggle('low', battery.stage > 2); cells.setAttribute('aria-valuenow', Math.round(battery.share * 100));
+    heat.hidden = Math.abs(temper) < .04; heat.className = temper < 0 ? 'cold' : 'hot'; heat.classList.toggle('much', Math.abs(temper) >= 1); heat.style.setProperty('--k', Math.abs(temper).toFixed(2));
+  }
+  // It shakes for a blow, and only blinks for a slow drain
+  function sting(hard) { if (!hard && performance.now() - stung < 600) return; stung = performance.now(); cells.classList.remove('hit', 'drip'); void cells.offsetWidth; cells.classList.add(hard ? 'hit' : 'drip'); }
+
   // --- Messages
   const card = $('#card'), shut = $('#hint button').cloneNode(true); let timer = 0; shut.setAttribute('aria-label', 'Dismiss message');
   function dismiss() { if (!card.classList.contains('on')) return; clearTimeout(timer); card.classList.remove('on'); sound.play('close'); $('#view').focus({ preventScroll: true }); }
@@ -145,7 +158,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   box.classList.remove('lead', 'done', 'fresh'); beacon.hidden = true; for (const k in press) press[k].classList.remove('glow'); box.onanimationend = () => box.classList.remove('fresh');
   // The part of the screen that no button, card or tip covers
   function room() {
-    if (since-- > 0) return free; since = 10; const w = innerWidth, h = innerHeight, side = state.touch && h < 480, up = [box, card.classList.contains('on') ? card : null, $('#book')].map(e => e ? e.getBoundingClientRect().bottom : 0), tip = hint.classList.contains('gone') || card.classList.contains('on') ? h : hint.getBoundingClientRect().top;
+    if (since-- > 0) return free; since = 10; const w = innerWidth, h = innerHeight, side = state.touch && h < 480, up = [box, card.classList.contains('on') ? card : null, $('#book'), $('#power')].map(e => e ? e.getBoundingClientRect().bottom : 0), tip = hint.classList.contains('gone') || card.classList.contains('on') ? h : hint.getBoundingClientRect().top;
     free.x0 = side ? 200 : 34; free.x1 = w - (side ? 240 : 34); free.y0 = Math.max(...up) + 30; free.y1 = Math.max(free.y0 + 20, Math.min(tip, h - (side ? 0 : state.touch ? 246 : 90)) - 44); return free;
   }
   function guide(lead, goalText, clock) {
@@ -173,7 +186,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const hideHint = () => hint.classList.add('gone');
   hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
   return {
-    get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setStudies: f => { studies = f; }, setAuto, learn, tell, toggle, touch, setSkin, hideHint, dismiss, quiet,
+    get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setStudies: f => { studies = f; }, setAuto, learn, tell, power, sting, toggle, touch, setSkin, hideHint, dismiss, quiet,
     // How to move and look: shown once, on the first landing on this device
     showZoom,
     firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },

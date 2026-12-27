@@ -14,6 +14,8 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
     uVeilB: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },   // turn, bottom, top, how much it has faded
     uVeilAt: { value: new T.Vector4() },                          // ERIS's feet, and 1 when any of this is on
     uSoft: { value: 0 },
+    uTemper: { value: 0 },                        // how cold or hot ERIS is, -1 to 1
+    uHurt: { value: 0 },                          // how battered ERIS is, 0 to 1 (game/src/hurt.js)
     // Air and light outdoors, set by game/src/daylight.js. All off by default.
     uSunAt: { value: new T.Vector3(0, 1, 0) },                    // toward the sun or the moon
     uHaze: { value: new T.Color('#000') },                        // light that hangs in the haze around it, and shines through leaves
@@ -50,16 +52,25 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
       }
     }
     #endif`;
+  // Paint that has been knocked about: soot in patches, and scratches down to the metal. It grows with uHurt.
+  const WORN = `varying vec3 vO;uniform float uHurt,uTemper;
+    float rnd3(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 4375.85); }
+    float cloud(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(mix(rnd3(i), rnd3(i + vec3(1., 0., 0.)), f.x), mix(rnd3(i + vec3(0., 1., 0.)), rnd3(i + vec3(1., 1., 0.)), f.x), f.y), mix(mix(rnd3(i + vec3(0., 0., 1.)), rnd3(i + vec3(1., 0., 1.)), f.x), mix(rnd3(i + vec3(0., 1., 1.)), rnd3(i + 1.), f.x), f.y), f.z); }
+    vec3 scuff(vec3 c) { if (uTemper < 0.) c = mix(c, vec3(.8, .93, 1.), smoothstep(1.05 + uTemper, 1.2 + uTemper * .9, cloud(vO * 23.) + .3) * .9); if (uTemper > 0.) c = mix(c, vec3(1., .3, .08), uTemper * uTemper * (.35 + .4 * cloud(vO * 11.)));
+      if (uHurt <= 0.) return c; float n = cloud(vO * 17. + 3.) * .65 + cloud(vO * 47.) * .35, soot = smoothstep(.95 - uHurt * .5, 1.1 - uHurt * .5, n + .12), line = abs(fract(dot(vO, vec3(9., 14., 7.)) + cloud(vO * 9.) * 1.3) - .5), cut = smoothstep(.035, .012, line) * step(1.02 - uHurt * .62, cloud(vO * 21. + 9.));
+      return mix(mix(c, vec3(.075, .07, .068), soot * .82), vec3(.16, .165, .18), cut); }`;
+  // worn: part of ERIS that shows damage.
   // mixed: colour, glow, roughness, metal and rim come with each point, so pieces of different materials can be one mesh.
   // Adds a rim light, optional wind sway, and the world-space scan pulse to a standard material.
   // carpet: part of the thick grass, which shrinks toward the edge of its patch and is lit like the ground it stands on. lit: only that second part.
-  function inject(m, { rim = 0.5, sway = 0, pulse = false, carpet = false, lit = carpet, mixed = false }) {
+  function inject(m, { rim = 0.5, sway = 0, pulse = false, carpet = false, lit = carpet, mixed = false, worn = false }) {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uTime;uniform vec3 uBlow,uCarpet;varying vec2 vTip;' + (mixed ? 'attribute vec4 look;varying vec4 vLook;' : ''))
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uTime;uniform vec3 uBlow,uCarpet;varying vec2 vTip;' + (mixed ? 'attribute vec4 look;varying vec4 vLook;' : '') + (worn ? 'varying vec3 vO;' : ''))
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           ${mixed ? 'vLook = look;' : ''}
+          ${worn ? 'vO = position;' : ''}
           #if ${sway ? 1 : 0}
           float ph = 0.;
           ${carpet ? 'transformed *= 1. - smoothstep(uCarpet.z * .62, uCarpet.z * .98, distance(instanceMatrix[3].xz, uCarpet.xy));' : ''}
@@ -80,7 +91,8 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
           #endif
           vW = (modelMatrix * ww).xyz;`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;uniform vec4 uVeilA[4],uVeilB[4],uVeilAt,uRoomLo;uniform vec3 uRoomHi;uniform float uSoft,uShade;uniform vec3 uSunAt,uHaze,uBlow;varying vec2 vTip;' + (mixed ? 'varying vec4 vLook;' : ''))
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;uniform vec4 uVeilA[4],uVeilB[4],uVeilAt,uRoomLo;uniform vec3 uRoomHi;uniform float uSoft,uShade;uniform vec3 uSunAt,uHaze,uBlow;varying vec2 vTip;' + (mixed ? 'varying vec4 vLook;' : '') + (worn ? WORN : ''))
+        .replace('#include <color_fragment>', worn ? '#include <color_fragment>\nif (uHurt > 0. || uTemper != 0.) diffuseColor.rgb = scuff(diffuseColor.rgb);' : '#include <color_fragment>')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${VEIL}`)
         .replace('#include <normal_fragment_maps>', lit ? 'normal = normalize(normal * .3 * sign(dot(normal, viewMatrix[1].xyz)) + viewMatrix[1].xyz);' : '#include <normal_fragment_maps>')
         .replace('#include <roughnessmap_fragment>', mixed ? 'float roughnessFactor = vLook.y;' : '#include <roughnessmap_fragment>')
@@ -115,7 +127,7 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + uHaze * toward * toward * toward, smoothstep(fogNear, fogFar, vFogDepth));
           #endif`);
     };
-    m.customProgramCacheKey = () => `eris${rim}|${sway}|${pulse}|${carpet}|${lit}|${mixed}`;
+    m.customProgramCacheKey = () => `eris${rim}|${sway}|${pulse}|${carpet}|${lit}|${mixed}|${worn}`;
     return m;
   }
   const cache = {};

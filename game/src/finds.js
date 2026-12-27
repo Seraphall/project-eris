@@ -20,6 +20,6 @@ export function holdUp(b, p, heightAt, open = () => true) {
   const d = far(p, b.x, b.z); if (b.carry || d > p.r + 1.5 || !open()) return false;
   const e = .3, h = heightAt(b.x, b.z), steep = Math.hypot(heightAt(b.x + e, b.z) - heightAt(b.x - e, b.z), heightAt(b.x, b.z + e) - heightAt(b.x, b.z - e)) > e * 1.6; if (h > p.top - HELD && !steep) return false;       // it can stand here
   const at = Math.max(p.top - HELD, h + .13), nx = d > .01 ? (b.x - p.x) / d : 1, nz = d > .01 ? (b.z - p.z) / d : 0, out = b.vx * nx + b.vz * nz; if (b.y > at + .02) return false;
-  if (b.diver) { if (b.y > p.top - 1.3 && out > .3) { b.y = at; b.vy = Math.max(0, b.vy); } return false; }
+  if (b.diver || b.dares) { if (b.y > p.top - 1.3 && out > .3) { b.y = at; b.vy = Math.max(0, b.vy); } return false; }
   if (out < 2) { b.vx += nx * (2 - out); b.vz += nz * (2 - out); } b.y = at; b.vy = Math.max(0, b.vy); b.gliding = b.grounded = false; return p.held = true;
 }
