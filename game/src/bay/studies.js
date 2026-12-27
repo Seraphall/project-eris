@@ -10,6 +10,7 @@ export const STUDIES = {
   heron: ['Misses twice as often as it hits, and looks surprised each time.', 'Changes legs at regular intervals.', 'Greets its own reflection first.'],
   cupsnail: ['Drinks from its own shell by leaning back.', 'Tucks in and becomes a cup.', 'Shares water by tipping a little into a neighbour\'s shell.'],
   tuftling: ['Eats every third seed and plants the rest by accident.', 'Sleeps in a ball, and grass grows out of the top.', 'Others follow it around, because it is soft to lie against.'],
+  ridgeclaw: ['Scrapes the salt off dry stones, one stone at a time.', 'Sleeps with one claw up, just in case.', 'Two of them wave at each other from far away, and leave it at that.'],
   wren: ['Picks things out of the spray without getting wet.', 'Naps behind the water, where it is loudest.', 'The whole family has to agree before anyone moves.'],
   // Gloamwold
   duskwing: ['Smells a flower from the far side of a grove.', 'Hangs under a leaf and dims its wings.', 'They circle each other when there is nothing brighter to circle.'],

@@ -44,7 +44,9 @@ export function buildNature(planet, at, { scene, saved, kit, played, few }) {
       },
     })),
     // game: what play.js gives a planet to work with
-    update(dt, { ui, me, body, clock, view, film, feel, store }) {
+    update(dt, { ui, me, body, clock, view, film, feel, store, harm, taught }) {
+      const onThreat = a => { if (taught('fierce')) return; feel('surprised', 2.2, .1); ui.tell('It stands its ground', 'This one doesn\'t run. Step back, and it will calm down. A treat may change its mind about ERIS.', { sec: 8, learn: 'fierce' }); store(); };
+      const onHit = (a, kind, x, z) => { harm(kind.costs, { hard: true }); me.act = null; Object.assign(body, { vx: x * kind.shove, vz: z * kind.shove, vy: 3.2, grounded: false }); };
       const n = now(), eager = kind => hears.some(id => cfg.beasts[id].kind === kind && !ui.log.has(id)), held = !!at.hold?.(), turned = film || held || !me.deployed ? null : weather.step(dt, n, eager), w = cfg.weather[weather.kind], k = smooth(0, 1, weather.k) * (still = clamp(still + (held ? -dt : dt))), under = view.cam.position.y < surface(view.cam.position.x, view.cam.position.z), share = id => at.nature.share?.(id, body.x, body.z) ?? 1; if (film) { sound.loop('shower', 0); sound.loop('bluster', 0); }
       if (turned?.start) tell = met.has(turned.start) ? null : turned.start; if (turned?.end && cfg.weather[turned.end].bow && n.night < .3) bow = 45;
       if (tell && k > .3 && !under && !me.act && !ui.telling && !ui.state.open) { met.add(tell); ui.tell(cfg.weather[tell].name, cfg.weather[tell].text, { sec: 8 }); feel('surprised', 2.2, .2); tell = null; store(); }
@@ -59,7 +61,7 @@ export function buildNature(planet, at, { scene, saved, kit, played, few }) {
       for (const i of plots.step(dt, weather.kind in WET ? k : 0)) {
         sound.play('goal'); if (plots.whole) { ui.tell('The ground has closed over', `All ${cfg.plots.length} patches have grown over. From above, there is nothing left to see but the pegs.`, { sec: 10 }); feel('love', 5, .6); sound.play('friend', { wait: .4 }); } else { const beast = Object.keys(cfg.beasts).find(id => cfg.beasts[id].way === 'nest'); ui.tell('A patch has grown over', wild.all.some(a => a.id === beast && a.home) || ui.log.has(beast) || !dry(i) ? `${plots.grown} of ${cfg.plots.length} patches are green again.` : `The ${name(cfg.plots[i][2])} has taken hold, and something small has already moved in.`, { sec: 7 }); feel('happy', 3, .5); } store();
       }
-      beds.update(plots.k); wild.update(dt, { kind: weather.kind, k, health: n.health, night: n.night, body, t: clock });
+      beds.update(plots.k); wild.update(dt, { kind: weather.kind, k, health: n.health, night: n.night, body, t: clock, safe: film || held || !me.deployed || me.down || !!body.carry || !!body.grip, onThreat, onHit });
     },
   };
 }
