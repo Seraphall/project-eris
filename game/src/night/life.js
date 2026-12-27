@@ -76,7 +76,7 @@ export function buildLife(scene, light, plants) {
   spawn('glintmole', HERDS.forest.glintmole, i => ({ home: DENS[i], x: DENS[i].x + 2 + i * .5, z: DENS[i].z + 1.5 - i, size: i ? .75 + rnd() * .15 : 1.1, on: false }));
   spawn('duskwing', HERDS.forest.duskwing, i => { const mine = LAMPS.filter(l => l.grove === GROVES[i % 3].id), l = mine[i % mine.length], bell = bells.filter(b => Math.hypot(b.x - GROVES[i % 3].x, b.z - GROVES[i % 3].z) < GROVES[i % 3].r); return { lamp: l, bells: bell, x: l.x, z: l.z, y: l.head, size: .85 + rnd() * .4, turn: i % 2 ? 1 : -1 }; });
   const perches = [...STONES.filter(s => s.x > 10).map(s => ({ x: s.x, z: s.z, y: s.y + 3.6 })), ...LAMPS.filter(l => l.grove === 'east' && l.r < .4).map(l => ({ x: l.x, z: l.z, y: heightAt(l.x, l.z) + l.tall + .28 }))];
-  spawn('hushowl', 2, i => { const p = perches[2 + i] || perches[i]; return { perch: p, x: p.x, z: p.z, y: p.y, on: false, size: 1 - i * .15, wait: 5 + i * 6 }; });
+  spawn('hushowl', 2, i => { const p = perches[2 + i] || perches[i]; return { perch: p, x: p.x, z: p.z, y: p.y, led: true, on: false, size: 1 - i * .15, wait: 5 + i * 6 }; });
   spawn('emberfly', 9, i => ({ x: GROVES[i % 3].x + (rnd() - .5) * 12, z: GROVES[i % 3].z + (rnd() - .5) * 12, on: false, grove: GROVES[i % 3] }));
 
   const free = (x, z, pad) => !solids.some(q => covers(q, x, z, pad)) && Math.hypot(x, z) < 45;

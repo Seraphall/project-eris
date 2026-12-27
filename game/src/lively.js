@@ -1,7 +1,8 @@
 // Small movements that every animal shares, on top of its own pose: it stands along the slope, leans into turns, rocks when it starts and stops,
-// breathes, turns its head to watch ERIS, starts when it is frightened, and shakes itself now and then. No planet has to know about it.
+// breathes, turns its head to watch ERIS, starts when it is frightened, shakes itself now and then, and keeps its nose and tail out of trees and rocks (berth.js). No planet has to know about it.
 import { clamp } from './level.js';
 import { heightAt } from './land.js';
+import { giveWay } from './berth.js';
 
 const WATCH = 7, TURN = 1.05;                                  // how near ERIS has to be to be watched, and how far a head turns
 const ease = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-dt * rate));
@@ -33,6 +34,7 @@ export const notes = a => ({ yaw: a.yaw, v: 0, pitch: 0, roll: 0, kick: 0, frigh
 // Call this in place of a.pose(t, a.v, a), after the animal has been put where it is.
 export function pose(a, dt, t, body) {
   let q = a.life; if (!q) { q = a.life = notes(a); a.g.rotation.order = 'YXZ'; q.head = a.g.getObjectByName('head'); q.tall = a.g.scale.y / a.g.scale.x; }
+  giveWay(a, dt); a.g.position.x = a.x; a.g.position.z = a.z; a.g.rotation.y = a.yaw;
   const h = q.head; if (h) { h.rotation.y -= q.turned; h.rotation.z -= q.tipped; }
   a.g.rotation.x = 0; a.pose(t, a.v, a); if (!a.g.visible && !a.on) { q.turned = q.tipped = 0; q.yaw = a.yaw; return; }
   stir(a, q, dt, t, body); a.g.rotation.x += q.pitch; a.g.rotation.z = (a.bank || 0) + q.roll + q.wag * .1;

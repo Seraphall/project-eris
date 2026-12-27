@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
+import { facing } from './berth.js';
 import { clamp, lerp, smooth } from './level.js';
 import { PERCH } from './moves.js';
 import { sound } from './sound.js';
@@ -118,10 +119,13 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
     const size = a.size || 1; sound.play(a.id, { at: a, pitch: size < .8 ? 1.4 : 1, treat: true, wait: food ? 1.1 : .1 }); if (food) sound.play(['juice', 'nectar', 'syrup'].includes(food) ? 'slurp' : 'munch', { at: a, wait: .2 });
   }
 
+  // ERIS turns to where the whole animal has room, next to a tree for example. Those that land on the hand need none.
+  const roomy = (a, body, yaw, gap, aside = 0) => kindOf(a).fly ? yaw : facing(a, yaw, w => ({ x: body.x + Math.sin(w) * gap - Math.cos(w) * aside, z: body.z + Math.cos(w) * gap + Math.sin(w) * aside }));
+
   // The sound emitter calls an animal over from far away. It waits by ERIS for a moment, long enough to be offered something.
   let called = null; const word = id => byId[id].name.toLowerCase(), release = () => { if (!called) return; if (called.a.call === called.spot) { called.a.call = null; called.a.wait = 2; } called = null; };
   function callOver(a, body) { release(); called = { a, t: 0, stay: 0, spot: { haste: 2.2 } }; aside(body); a.call = called.spot; sound.play('emit'); }
-  function aside(body) { const { a, spot } = called, c = kindOf(a), yaw = Math.atan2(a.x - body.x, a.z - body.z), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; called.yaw = yaw; Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
+  function aside(body) { const { a, spot } = called, c = kindOf(a), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; const yaw = called.yaw = roomy(a, body, Math.atan2(a.x - body.x, a.z - body.z), gap); Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
 
   return {
     // For the lessons: the closest wild animal that likes something ERIS carries, and the plants an item can be collected from now
@@ -145,7 +149,8 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
     meet(thing, body) {
       if (called?.a === thing.at.a) called = null; else release();
       const a = thing.at.a, c = kindOf(a), food = !a.friend && c.eats, wave = c.treat === 'wave' && !food && !thing.pet, knock = wave && c.again.startsWith('Knock'), touch = c.fly || wave && !knock ? null : touchOf(a.id)[food ? 'eat' : 'pet'], size = a.size || 1, ahead = touch ? lerp(.36, .42, smooth(.25, .5, touch.high * size)) : 0;       // low down the arm doesn't reach as far
-      return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: Math.atan2(a.x - body.x, a.z - body.z), touch, base: body, off: { x: 0, y: 0, z: 0 }, gap: touch ? ahead + touch.ahead * size : c.gap,
+      const gap = touch ? ahead + touch.ahead * size : c.gap;
+      return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: roomy(a, body, Math.atan2(a.x - body.x, a.z - body.z), gap, SIDE), touch, base: body, off: { x: 0, y: 0, z: 0 }, gap,
         spot: touch && { at: [-SIDE, touch.high * size + (a.y || body.y) - body.y, ahead], up: [0, 1, 0] }, pose: c.fly ? 'perch' : knock ? 'knock' : wave ? 'wave' : food ? 'offer' : 'pet' };       // the poses are MEET in moves.js, and spot is where the hand goes
     },
     // Returns true while the meeting goes on

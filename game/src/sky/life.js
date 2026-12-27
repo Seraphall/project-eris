@@ -66,8 +66,8 @@ export function buildLife(scene, ballast, world) {
   if (!ballast.gripped) Object.assign(all[0], here('harbour', 5, 11), { home: { ...here('harbour', 5, 11) } }), all[0].tx = all[0].x, all[0].tz = all[0].z;
   spawn('puffkit', HERDS.sky.puffkit, i => ({ ...here(...[['home', 7, 9], ['home', -10, 0], ['home', 2, -11], ['orchard', -7, 3], ['orchard', 3, 8], ['basin', -3, 9]][i]), size: .95 + rnd() * .4, hop: 0 }));
   spawn('ribbonray', HERDS.sky.ribbonray, i => { const isle = ['home', 'home', 'orchard', 'orchard', 'orchard', 'basin', 'harbour'][i]; return { isle, ...here(isle, 0, 0), y: ISLES[isle].y + 4, blooms: blooms.filter(b => isleAt(b.x, b.z) === isle), size: 1.3 + rnd() * .5 }; });
-  spawn('cloudwhale', 1, () => ({ x: 67, z: 0, y: 3, on: false, show: 0, size: 1.25, w: 2.4 }));
-  spawn('dripnewt', 4, i => ({ x: POND.x, z: POND.z, y: 3, drop: i % 3, size: 1.25 + rnd() * .4 }));
+  spawn('cloudwhale', 1, () => ({ x: 67, z: 0, y: 3, led: true, on: false, show: 0, size: 1.25, w: 2.4 }));
+  spawn('dripnewt', 4, i => ({ x: POND.x, z: POND.z, y: 3, led: true, drop: i % 3, size: 1.25 + rnd() * .4 }));
 
   const block = solids.filter(q => q.kind !== 'floor' && q.kind !== 'bridge'), off = (x, z) => Object.values(SITES).every(b => Math.abs(x - b.x) > b.cols * .75 + .8 || Math.abs(z - b.z) > b.rows * .75 + .8), dry = (x, z) => Math.hypot(x - POND.x, z - POND.z) > POND.r;
   const free = (x, z, pad) => rimGap(x, z) > pad + .5 && !block.some(q => covers(q, x, z, pad));
