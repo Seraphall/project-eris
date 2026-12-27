@@ -20,9 +20,10 @@ export const shapeThin = (h, x, z) => {
   return h;
 };
 // The lake is cut out of the hills, so it comes after them. Around its far half they stand right up to the mud, and the only way to the shelf is across.
+// They come down again on the outside, short of the turbine in the west.
 export const shapeLake = (h, x, z) => {
   const p = LAKE, at = into(p, x, z); if (at.d > 24) return h; const far = smooth(-1, 4, -at.u); h += (p.y - h) * smooth(p.r + 5 - 2.4 * far, p.r + 1.6 - 1.9 * far, at.d);
-  h = Math.max(h, h + (p.y + 6 - h) * far * smooth(p.r + .1, p.r + 2.4, at.d)); h += (p.y - h) * smooth(SHELF.r + 1, SHELF.r, Math.hypot(x - SHELF.x, z - SHELF.z)); const cut = sink(h, p, at);
+  h = Math.max(h, h + (p.y + 6 - h) * far * smooth(p.r + .1, p.r + 2.4, at.d) * smooth(p.r + 9.5, p.r + 5, at.d)); h += (p.y - h) * smooth(SHELF.r + 1, SHELF.r, Math.hypot(x - SHELF.x, z - SHELF.z)); const cut = sink(h, p, at);
   // In front of the shelf the shore slopes down gently to the top of the cistern's wall, so that ERIS can still get up there when the mud along it has gone
   const front = at.u < 0 ? smooth(3, 2.2, Math.abs(at.v)) : 0; return front ? cut + (p.y - SILL * smooth(p.r + 1.5, p.r + .3, at.d) - (DEPTH - SILL) * smooth(p.r + .1, p.r - .6, at.d) - cut) * front * smooth(p.r + 2.4, p.r + 1.4, at.d) : cut;
 };

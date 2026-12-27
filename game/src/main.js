@@ -32,6 +32,7 @@ import { makeRide } from './ride.js';
 import { brief } from './brief.js';
 import { END as FILM, dark, lineAt } from './intro.js';
 import { MODES, makeFrames, makeShadowClock, rateOf, speed, thriftyLamps } from './thrift.js';
+import { makeBundle } from './bundle.js';
 
 const GROUND = Object.fromEntries(Object.entries({ meadow, forest, coast, sky, ice, city }).map(([id, p]) => [id, extend(enliven(p))]));       // the planets that can be landed on
 const RUMBLE = { up: { thrust: .3 }, down: { thrust: .15, heat: .5 } };       // how loud the engines and the hot air are inside the pod, on the way up and down
@@ -65,7 +66,7 @@ function start() {
   async function board(how) {       // how: see front.js. A new game's film runs once everything aboard is built, so that nothing holds up the way from it into ERIS waking up.
     const fresh = how === 'new' && !calm; if (how === 'new') how = 'wake'; opening = fresh;
     if (busy) return; front.show(''); if (hub) { hub.resume(space.cam, space.beside()); space.go('walk'); walking = true; W = 0; ready(); return; }
-    const came = trip; trip = null; busy = true; look('film'); flash.className = 'dark wait'; flash.style.opacity = 1; if (came && !ride.on) { ride.prepare('up', came.id, brief(saves.read(AUTO), came.id, 'up'), { gl, eris }); await ride.show('up'); } await frame();
+    const came = trip; trip = null; busy = true; look('film'); flash.className = 'dark wait'; flash.style.opacity = 1; if (came && !ride.on) { prepare('up', came.id, brief(saves.read(AUTO), came.id, 'up'), { gl, eris }); await ride.show('up'); } await frame();
     try {
       saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = i => { hub.pause(); front.open(i); };
       const made = await play(makeShip({ space, grounds: GROUND, how: came?.film && !calm ? 'dock' : how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, pad, saves, slot: AUTO, film: !calm && (how === 'wake' || !!came?.film), breathe: frame, onReady: ready, onLeave: () => location.reload(), onScene() {}, onMap: map });
@@ -85,18 +86,20 @@ function start() {
   // What the loading screen sounds like. Nothing steps the game while it is up, so this has a timer of its own. The way up already has the ship's music.
   const rumble = way => { for (const n of ['thrust', 'heat']) sound.loop(n, RUMBLE[way]?.[n] || 0); };
   setInterval(() => { if (!ride.on || document.hidden || $('#ride').hidden) return; rumble(ride.way); if (ride.way === 'up' && !game) score(30); }, 60);
+  // Small parts are drawn together once a place is complete. ERIS is taken out of that while the loading screen's pictures are drawn.
+  const packs = new Map(), prepare = (...a) => { for (const b of packs.values()) b.off(); ride.prepare(...a); for (const b of packs.values()) b.on(); };
   // The end of a loading screen, if there is one: everything is ready, but it stays up long enough to be read, or until Skip
   async function landing(quick) { if (!ride.on) return; still = true; const wait = ride.finish(quick); if (ride.done) { skip.hidden = false; skip.focus({ preventScroll: true }); } await wait; skip.hidden = true; ride.hide(); if (quick) rumble(''); still = false; }       // quick: no scene follows that sets the engines' sound itself
   // --- The trip back. away(done) plays the way off the planet. The ship is a new page, because a planet can only be built once in each.
   async function home(away) {
-    saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); rushed = false; look('film'); ride.prepare('up', planet.id, brief(saves.read(AUTO), planet.id, 'up'), { gl, eris }); const from = { id: planet.id, film: true };
+    saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); rushed = false; look('film'); prepare('up', planet.id, brief(saves.read(AUTO), planet.id, 'up'), { gl, eris }); const from = { id: planet.id, film: true };
     if (away && !calm) { skip.hidden = false; skip.focus({ preventScroll: true }); await new Promise(away); }
     still = true; skip.hidden = true; sound.music(''); sound.hush(); rumble('up'); await ride.show('up'); from.film = !rushed; saves.next({ to: 'ship', trip: from }); ride.pack(from); location.reload();
   }
 
   // --- The trip down
   function go(p) {
-    if (busy) return; busy = true; planet = GROUND[p.id]; hub?.close(); sound.score(''); const s = saves.read(AUTO); front.show(''); front.stop(); look('film'); rushed = false; ride.prepare('down', planet.id, brief(s, planet.id, 'down'), { gl, eris }); const known = landed(s, planet.id); space.rooms.fill(PLANETS.map(w => domeLog(s, w.id))); space.go('launch', { quick: known });       // the launch flies past the observatory
+    if (busy) return; busy = true; planet = GROUND[p.id]; hub?.close(); sound.score(''); const s = saves.read(AUTO); front.show(''); front.stop(); look('film'); rushed = false; prepare('down', planet.id, brief(s, planet.id, 'down'), { gl, eris }); const known = landed(s, planet.id); space.rooms.fill(PLANETS.map(w => domeLog(s, w.id))); space.go('launch', { quick: known });       // the launch flies past the observatory
     if (calm) return land(false); skip.hidden = false; skip.focus({ preventScroll: true });
   }
   const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
@@ -104,7 +107,7 @@ function start() {
     if (space.state.mode === 'gone') return; space.state.mode = 'gone'; skip.hidden = true; sound.loop('ship', 0); if (!film) sound.hush(); rumble('down'); flash.style.opacity = 1; flash.className = ''; await ride.show('down'); await frame();
     try {
       const old = space, made = await play(planet, { gl, eris, canvas, pad, saves, slot: AUTO, film, breathe: frame, onReady: ready, onDown: () => { saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship', down: planet.id }); location.reload(); }, onLeave: away => { if (away !== undefined) return home(away); saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
-      await gl.compileAsync(made.scene, made.cam); still = true; W = 0; game = made; space = null; size(); game.step(1 / 60); draw(); await frame(); await landing(!film); last = performance.now();
+      packs.set(made.scene, makeBundle(made.scene, made.sun)); await gl.compileAsync(made.scene, made.cam); still = true; W = 0; game = made; space = null; size(); game.step(1 / 60); draw(); await frame(); await landing(!film); last = performance.now();
       flash.classList.add('clear'); flash.style.opacity = 0; if (film && document.body.classList.contains('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
     } catch (e) { fail(e); }
   }
@@ -138,11 +141,11 @@ function start() {
     place: () => game || busy ? '' : front.screen === 'home' ? 'title' : walking && !front.screen ? 'ship' : '', onReload: () => { if (walking) { hub.close(); saves.next({ to: 'ship' }); } } });
 
   // --- Drawing. If the device can't keep up, draw fewer pixels.
-  let W = 0, H = 0, mode = '', pixels = 1, slow = 0, last = 0, hold = false;
+  let W = 0, H = 0, mode = '', pixels = 1, slow = 0, last = 0, hold = false, idle = false;
   function size() { if (mode !== speed.mode) { mode = speed.mode; pixels = Math.min(devicePixelRatio || 1, MODES[mode].sharp); slow = W = 0; } const w = innerWidth, h = innerHeight; if (w === W && h === H || !w || !h) return; W = w; H = h; gl.setPixelRatio(pixels); gl.setSize(w, h, false); (game || space).size(w, h, pixels); hub?.size(w, h); }
   const frames = makeFrames(), shade = makeShadowClock();
   function pace(dt) { slow = dt > Math.max(1 / 42, frames.wanted * 1.35) ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 1.5 && pixels > .8) { pixels = Math.max(.75, pixels * .8); slow = 0; W = 0; } }
-  const draw = (shadows = true) => { size(); gl.shadowMap.needsUpdate = shadows; const v = game || (walking ? hub : space); gl.render(v.scene, v.cam); };
+  const draw = (shadows = true) => { size(); gl.shadowMap.needsUpdate = shadows; const v = game || (walking ? hub : space); packs.get(v.scene)?.before(v.cam); gl.render(v.scene, v.cam); };
   // The music for the title and the ship, which gains a player for every world that has recovered. play.js does the planets.
   let told = -1, share = 0;
   function score(ms) {       // ms: see sound.music
@@ -155,13 +158,13 @@ function start() {
     if (space.state.mode === 'launch') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
   }
   function loop(ms) {
-    if (hold) return; requestAnimationFrame(loop); if (!frames.next(ms, rateOf(game ? game.calm() : walking && hub.calm()))) return; const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (!document.hidden && dt > 0) pad.poll(dt); if (still || document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
-    pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(shade(dt));
+    if (hold) return; requestAnimationFrame(loop); if (!frames.next(ms, rateOf(idle = game ? game.calm() : walking && hub.calm()))) return; const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (!document.hidden && dt > 0) pad.poll(dt); if (still || document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
+    pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(shade(dt, speed.mode === 'cool' || idle && speed.mode !== 'smooth'));
   }
   const next = saves.next() || packed && { trip: packed }; if (next && saves.read(AUTO)) { trip = PLANETS.some(p => p.id === next.trip?.id) ? next.trip : null; if (!trip && ride.on) { ride.hide(); rumble(''); } front.show('home', true); woke = PLANETS.find(p => p.id === next.down)?.name || ''; front.board(woke ? 'wake' : undefined); } else { if (ride.on) { ride.hide(); rumble(''); } front.show('home', true); }
   size(); step(1 / 60); draw(); requestAnimationFrame(loop);
   // For automated tests: stop the clock and step by hand
-  ERIS.app = { front, pad, binds, device, controls, saves, sound, space: () => space, hub: () => hub, ride, walking: () => walking, playing: () => !!game, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw };
+  ERIS.app = { front, pad, binds, device, controls, saves, sound, space: () => space, hub: () => hub, ride, walking: () => walking, playing: () => !!game, hold: () => { hold = true; }, packs, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw };
 }
 // Any error that stops the game ends here, so only blame WebGL when it really is missing
 function fail(e) { console.error(e); sound.hush(); document.body.className = ''; $('#ride').hidden = true; flash.className = ''; flash.style.opacity = 0; $('#front').hidden = true; const h = $('#hint'); h.className = ''; if (!canvas.getContext('webgl2')) { h.textContent = 'The game needs WebGL 2 to run. Try an up-to-date browser with hardware acceleration turned on.'; return; }

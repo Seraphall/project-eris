@@ -55,6 +55,9 @@ const PET = {
   lamplet: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5.5, gap: 0, hold: 4.5, won: 'It settled on ERIS\'s hand and dimmed a little, the way something does when it rests.' },
   cinderwing: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5, gap: 0, hold: 4.5, won: 'It landed on ERIS\'s hand. It is as warm as a cup of tea.' },
 };
+// The rare ones that are only met hurt, see bay/hurts.js: once they are well, they come when ERIS says hello
+const RARE = { hopper: { small: true, gap: .7 }, hushowl: { gap: .95 }, foamgull: { small: true, gap: .85 }, thawgoose: { gap: 1 }, kitefinch: { small: true, gap: .7 }, rooftern: { small: true, gap: .8 } }; for (const id in RARE) Object.assign(RARE[id], { again: 'Say hello', far: 4.5, hold: 2.6 });
+export const kindOf = a => a.nursed ? a.hurt ? null : PET[a.id] || RARE[a.id] : PET[a.id];       // how ERIS meets an animal, or null: a hurt one has to be looked after first
 export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));
 
 // modelOf: the planet's models, to know how tall each animal is. kit holds the satchel. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
@@ -85,12 +88,15 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   hearts.frustumCulled = false; hearts.visible = false; scene.add(hearts);
   const love = (a, n) => { for (let i = 0; i < n; i++) puffs[next++ % N] = { life: 1 + i * .22, x: a.x + (Math.random() - .5) * .5, y: a.target.y + .2, z: a.z + (Math.random() - .5) * .5, k: .1 + Math.random() * .06 }; };
 
-  // A friend shows a small heart over its head while it is the target, and a wild animal doesn't. It has a pale edge, to stand out from pink wings and from snow.
-  const tops = {}, topOf = id => tops[id] ??= new T.Box3().setFromObject(modelOf(id).g).max.y, badge = [[1.3, -.02, '#fff4ea'], [1, 0, '#ff5f87']].map(([k, z, c]) => { const g = new T.ShapeGeometry(shape, 5).scale(k, k, 1).translate(0, -.06 * (k - 1), z), n = g.attributes.position.count, q = new T.Color(c); g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: n }, () => [q.r, q.g, q.b]).flat(), 3)); return g; });
-  const heart = new T.Mesh(mergeGeometries(badge), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); heart.name = 'friend'; heart.visible = false; scene.add(heart); let clock = 0, over = null, grown = 0;
+  // A friend shows a small heart over its head while it is the target, and a wild animal doesn't. It has a pale edge, to stand out from pink wings and from snow. On one that ERIS has nursed back to health, there is a small bandage on it.
+  const tops = {}, topOf = id => tops[id] ??= new T.Box3().setFromObject(modelOf(id).g).max.y, tint = (g, c) => { const n = g.attributes.position.count, q = new T.Color(c); g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: n }, () => [q.r, q.g, q.b]).flat(), 3)); return g; };
+  const badge = [[1.3, -.02, '#fff4ea'], [1, 0, '#ff5f87']].map(([k, z, c]) => tint(new T.ShapeGeometry(shape, 5).scale(k, k, 1).translate(0, -.06 * (k - 1), z), c));
+  const strip = (w, h, z, c) => { const p = new T.Shape(), x = (w - h) / 2; p.absarc(x, 0, h / 2, -Math.PI / 2, Math.PI / 2); p.absarc(-x, 0, h / 2, Math.PI / 2, Math.PI * 1.5); return tint(new T.ShapeGeometry(p, 5).translate(0, 0, z), c); };
+  const plaster = [strip(1.12, .34, .05, '#b98a4e'), strip(1.04, .27, .09, '#ffe0b0'), tint(new T.PlaneGeometry(.3, .27).toNonIndexed().translate(0, 0, .13), '#f0bf80')].map(g => g.rotateZ(.6).translate(0, .04, 0));
+  const heart = new T.Mesh(mergeGeometries(badge), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); heart.name = 'friend'; heart.visible = false; scene.add(heart); const bandage = new T.Mesh(mergeGeometries(plaster.map(g => g.index ? g.toNonIndexed() : g)), heart.material); bandage.name = 'bandage'; heart.add(bandage); let clock = 0, over = null, grown = 0;
   function mark(dt, camera, target) {
     clock += dt; const now = target?.a?.friend && target.a.on ? target.a : null; if (now && now !== over) { over = now; grown = 0; }
-    grown = Math.min(1, Math.max(0, grown + (now ? dt : -dt) * 6)); heart.visible = grown > 0 && over.g.visible; if (!heart.visible) return;
+    grown = Math.min(1, Math.max(0, grown + (now ? dt : -dt) * 6)); heart.visible = grown > 0 && over.g.visible; if (!heart.visible) return; bandage.visible = !!over.nursed;
     const { x, y, z } = over.g.position; heart.position.set(x, y + topOf(over.id) * over.g.scale.y + .2 + Math.sin(clock * 1.8) * .025, z); heart.quaternion.copy(camera.quaternion); heart.scale.setScalar(.13 * grown * Math.max(1, heart.position.distanceTo(camera.position) / 9));       // far away it stays big enough to see
   }
 
@@ -102,7 +108,7 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   // The sound emitter calls an animal over from far away. It waits by ERIS for a moment, long enough to be offered something.
   let called = null; const word = id => byId[id].name.toLowerCase(), release = () => { if (!called) return; if (called.a.call === called.spot) { called.a.call = null; called.a.wait = 2; } called = null; };
   function callOver(a, body) { release(); called = { a, t: 0, stay: 0, spot: { haste: 2.2 } }; aside(body); a.call = called.spot; sound.play('emit'); }
-  function aside(body) { const { a, spot } = called, c = PET[a.id], yaw = Math.atan2(a.x - body.x, a.z - body.z), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; called.yaw = yaw; Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
+  function aside(body) { const { a, spot } = called, c = kindOf(a), yaw = Math.atan2(a.x - body.x, a.z - body.z), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; called.yaw = yaw; Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
 
   return {
     // For the lessons: the closest wild animal that likes something ERIS carries, and the plants an item can be collected from now
@@ -111,10 +117,10 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
     friends, wild, won: () => tame.some(a => a.friend), get total() { return tame.length + nursed.length; }, nurse(list) { nursed.push(...list); },
     // A nursed animal of this kind goes back to the others as a friend. Returns what that means on its planet, or null when all of them are friends already. The first of a kind is left out, because some of those hold something that ERIS has to earn.
     adopt(id) { const a = tame.find(a => a.id === id && !a.friend && a.key !== `${id}0`); if (!a) return null; a.friend = true; friends.add(a.key); return onFriend?.(a) || ''; },
-    bond: t => !t.a || !t.a.nursed && !PET[t.id] ? '' : t.a.friend ? 'friend' : 'wild', save: () => ({ friends: [...friends] }), kinds: () => [...new Set(everyone().filter(a => a.friend).map(a => a.id))],
+    bond: t => !t.a || !t.a.nursed && !PET[t.id] ? '' : t.a.friend ? 'friend' : t.a.hurt ? 'hurt' : 'wild', save: () => ({ friends: [...friends] }), kinds: () => [...new Set(everyone().filter(a => a.friend).map(a => a.id))],
     // What can be done with a target, if anything
     useOf(t) {
-      const p = PICK[t?.id], c = PET[t?.id];
+      const p = PICK[t?.id], c = t?.a && kindOf(t.a);
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
         t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); kit.gain(p.item, p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
@@ -125,7 +131,7 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
     // Meeting an animal: ERIS holds out a hand, it comes over, and the two spend a moment together
     meet(thing, body) {
       if (called?.a === thing.at.a) called = null; else release();
-      const a = thing.at.a, c = PET[a.id], food = !a.friend && c.eats, small = c.small || !c.fly && a.size < .8;
+      const a = thing.at.a, c = kindOf(a), food = !a.friend && c.eats, small = c.small || !c.fly && a.size < .8;
       return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: Math.atan2(a.x - body.x, a.z - body.z), gap: a.id === 'dewback' ? (small ? 1.22 : food ? c.gap : c.gap - .12) : c.gap, pose: c.fly ? 'perch' : small ? food ? 'low' : c.treat === 'wave' ? c.again.startsWith('Knock') ? 'knock' : 'wave' : 'reach' : food ? 'offer' : 'pet' };       // offer and reach are poses in eris.js, the others are in moves.js
     },
     // Returns true while the meeting goes on

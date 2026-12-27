@@ -1,10 +1,10 @@
 // The hurt animals out in the world: they lie where they were found, some are carried to the bay, and once they are well they walk about. Who they are is in hurts.js, and treating them in care-view.js.
-// The first two of a planet stay for good and are friends, with a coral band. The others leave as soon as ERIS isn't looking.
+// The first two of a planet stay for good and are friends, with a bandage on the heart that shows when ERIS targets them, see pals.js. The others are friends too, and leave as soon as ERIS isn't looking.
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { byId } from '../entries.js';
 import { land } from '../land.js';
-import { clamp, lerp } from '../level.js';
+import { lerp } from '../level.js';
 import { pose } from '../lively.js';
 import { sound } from '../sound.js';
 import { FLIES } from '../station/seats.js';
@@ -13,21 +13,36 @@ import { buildProp } from './props.js';
 
 const { mat, add, group } = ERIS, PI = Math.PI, SEEN = 50, FAR = 90, GONE = 30;       // metres: how far a hurt animal is drawn, how far the light over it can be seen, and how far away ERIS has to be until one that is well has left
 const LEAPS = { hopper: { far: .9, sec: .55, up: 0, rest: [.35, 1.1], sound: 'hop' }, hushowl: { far: 3, sec: 1.5, up: .9, rest: [0, 0] }, mosshare: { far: .8, sec: .4, up: 0, rest: [.3, .9] }, dunepip: { far: .8, sec: .4, up: 0, rest: [.3, .9] } };       // those that don't walk: metres and seconds of one leap, how high it carries them on top of their own pose, and the seconds between two
+const GROWN = { petalwing: 1.1, duskwing: 1.1, thrumble: 1.2, cinderwing: 1.25, ribbonray: 1.5, glintmole: 1.1, knockshell: 1.2, puffkit: 1.2, tilecrab: 1.15 };       // the small ones are drawn big while they are hurt, to have something to treat. Once well they are as big as the others of their kind.
 const SIDEWAYS = ['skitter', 'tilecrab'], turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
 
 // bay: its rules. shut(x, z, y): is there something in the way? wet(x, z): how high the water stands. shows(): is the base up? places(): where the ones that keep turning up can lie.
 export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places }) {
-  const chest = eris.root.getObjectByName('chest'), lap = group(chest, [0, -.02, .3], 'lap'), band = mat('#e8674f', { rough: .9 }), glint = new T.OctahedronGeometry(.11, 0), spark = mat('#ffcf6a', { glow: 1.3 }), name = id => byId[id].name.toLowerCase();
+  const chest = eris.root.getObjectByName('chest'), lap = group(chest, [0, -.02, .3], 'lap'), glint = new T.OctahedronGeometry(.11, 0), spark = mat('#ffcf6a', { glow: 1.3 }), name = id => byId[id].name.toLowerCase();
   let carried = null, clock = 0;
+  const grow = (a, k) => { const to = Math.min(a.trouble.size, GROWN[a.id] || 9); if (Math.abs(a.size - to) < .002) return; a.size = lerp(a.size, to, k); a.g.scale.setScalar(a.size); };
   function make(c, place) {
     const { trouble } = c, id = trouble.animal, { g, pose } = modelOf(id), size = trouble.size, lying = makeLying(g, id, pose); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.scale.setScalar(size); g.visible = false; scene.add(g);
-    const a = { id, key: c.key, c, trouble, lying, nursed: true, get hurt() { return !a.well; }, g, pose, size, seed: 1, fly: FLIES.includes(id), side: SIDEWAYS.includes(id) ? PI / 2 : 0, walked: 0, yaw: 1, v: 0, x: place.x, y: place.y, z: place.z, place, on: false, wait: 3, tx: place.x, tz: place.z, treat: '', hop: 0, air: 0, lift: 0, rest: 0, get friend() { return c.stage === 'free'; }, get well() { return c.stage === 'free' || a.left > 0; }, where: () => null };
-    a.target = { id, a, x: a.x, y: a.y + .4, z: a.z, on: false }; targets.push(a.target); if (c.stage === 'free') a.prop = null; else { lying.lie(true); a.prop = buildProp(a); } a.mark = add(scene, glint, spark, [a.x, a.y + 1.5, a.z]); a.mark.castShadow = false; a.mark.visible = false; return a;
+    const a = { id, key: c.key, c, trouble, lying, nursed: true, get hurt() { return !a.well; }, g, pose, size, seed: 1, fly: FLIES.includes(id), side: SIDEWAYS.includes(id) ? PI / 2 : 0, walked: 0, yaw: 1, v: 0, x: place.x, y: place.y, z: place.z, place, on: false, wait: 3, tx: place.x, tz: place.z, treat: '', hop: 0, air: 0, lift: 0, rest: 0, get friend() { return a.well; }, get well() { return c.stage === 'free' || a.left > 0; }, call: null, near: false, stuck: 0, say: 5, where: () => null }; if (a.well) grow(a, 1);
+    a.target = { id, a, x: a.x, y: a.y + .4, z: a.z, on: false, live: true }; targets.push(a.target); if (c.stage === 'free') a.prop = null; else { lying.lie(true); a.prop = buildProp(a); } a.mark = add(scene, glint, spark, [a.x, a.y + 1.5, a.z]); a.mark.castShadow = false; a.mark.visible = false; return a;
   }
   function free(a) { a.g.removeFromParent(); a.mark.removeFromParent(); a.target.on = false; a.on = false; const i = targets.indexOf(a.target); if (i >= 0) targets.splice(i, 1); }
   const actors = [make(bay.first, bay.places.first), make(bay.cases[1], bay.places.patient)], [, sick] = actors, gone = []; let turn_ = null;
-  // Where it lies: the ground, or whatever flies and is well again a little over it
-  const floor = a => land.heightAt(a.x, a.z) + (a.fly && a.well ? 1.1 + Math.sin(clock * 1.7) * .12 : a.fly ? .06 : 0);
+  // The ones that fly go from plant to plant like the others of their kind, and onto ERIS's hand when it is held out
+  function flutter(a, dt) {
+    const c = a.call; let X, Y, Z; if (c) { ({ x: X, y: Y, z: Z } = c); a.flower = null; a.near = Math.hypot(X - a.x, Y - a.y, Z - a.z) < .12; if (a.near) a.yaw = c.yaw; }
+    else {
+      if (!a.flower || a.wait < 0) { a.wait = 5 + Math.random() * 7; const list = targets.filter(t => byId[t.id]?.kind === 'Plant' && Math.hypot(t.x - a.place.x, t.z - a.place.z) < 7 && Math.abs(t.y - a.place.y) < 2.5), w = Math.random() * 6.3; a.flower = list[Math.floor(Math.random() * list.length)] || { x: a.place.x + Math.cos(w) * 2, z: a.place.z + Math.sin(w) * 2 }; }
+      const T0 = clock + a.seed; X = a.flower.x + Math.sin(T0 * .9) * .7 + Math.sin(T0 * 2.3) * .2; Z = a.flower.z + Math.cos(T0 * .7) * .7; Y = Math.max(land.heightAt(a.x, a.z), wet(a.x, a.z), a.place.y - 1) + 1.15 + Math.sin(T0 * 1.7) * .3;
+    }
+    const qx = X - a.x, qy = Y - a.y, qz = Z - a.z, q = Math.hypot(qx, qy, qz), k = Math.min(1, dt * ((c ? 1.7 : .9) / Math.max(q, .01) + 1.3)); a.x += qx * k; a.y += qy * k; a.z += qz * k; if (!a.near && q > .05) turn(a, Math.atan2(qx, qz), Math.min(1, dt * 7));
+  }
+  // Called over by ERIS: go to the spot, then turn to face it. After half a second of being held up it squeezes past.
+  function come(a, dt) {
+    if (a.leap) return wander(a, dt); const { x, z, yaw, haste = 1 } = a.call, dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz), way = LEAPS[a.id]; a.tx = x; a.tz = z; a.near = d < (a.near ? .4 : .18); if (a.near) { a.v *= Math.exp(-dt * 8); return turn(a, yaw + a.side, 1 - Math.exp(-dt * 5)); }
+    if (way && d > .6 && a.stuck < .5) { a.pause = Math.min(a.pause || 0, .15); a.stuck += dt; wander(a, dt); if (a.leap) a.stuck = 0; a.tx = x; a.tz = z; return; }
+    a.v += (Math.min(1.2 * haste, .35 + d * 1.6) - a.v) * Math.min(1, dt * 5); turn(a, Math.atan2(dx, dz) + a.side, Math.min(1, dt * 6)); const s = Math.min(d, a.v * dt), X = a.x + dx / d * s, Z = a.z + dz / d * s; if (land.heightAt(X, Z) < -40 || a.stuck < .5 && shut(X, Z, a.y)) { a.stuck += dt; a.v = 0; return; } a.x = X; a.z = Z; a.walked += s;
+  }
   // Walks to where it wants to be, or gets there in leaps
   function wander(p, dt) {
     const way = LEAPS[p.id], l = p.leap; if (l) { l.t = Math.min(1, l.t + dt / l.sec); p.x = lerp(l.x0, l.x1, l.t); p.z = lerp(l.z0, l.z1, l.t); p.lift = Math.sin(l.t * PI) * way.up; p.hop = l.t; p.air = Math.min(1, Math.min(l.t, 1 - l.t) * 8); if (l.t === 1) { p.leap = null; p.hop = p.air = p.lift = 0; p.pause = way.rest[0] + Math.random() * (way.rest[1] - way.rest[0]); } return; }
@@ -38,8 +53,6 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
     }
     p.v += ((d > .15 && !p.treat ? .5 : 0) - p.v) * Math.min(1, dt * 5); if (d <= .15) return; const x = p.x + dx / d * p.v * dt, z = p.z + dz / d * p.v * dt; if (shut(x, z, p.y)) return stop(); p.x = x; p.z = z; p.walked += p.v * dt; turn(p, to + p.side, Math.min(1, dt * 4));
   }
-  // A coral band, on its body so that it goes along in a leap. Only the first two get one.
-  function wear(p) { if (p.ring || p.key === 'turn') return; const b = new T.Box3().setFromObject(p.g), w = p.id === 'hopper' ? .195 : clamp((b.max.x - b.min.x) / p.size * .22, .07, .16); p.ring = add(p.g, new T.TorusGeometry(p.fly ? .05 : w, p.fly ? .014 : .022, 5, 10), band, [0, p.fly ? 0 : (b.max.y - b.min.y) / p.size * .42, p.fly ? .02 : .02], [p.fly ? 0 : PI / 2, 0, 0]); p.g.updateMatrixWorld(true); (p.lying.root.children.find(o => o.isGroup) || p.lying.root).attach(p.ring); }
   function lift(a, on) { carried = on ? a : null; if (on) { lap.add(a.g); a.g.position.set(0, -.12, 0); a.g.rotation.set(0, PI / 2, 0); a.g.scale.setScalar(a.size * .72); } else { scene.add(a.g); a.g.scale.setScalar(a.size); } }
   const drop = () => { if (carried) lift(carried, false); }, about = () => [...actors, ...(turn_ ? [turn_] : [])], patient = () => bay.case === sick.c ? sick : turn_;
   // It is well: the prop goes, and it starts to walk about. `x, y, z` is where it is now.
@@ -47,10 +60,10 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
 
   const nursed = {
     actors, drop, holding: () => !!carried, get patient() { return patient(); }, about,
-    // What ERIS can do with them. start(actor) begins to treat one on the spot.
+    // What ERIS can do with the hurt ones. Those that are well are met like any other animal, see pals.js. start(actor) begins to treat one on the spot.
     uses(game, start) {
-      const use = pick => { const at = { get a() { return pick(); } }; return { get at() { return pick()?.target || NONE; }, get text() { const a = pick(); return !a ? '' : a.well ? `Say hello to the ${name(a.id)}` : a.trouble.bay ? `Pick up the ${name(a.id)}` : `Look after the ${name(a.id)}`; }, get move() { const a = pick(); return a && !a.well && a.trouble.bay ? 'lift' : 'look'; }, get r() { return pick()?.fly && pick().well ? 2.8 : 2.4; }, on: () => { const a = at.a; return !!a && shows() && a.on && a !== carried; }, run() { act(at.a, game, start); } }; };
-      return [use(() => actors[0]), use(() => actors[1]), use(() => turn_), use(() => gone.at(-1))];
+      const use = get => { const pick = () => { const a = get(); return a && !a.well ? a : null; }, at = { get a() { return pick(); } }; return { get at() { return pick()?.target || NONE; }, get text() { const a = pick(); return !a ? '' : a.trouble.bay ? `Pick up the ${name(a.id)}` : `Look after the ${name(a.id)}`; }, get move() { const a = pick(); return a?.trouble.bay ? 'lift' : 'look'; }, r: 2.4, on: () => { const a = at.a; return !!a && shows() && a.on && a !== carried; }, run() { act(at.a, game, start); } }; };
+      return [use(() => actors[0]), use(() => actors[1]), use(() => turn_)];
     },
     hand() { if (!carried || !bay.lay()) return false; drop(); sound.play('pop'); return true; },
     // Treated on the spot. Returns the case.
@@ -72,9 +85,13 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
           a.g.position.set(a.x, a.y, a.z); a.g.rotation.set(0, 1, Math.sin(t * 1.3) * .02); a.lying.pose(t * .4); a.prop?.set(null, dt, t);
           if (!a.met && d < 9 && !ui.telling && !game.me.act) { a.met = true; sound.play(a.id, { at: a }); feel('surprised', 2.2, .2); }
         } else {
-          wear(a); if (a.pet > 0 && (a.pet -= dt) <= 0) a.treat = ''; if (a.left) a.left += dt; if ((a.wait -= dt) < 0) { a.wait = 4 + Math.random() * 7; const w = Math.random() * 6.3, r = Math.random() * 3, x = a.place.x + Math.cos(w) * r, z = a.place.z + Math.sin(w) * r; if (!shut(x, z, land.heightAt(a.x, a.z)) && wet(x, z) < land.heightAt(x, z)) { a.tx = x; a.tz = z; } }
-          wander(a, dt); a.y = floor(a) + a.lift; a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; if (a.g.visible) pose(a, dt, t, body);
-          if (a.key === 'turn' && d > GONE) { free(a); gone.splice(gone.indexOf(a), 1); }
+          grow(a, Math.min(1, dt * 2)); if (a.left) a.left += dt; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } if ((a.say -= dt) < 0) { a.say = 6 + Math.random() * 9; if (!a.treat) sound.play(a.id, { at: a, reach: 10 }); }
+          if (a.fly) flutter(a, dt); else {
+            if (a.call) come(a, dt); else { if (a.wait < 0) { a.wait = 4 + Math.random() * 7; const w = Math.random() * 6.3, r = Math.random() * 3, x = a.place.x + Math.cos(w) * r, z = a.place.z + Math.sin(w) * r; if (!shut(x, z, land.heightAt(a.x, a.z)) && wet(x, z) < land.heightAt(x, z)) { a.tx = x; a.tz = z; } } wander(a, dt); }
+            a.y = land.heightAt(a.x, a.z) + a.lift;
+          }
+          a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; if (a.g.visible) pose(a, dt, t, body);
+          if (a.key === 'turn' && d > GONE && !a.call) { free(a); gone.splice(gone.indexOf(a), 1); }
         }
         Object.assign(a.target, { x: a.x, y: a.y + (a.fly && a.well ? 0 : .4), z: a.z });
       }
@@ -84,7 +101,7 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
   // Roughly where, seen from the base
   function far(a) { const { base } = land, d = Math.hypot(a.x - base.x, a.z - base.z); return d < 16 ? 'not far from the base' : d < 25 ? 'some way from the base' : 'a long way from the base'; }
   function act(a, game, start) {
-    const { ui, feel } = game; if (a.well) { a.treat = 'pet'; a.pet = 2; sound.play(a.id, { at: a, treat: true }); return feel('love', 2.6, .2); }
+    const { ui, feel } = game;
     if (game.busy()) { feel('speechless', 2, .1); return ui.tell('Hands full', 'ERIS needs both hands for this. Put down what it is holding first.', { keep: false, sec: 6 }); }
     if (!a.trouble.bay) return start(a); lift(a, true); sound.play(a.id, { at: a }); feel('speechless', 2.6, .3); ui.tell('Hurt', `${a.trouble.found} Carry it to the wildlife bay.`, { kind: byId[a.id].name, sec: 10 });
   }

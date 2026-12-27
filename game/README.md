@@ -115,7 +115,7 @@ ERIS can walk onto the bay's deck. Friends rest there, each in a place that suit
 
 ### Hurt animals
 
-Every planet has two hurt animals from the start, not far from the base: one that ERIS helps where it lies, and one that has to be carried to the bay. Both stay around as friends, with a coral band. After that more of them turn up, one at a time: about ten minutes of play apart, or soon after a later landing, and half as often once the planet is healed. Each lies somewhere else, is never the same trouble twice in a row, and waits until ERIS finds it. A wild one of its kind becomes a friend, and about one in four comes back later with something from the planet. Nothing here is needed to heal a planet or for the ending. Animals never die and never get worse.
+Every planet has two hurt animals from the start, not far from the base: one that ERIS helps where it lies, and one that has to be carried to the bay. Both stay around as friends. The heart that shows when ERIS targets a friend has a small bandage on it for an animal that ERIS has nursed. Once an animal is well it is met like every other friend, through `src/pals.js`: it comes when it is called, and the ones that fly land on ERIS's hand. After that more of them turn up, one at a time: about ten minutes of play apart, or soon after a later landing, and half as often once the planet is healed. Each lies somewhere else, is never the same trouble twice in a row, and waits until ERIS finds it. A wild one of its kind becomes a friend, and about one in four comes back later with something from the planet. Nothing here is needed to heal a planet or for the ending. Animals never die and never get worse.
 
 They lie down until they are well: `src/bay/lying.js` finds the legs of any animal and folds them. They keep away from hazards and from the homes of hostile animals (`calm` in `src/nature/worlds.js`).
 
@@ -323,7 +323,8 @@ Plants go through `scatter()` and buildings through `bake()`, both in `src/livin
 - Land and plants use a simpler kind of light than machines and animals (`mat()` in `concepts/eris/kit.js`), because they cover most of the screen.
 - `condense()` and `bake()` join pieces of different plain materials into one mesh, with each point keeping its own look. Give a material an `id` if its colour or glow has to change later.
 - Phones draw about 60 frames a second, also when the screen could do 90 or 120, because every extra frame is heat, and 30 while ERIS stands still or a menu is open. "Drawing" in the settings changes this (`MODES` in `src/thrift.js`): Cool is always 30 with fewer pixels, and Smooth, which a PC starts on, is all the screen can show.
-- Shadows are drawn about 30 times a second, on any screen.
+- Shadows are drawn about 30 times a second on any screen, and half as often on Cool and while ERIS stands still.
+- Small moving parts, such as the eighty pieces of ERIS, are drawn together by material (`src/bundle.js`), which leaves about half the draw calls or fewer. The parts stay in the scene and are posed as usual. What is added after the planet was built is drawn by itself. For a before and after of the same moment: `[...ERIS.app.packs.values()][0].off()` and `.on()`.
 - Lamps are skipped for every pixel they don't reach. `src/thrift.js` changes three.js's own shaders for this, and a test notices when an update of three.js moves them.
 - The sky is drawn after everything solid, and the clouds just before it, so only the sky that shows costs anything. A new sky needs the same `renderOrder` and `.xyww` as in `src/daylight.js`.
 - Thick grass only exists around ERIS (`src/carpet.js`). It moves along with the camera and shrinks away at its edge.
@@ -476,7 +477,7 @@ A new planet gets music by adding a score under its id. Without one it stays qui
 1. Turn the first gate away from the turbine, and the pumps stop.
 2. A second gate sends the water to the east pond or to the tank by the south pond. A full pond keeps its water while the pumps are off.
 3. **West pond (glider):** it has a spring of its own, on a cliff, behind fallen rocks. ERIS glides there from the hill to the south and pushes the rocks away.
-4. **South pond (light scanner):** four valves without handles sit over buried pipes. The scanner's light shows which pipe each valve is on, and turns it. The two on the main pipe have to be open and the two on the side pipes closed.
+4. **South pond (light scanner):** four valves without handles sit over buried pipes. The scanner's light shows which pipe each valve is on, and turns it. The two on the main pipe have to be open and the two on the side pipes closed. The bar on a valve lies along its own pipe when it is open and across it when it is closed.
 
 Plants recover outward from each pond as it fills. The dewback herd moves to water, and pond hoppers, petalwings, glass lilies and wickreeds only appear where there is some. The log has 14 entries that ERIS can find as it is: six plants, four animals and four ancient machines, one of them at the top of the ruins. Six more need the light scanner.
 
