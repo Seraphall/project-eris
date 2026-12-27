@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KINDS, REST, makeRage } from '../src/danger/temper.js';
-import { BACK, BULBS, DEPTH, HOLDS, LAKE, PANS, PILLARS, SHELF, WEAK, makeThin, offThin, plates, spot } from '../src/danger/thin.js';
+import { BACK, BULBS, DEPTH, HOLDS, LAKE, PANS, PILLARS, SHELF, WEAK, into, makeThin, offThin, plates, spot } from '../src/danger/thin.js';
 import { FILLS, RIM, WALL, atDoor, below, door, makeCistern } from '../src/danger/cistern.js';
 import { fallHarm } from '../src/battery.js';
 import { VALLEY, heightAt, solids } from '../src/level.js';
@@ -59,6 +59,13 @@ test('ERIS can run across the dry lake to the shelf, and there is no way around 
   // Walking around the shore from either side ends at the hills
   for (const side of [-1, 1]) { thin.reset(); const w = from(8.6, side * 6); for (let a = .6; a < 3; a += .12) cross(thin, w, [[Math.cos(a) * (LAKE.r + 1.6), side * Math.sin(a) * (LAKE.r + 1.6)]].map(p => p), 3); assert.ok(Math.hypot(w.x - SHELF.x, w.z - SHELF.z) > SHELF.r + .5, `walked around to ${w.x}, ${w.z}`); }
   makeThin();
+});
+test('ERIS can still get up on the shelf when all the mud along it has gone', () => {
+  for (const p of plates) if (p.pan === 0) p.off = true;
+  for (const d of [6.8, 7.4, 8, 8.4]) for (let a = Math.PI - .5; a < Math.PI + .51; a += .1) {
+    const q = spot(LAKE, Math.cos(a) * d, Math.sin(a) * d), b = makeBody(q.x, q.z); b.y = RIM; for (let t = 0; t < 4 && Math.hypot(b.x - SHELF.x, b.z - SHELF.z) > 1; t += dt) { const x = SHELF.x - b.x, z = SHELF.z - b.z, l = Math.hypot(x, z); stepBody(b, { x: x / l * 3.4, z: z / l * 3.4 }, dt); }
+    assert.ok(b.y > LAKE.y - .2 && Math.hypot(b.x - SHELF.x, b.z - SHELF.z) < 1.1, `stuck at ${into(LAKE, b.x, b.z).u.toFixed(1)}, ${into(LAKE, b.x, b.z).v.toFixed(1)}, from ${d}, ${a.toFixed(1)}`);
+  } makeThin();
 });
 test('the heads of the pillars hold, and the pale plates hold less long than the others', () => {
   const thin = makeThin(); for (const p of PILLARS) { const b = makeBody(p.x, p.z); assert.ok(Math.abs(b.y - LAKE.y - .06) < .1); assert.equal(run(thin, b, { x: 0, z: 0 }, 5).length, 0); }
