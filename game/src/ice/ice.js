@@ -95,6 +95,8 @@ export const ice = {
         if (heat.step(dt, { wind, fire, keep: kit.has('heat') })[0]) { sound.play('fizzle'); feel('speechless', 2.4, .3); lost++; const windy = wind > .2; ui.tell('The ember went cold', !windy ? 'It took too long. A burning hearth gives embers too, and may be closer than the well.' : north ? `The stack blows over all of this${lost > 1 ? '. Something large and woolly could walk on the windy side' : ''}. Only a strip in the shadow of the ridge stays calm, from the shelf all the way to the west.` : 'The wind took it. Look for places where the streaks of snow break, and wait there between gusts.', { sec: 8 }); }
         if (heat.healed && (since += dt) > .8) spread = Math.min(160, spread + dt * 12); setWarm(heat.warm, BOWL, spread); lake();
       },
+      // What makes ERIS colder or warmer here, see makeTemper in battery.js
+      climate: body => ({ wind: felt > .1 ? felt : 0, ember: heat.sun === 'held' ? 0 : heat.ember, fire: !heat.ember && Math.hypot(body.x - EMBERS.x, body.z - EMBERS.z) < EMBERS.r + .55 && body.y < EMBERS.y + 2 }),
       // Everything that moves by itself
       scenery(dt, { gl, clock, wake, me, body, kit, view, film }) {
         const held = heat.sun === 'held', want = film ? 0 : held ? 6.5 : Math.max(kit.has('heat') ? 1.7 : 0, heat.ember ? 1.3 + 1.6 * heat.ember : 0); reach += (want - reach) * Math.min(1, dt * 3); carryWarm(body.x, body.z, reach); trail.snow(dt, flurry); if (!film) trail.melt(body.x, body.z, reach); drawTrail();

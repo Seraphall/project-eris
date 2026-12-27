@@ -1,6 +1,7 @@
 // The field station's rules: what ERIS carries, what grows, what animals bring back, and what the workshop makes. No rendering.
 // The climates and hybrids are in climate.js.
 // The satchel and upgrades belong to ERIS and go to every planet. Each planet's station has its own beds and its own helpers.
+import { makeBattery } from '../battery.js';
 import { DIALS, HYBRIDS, RARES, cleanDials, growth, hybridOf, rareOf, thrives } from './climate.js';
 
 export const ITEMS = {
@@ -104,9 +105,10 @@ export function makeKit(saved) {
   const bag = cleanBag(saved?.bag), upgrades = new Set((Array.isArray(saved?.upgrades) ? saved.upgrades : []).filter(u => Object.hasOwn(UPGRADES, u)));
   const gear = new Set((Array.isArray(saved?.gear) ? saved.gear : []).filter(k => Object.hasOwn(HELPERS, k)));       // partners that have their gear, see ../bay/gear.js
   const plain = new Set((Array.isArray(saved?.plain) ? saved.plain : []).filter(k => gear.has(k)));       // those whose gear is out of sight. It works all the same.
+  const battery = makeBattery(saved?.power);
   const ready = u => !upgrades.has(u) && Object.entries(UPGRADES[u].needs).every(([k, n]) => bag[k] >= n);
   return {
-    bag, upgrades, gear, plain, wears: id => gear.has(id) && !plain.has(id), has: u => upgrades.has(u), save: () => ({ bag: { ...bag }, upgrades: [...upgrades], gear: [...gear], plain: [...plain], even: true }),
+    bag, upgrades, gear, plain, battery, wears: id => gear.has(id) && !plain.has(id), has: u => upgrades.has(u), save: () => ({ bag: { ...bag }, upgrades: [...upgrades], gear: [...gear], plain: [...plain], power: battery.save(), even: true }),
     gain(item, n) { bag[item] = Math.min(MOST, bag[item] + n); },
     // How many of an item are left once every tool that is still to be made has had its share. Only these can go into something that isn't a tool.
     spare: item => Math.max(0, bag[item] - Object.keys(UPGRADES).reduce((n, u) => n + (upgrades.has(u) ? 0 : UPGRADES[u].needs[item] || 0), 0)),

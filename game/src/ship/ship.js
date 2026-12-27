@@ -97,6 +97,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
         goal({ ui, news, kit }) {
           if (!freed) return ui.log.has('cradle') ? ['The door is stuck halfway. Jump over it.', () => [stuck]] : ['Scan the charging cradle.', () => [at.cradle]];
           if (!landed(file)) return ['Choose a planet at the star map.', () => [at.starmap]]; if (last && !beyond) return ['The sealed door in the hall is ready to open.', () => [at.sealed]];
+          if (kit.battery.stage > 1) return ['ERIS can recharge in the cradle, in the charging bay.', () => [at.cradle]];
           const [make] = kit.able(); if (make) return [`Ready to make in the workshop: ${UPGRADES[make].name.toLowerCase()}.`, () => [bench]];
           const fresh = news.records(state(ui)).length; if (fresh > 0) return [`New in the archive: ${fresh} ${fresh === 1 ? 'record' : 'records'}.`, () => [at.archive]];
           return now >= PLANETS.filter(p => p.open).length ? ['Every world in reach has recovered. Their ecodomes are in the observatory.', () => domes] : ['Choose where to go next at the star map.', () => [at.starmap]];
@@ -118,7 +119,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
           map.holo.rotation.y = clock * .16; map.holo.position.y = 1.42 + Math.sin(clock * .9) * .02; for (const w of map.worlds) w.rotation.y = clock * .4;
           sunk = clamp(sunk + (freed ? dt / .7 : 0)); hatch.position.y = FLOOR + .72 - 1.4 - smooth(0, 1, sunk) * .85; hatch.visible = sunk < 1; space.sun.target.position.set(body.x, FLOOR, body.z); toys.update(dt, clock, { body, view, hand });
         },
-        arrive: o => how === 'dock' ? dock(o) : wake(o),
+        arrive: o => how === 'dock' ? dock(o) : wake(o), recharge: charge, cradle: at.cradle, rested: how === 'wake',       // rested: ERIS has been on the cradle until now
       };
       // Back from a planet: the pod comes in through the hatch, and ERIS walks down its ramp to where the player takes over
       function dock({ body, me, tall, pace }) {
@@ -133,6 +134,29 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
             if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
           },
           film(clock) { if (a.over) return; const { cam } = here.view, k = smooth(OUT, END, t); at.copy(cam.position); to.copy(cam.quaternion); space.dock(t, clock, cam, a); cam.position.lerp(at, k); cam.quaternion.slerp(to, k).slerp(q.setFromRotationMatrix(M.lookAt(cam.position, look.set(a.x, FLOOR + 1, a.z), Y)), Math.min(1, 4 * k * (1 - k))); cam.updateMatrixWorld(); },       // looks at ERIS on the way to the player's camera
+        };
+        return a;
+      }
+      // Filling up the battery: ERIS walks to the cradle, hops on, sits until it is full and hops down again to where it stands after waking up. onFill(k): 0 to 1
+      function charge({ body, me, view, tall, pace, onFill }) {
+        const { x, z } = SPOTS.cradle, x0 = body.x, z0 = body.z, yaw0 = me.yaw, { wake: to } = START, front = z + 1.3, far = Math.hypot(x0 - x, z0 - front), way = Math.atan2(x - x0, front - z0), WALK = .1 + far / 2.6, ON = WALK + .5, SIT = ON + .5, FILL = SIT + .3, FULL = FILL + 1.6, UP = FULL + .3, HOP = UP + 1.1, OUT = HOP + .65, END = OUT + .9;
+        const eye = new T.Vector3(), look = new T.Vector3(), q = new T.Vector3(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0), angle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k; let t = 0; Object.assign(body, { x: to.x, z: to.z, y: FLOOR, vx: 0, vy: 0, vz: 0, grounded: true }); me.yaw = to.yaw; view.yaw = to.aim;
+        const cue = makeCues([...[...Array(Math.floor((WALK - .1) / .29))].map((_, i) => [.2 + i * .29, 'step', { ground: 'stone', hard: .7 }]), [WALK, 'jump'], [ON, 'land', { ground: 'stone', hard: .5 }], [SIT, 'servo'], [FILL - .1, 'recharge'], [FULL, 'chirp', 'happy'], [UP, 'servo'], [HOP, 'jump'], [OUT, 'land', { ground: 'stone', hard: .7 }]]);
+        const a = {
+          charging: true, over: false, act: 'rest', face: '', crouch: 0, go: 0, dist: 0, hidden: false, x: x0, y: FLOOR, z: z0, yaw: yaw0, skip() { t = END; }, time: () => t,
+          step(dt) {
+            t += dt; if (t < END) cue(t); onFill(span(t, FILL, FULL)); const w = clamp((t - .1) / (WALK - .1)), up = clamp((t - WALK) / (ON - WALK)), j = clamp((t - HOP) / (OUT - HOP)), air = k => k > 0 && k < 1 && (k < .5 ? 'jump' : 'fall');
+            a.x = t < WALK ? lerp(x0, x, w) : lerp(x, to.x, j); a.z = t < WALK ? lerp(z0, front, w) : t < HOP ? lerp(front, z, up) : lerp(z, to.z, j); a.y = Math.max(FLOOR + .18 * up * (1 - j) + Math.sin(up * PI) * .3 + Math.sin(j * PI) * .35, Math.hypot(a.x - x, a.z - z) < .85 ? FLOOR + .16 : FLOOR);
+            a.go = far > .2 ? smooth(.1, .25, t) * (1 - smooth(WALK - .15, WALK, t)) : 0; a.dist = w * far * pace; a.act = air(up) || air(j) || (a.go > .1 ? 'go' : t > SIT && t < UP ? 'sit' : 'rest'); a.pose = t > UP && t < HOP - .02 ? rising(t - UP) : undefined; a.still = t > SIT && t < UP;
+            a.yaw = angle(angle(angle(yaw0, far > .2 ? way : PI, smooth(0, .2, t)), PI, smooth(WALK - .2, WALK + .05, t)), 0, smooth(ON, SIT, t)); a.face = t < SIT ? 'neutral' : t < FULL ? 'speechless' : 'happy'; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
+            if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
+          },
+          film() {
+            if (a.over) return; const { cam } = here.view, k = smooth(HOP + .3, END, t), s = tall ? 1.2 : 1; eye.set(x + 1.5 * s, FLOOR + 1.5, z + 3.3 * s); look.set(x, FLOOR + .85, z + .3);
+            // Then round ERIS's side to where play goes on
+            if (k > 0) { const p = cam.position, from = Math.atan2(eye.x - to.x, eye.z - to.z), yaw = angle(from, Math.atan2(p.x - to.x, p.z - to.z), k), away = lerp(Math.hypot(eye.x - to.x, eye.z - to.z), Math.hypot(p.x - to.x, p.z - to.z), k); eye.set(to.x + Math.sin(yaw) * away, lerp(eye.y, p.y, k), to.z + Math.cos(yaw) * away); look.lerp(q.set(to.x, FLOOR + 1.12, to.z), smooth(0, .35, k)); }
+            cam.position.copy(eye); cam.quaternion.setFromRotationMatrix(M.lookAt(eye, look, Y)); cam.updateMatrixWorld();
+          },
         };
         return a;
       }

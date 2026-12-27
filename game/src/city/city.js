@@ -33,7 +33,7 @@ export const city = {
     sluice: [1.2, 1.76, .28], skiff: [1.85, 1.74, .16], tidegauge: [2.5, 1.8, .2], waterlines: [3.1, 1.78, .19], worldgate: [3.7, 1.74, .12], seamouth: [4.3, 1.74, .17], welldoor: [4.85, 1.8, .16], lowstone: [5.35, 1.84, .4], shells: [5.8, 1.82, .34], asker: [.35, 1.78, .32],
     gardenback: [0, 1.36, .28, { walk: .08 }], rillotter: [0, .62, .6, { walk: .22 }], tilecrab: [1.6, 1.3, .8], lamplet: [0, .7, 1, { fly: 1.3 }], threadfin: [.4, .95, .3, { fly: 1.6 }],
   } },
-  words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. Most of this city is under water, for now.', complete: 'ERIS has met everything that lives in the city, and everything that was left on.', caught: 'Something in the water took hold of ERIS and set it down on dry ground. ERIS can wade, but not swim.' },
+  words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. Most of this city is under water, for now.', complete: 'ERIS has met everything that lives in the city, and everything that was left on.', caught: 'Something in the water took hold of ERIS and set it down on dry ground.' },
 
   async build({ scene, saved, file, breathe }) {
     const tide = makeTide(), well = makeWell(), sky = makeClock({ time: saved.time ?? .24 }), gaskets = new Set((Array.isArray(saved.gaskets) ? saved.gaskets : []).filter(id => SLUICES.includes(id))), log = new Set(Array.isArray(saved.log) ? saved.log : []); tide.load(saved.tide); well.load(saved.well); sea.y = tide.sea; setBarge(sea.y); setWeight(tide.weight); vents.on = well.air;
@@ -127,7 +127,7 @@ export const city = {
         if (came) { works.spin(came); sound.play('sluice', { at: WHEELS[came], reach: 60 }); feel('happy', 3, .8); ui.tell(came === 'foundry' ? 'The weight is down' : 'The cable went tight', `${came === 'foundry' ? 'The rope has pulled the foundry\'s gate up, and it stays up.' : 'The barge has pulled the belfry\'s sluice open.'} ${FELL[tide.step]}${tide.step ? '' : ' Something there is still letting the sea in.'}`, { sec: 10 }); store(); }
         if (cable && (body.carry || body.swimming || body.y < seaAt(body.x, body.z) - .15 || body.grounded && !onTower(body) && !onBarge(body))) { cable = false; sound.play('chain', { at: works.reel, gain: .6, pitch: 1.4 }); feel('speechless', 2.2, .4); ui.tell('The cable slipped away', 'The wheel has wound it back up into the belfry. It is only long enough to go straight out over the water, from the tower to the barge.', { sec: 8 }); }
         if (inWell(body.x, body.z) && !well.open && !body.carry) wash(body);        // nobody comes in over the wall
-        if (!wet && !body.diver && !body.carry && sea.y - body.y > .75 && body.grounded) { wet = true; ui.tell('Deep water', 'ERIS can wade up to its chest, and no further. The streets go on down there. Something would have to seal ERIS\'s joints against the sea.', { sec: 8 }); feel('speechless', 2, .4); }
+        if (!wet && !body.diver && !body.carry && sea.y - body.y > .75 && body.grounded) { wet = true; ui.tell('Deep water', 'The streets go on down there. ERIS can go in, but water gets into every joint and drains the battery fast. Something would have to seal them against the sea.', { sec: 8 }); feel('speechless', 2, .4); }
       },
       // Everything that moves by itself
       scenery(dt, { gl, clock, wake, me, body, view, film: arriving, ui, kit }) {

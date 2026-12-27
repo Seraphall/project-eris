@@ -191,6 +191,12 @@ export const EFFECTS = {
   // --- The frozen world
   ember(s) { s.hiss([500, 1700, 700], { len: .4, gain: .14, attack: .03, q: .8 }); s.grains(9, .5, [1600, 4800], { gain: .1, len: .02 }); s.bells([587, 880], .09, { at: .12, len: .6, gain: .06, echo: .35 }); },
   catch(s) { s.hiss([200, 1300, 500], { len: 1.1, gain: .24, attack: .08, q: .6 }); s.grains(16, 1.2, [1400, 4800], { at: .1, gain: .11, len: .025 }); s.tone([80, 140, 110], { len: .9, attack: .1, gain: .16 }); s.bells([523, 659, 784, 1047], .12, { at: .35, len: 1.2, gain: .09, echo: .45 }); },
+  // --- The battery
+  hurt(s) { s.tone([210, 90], { len: .18, gain: .12, type: 'square', cut: 900 }); s.hiss([2600, 700], { len: .16, gain: .09, q: .8 }); },
+  spark(s) { s.grains(6, .16, [2600, 7000], { gain: .06, len: .018 }); s.tone([1900, 320], { len: .07, gain: .025, type: 'sawtooth', cut: 4000 }); },
+  lowpower(s) { s.tone([660, 640], { len: .12, gain: .06, type: 'triangle' }); s.tone([495, 480], { at: .17, len: .2, gain: .06, type: 'triangle', echo: .3 }); },
+  shutdown(s) { s.grains(5, .3, [2400, 6000], { gain: .06, len: .02 }); s.tone([420, 210, 48], { at: .15, len: 1.9, hold: .7, gain: .09, type: 'sawtooth', cut: [1500, 160] }); s.tone([760, 380, 95], { at: .15, len: 1.7, hold: .4, gain: .04, type: 'triangle', echo: .4 }); },
+  recharge(s) { s.tone([80, 190, 300], { len: 1.6, hold: 1, attack: .2, gain: .07, type: 'sawtooth', cut: [300, 1300] }); s.bells([392, 494, 587, 784], .33, { at: .15, len: .5, gain: .045, echo: .4 }); },
   fizzle(s) { s.hiss([3800, 1200], { len: .55, gain: .11, attack: .01, q: .7 }); s.tone([520, 180], { len: .4, gain: .06, type: 'triangle' }); s.grains(4, .4, [1800, 3800], { at: .1, gain: .05, len: .02 }); },
   thaw(s) { s.tone([190, 110, 36], { len: 2.2, hold: .7, attack: .05, gain: .1, type: 'sawtooth', cut: [900, 160] }); for (let i = 0; i < 9; i++) bubble(s, s.rnd(480, 1100), .5 + i * .16 + s.rnd(0, .08), .04); s.hiss([600, 1600, 900], { at: .5, len: 1.8, gain: .05, attack: .5, q: 1 }); },
   shatter(s) { s.hiss([3200, 700], { len: .6, gain: .26, attack: .003, q: .5, echo: .5 }); for (let i = 0; i < 12; i++) s.tone(s.rnd(1500, 4200), { at: s.rnd(0, .7), len: s.rnd(.08, .3), gain: .035, type: 'triangle', echo: .5 }); s.tone([140, 45], { len: .5, gain: .32 }); },

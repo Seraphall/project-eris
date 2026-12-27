@@ -3,6 +3,7 @@ import { byId } from '../entries.js';
 import { sound } from '../sound.js';
 import { RESTS, SKILL, SKILLS } from '../bay/rules.js';
 import { PARTNERS, canMake, gearOf, makeGear, needsOf, short, showGear, titleOf } from '../bay/gear.js';
+import { CELLS, addCell, canAdd } from '../battery.js';
 import { DIALS, signs } from './climate.js';
 import { FINDS, HELPERS, ITEMS, LIFTED, MATERIALS, SEEDLINGS, TREATS, UPGRADES, grows } from './rules.js';
 import { carried as items, dot } from './satchel.js';
@@ -12,8 +13,8 @@ const said = k => { const { name } = ITEMS[k]; return k.startsWith('remedy_') ? 
 const cost = r => r.uses ? `${r.n ?? 1} ${said(r.uses)}` : '';
 const NAMES = { greenhouse: 'Greenhouse', bay: 'Wildlife bay', workshop: 'Workshop', planter: 'Planter' };
 
-// On the ship, station is the planter and there is no bay. friends(): ids of the kinds befriended on this planet, or on any of them for the workshop. onGear(id) runs once a partner's gear is made. seen(id): is it in the log? onCraft(upgrade) runs once something is made, onCross(pair) once two beds are crossed, and onTake(plant) when a grown bed is emptied. bay: its own rules, see ../bay/rules.js. onFree(patient) runs once a patient is let go.
-export function makePanel(box, { kit, station, bay, friends, seen, portrait, store, onCraft, onCross, onTake, onFree, onGear }) {
+// On the ship, station is the planter and there is no bay. friends(): ids of the kinds befriended on this planet, or on any of them for the workshop. onGear(id) runs once a partner's gear is made, and onCell() once the battery has another bar. seen(id): is it in the log? onCraft(upgrade) runs once something is made, onCross(pair) once two beds are crossed, and onTake(plant) when a grown bed is emptied. bay: its own rules, see ../bay/rules.js. onFree(patient) runs once a patient is let go.
+export function makePanel(box, { kit, station, bay, friends, seen, portrait, store, onCraft, onCross, onTake, onFree, onGear, onCell }) {
   let kind = '', drawn = '', bars = [];
   const body = box.querySelector('.body'), title = box.querySelector('h1');
   const button = (text, act, off = false, label) => { const b = el('button', { textContent: text, disabled: off }); if (label) b.setAttribute('aria-label', label); b.onclick = () => { act(); store(); draw(true); }; return b; };
@@ -31,6 +32,12 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   }
   // Gear can be out of sight and still do its work
   const look = k => button(kit.wears(k) ? 'Hide gear' : 'Show gear', () => { sound.play('tap'); showGear(kit, k, !kit.wears(k)); }, false, `${kit.wears(k) ? 'Hide' : 'Show'} the ${titleOf(k)[0].toLowerCase()}${titleOf(k).slice(1)}`);
+  // One more bar for the battery, as long as there are more to make
+  function cell() {
+    const { battery } = kit, need = battery.next(), head = el('h2', {}, 'Battery', el('span', { textContent: `${battery.bars} bars` })); if (!need) return [head, el('p', { className: 'note', textContent: 'There is no room for another bar.' })];
+    const needs = el('ul', { className: 'needs' }, ...Object.entries(need).map(([i, n]) => { const have = Math.min(kit.spare(i), n), why = short(kit, i, n), li = el('li', { className: have >= n ? 'ok' : '' }, el('span', {}, dot(i), ITEMS[i].name, el('b', { textContent: `${have} of ${n}` }))); if (why) li.append(el('small', { textContent: why })); return li; }));
+    return [head, el('ul', { className: 'rows' }, row(null, 'One more bar', `Made from ancient parts that no tool needs any more. ERIS can take more knocks, and stay longer where it is dangerous. ${CELLS.length - battery.cells} more can be made.`, needs, button('Make and fit', () => { if (addCell(kit)) { sound.play('complete'); onCell?.(); } }, !canAdd(kit), 'Make and fit one more battery bar')))];
+  }
   // Gear for the partners ERIS has made friends with, one piece each
   function gear() {
     const all = friends(), left = all.filter(k => !kit.gear.has(k)).sort((a, b) => canMake(kit, b) - canMake(kit, a)), head = el('h2', {}, 'Gear for partners', el('span', { textContent: `${kit.gear.size} of ${PARTNERS.length}` }));
@@ -75,12 +82,12 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
       return [left.length ? el('ul', { className: 'rows' }, ...left.map(([u, up]) => {
         const needs = el('ul', { className: 'needs' }, ...Object.entries(up.needs).map(([k, n]) => { const ok = kit.bag[k] >= n, li = el('li', { className: ok ? 'ok' : '' }, el('span', {}, dot(k), ITEMS[k].name, el('b', { textContent: `${Math.min(kit.bag[k], n)} of ${n}` }))); if (!ok) li.append(el('small', { textContent: ITEMS[k].where })); return li; }));
         const make = button('Make and fit', () => { if (kit.craft(u)) onCraft(u); }, !kit.ready(u)); make.className = 'main'; return row(null, up.name, up.text, needs, make);
-      })) : el('p', { className: 'note', textContent: 'ERIS has every upgrade there is. What they do is in its menu.' }), ...gear(), ...carried(MATERIALS)];
+      })) : el('p', { className: 'note', textContent: 'ERIS has every upgrade there is. What they do is in its menu.' }), ...cell(), ...gear(), ...carried(MATERIALS)];
     },
   };
   VIEWS.planter = VIEWS.greenhouse;
   // Drawn again only when something other than a progress bar changes, so buttons keep their focus
-  const key = () => JSON.stringify([kind, kit.bag, [...kit.upgrades], [...kit.gear], [...kit.plain], ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), station.dials, Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends(), ...(!bay ? [] : [bay.partner, bay.stage, bay.wrong, bay.well(), bay.studies])])]);
+  const key = () => JSON.stringify([kind, kit.bag, [...kit.upgrades], [...kit.gear], [...kit.plain], kit.battery.cells, ...(!station ? [] : [station.beds.map((b, i) => b && [b.crop, station.grown(i) >= 1]), station.dials, Object.keys(station.out).map(k => [k, station.away(k) >= 1]), friends(), ...(!bay ? [] : [bay.partner, bay.stage, bay.wrong, bay.well(), bay.studies])])]);
   function draw(force) {
     const now = key(); if (force || now !== drawn) { drawn = now; const at = box.contains(document.activeElement) && document.activeElement !== box.querySelector('.done') ? [...body.querySelectorAll('button')].indexOf(document.activeElement) : -1, top = box.scrollTop; bars = []; body.replaceChildren(...VIEWS[kind]()); box.scrollTop = top; if (at >= 0) { const all = [...body.querySelectorAll('button:not(:disabled)')]; (all[Math.min(at, all.length - 1)] || box.querySelector('.done')).focus({ preventScroll: true }); } }
     for (const [i, share] of bars) i.style.width = `${(share() * 100).toFixed(1)}%`;

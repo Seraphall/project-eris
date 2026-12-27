@@ -44,7 +44,7 @@ function start() {
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;       // draw says when
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves); binds.load(saves);
   const pad = makePad(), controls = makeControls({ pad }); startDevice(); pad.onAny = () => { if (navigator.userActivation?.isActive !== false) sound.wake(); };       // some browsers don't let a controller start the sound
-  const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); if (packed) sound.carry(RUMBLE.up); else sound.wake(); let trip = null, rushed = false, still = false, opening = false, seen = null;       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen. opening: a new game's film is on, or about to be. seen: ends the film
+  const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); if (packed) sound.carry(RUMBLE.up); else sound.wake(); let trip = null, rushed = false, still = false, opening = false, seen = null, woke = '';       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen. opening: a new game's film is on, or about to be. seen: ends the film. woke: the world on which the battery ran out, until that has been said
   const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, hub = null, walking = false, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 
   const front = makeFront({
@@ -103,12 +103,12 @@ function start() {
   async function land(film) {       // the ground is built behind the white of the atmosphere
     if (space.state.mode === 'gone') return; space.state.mode = 'gone'; skip.hidden = true; sound.loop('ship', 0); if (!film) sound.hush(); rumble('down'); flash.style.opacity = 1; flash.className = ''; await ride.show('down'); await frame();
     try {
-      const old = space, made = await play(planet, { gl, eris, canvas, pad, saves, slot: AUTO, film, breathe: frame, onReady: ready, onLeave: away => { if (away !== undefined) return home(away); saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
+      const old = space, made = await play(planet, { gl, eris, canvas, pad, saves, slot: AUTO, film, breathe: frame, onReady: ready, onDown: () => { saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship', down: planet.id }); location.reload(); }, onLeave: away => { if (away !== undefined) return home(away); saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
       await gl.compileAsync(made.scene, made.cam); still = true; W = 0; game = made; space = null; size(); game.step(1 / 60); draw(); await frame(); await landing(!film); last = performance.now();
       flash.classList.add('clear'); flash.style.opacity = 0; if (film && document.body.classList.contains('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
     } catch (e) { fail(e); }
   }
-  function ready() { look(''); skip.hidden = true; canvas.focus({ preventScroll: true }); }
+  function ready() { look(''); skip.hidden = true; canvas.focus({ preventScroll: true }); if (woke) { const from = woke; woke = ''; setTimeout(() => hub?.tell('Awake again', `The battery ran out on ${from}. It is full now, and everything ERIS found there is still in its satchel and its log.`, { sec: 9 })); } }
   skip.onclick = () => { if (ride.on) return ride.skip(); if (seen) { flash.style.opacity = 1; return seen(); } rushed = !!game; if (game || walking) (game || hub).skip(); else land(false); };
   addEventListener('keydown', e => { if (e.code === 'Escape' && !skip.hidden) { e.stopImmediatePropagation(); skip.click(); } });
 
@@ -151,14 +151,14 @@ function start() {
     sound.music(!walking && (front.screen === 'home' || front.screen === 'slots') ? 'title' : 'ship', { health: share }, ms);
   }
   function step(dt) {
-    if (game) { game.step(dt); const w = game.white(); if (w > 0) { flash.className = ''; flash.style.opacity = w; } return; } if (space.state.mode === 'gone') return; clock += dt; ERIS.uniforms.uTime.value = clock; size(); if (walking) hub.step(dt); if (walking) space.update(dt, clock, hub.cam); else space.update(dt, clock); if (space.state.mode !== 'intro') sound.loop('ship', space.state.mode === 'launch' ? .4 : .8); score(); if (seen) tell(space.state.t);
+    if (game) { game.step(dt); const w = game.white(); const k = game.dark(); if (w > 0 || k > 0) { flash.className = k ? 'dark' : ''; flash.style.opacity = w || k; } return; } if (space.state.mode === 'gone') return; clock += dt; ERIS.uniforms.uTime.value = clock; size(); if (walking) hub.step(dt); if (walking) space.update(dt, clock, hub.cam); else space.update(dt, clock); if (space.state.mode !== 'intro') sound.loop('ship', space.state.mode === 'launch' ? .4 : .8); score(); if (seen) tell(space.state.t);
     if (space.state.mode === 'launch') { flash.style.opacity = space.flash(); if (space.state.t >= space.ends()) land(true); }
   }
   function loop(ms) {
     if (hold) return; requestAnimationFrame(loop); if (!frames.next(ms, rateOf(game ? game.calm() : walking && hub.calm()))) return; const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (!document.hidden && dt > 0) pad.poll(dt); if (still || document.hidden || dt <= 0 || !game && space.state.mode === 'gone') return;
     pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(shade(dt));
   }
-  const next = saves.next() || packed && { trip: packed }; if (next && saves.read(AUTO)) { trip = PLANETS.some(p => p.id === next.trip?.id) ? next.trip : null; if (!trip && ride.on) { ride.hide(); rumble(''); } front.show('home', true); front.board(); } else { if (ride.on) { ride.hide(); rumble(''); } front.show('home', true); }
+  const next = saves.next() || packed && { trip: packed }; if (next && saves.read(AUTO)) { trip = PLANETS.some(p => p.id === next.trip?.id) ? next.trip : null; if (!trip && ride.on) { ride.hide(); rumble(''); } front.show('home', true); woke = PLANETS.find(p => p.id === next.down)?.name || ''; front.board(woke ? 'wake' : undefined); } else { if (ride.on) { ride.hide(); rumble(''); } front.show('home', true); }
   size(); step(1 / 60); draw(); requestAnimationFrame(loop);
   // For automated tests: stop the clock and step by hand
   ERIS.app = { front, pad, binds, device, controls, saves, sound, space: () => space, hub: () => hub, ride, walking: () => walking, playing: () => !!game, hold: () => { hold = true; }, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw };

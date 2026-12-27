@@ -109,7 +109,7 @@ export const sea = { y: LEVELS[3] };
 export const seaAt = (x, z) => inWell(x, z) ? -99 : sea.y;
 // Deep water stops anyone without a dive seal. Whoever ends up in it anyway is lifted out, and set down on dry ground.
 export function keep(b, x0, z0) {
-  if (b.diver || b.carry) return; const top = seaAt(b.x, b.z);
+  if (b.diver || b.dares || b.carry) return; const top = seaAt(b.x, b.z);
   const was = heightAt(x0, z0), now = heightAt(b.x, b.z);
   // At the edge of the deep, ERIS slides along it and can always step back up. A bank too steep to climb gives no footing, so there it slips in and is lifted out.
   if (b.grounded && now < top - WADE && now < was && b.y < was + .3 && top - was <= WADE + .02) {

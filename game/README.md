@@ -246,6 +246,23 @@ Every planet has weather, animals that come with it, and ground to replant. The 
 - **Replanting:** each has four six-sided patches where the living ground was cut out. In Fathomstead two of them are kelp beds in shallow water. A grown greenhouse bed can be harvested, or lifted as three seedlings, which is enough for one patch. A patch can be planted once the land around it has recovered. It takes 100 seconds of play to grow over, half that in rain, and keeps growing while ERIS is away. New friends can bring seedlings too.
 - `src/nature/worlds.js` lists all of it for each planet. `buildWeather`'s `LOOKS` in `weatherview.js` says what falls.
 
+## Battery and danger
+The battery is a health bar and nothing more: it never runs down by itself. It starts with four bars of 25 and shows under the log and ERIS's face.
+
+| What hurts | How much |
+| --- | --- |
+| A fall that ends in the heavy landing, over 2.8 m | 10, and 7 more for each metre past that, but never more than 90 |
+| Deep water without the dive seal, after 0.6 seconds | 10 a second, and 3 more for each metre of depth |
+| Being frozen or too hot on Hoarfell without the heat core | 6 a second |
+
+On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried ember, or standing right by the ember well, builds up heat, and that heat carries ERIS through a draft for a while. About twelve seconds with a fresh ember is too hot. The heat core keeps ERIS level.
+
+Damage shows on ERIS: scuffs and soot that grow as the battery drops, frost when it is cold, a red glow when it is hot, sparks when it is hit, and a limp on the last bar. At zero ERIS shuts down and wakes in its cradle on the ship with the same scene as loading a game. Nothing is lost, and the base comes back too. Nothing may say who brings ERIS back.
+
+*Recharge in the pod* at the base fills the battery, and so does *Recharge in the cradle* in the ship's charging bay. Going back to the ship doesn't by itself, so the damage and the bars stay until then. Loading a game always starts with a full battery, because ERIS wakes up in the cradle. The workshop makes up to four more bars out of ancient parts that no tool needs any more.
+
+The rules are in `src/battery.js`, the sparks and the look in `src/hurt.js` and `concepts/eris/kit.js`, the pod scene in `src/charge.js`, and the cradle scene is `charge()` in `src/ship/ship.js`.
+
 ## Nothing holds ERIS for good
 
 A body that tries to move for four seconds without footing, and gets nowhere, is carried to the last firm ground it stood on (`trapped()` in `src/physics.js`). That covers pits with only steep sides and currents that turn back on themselves. Pushing against a wall on level ground does not count.
@@ -301,7 +318,7 @@ The tools:
 - **Heat core** needs four ember wax, two ice lace, one cold coil from a stopped chill stack and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
 - **Glider** needs four tether silk, two plumwood, two puffkit down and one lodestone from a steadied gravity engine, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
 - The grips also open the crane tower in Driftholm's harbour, and the light scanner reads the stone on its quay.
-- **Dive seal** needs four kelp rubber, two shell lacquer, two bell glass and one old gasket from an opened sluice, all from Fathomstead. ERIS can walk into deep water, sink, walk on the bottom and swim up. There is a sunken barge to find off Stillsound.
+- **Dive seal** needs four kelp rubber, two shell lacquer, two bell glass and one old gasket from an opened sluice, all from Fathomstead. With it, water costs no battery, and ERIS's hands work down there. Without it ERIS can still sink, walk on the bottom and swim up, but not for long; see [Battery and danger](#battery-and-danger). There is a sunken barge to find off Stillsound.
 - Four small finds use the rest, so that each planet has something for every tool. A **ring of seeds** in the north-west of Sedgemere wakes for the heat core. With the dive seal ERIS can sink to the bottom of a **deep hole** in the lake behind the first dam, in a dark pool beside Gloamwold's tall crowntree, and in Hoarfell's lake once it has thawed. Without the seal ERIS floats, and drifts back to the rim. They are in `src/finds.js` (no rendering) and `src/finds-view.js`, and each one is a log entry.
 - Fathomstead's great well needs all of them: the light scanner, sound emitter and heat core for its three keys, the dive seal to get to them, and the grips and glider to reach the machine inside.
 
@@ -494,7 +511,7 @@ The log has 18 entries: five plants, five animals and eight ancient machines. Th
 
 The foundry and the belfry can be done in either order. A gardenback sleeps on the barge's chain. It wakes up for brineberries.
 
-The sea then settles just below the middle street, where the animals want it. If the water rises over ERIS before it has the dive seal, it is set down on dry ground.
+The sea then settles just below the middle street, where the animals want it. If the water rises over ERIS before it has the dive seal, it can swim up and out, but the battery drains meanwhile.
 
 ![Diving to the great well](docs/city-dive.jpg)
 
