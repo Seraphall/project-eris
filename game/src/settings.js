@@ -9,8 +9,8 @@ const NOTES = { cool: 'Fewer frames and a slightly softer picture. The phone sta
 let watch = 0;
 
 // Connects the controls to what is kept on the device. zoom is 0 to 1. The title calls this first, and then every place that is played, which takes the controls over.
-export function makeSettings({ store, zoom, onAuto = () => {}, onZoom = () => {} }) {
-  const auto = $('#auto'), s = { auto: true, setAuto(on) { s.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); onAuto(on); }, showZoom };
+export function makeSettings({ store, zoom, onAuto = () => {}, onZoom = () => {}, onEyes = () => {} }) {
+  const auto = $('#auto'), s = { auto: true, setAuto(on) { s.auto = on; auto.setAttribute('aria-checked', on); store.set('eris.auto', on ? 'on' : 'off'); onAuto(on); }, showZoom, showEyes };
   auto.onclick = () => s.setAuto(!s.auto); s.setAuto(store.get('eris.auto') !== 'off');
 
   const learn = $('#lessons'), teach = on => { learn.setAttribute('aria-checked', on); store.set('eris.lessons', on ? 'on' : 'off'); }; learn.onclick = () => teach(learn.getAttribute('aria-checked') !== 'true'); teach(store.get('eris.lessons') !== 'off');
@@ -28,6 +28,8 @@ export function makeSettings({ store, zoom, onAuto = () => {}, onZoom = () => {}
   const lens = $('#zoom'), drawZoom = k => { lens.value = Math.round(k * 100); lens.style.setProperty('--full', `${k * 100}%`); }; let keepZoom = 0;
   function showZoom(k) { drawZoom(k); clearTimeout(keepZoom); keepZoom = setTimeout(() => store.set('eris.zoom', k.toFixed(3)), 300); }
   lens.oninput = () => { const k = lens.value / 100; onZoom(k); showZoom(k); }; lens.onkeydown = quiet; drawZoom(zoom);
+  // Looking through ERIS's eyes. showEyes() only shows and keeps it, for when zooming did it.
+  const eyes = $('#eyes'); function showEyes(on) { eyes.setAttribute('aria-checked', on); store.set('eris.eyes', on ? 'on' : 'off'); } eyes.onclick = () => { const on = eyes.getAttribute('aria-checked') !== 'true'; showEyes(on); onEyes(on); }; showEyes(store.get('eris.eyes') === 'on');
   return s;
 }
 

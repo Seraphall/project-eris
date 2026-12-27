@@ -6,6 +6,9 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #d3e3c2; color: #eef2f7; font: 500 16px/1.4 Oxanium, system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 [hidden] { display: none !important; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+/* The edge of ERIS's visor, while the player looks through it: wide at the brow and narrower at the chin. It lies under everything else on the screen. */
+#visor { position: fixed; inset: 0; pointer-events: none; opacity: 0; scale: 1.25; transition: opacity .25s, scale .35s ease-out; background: radial-gradient(ellipse 66% 63% at 50% 46%, transparent 78%, rgba(20, 26, 40, .35) 88%, rgba(12, 14, 20, .94) 100%); }
+body.eyes #visor { opacity: 1; scale: 1; } @media (prefers-reduced-motion: reduce) { #visor { transition: none; } }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--eye); outline-offset: 3px; }
 

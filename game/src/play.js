@@ -19,6 +19,7 @@ import { buildDust } from './world.js';
 import { buildDome } from './dome.js';
 import { makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
+import { makeEyes } from './eyes.js';
 import { keep, makeVeil } from './veil.js';
 import { device } from './device.js';
 import { makeInput } from './input.js';
@@ -62,7 +63,7 @@ const READY = .6, SCAN = 1.7, SHOW = 2.6, ARM = .46;                            
 export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, breathe, onReady, onLeave, onDown, onScene, onMap }) {
   enter(planet.land); const { id: here, entries: ENTRIES, reach: REACH, hub } = planet, BASE = planet.land.base, SIZE = { greenhouse: [1.5, 1, 1], bay: [1.5, 1, 1], pod: [1.2, 1.2, 1], tablet: [.5, .5, .6], ...planet.size };
   const file = saves.read(slot) || { played: 0, skin: 'silver' }, saved = file[here] || {}, first = !hub && !landed(file, here);
-  const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), veil = makeVeil(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; await breathe();
+  const scene = planet.scene || new T.Scene(), at = await planet.build({ scene, eris, saved, file, breathe }), { life, targets, works } = at, dust = buildDust(scene), garden = hub ? null : buildDome(scene, { ...planet.dome, modelOf: planet.modelOf }), view = makeCamera(), veil = makeVeil(), nearer = parseFloat(saves.get('eris.zoom')); if (nearer >= 0 && nearer <= 1) view.zoom = nearer; view.peek = 0; view.enter(saves.get('eris.eyes') === 'on'); await breathe();
   const home = [BASE.x - 2.6, BASE.z + 4.6], spot = hub ? [at.start.x, at.start.z] : first || file.aboard ? home : [saved.x, saved.z], body = makeBody(...spot), kit = makeKit(file.kit); for (const [item, n] of Object.entries(owed(file))) kit.gain(item, n); if (hub) setMended(file);
   let played = file.played; const news = makeNews(file), tipped = id => !!saves.get(`eris.${id}`), notes = makeNotes(file, tipped);
   const nature = at.nature ? buildNature(planet, at, { scene, saved: saved.nature, kit, played: () => played, few: matchMedia('(pointer: coarse)').matches }) : null; if (nature) targets.push(...nature.targets); const rings = at.nature ? buildSpots(planet, at, { scene, saved: saved.rings, kit, played: () => played, modelOf: planet.modelOf }) : null; if (rings) targets.push(...rings.targets); await breathe();
@@ -70,10 +71,10 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   let dived = false, since = -9, gone = false, ready = false, arrival = null;
   let wings = null; const fit = () => { body.climber = kit.has('grips'); body.glider = kit.has('glider') && !hub; if (kit.has('glider')) wings = wearGlider(eris); if (body.climber) wearGrips(eris); if (kit.has('emitter')) wearEmitter(eris); if (kit.has('light')) wearLight(eris); if (kit.has('heat')) wearHeat(eris); body.diver = kit.has('dive') && !hub; body.dares = !hub; if (kit.has('dive')) wearDive(eris); keep(eris.root); }; fit();
   const tied = () => !!at.hold?.() || !!care?.open; let care = null;       // something keeps ERIS where it is for a moment: the planet, or a hurt animal that it is treating
-  const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ notes, onWave: () => lessons.dismiss(), onPart: () => { const p = !arrival && !tied() && spare && nearest(spare.places(), body); if (p) game.pointAt(p); }, mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, here, kit, progress: () => hub ? saves.read(slot) : { [here]: standing() }, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { view.zoom = k; }, onToggle: () => input.release(), onReset: () => { if (arrival) return; gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), news: (news.forget(here), news.save()), notes: (notes.forget(here), notes.save()), [here]: {} }); onLeave(); }, onLeave: leave, portrait: picture, isNew: id => news.has(here, id), onOpen: id => { if (news.open(here, id)) store(); }, onClear: () => { news.forget(here); store(); }, onPoint: () => { if (!arrival && !tied()) me.ask = clock + 1.5; } });
+  const picture = makePortraits(gl, planet.modelOf, planet.portraits), ui = makeUI({ notes, onWave: () => lessons.dismiss(), onPart: () => { const p = !arrival && !tied() && spare && nearest(spare.places(), body); if (p) game.pointAt(p); }, mask: eris.mask, entries: ENTRIES, treats: planet.treats, onMap, here, kit, progress: () => hub ? saves.read(slot) : { [here]: standing() }, gauges: planet.gauges, store: saves, saves, onSave: n => { store(); return saves.copy(slot, n); }, skin: file.skin, onSkin: n => { eris.setSkin(n); at.onSkin?.(ERIS.skins[n]); if (ready) store(); }, zoom: view.zoom, onZoom: k => { const was = view.eyes; view.zoom = k; if (was) ui.showEyes(false); }, onEyes: on => view.enter(on), onToggle: () => input.release(), onReset: () => { if (arrival) return; gone = true; saves.write(slot, { ...file, played, skin: ui.state.skin, at: here, aboard: false, kit: kit.save(), news: (news.forget(here), news.save()), notes: (notes.forget(here), notes.save()), [here]: {} }); onLeave(); }, onLeave: leave, portrait: picture, isNew: id => news.has(here, id), onOpen: id => { if (news.open(here, id)) store(); }, onClear: () => { news.forget(here); store(); }, onPoint: () => { if (!arrival && !tied()) me.ask = clock + 1.5; } });
   const input = makeInput(canvas, { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), use: $('#use'), scan: $('#scan'), onTap: tapAt, onAuto: () => { if (arrival) return; ui.setAuto(!ui.state.auto); sound.play('tap'); ui.tell(`Auto-target ${ui.state.auto ? 'on' : 'off'}`, ui.state.auto ? 'ERIS picks the nearest thing to scan or use.' : device.kind === 'pad' ? '{prev} and {next} pick a target.' : 'Click something to target it, or press {next}.', { keep: false, sec: 3 }); },
     // Escape closes what is open, and opens the menu when nothing is. A button for closing only closes: a message first, and then the target.
-    onMenu: (on, only) => { if (arrival || at.leave?.() || care?.leave()) return; if (on === false && !ui.state.open) { if (ui.telling) ui.dismiss(); else if (only) me.lock = null; else ui.toggle('menu', true); } else ui.toggle(on === false ? '' : 'menu', on); }, onNext: d => at.next?.() || care?.next(d) || nextTarget(d), onPoint: () => { if (arrival || ui.state.open || tied()) return; const p = me.act?.kind === 'point' && spare && nearest(spare.places(), body); if (p) game.pointAt(p); else me.ask = clock + 1.5; }, pad, onLog: () => arrival || tied() && (hub || care?.open) || ui.toggle('log'), onTouch: ui.touch });
+    onMenu: (on, only) => { if (arrival || at.leave?.() || care?.leave()) return; if (on === false && !ui.state.open) { if (ui.telling) ui.dismiss(); else if (only) me.lock = null; else ui.toggle('menu', true); } else ui.toggle(on === false ? '' : 'menu', on); }, onNext: d => at.next?.() || care?.next(d) || nextTarget(d), onPoint: () => { if (arrival || ui.state.open || tied()) return; const p = me.act?.kind === 'point' && spare && nearest(spare.places(), body); if (p) game.pointAt(p); else me.ask = clock + 1.5; }, onEyes: () => { if (arrival || ui.state.open || tied()) return; view.enter(!view.eyes); seen(); }, pad, onLog: () => arrival || tied() && (hub || care?.open) || ui.toggle('log'), onTouch: ui.touch });
   at.sun.shadow.map?.dispose(); at.sun.shadow.map = null; at.sun.shadow.mapSize.setScalar(ui.state.touch ? 1024 : 2048);
   for (const id of Array.isArray(saved.log) ? saved.log : []) if (ENTRIES.some(e => e.id === id)) ui.learn(id, true);
 
@@ -81,6 +82,9 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   const me = { yaw: at.start?.yaw ?? .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, wings: 0, bank: 0, swim: 0, stroke: 0, mood: '', moodFor: 0, deployed: hub || saved.deployed ? 1 : 0, act: null, target: null, lock: null, poke: false, pulse: -1, health: 0, emote: null, next: null, fidget: 7, last: '', high: 0, turn: 0 };
   let clock = 0, W = 0, H = 0, sinceSave = 0, glide = null, done = null;
   view.yaw = hub ? at.start.aim ?? me.yaw + Math.PI : innerWidth < innerHeight ? -.26 : -.06; if (hub) { view.usual = at.zoom; view.cam.far = at.far; } else if (me.deployed) { works.settle(); garden.settle(ui.log); } at.settle();
+
+  // Through ERIS's eyes: see eyes.js
+  const eyes = makeEyes(eris); function seen() { ui.showEyes(view.eyes); if (view.eyes && notes.tip('eyes')) ui.tell('Through ERIS\'s eyes', 'Zoom in further to see faraway things up close. Zoom out to step back.', { keep: false, sec: 7 }); }
 
   function size(w, h) { W = w; H = h; view.size(w, h); }
   const ground = (x, z) => {      // ground height under a foot, in ERIS's own space
@@ -211,7 +215,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     const f = view.cam.getWorldDirection(new T.Vector3()); let best = null, low = 9;
     for (const t of targets) {
       if (t.on === false || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z); if (d > (REACH[t.id] || 4.8) || Math.abs(t.y - body.y) > 5) continue;
-      to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to); if (off > .62) continue;
+      to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to) * view.glass; if (off > .62) continue;
       const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) + (t.a?.friend ? .4 : 0) - (t === me.target ? .12 : 0); if (score < low && !hidden(t)) { low = score; best = t; }
     }
     return best;
@@ -262,7 +266,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   function arrive(dt) {
     const keys = input.read(), a = arrival; if (a.charging && (keys.jump || keys.use) && a.time() > .5) a.skip(); a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
     eris.update(clock, { act: a.act, pose: a.pose, dt, go: a.go || 0, dist: a.dist || 0, face: a.face, still: a.still, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
-    view.update({ x: body.x, y: body.y, z: body.z, yaw: me.yaw, speed: 0 }, dt, false, ui.state); a.film(clock); veil.off(); scenery(dt, 0);
+    view.update({ x: body.x, y: body.y, z: body.z, yaw: me.yaw, speed: 0 }, dt, false, ui.state); a.film(clock); eyes.show(view); veil.off(); scenery(dt, 0);
     if (a.over && a.leaving) { const f = done; done = null; return f?.(); }
     if (a.over) { arrival = null; r.visible = true; document.body.classList.remove('charging'); store(); onReady(); if (a.charging) { feel('happy', 3, .1); return; } if (first || hub) ui.firstHint(); }
   }
@@ -322,7 +326,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (me.next && clock > me.next.until) me.next = null; if (still && me.next && clock > me.next.from && !busyHands) { me.emote = { name: me.next.name, t: 0 }; me.next = null; }
     if (me.emote) { const e = EMOTES[me.emote.name]; me.emote.t += dt; if (me.emote.t > (me.emote.sec || e.sec)) { me.emote = null; if (e.on) { me.still = 0; me.emote = { name: 'start', t: 0 }; feel('surprised', 1.2, 0); } } }
     if (me.still < .1) me.fidget = 7 + Math.random() * 4;
-    else if (still && !me.emote && !kept && !busyHands && wet < .1) {
+    else if (still && !view.first && !me.emote && !kept && !busyHands && wet < .1) {
       if (me.still > 60) me.emote = { name: 'doze', t: 0, sec: 25 + Math.random() * 30 };
       else if (me.still > me.fidget && me.still < 21) {
         const kind = nature?.weather.k > .5 ? nature.weather.kind : '', far = p => Math.hypot(p.x - body.x, p.z - body.z), close = (list, r) => nearest(list.filter(p => far(p) < r && Math.abs(p.y - body.y) < 2), body), beast = close(beasts.filter(a => a.on), 6), plant = close(targets.filter(t => byId[t.id]?.kind === 'Plant' && t.on !== false), 1.7);
@@ -344,7 +348,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
       const m = me.emote, e = EMOTES[m.name], to = m.turn && Math.atan2(m.turn.x - body.x, m.turn.z - body.z) - me.yaw; if (m.turn) me.yaw += Math.atan2(Math.sin(to), Math.cos(to)) * (1 - Math.exp(-dt * 6));
       const side = m.look && Math.atan2(m.look.x - body.x, m.look.z - body.z) - me.yaw; return { act: e.on || 'rest', pose: e.pose(m.t, m.look ? Math.atan2(Math.sin(side), Math.cos(side)) : 0), shut: e.shut?.(m.t), tool: e.tool?.(m.t), face: e.face };
     }
-    const moving = me.go > .1, act = moving ? run > .4 ? 'run' : 'go' : me.still > 25 && !menu.open && !wet && !busyHands ? 'sit' : 'rest';
+    const moving = me.go > .1, act = moving ? run > .4 ? 'run' : 'go' : me.still > 25 && !view.first && !menu.open && !wet && !busyHands ? 'sit' : 'rest';
     if (busyHands) return { act, pose: HELD, steady: 1 };
     if (deep > .6) return { act, pose: wade(-Math.cos(me.phase / .62 * Math.PI) * me.go), steady: .8 };
     if (under > .3 && battery.stage < 3) return { act, face: 'surprised' };
@@ -356,9 +360,9 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     clock += dt; ERIS.uniforms.uTime.value = clock; if (arrival) return arrive(dt); played += dt;
     if (me.down && (me.down += dt) > OFF + .25) { if (gone) return; battery.fill(); store(); gone = true; return onDown(); }
     const keys = input.read(), i = me.down ? REST : keys, kept = !!tied(), menu = kept ? { ...ui.state, open: 'held', side: 0, bottom: care?.cover || 0 } : ui.state;       // held: a planet can keep ERIS where it is for a moment
-    if (!menu.open) { view.look(...i.look); if (i.zoom) { view.zoomBy(1.12 ** i.zoom); ui.showZoom(view.zoom); } }
+    if (!menu.open) { view.look(...i.look); if (i.zoom) { const was = view.eyes; view.zoomBy(1.12 ** i.zoom); if (view.eyes !== was) seen(); else if (!was) ui.showZoom(view.zoom); } }
     const sea = at.waterAt(body.x, body.z), wet = body.y < sea - .05 ? smooth(0, .4, sea - body.y) : 0;
-    const top = (i.power < .5 ? WALK * i.power / .5 : WALK + (SPRINT - WALK) * (i.power - .5) / .5 * (i.power < .7 ? 1.75 : 1)) * (1 - wet * .45), sin = Math.sin(view.yaw), cos = Math.cos(view.yaw);
+    const top = (i.power < .5 ? WALK * i.power / .5 : WALK + (SPRINT - WALK) * (i.power - .5) / .5 * (i.power < .7 ? 1.75 : 1)) * (1 - wet * .45), ahead = view.first && body.grip ? Math.atan2(body.grip.nx, body.grip.nz) : view.yaw, sin = Math.sin(ahead), cos = Math.cos(ahead);       // on a wall, up stays up for the stick while ERIS looks around
     game.hand = kept ? i : null; let wish = menu.open ? { x: 0, z: 0 } : { x: (i.x * cos - i.y * sin) * top, z: (-i.x * sin - i.y * cos) * top, jump: i.jump, hold: i.hold };
 
     // Actions: using something holds ERIS still, and moving off cancels a scan
@@ -419,10 +423,11 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
     const v = Math.hypot(body.vx, body.vz), run = smooth(1.9, 3.7, v), moving = body.grounded || me.air < .06; let bank = 0;
     if (grip) { const d = Math.atan2(-grip.nx, -grip.nz) - me.yaw; me.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 20)); }
+    else if (view.first && !me.act && !me.emote?.turn && !body.carry && !kept && !me.down) { const d = view.yaw + Math.PI - me.yaw, turn = Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * (body.gliding ? 5 : 14))); me.yaw += turn; bank = body.gliding ? clamp(-turn / Math.max(dt, .001) * .2, -.3, .3) : 0; }       // ERIS faces what the player looks at, and steps sideways and back
     else if (v > .25 && (wish.x || wish.z) && !body.carry && me.act?.kind !== 'use') { const d = Math.atan2(wish.x, wish.z) - me.yaw, turn = Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * (body.gliding ? 3 : 11))); me.yaw += turn; bank = body.gliding ? clamp(-turn / Math.max(dt, .001) * .32, -.5, .5) : 0; }
     me.bank += (bank - me.bank) * (1 - Math.exp(-dt * 6));
     me.go += ((moving ? smooth(.1, 1.1, v) : 0) - me.go) * (1 - Math.exp(-dt * 12)); if (me.go < .004) me.go = 0;
-    if (moving) me.phase += v * dt * eris.pace(run) * (me.act?.way < 0 ? -1 : 1);
+    if (moving) me.phase += v * dt * eris.pace(run) * (me.act?.way < 0 || view.first && body.vx * Math.sin(me.yaw) + body.vz * Math.cos(me.yaw) < -.1 ? -1 : 1);
     if (hit > 1.2 && !snap) { const hard = clamp(hit / 6.5, .35, 1.3); if (wet) sound.play('splash', { hard }); else sound.play('land', { ground: underfoot(0), hard }); }
     if (body.grounded) { if (hit && me.high - body.y > HARD && !wet && !snap) { me.emote = { name: 'slam', t: 0 }; me.next = null; harm(fallHarm(me.high - body.y, planet.land.pull?.(body.x, body.z) ?? 1), { hard: true }); } me.high = body.y; } else me.high = open || body.gliding || body.carry || body.grip || body.swimming ? body.y : Math.max(me.high, body.y);
     if (hit > 2) { me.dip = Math.min(.17, hit * .022); if (!wet) dust.puff(body.x, body.y, body.z, 9, Math.min(2.4, hit * .28)); }
@@ -436,9 +441,10 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.rotation.z = me.bank + Math.sin(clock * 1.3) * .05 * me.swim; if (care?.open) { const q = care.at; r.position.set(q.x, q.y, q.z); r.rotation.set(0, q.yaw, 0); } r.updateMatrixWorld();
     const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z, me.target.y - body.y - .95) - .5, .6, 5) : 1, aim = me.act?.kind === 'scan' ? Math.atan2(me.target.y - body.y - .95, Math.max(.3, Math.hypot(me.target.x - body.x, me.target.z - body.z) - .2)) : undefined;
     eris.update(clock, { off: me.down > .5 || me.down > 0 && Math.sin(clock * 40) > 0 || hurt.blink && Math.sin(clock * 70) > 0, act, pose, steady, shut, tool, aim, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground: care?.open ? undefined : ground, rate: grip || body.swimming ? 14 : me.act?.kind === 'use' || me.emote ? 18 : 9, swap: .55, beam, grip: grip && hold(grip, dt) });
-    view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch || device.kind === 'pad', menu, snap);       // the camera swings in behind ERIS, because one thumb has to do both looking and pressing
-    if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.fov; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.fov - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
-    care?.film(view, W, H); if (care?.table) veil.off(); else veil.update(view.cam.position, care?.open ? care.at : body, dt, snap); hurt.update(dt, battery, body.swimming, temper.at); ui.power(battery, at.climate ? temper.at : 0);
+    view.away = menu.open === 'menu'; eyes.climb(view, body.grip);
+    view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v, eye: eyes.at(view, body, me, dt, snap, !!(body.gliding || body.swimming || body.carry || me.down || care?.open || me.act && ['use', 'meet'].includes(me.act.kind))) }, dt, menu.touch || device.kind === 'pad', menu, snap);       // the camera swings in behind ERIS, because one thumb has to do both looking and pressing
+    if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.wide; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.wide - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
+    care?.film(view, W, H); eyes.show(view); if (care?.table || view.inside > .5 && !care?.open) { veil.off(); veil.faded.clear(); } else veil.update(view.cam.position, care?.open ? care.at : body, dt, snap); hurt.update(dt, battery, body.swimming, temper.at); ui.power(battery, at.climate ? temper.at : 0);
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
@@ -457,5 +463,5 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   return { scene, cam: view.cam, step, size, calm, tell: ui.tell, skip: () => arrival?.skip(), white: () => arrival?.white?.() || 0, dark: () => me.down ? smooth(OFF - 1.3, OFF, me.down) : 0,
     // The ship steps aside while the star map or an ecodome is open, and comes back from wherever the camera is by then. close() hands the controls to a planet.
     // at: where ERIS is by then, if it moved.
-    pause() { store(); veil.off(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); veil.off(); gone = true; ui.quiet(); input.rest(true); } };
+    pause() { store(); veil.off(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); eyes.off(); veil.off(); gone = true; ui.quiet(); input.rest(true); } };
 }

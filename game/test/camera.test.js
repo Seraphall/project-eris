@@ -56,3 +56,18 @@ test('what ERIS is made of never fades, without exempting the rest of the world'
   const both = ERIS.mat('#a8745a', { rough: .45 }), part = ERIS.mat('#ffffff', { id: 'only-eris' }), root = ERIS.group({ add() {} }), a = ERIS.add(root, ERIS.box(1, 1, 1), both), b = ERIS.add(root, ERIS.box(1, 1, 1), part); keep(root); keep(root);
   assert.notEqual(a.material, both); assert.ok('KEEP' in a.material.defines && !('KEEP' in both.defines) && both.alphaToCoverage); assert.equal(b.material, part); assert.ok('KEEP' in part.defines); assert.ok('KEEP' in ERIS.mat('#ffffff', { id: 'new-ground' }).defines);
 });
+
+// Through ERIS's eyes
+const wait = (c, b, sec = .5) => { for (let t = 0; t < sec; t += DT) c.update({ ...b, eye: { x: b.x, y: b.y + 1.36, z: b.z } }, DT, true, MENU); };
+const IN = 1 / 1.12, open = () => { enter({ heightAt: () => 0, solids: [], edge: 50 }); const c = makeCamera(), b = { x: 0, y: 0, z: 0, yaw: 0, speed: 0 }; c.size(400, 860); c.away = false; return [c, b]; };
+test('one pinch stops at the closest zoom, and only the next one goes into ERIS\'s head', () => {
+  const [c, b] = open(); for (let i = 0; i < 60; i++) { c.zoomBy(IN); wait(c, b, DT); } assert.ok(!c.eyes && c.zoom > .999); wait(c, b); c.zoomBy(IN); assert.ok(c.eyes); wait(c, b); assert.ok(Math.hypot(c.cam.position.x, c.cam.position.y - 1.36, c.cam.position.z) < 1e-6); assert.ok(c.cam.fov > 70);
+});
+test('inside, zooming magnifies, and the way out takes a new pinch too', () => {
+  const [c, b] = open(); c.enter(true); wait(c, b); for (let i = 0; i < 60; i++) { c.zoomBy(IN); wait(c, b, DT); } wait(c, b); assert.equal(c.lens, 5); assert.ok(c.cam.fov < 18);
+  const yaw = c.yaw; c.look(1, 0); assert.ok(Math.abs(c.yaw - yaw) < .21, 'looking around is slower while magnified'); for (let i = 0; i < 60; i++) { c.zoomBy(1.12); wait(c, b, DT); } assert.ok(c.eyes && c.lens === 1); wait(c, b); c.zoomBy(1.12); assert.ok(!c.eyes); wait(c, b, 3); assert.equal(c.cam.fov, c.fov); assert.equal(c.cam.near, .1); assert.ok(Math.abs(far(c, b) - 5) < .05);
+});
+test('the view stays where the player looks, a menu shows ERIS, and closing it looks ahead again', () => {
+  const [c, b] = open(); c.enter(true); wait(c, b); c.look(1, .3); const { yaw, pitch } = c; b.speed = 3; wait(c, b, 4); assert.equal(c.yaw, yaw); assert.equal(c.pitch, pitch); c.look(0, -9); assert.ok(c.pitch < -1.3, 'can look up');
+  c.away = true; wait(c, b, DT); assert.ok(c.inside === 0 && c.cam.fov === c.fov && far(c, b) > 1.5); c.away = false; wait(c, b, DT); assert.equal(c.inside, 1); assert.equal(c.yaw, Math.PI);
+});
