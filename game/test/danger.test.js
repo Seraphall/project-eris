@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KINDS, REST, makeRage } from '../src/danger/temper.js';
 import { BACK, BULBS, DEPTH, HOLDS, LAKE, PANS, PILLARS, SHELF, WEAK, makeThin, offThin, plates, spot } from '../src/danger/thin.js';
-import { atDoor, below, door, makeCistern } from '../src/danger/cistern.js';
+import { FILLS, RIM, WALL, atDoor, below, door, makeCistern } from '../src/danger/cistern.js';
 import { fallHarm } from '../src/battery.js';
 import { VALLEY, heightAt, solids } from '../src/level.js';
 import { floorAt, makeBody, stepBody } from '../src/physics.js';
@@ -68,7 +68,18 @@ test('falling through the lake lands in the cistern, and its door lets ERIS out,
   const thin = makeThin(), b = from(1, -2.6); let high = b.y; run(thin, b, { x: 0, z: 0 }, 3); assert.ok(below(b)); const harm = fallHarm(high - b.y); assert.ok(harm > 10 && harm < 25);
   door.off = false; cross(thin, b, [[3, .4], [7.5, 0], [12, 0]], 3); assert.ok(below(b) && atDoor(b), 'the door is shut'); const o = from(13, 0); cross(thin, o, [[8, 0]], 3); assert.ok(!below(o) && atDoor(o), 'from outside too');
   door.off = true; cross(thin, b, [[12, 0], [18, 0]], 3); assert.ok(!below(b) && Math.abs(b.y - heightAt(b.x, b.z)) < .1); assert.ok(Math.hypot(b.x - LAKE.x, b.z - LAKE.z) > LAKE.r + 8, 'walked up the slope'); door.off = false; makeThin();
-  assert.deepEqual(makeCistern({ open: true, met: 'x' }).save(), { open: true, met: false }); assert.deepEqual(makeCistern(null).save(), { open: false, met: false });
+  assert.deepEqual(makeCistern({ open: true, met: 'x' }).save(), { open: true, met: false, level: 0 }); assert.deepEqual(makeCistern(null).save(), { open: false, met: false, level: 0 });
+});
+test('wherever the lake breaks, ERIS lands on the floor or on top of the wall, never behind it, and can get out', () => {
+  const thin = makeThin(); door.off = true; for (const q of plates.filter(p => p.pan === 0)) {
+    thin.reset(); const b = makeBody(q.x, q.z); run(thin, b, { x: 0, z: 0 }, 3); const d = Math.hypot(b.x - LAKE.x, b.z - LAKE.z), where = `${q.x.toFixed(1)}, ${q.z.toFixed(1)} to ${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)}`; if (b.y > RIM - .1) continue;
+    assert.ok(d < WALL - .2 || atDoor(b), `fell in behind the wall: ${where}`); assert.ok(b.grounded, where);
+    // Around the pillars and out through the door
+    const u = (b.x - LAKE.x) * LAKE.dx + (b.z - LAKE.z) * LAKE.dz, v = (b.x - LAKE.x) * LAKE.dz - (b.z - LAKE.z) * LAKE.dx; let best = 0; for (const mid of [[0, 0], [2.6, 0], [u, 0], [0, v]]) { const w = { ...b, solids: b.solids }; cross(thin, w, [mid, [3, .4], [7, 0], [12, 0], [18, 0]], 3); if (!below(w) && w.y > 0) { best = 1; break; } } assert.ok(best, `no way out from ${where}`);
+  } door.off = false; makeThin();
+});
+test('the rain gauge fills when it rains, and sinks back slowly', () => {
+  const s = makeCistern(null); for (let t = 0; t < FILLS / 2; t += dt) s.rain(1, dt); assert.ok(Math.abs(s.level - .5) < .03); for (let t = 0; t < 60; t += dt) s.rain(1, dt); assert.equal(s.level, 1); for (let t = 0; t < 60; t += dt) s.rain(0, dt); assert.ok(s.level > .8 && s.level < .9); assert.equal(makeCistern(s.save()).level, s.save().level); assert.equal(makeCistern({ level: 'x' }).level, 0);
 });
 
 // ERIS on flat ground for `sec` seconds: everything the hazard did. at(t) is where it is and how fast it goes
