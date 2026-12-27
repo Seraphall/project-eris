@@ -152,6 +152,11 @@ export const SHIP = [
   { id: 'droppod', kind: 'Ship part', name: 'Drop pod', where: 'In the pod bay.', text: 'Takes ERIS down to a planet, and unfolds into a base once it is there. There is room inside for one small robot and nothing else.', view: [3, 1.2] },
   { id: 'sealed', kind: 'Ship part', name: 'Sealed door', where: 'In the hall.', text: 'Stone and bronze, in a ship made of neither. Faint writing runs around the edge.', view: [3.8, 1.45] },
   { id: 'cockpit', kind: 'Ship part', name: 'Cockpit door', where: 'In the charging bay.', text: 'ERIS can open every ordinary door on the ship except this one. The scan stops at the surface.', view: [3.9, 1.5] },
+  // The fixtures in ship/fixtures.js and the planter. Each text has to be right before and after ERIS mends the thing.
+  { id: 'listenhorn', kind: 'Ship part', name: 'Listening horn', where: 'At the far end of the archive.', text: 'The same bowl as the call horns of Stillsound, but turned around. Those were built to shout. This one was built to hear something very far away.', view: [2.3, 1.1] },
+  { id: 'frostwindow', kind: 'Ship part', name: 'Frost window', where: 'The widest pane in the pod bay.', text: 'A cooling unit sits right under the glass, where it is no use to anything else on the ship. All it can do is grow frost on one window.', view: [2.6, 1.55] },
+  { id: 'glasstank', kind: 'Ship part', name: 'Glass tank', where: 'In the observatory, beside the way in.', text: 'Tall, round and thick enough for deep water. The ecodomes keep a little of each world\'s land. This was made to keep a little of the sea.', view: [2.3, 1.08] },
+  { id: 'planter', kind: 'Ship part', name: 'Planter', where: 'In the observatory, beside the way in.', text: 'One round bed under a lamp. Its three dials cover every climate on six worlds, so anything that grows on one of them can grow here too.', view: [2.4, 1.1] },
 ];
 // The worlds on the planet select, in the same order as WORLDS in space.js. Only planets with `open` can be landed on.
 // id is where a save keeps the planet's progress. done is the text once it has healed. repaired counts what has been fixed so far.

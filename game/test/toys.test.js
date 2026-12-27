@@ -9,6 +9,13 @@ import { DRAWN, blank, fit, keepArt, poolOf, readArt, stepsOf } from '../src/shi
 import { CROPS, HELPERS, ITEMS, UPGRADES, homeOf, makeKit, makeStation } from '../src/station/rules.js';
 import { LIKES, RARES } from '../src/station/climate.js';
 import { PLANETS } from '../src/entries.js';
+import { CELLS } from '../src/battery.js';
+import { MENDS } from '../src/mend/rules.js';
+import { PONDS } from '../src/level.js';
+import { COVES } from '../src/coast/level.js';
+import { VALLEYS } from '../src/ice/level.js';
+import { SLUICES } from '../src/city/tide.js';
+import { LOOSE } from '../src/sky/level.js';
 
 globalThis.matchMedia ??= () => ({ matches: false });
 const every = globalThis.setInterval; globalThis.setInterval = (...a) => every(...a).unref();
@@ -22,6 +29,14 @@ test('a fixture takes one spare part, once, and never one that a tool still need
     const free = makeKit({ bag: { [part]: 1 }, upgrades: ALL, even: true }), g = makeFixtures(null, free); assert.ok(g.mend(id)); assert.equal(free.bag[part], 0); assert.ok(!g.mend(id)); assert.deepEqual(g.save(), [id]); assert.ok(makeFixtures(g.save(), free).done(id));
   }
   assert.deepEqual(makeFixtures(['horn', 'toString', 4], makeKit()).save(), ['horn']); assert.deepEqual(makeFixtures({}, makeKit()).save(), []);
+});
+// 100% must never become impossible: a part that can only be found a few times has to be enough for everything it goes into, whatever the player spends it on first
+test('there are enough ancient parts for every tool, machine and fixture', () => {
+  const found = { tongue: Object.keys(COVES).length, coil: Object.keys(VALLEYS).length, gasket: SLUICES.length, spring: PONDS.length, lodestone: LOOSE.length }, more = new Set(Object.values(HELPERS).map(h => h.gives)), sum = (list, part) => list.reduce((n, needs) => n + (needs[part] || 0), 0);
+  for (const part in found) {
+    const once = sum(Object.values(UPGRADES).map(u => u.needs), part) + [...Object.values(MENDS), ...Object.values(FIXTURES)].filter(m => m.part === part).length, other = sum(PARTNERS.map(needsOf), part) + sum(CELLS, part);
+    assert.ok(more.has(part) || once + other <= found[part], `${part}: ${once + other} needed, ${found[part]} to be found`);
+  }
 });
 test('no words on the fixtures say who is on the ship, or whether anyone is', () => {
   const words = [...Object.values(FIXTURES).flatMap(f => [f.name, f.broken, f.fixed]), PLANTER.name].join(' '); assert.doesNotMatch(words, /\b(operators?|pilots?|crew|captain|human|you|your|we|I|nobody|no one|someone|alone|empty)\b/);
