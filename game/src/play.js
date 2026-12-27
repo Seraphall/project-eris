@@ -210,20 +210,21 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   }
   const usable = () => canUse(useOf(me.lock)) ? useOf(me.lock) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) || closest(true) : null;       // quiet: only when there is nothing else to do, such as asking the partner
   // The best thing to scan: close, near the middle of the view, new things first, and wild animals before friends
-  const to = new T.Vector3();
+  const to = new T.Vector3(), AHEAD = 14;       // AHEAD: from how far ERIS's own eyes pick out what they look at, in metres, before magnifying
   function aimAt() {
     const f = view.cam.getWorldDirection(new T.Vector3()); let best = null, low = 9;
     for (const t of targets) {
-      if (t.on === false || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z); if (d > (REACH[t.id] || 4.8) || Math.abs(t.y - body.y) > 5) continue;
-      to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to) * view.glass; if (off > .62) continue;
-      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) + (t.a?.friend ? .4 : 0) - (t === me.target ? .12 : 0); if (score < low && !hidden(t)) { low = score; best = t; }
+      if (t.on === false || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z), close = d <= (REACH[t.id] || 4.8) && Math.abs(t.y - body.y) <= 5; if (!close && !(view.first && d < AHEAD * view.glass)) continue;
+      to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to); if (off > .62) continue;
+      if (view.first) { if (!close && off * view.glass > .2) continue; A.set(t.x, t.y, t.z).project(view.cam); if (Math.abs(A.x) > .92 || Math.abs(A.y) > .92) continue; }       // through ERIS's eyes: only what is on the screen, and further away what is right ahead
+      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) + (t.a?.friend ? .4 : 0) - (t === me.target ? .12 : 0) + (close ? 0 : 1.5); if (score < low && !hidden(t)) { low = score; best = t; }
     }
     return best;
   }
   // The note under a tapped target
   function tip(t) {
     const u = useOf(t); if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
-    if (t.a && field?.watching && t === me.target) return 'Watching, keep still'; if (t !== me.lock) return ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
+    if (t.a && field?.watching && t === me.target) return 'Watching, keep still'; if (t !== me.lock) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
   // What was tapped on screen, if anything. Tapping targets it until something else, or empty ground, is tapped.
@@ -235,7 +236,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   function tapAt(px, py) {
     if (tied() || ui.state.open || !free() || arrival) return false; const cam = view.cam, half = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.updateMatrixWorld(); const eye = cam.position, way = new T.Vector3(px / W * 2 - 1, 1 - py / H * 2, .5).unproject(cam).sub(eye).normalize(), hits = [];
     for (const t of me.deployed ? [...targets, ...extras.map(u => u.at)] : [setUp.at]) {
-      if (t.on === false || t.only && !t.only.on() || at.sees && !at.sees(t)) continue; const [r, up, down] = SIZE[t.id] || [.45, .3, .3], far = A.set(t.x, t.y, t.z).applyMatrix4(cam.matrixWorldInverse).z * -1; if (far < .4 || far > 45) continue;
+      if (t.on === false || t.only && !t.only.on() || at.sees && !at.sees(t)) continue; const [r, up, down] = SIZE[t.id] || [.45, .3, .3], far = A.set(t.x, t.y, t.z).applyMatrix4(cam.matrixWorldInverse).z * -1; if (far < .4 || far > 45 * Math.min(2, view.glass)) continue;
       A.set(t.x, t.y + up, t.z).project(cam); B.set(t.x, t.y - down, t.z).project(cam); const ax = (A.x + 1) / 2 * W, ay = (1 - A.y) / 2 * H, bx = (B.x + 1) / 2 * W, by = (1 - B.y) / 2 * H, dx = bx - ax, dy = by - ay;
       // An animal tapped right in its middle wins over a thing at the same place, but not over one next to it
       const k = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)), off = Math.hypot(px - ax - dx * k, py - ay - dy * k), size = r / far * half, slack = ui.state.touch ? 20 : 8; if (off > size + slack) continue;
@@ -246,6 +247,8 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     }
     // What is tapped squarely hides what is well behind it. Wide things other than animals are left out: what they are made of is solid, and there can be a way to look past it or through it.
     const front = Math.min(...hits.filter(h => h.squarely).map(h => h.far + h.r)), best = hits.filter(h => h.far - h.r <= front + .3).sort((a, b) => a.score - b.score)[0]?.t || null;
+    // Before the base is up, only the pod can be targeted. Say so, or a tap on anything else seems broken.
+    if (!best && !me.deployed && targets.some(t => { if (t.on === false || Math.hypot(t.x - body.x, t.z - body.z) > 25) return false; A.set(t.x, t.y, t.z).project(cam); return A.z < 1 && Math.hypot((A.x + 1) / 2 * W - px, (1 - A.y) / 2 * H - py) < 40 && !hidden(t); })) ui.tell('The base comes first', 'ERIS can scan things once the base is set up at the landing pod.', { keep: false, sec: 5 });
     if (best && best === me.lock && canUse(useOf(best))) me.poke = true; else if (best && best !== me.lock) sound.play('lock'); me.lock = best; return !!best;
   }
   // Without a finger or a mouse, targets are picked one after another, from left to right on the screen: what is near, and animals from as far as they can be tapped
@@ -367,7 +370,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
     // Actions: using something holds ERIS still, and moving off cancels a scan
     if (me.ask > clock && i.power < .15 && !menu.open && body.grounded && free()) point(); else if (me.show && !(me.ask > clock)) me.show = null; if (me.act?.kind === 'point' && (i.power > .15 || i.jump || menu.open || me.act.t > SHOW)) me.act = null;
-    const thing = !free() || menu.open || !body.grounded ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
+    const thing = !free() || menu.open || !body.grounded ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60 * Math.min(2, view.glass)))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
     const doing = me.act; if (thing && (i.use || me.poke && thing.at === me.lock)) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing, move: MOVES[moveOf(thing.text, thing.move)], near: 0 }; if (me.act && me.act !== doing) sound.play('servo');
     else if (me.target && i.scan && free() && body.grounded && inReach(me.target)) { me.act = { kind: 'scan', t: 0 }; sound.play('aim'); }
     me.poke = false; let busy = 0; const act0 = me.act;

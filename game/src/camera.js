@@ -8,7 +8,7 @@ import { covers, topAt } from './physics.js';
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const NEAREST = .45, FARTHEST = 2, ramp = Math.log(NEAREST / FARTHEST);       // zoom, as a share of a place's usual distance
 export const USUAL = Math.log(1 / FARTHEST) / ramp;       // where the zoom slider stands until the player moves it
-const PAUSE = .25, GLASS = 5, INTO = .35;         // through ERIS's eyes: how long the zoom has to rest before the next one goes in or out, in seconds, how much it magnifies at most, and how long going in takes
+const PAUSE = .25, GLASS = 5, EASY = .5, INTO = .35;         // through ERIS's eyes: how long the zoom has to rest before the next one goes in or out, in seconds, how much it magnifies at most and how much slower than the zoom outside, and how long going in takes
 const CLOSE = 2.4;                                // on a steep slope, the camera rides up over the ground rather than come closer than this
 const buried = (x, y, z) => land.inside ? land.inside(x, y, z) : y < heightAt(x, z) + .22;
 const taken = (x, y, z) => land.solids.some(s => s.kind !== 'tree' && y > s.y0 && covers(s, x, z, .2) && y < topAt(s, x, z) + .2);
@@ -33,7 +33,7 @@ export function makeCamera() {
     // At the closest zoom, one more goes into ERIS's head, where zooming magnifies. Each step in or out takes a new pinch or turn of the wheel, so that nobody ends up there by accident.
     zoomBy(k) {
       if (o.zoomed > PAUSE) o.stuck = false; o.zoomed = 0; if (o.stuck) return;
-      if (o.eyes) { if (k > 1 && o.lens === 1) { o.enter(false); o.stuck = true; } else { o.lens = clamp(o.lens / k, 1, GLASS); o.stuck = o.lens === 1; } }
+      if (o.eyes) { if (k > 1 && o.lens === 1) { o.enter(false); o.stuck = true; } else { o.lens = clamp(o.lens / k ** EASY, 1, GLASS); o.stuck = o.lens === 1; } }
       else if (k < 1 && o.scale === NEAREST) { o.enter(true); o.stuck = true; } else { o.scale = clamp(o.scale * k, NEAREST, FARTHEST); o.stuck = o.scale === NEAREST; }
     },
     enter(on) { o.eyes = on; o.lens = 1; o.ease = null; },

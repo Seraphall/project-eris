@@ -11,6 +11,7 @@ export function makeEyes(eris) {
     if (on) neck.traverse(o => { if (o.isMesh && o.material !== ghost) { real.set(o, o.material); o.material = ghost; } }); else { for (const [o, m] of real) o.material = m; real.clear(); }
     if (on === hid) return; hid = on; if (signs) signs.visible = !on; document.body.classList.toggle('eyes', on);
   }
+  const sign = document.querySelector('#lens'); let read = ''; sign.onclick = () => { back?.(); }; let back = null;       // how much the view is magnified. Tapping it goes back to no magnifying.
   return {
     // Where the camera goes. Standing and walking it keeps still, without the bobbing of the head, because that makes people queasy. When ERIS lies in the air or water, bends down or hangs on a wall, it follows the head slowly.
     at(view, body, me, dt, snap, follow) {
@@ -27,7 +28,7 @@ export function makeEyes(eris) {
       wall = grip ? yaw : null;
     },
     // After the camera has its place for this frame
-    show(view) { hide(view.inside > 0 && view.cam.position.distanceTo(head.getWorldPosition(want)) < NEAR); },
-    off() { hide(false); },
+    show(view) { hide(view.inside > 0 && view.cam.position.distanceTo(head.getWorldPosition(want)) < NEAR); back = () => { view.lens = 1; }; const n = hid && view.lens > 1.04 ? view.lens.toFixed(1) : ''; if (n === read) return; read = n; sign.hidden = !n; if (n) { sign.firstElementChild.textContent = `${n}×`; sign.setAttribute('aria-label', `Magnified ${n} times. Stop magnifying`); } },
+    off() { hide(false); read = ''; sign.hidden = true; },
   };
 }
