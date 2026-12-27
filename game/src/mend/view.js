@@ -42,7 +42,7 @@ export function repair(planet) {
         save: () => ({ ...was.save.call(at), mend: { done } }),
         uses(game) {
           const { me, kit, ui, feel, emote, store } = game, part = ITEMS[m.part], r = m.r + 1.7, up = () => !!me.deployed, stuck = () => Object.keys(UPGRADES).find(u => !kit.has(u) && UPGRADES[u].needs[m.part]);
-          return [
+          return [...was.uses.call(at, game),
             { text: word.fit, at: target, r, tall: 5, on: () => up() && !done && kit.spare(m.part) > 0, run() {
               kit.bag[m.part]--; done = true; mended.add(id); sound.play('locked', { at: m }); sound.play('windup', { at: m, wait: .5 }); sound.play('healed', { wait: 2.6, gain: .5, pitch: 1.12 }); feel('love', 6, 1.1); emote('cheer', 2.8); ui.tell(word.title, word.mended, { sec: 12 }); store();
             } },
