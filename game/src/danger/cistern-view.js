@@ -27,13 +27,13 @@ function pillar(g, m, h, marks) {
   add(g, slab(1.15, .3, 1.15, .05), m.cap, [0, .12, 0]); add(g, cyl(.36, .42, h - .5, 8), m.stone, [0, (h - .5) / 2, 0]); add(g, cyl(.92, .4, .5, 6), m.stone, [0, h - .72, 0]); add(g, cyl(.95, .95, .5, 6), m.cap, [0, h - .19, 0]);
   if (marks) for (let i = 0; i < 9; i++) add(g, cyl(.425 - i * .005, .43 - i * .005, .035, 8), i ? m.dark : m.glyph, [0, .55 + i * .27, 0]);
 }
-// The rain gauge: a funnel over a clear tube, with a float in it and marks beside it. Returns level(k), which sets how full it is, 0 to 1
+// The rain gauge: a funnel over a clear tube, with a float in it and marks round the front of the glass, at every quarter of what it holds. Returns level(k), which sets how full it is, 0 to 1
 const TUBE = { from: .56, to: 1.4 };
 function gauge(g, m) {
-  const { from, to } = TUBE, tall = to - from; add(g, cyl(.36, .48, .5, 7), m.stone, [0, .15, 0]); add(g, cyl(.24, .27, .14, 8), m.bronze, [0, .47, 0]); add(g, new T.CylinderGeometry(.6, .15, .36, 12, 1, true), mat('#b98a4e', { rough: .45, metal: .35, rim: .3, double: true }), [0, 1.62, 0]); add(g, new T.TorusGeometry(.16, .035, 5, 12), m.bronze, [0, 1.44, 0], [PI / 2, 0, 0]);
-  add(g, merge([[0, -.21], [-.19, .12], [.19, .12]].map(([x, z]) => [cyl(.022, .022, tall + .06, 5), [x, from + tall / 2, z]])), m.bronze); add(g, merge([0, 1, 2, 3, 4, 5].map(i => [slab(i % 5 ? .1 : .17, .022, .03, .004), [.23, from + .09 + i * (tall - .18) / 5, .12]])), m.bronze);
+  const { from, to } = TUBE, tall = to - from, high = k => .03 + k * (tall - .2), mark = (y, arc) => [new T.TorusGeometry(.137, .011, 4, 14, arc).rotateZ(PI / 2 - arc / 2).rotateX(PI / 2), [0, y, 0]]; add(g, cyl(.36, .48, .5, 7), m.stone, [0, .15, 0]); add(g, cyl(.24, .27, .14, 8), m.bronze, [0, .47, 0]); add(g, new T.CylinderGeometry(.6, .15, .36, 12, 1, true), mat('#b98a4e', { rough: .45, metal: .35, rim: .3, double: true }), [0, 1.62, 0]); add(g, new T.TorusGeometry(.16, .035, 5, 12), m.bronze, [0, 1.44, 0], [PI / 2, 0, 0]);
+  add(g, merge([[0, -.19], [-.19, 0], [.19, 0]].map(([x, z]) => [cyl(.022, .022, tall + .06, 5), [x, from + tall / 2, z]])), m.bronze); add(g, merge([0, 1, 2, 3, 4].map(i => mark(from + high(i / 4), i % 4 ? 1.3 : 2.5))), m.dark);
   const glass = add(g, cyl(.13, .13, tall, 12), new T.MeshBasicMaterial({ color: '#d8f2f2', transparent: true, opacity: .22, depthWrite: false }), [0, from + tall / 2, 0]); glass.castShadow = false; glass.renderOrder = 2; const water = add(g, cyl(.105, .105, 1, 12).translate(0, .5, 0), mat('#4fb9c0', { rough: .2, glow: .3, id: 'gaugewater' }), [0, from, 0]), float = add(g, ball(.075), mat('#ff8a4e', { rough: .5, glow: .4, id: 'gaugefloat' }));
-  const level = k => { const h = .03 + k * (tall - .2); water.scale.y = h; float.position.y = from + h + .045; }; level(0); return level;
+  const level = k => { const h = high(k); water.scale.y = h; float.position.y = from + h + .045; }; level(0); return level;
 }
 const MODELS = {
   dripstar(g) { for (const [geo, c, o] of DRIPSTAR) add(g, geo, mat(c, o)); }, wellnewt: newt, raingauge(g) { gauge(g, M())(.45); },
