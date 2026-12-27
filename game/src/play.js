@@ -449,7 +449,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     view.away = menu.open === 'menu'; eyes.climb(view, body.grip);
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v, eye: eyes.at(view, body, me, dt, snap, !!(body.gliding || body.swimming || body.carry || me.down || care?.open || me.act && ['use', 'meet'].includes(me.act.kind))) }, dt, menu.touch || device.kind === 'pad', menu, snap);       // the camera swings in behind ERIS, because one thumb has to do both looking and pressing
     if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.wide; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.wide - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
-    care?.film(view, W, H); eyes.show(view); if (care?.table || view.inside > .5 && !care?.open) { veil.off(); veil.faded.clear(); } else veil.update(view.cam.position, care?.open ? care.at : body, dt, snap); hurt.update(dt, battery, body.swimming, temper.at); ui.power(battery, at.climate ? temper.at : 0);
+    care?.film(view, W, H); eyes.show(view); if (care?.table || view.inside > .5 && !care?.open) { veil.off(); veil.faded.clear(); } else veil.update(view.cam.position, care?.open ? care.at : body, dt, snap); hurt.update(dt, battery, body.swimming, temper.at); ui.power(battery, at.climate ? temper.at : 0); if (!hub) ui.face(view.yaw);
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 

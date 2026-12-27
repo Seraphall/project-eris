@@ -13,6 +13,7 @@ import { sound } from './sound.js';
 import { UPGRADES } from './station/rules.js';
 import { GROUPS, LESSONS, pageOf as wordsOf } from './lessons.js';
 import { CELL } from './battery.js';
+import { makeCompass } from './compass.js';
 import { satchel } from './station/satchel.js';
 
 const $ = s => document.querySelector(s);
@@ -174,6 +175,9 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   // It shakes for a blow, and only blinks for a slow drain
   function sting(hard) { if (!hard && performance.now() - stung < 600) return; stung = performance.now(); cells.classList.remove('hit', 'drip'); void cells.offsetWidth; cells.classList.add(hard ? 'hit' : 'drip'); }
 
+  // --- The compass. The ship has no north.
+  const rose = $('#compass'), face = makeCompass(rose); rose.hidden = !world;
+
   // --- Messages
   const card = $('#card'), shut = $('#hint button').cloneNode(true); let timer = 0; shut.setAttribute('aria-label', 'Dismiss message');
   function dismiss() { if (!card.classList.contains('on')) return; clearTimeout(timer); card.classList.remove('on'); sound.play('close'); $('#view').focus({ preventScroll: true }); }
@@ -190,7 +194,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   box.classList.remove('lead', 'done', 'fresh'); beacon.hidden = true; for (const k in press) press[k].classList.remove('glow'); box.onanimationend = () => box.classList.remove('fresh');
   // The part of the screen that no button, card or tip covers
   function room() {
-    if (since-- > 0) return free; since = 10; const w = innerWidth, h = innerHeight, side = state.touch && h < 480, up = [box, card.classList.contains('on') ? card : null, $('#book'), $('#power')].map(e => e ? e.getBoundingClientRect().bottom : 0), tip = hint.classList.contains('gone') || card.classList.contains('on') ? h : hint.getBoundingClientRect().top;
+    if (since-- > 0) return free; since = 10; const w = innerWidth, h = innerHeight, side = state.touch && h < 480, up = [box, card.classList.contains('on') ? card : null, $('#book'), $('#power'), $('#compass')].map(e => e ? e.getBoundingClientRect().bottom : 0), tip = hint.classList.contains('gone') || card.classList.contains('on') ? h : hint.getBoundingClientRect().top;
     free.x0 = side ? 200 : 34; free.x1 = w - (side ? 240 : 34); free.y0 = Math.max(...up) + 30; free.y1 = Math.max(free.y0 + 20, Math.min(tip, h - (side ? 0 : state.touch ? 246 : 90)) - 44); return free;
   }
   function guide(lead, goalText, clock) {
@@ -227,7 +231,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   }
   hint.lastElementChild.onclick = () => { if (taught && !tipping) onWave(); taught = ''; noted = 0; hint.classList.remove('lesson', 'noted'); hint.classList.add('gone'); tipping = false; $('#view').focus({ preventScroll: true }); };
   return {
-    get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setStudies: f => { studies = f; }, setAuto, learn, tell, power, sting, toggle, touch, setSkin, hideHint, dismiss, quiet,
+    get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setStudies: f => { studies = f; }, setAuto, learn, tell, power, sting, face, toggle, touch, setSkin, hideHint, dismiss, quiet,
     // How to move and look: shown once, on the first landing on this device
     showZoom, showEyes,
     firstHint() { if (!notes.tip('tip')) return; say(); tipping = true; hint.classList.remove('gone'); }, get hinting() { return tipping || noted > 0; }, added, consult,

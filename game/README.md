@@ -102,6 +102,8 @@ What stands in front of something keeps it from being targeted, by tapping, by t
 
 ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colours, everything in the satchel (`src/station/satchel.js`), and the tools and upgrades fitted so far, while the camera looks ERIS in the face. **Trip** has how far the planet has healed, "Return to ship" and "Save game"; aboard the ship it is **Star map**. **Settings** has sound, zoom, auto-target, fullscreen, the keys and "Start over". The title opens the same Settings page without the other tabs or "Start over"; `src/settings.js` runs it in both places, so a new setting belongs there and in `#page-settings`.
 
+The compass shows which way the view faces, on every world but not aboard the ship. On wide screens it is at the top in the middle, and on an upright phone under the battery. North is -z and east is +x everywhere, and place names go by that from the middle of the land, so a new planet has to keep to it (`src/compass.js`; `test/compass.test.js` checks the places whose names or descriptions give a direction).
+
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
 ## The wildlife bay
