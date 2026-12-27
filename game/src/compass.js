@@ -41,7 +41,7 @@ export function makeCompass(box, sign) {
     for (const [id, e] of pins) if (!marks.some(m => m.id === id)) { e.remove(); pins.delete(id); }
     let facing = null, off = FACING; const rest = marks.filter(m => m.kind !== 'goal'), xs = spread(rest.map(m => aside(m.deg, ahead) * px), wide), shift = new Map(rest.map((m, i) => [m, xs[i]]));
     for (const m of marks) {
-      const e = pins.get(m.id) || pin(m), d = aside(m.deg, ahead), x = shift.get(m) ?? d * px; e.style.transform = `translateX(${(m.kind === 'goal' ? Math.max(-half, Math.min(half, x)) : x).toFixed(1)}px)`; e.classList.toggle('done', !!m.done);
+      const e = pins.get(m.id) || pin(m), d = aside(m.deg, ahead), x = shift.get(m) ?? d * px; e.style.transform = `translateX(${(m.kind === 'goal' ? Math.max(-half, Math.min(half, x)) : x).toFixed(1)}px)`; e.classList.toggle('full', !!m.done);
       if (m.kind === 'goal' ? Math.abs(d) < off : Math.abs(d) <= off) { off = Math.abs(d); facing = m; }
     }
     const text = facing ? `${facing.name}|${Math.round(facing.far)}` : ''; if (text === read) return; read = text; label.hidden = !facing; if (facing) { label.firstChild.data = facing.name; label.lastChild.textContent = `, ${Math.round(facing.far)} m`; }
