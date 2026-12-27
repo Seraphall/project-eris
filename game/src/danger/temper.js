@@ -4,6 +4,11 @@ export const KINDS = {
   // near: how close ERIS may come at any pace, and loud: how close at a run (noise is ERIS's speed in m/s, and over `run` counts as running).
   // warn: seconds of warning before it strikes. lunge: how far it goes to strike. hits: how close ERIS has to be at the end of that. costs: battery
   ridgeclaw: { near: 3.8, loud: 8, run: 3.6, warn: 1.7, lunge: 3.2, hits: 1.7, costs: 22, shove: 6.5 },
+  rootboar: { near: 1.7, loud: 9.5, run: 2.6, warn: 1.5, lunge: 4.6, hits: 1.8, costs: 24, shove: 7.5 },          // it hardly sees, and hears everything
+  galewarden: { near: 5.2, loud: 5.2, run: 9, warn: 2.1, lunge: 3.4, hits: 1.6, costs: 18, shove: 6 },             // any step toward the nest, at any pace
+  rimehorn: { near: 3.2, loud: 7.5, run: 3.6, warn: 1.9, lunge: 5, hits: 1.8, costs: 25, shove: 8.5 },
+  thunderhare: { near: 2.4, loud: 6.5, run: 3.2, warn: 1.1, lunge: 3.4, hits: 1.4, costs: 16, shove: 5 },
+  gateclaw: { near: 3.4, loud: 6, run: 3.6, warn: 2.4, lunge: 2.6, hits: 2, costs: 28, shove: 7 },                 // slow, and it hits the hardest
 };
 export const STRIKE = .42, REST = 2.4, CALMED = { near: .6, warn: 2 };       // seconds a strike takes and how long it catches its breath after; what a calming partner does: `near` times the distance, `warn` times the wait
 // kind: one of KINDS. rage goes from 0 to 1, and a strike follows at 1.

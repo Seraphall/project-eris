@@ -5,6 +5,7 @@ import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { rising } from '../gusts.js';
 import { DEEP } from './calls.js';
 import { MENDS, even, mendSolid } from '../mend/rules.js';
+import { hazardSolids, offHazard } from '../danger/hazards.js';
 import { COVE, LINES, coveSolids, offCove, shapeCove } from '../areas/cove.js';
 
 export const EDGE = 60, SEA = 0, WADE = .95;                            // how deep ERIS can wade before the current turns it back
@@ -77,7 +78,8 @@ const level = (x, z) => Math.abs(heightAt(x + .8, z) - heightAt(x - .8, z)) + Ma
 scatter(30, 4, 46, (x, z) => shore(x, z) > 9 && level(x, z), (x, z, y) => { const size = .85 + rnd() * .55; return { type: 'cyl', kind: 'tree', crown: [1.4, 2.1, 3.7, 1.2], x, z, r: .22 * size, y0: y - .5, y1: y + 3.6 * size, ground: y, size, turn: (hash(x, z) - .5) * .5 }; });       // they all lean the same way
 scatter(34, 1.8, 47, (x, z) => shore(x, z) > -6 && nearSpit(x, z)[0] > 2.4, (x, z, y) => { const size = .4 + rnd() ** 2 * 1.2; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * 6.3 }; });
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offCove(solids[i].x, solids[i].z)) solids.splice(i, 1);
-solids.push(...coveSolids, mendSolid(MENDS.coast));
+for (let i = solids.length; i--;) if (['tree', 'rock', 'kelp'].includes(solids[i].kind) && !offHazard('coast', solids[i].x, solids[i].z)) solids.splice(i, 1);       // see danger/hazards.js
+solids.push(...coveSolids, mendSolid(MENDS.coast), ...hazardSolids('coast', heightAt));
 export { solids };
 // The sea holds ERIS back once it is too deep to stand in: the current pushes toward shallower water
 export function keep(b) {

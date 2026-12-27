@@ -12,6 +12,12 @@ export const STUDIES = {
   tuftling: ['Eats every third seed and plants the rest by accident.', 'Sleeps in a ball, and grass grows out of the top.', 'Others follow it around, because it is soft to lie against.'],
   ridgeclaw: ['Scrapes the salt off dry stones, one stone at a time.', 'Sleeps with one claw up, just in case.', 'Two of them wave at each other from far away, and leave it at that.'],
   wren: ['Picks things out of the spray without getting wet.', 'Naps behind the water, where it is loudest.', 'The whole family has to agree before anyone moves.'],
+  // Hostile until they are friends
+  rootboar: ['Turns the ground over with its tusks and eats what glows.', 'Lies down with one ear flat on the soil.', 'Two of them hum through the ground, too low to hear.'],
+  galewarden: ['Lets the wind bring it whatever is loose.', 'Sleeps sitting on the nest, facing the weather.', 'Takes turns on the eggs, and bows when it is relieved.'],
+  rimehorn: ['Breaks the crust with one hoof and eats what is under it.', 'Stands all night, and has frost on its back in the morning.', 'They measure their horns against each other, and both walk away unhurt.'],
+  thunderhare: ['Nibbles moss that has been struck, and seems to like the taste.', 'Sleeps with both ears down, so that they don\'t catch anything.', 'Greets others with a small spark, nose to nose.'],
+  gateclaw: ['Holds the current back with its claw and eats what piles up.', 'Pulls its legs in, shuts the gate and is a stone.', 'Small ones hide behind the big claw, whoever it belongs to.'],
   // Gloamwold
   duskwing: ['Smells a flower from the far side of a grove.', 'Hangs under a leaf and dims its wings.', 'They circle each other when there is nothing brighter to circle.'],
   moonhart: ['Eats moss from the shady side of a stone only.', 'Lets its antlers go dark one tip at a time.', 'Two of them blink their antlers at each other until they match.'],
