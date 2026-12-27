@@ -70,7 +70,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   function carry() { held = JSON.stringify(kit.bag); $('#satchel').replaceChildren(...satchel(kit.bag)); }
   function tools() {
     const row = (name, text) => el('li', {}, el('div', {}, el('b', { textContent: name }), el('p', { textContent: text }))), all = Object.keys(UPGRADES), left = all.filter(u => !kit.has(u)).length;
-    $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), row('Battery', `${kit.battery.bars} bars. Hard landings, deep water, and too much cold or heat take from it. The pod at a base fills it up.`), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
+    $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), row('Battery', `${kit.battery.bars} bars. Hard landings, deep water, and too much cold or heat take from it. The pod at a base fills it up, and so does the cradle on the ship.`), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
     if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made in the workshop on the ship.` }));
   }
   // How far a planet has come: a bar, and with it what is repaired, scanned and befriended
@@ -136,6 +136,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   // --- The battery: a row of bars under the face, and below it how cold or hot ERIS is, while that is anything but fine
   const cells = $('#power'), row = cells.querySelector('span'), heat = cells.querySelector('b'); cells.hidden = !world; let lit = '', stung = 0;
   function power(battery, temper) {
+    if (!world) cells.hidden = battery.full && !document.body.classList.contains('charging');       // aboard it only shows while there is something to fill up
     const now = `${battery.bars} ${Math.ceil(battery.left * 2)} ${Math.round(temper * 40)}`; if (now === lit) return; lit = now;
     if (row.childElementCount !== battery.bars) row.replaceChildren(...Array.from({ length: battery.bars }, () => el('i')));
     [...row.children].forEach((c, i) => c.style.setProperty('--k', Math.min(1, Math.max(0, battery.left / CELL - i)).toFixed(2))); cells.classList.toggle('low', battery.stage > 2); cells.setAttribute('aria-valuenow', Math.round(battery.share * 100));

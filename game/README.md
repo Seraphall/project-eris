@@ -259,9 +259,9 @@ On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried emb
 
 Damage shows on ERIS: scuffs and soot that grow as the battery drops, frost when it is cold, a red glow when it is hot, sparks when it is hit, and a limp on the last bar. At zero ERIS shuts down and wakes in its cradle on the ship with the same scene as loading a game. Nothing is lost, and the base comes back too. Nothing may say who brings ERIS back.
 
-*Recharge in the pod* at the base fills the battery, and so does the ship. The workshop makes up to four more bars out of ancient parts that no tool needs any more.
+*Recharge in the pod* at the base fills the battery, and so does *Recharge in the cradle* in the ship's charging bay. Going back to the ship doesn't by itself, so the damage and the bars stay until then. Loading a game always starts with a full battery, because ERIS wakes up in the cradle. The workshop makes up to four more bars out of ancient parts that no tool needs any more.
 
-The rules are in `src/battery.js`, the sparks and the look in `src/hurt.js` and `concepts/eris/kit.js`, and the pod scene in `src/charge.js`.
+The rules are in `src/battery.js`, the sparks and the look in `src/hurt.js` and `concepts/eris/kit.js`, the pod scene in `src/charge.js`, and the cradle scene is `charge()` in `src/ship/ship.js`.
 
 ## Nothing holds ERIS for good
 

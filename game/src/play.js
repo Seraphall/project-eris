@@ -90,25 +90,26 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (l.landed && g.t > .3 && (me.took ?? -9) < clock - .3) { me.took = clock; sound.play('grab', { gain: g.wall ? .45 : .3, pitch: .95 + Math.random() * .2 }); }
     return { at: [right, left], k: g.climb ? 1 - smooth(.6, .9, g.climb) : smooth(0, .09, g.t), feet: [footR, footL], step: smooth(0, .2, g.t) * (1 - smooth(0, .4, g.climb)), wall: l.feet, sway: l.sway, up: l.up, side: l.side, leap: l.leap };
   }
-  // --- The battery. It is full whenever ERIS comes aboard, and nothing takes from it there. See battery.js.
-  const { battery } = kit, temper = makeTemper(), hurt = makeHurt(scene, eris); if (hub) battery.fill(); let under = 0, beeped = battery.stage > 2, sting = 0;
+  // --- The battery. It is full whenever ERIS wakes up in the cradle, and nothing takes from it aboard. See battery.js.
+  const { battery } = kit, temper = makeTemper(), hurt = makeHurt(scene, eris); if (at.rested) battery.fill(); let under = 0, beeped = battery.stage > 2, sting = 0;
   // Takes n from the battery. hard: all at once, so ERIS starts. quiet: a slow drain, which only tingles now and then
   function harm(n, { hard = false } = {}) {
     if (hub || !(n > 0) || arrival || me.down || at.hold?.() || body.carry) return; battery.drain(n); ui.sting(hard);
     if (hard || clock > sting) { sting = clock + 1.1; sound.play('hurt', { gain: hard ? 1 : .5 }); if (hard) { feel('surprised', 1.4, .05); if (!body.swimming) hurt.burst(8); } }
     if (battery.empty) return shutdown();
     if (battery.stage > 2 && !beeped) { beeped = true; sound.play('lowpower', { wait: .5 }); if (!ui.telling) ui.tell('Battery low', me.deployed ? 'ERIS can recharge in the pod at the base.' : 'ERIS can recharge in the pod, once the base is set up.', { sec: 6 }); }
-    else if (!under && !saves.get('eris.battery')) { saves.set('eris.battery', 'seen'); ui.tell('Careful', 'That took some of the battery. It never runs down by itself, only when something hurts ERIS. The pod at the base fills it up again.', { sec: 9 }); }
+    else if (!under && !saves.get('eris.battery')) { saves.set('eris.battery', 'seen'); ui.tell('Careful', 'That took some of the battery. It never runs down by itself, only when something hurts ERIS. The pod at the base fills it up again, and so does the cradle on the ship.', { sec: 9 }); }
   }
   // Empty. ERIS stops where it is, and everything found so far is kept.
   function shutdown() {
     ui.toggle('', false); ui.quiet(); input.rest(true); for (const l of ['scan', 'gliding']) sound.loop(l, 0); me.act = me.target = me.lock = me.emote = me.next = null; me.pulse = -1; me.down = 1e-6; Object.assign(body, { grip: null, gliding: false }); field?.drop(); sound.play('shutdown'); hurt.burst(12); document.body.classList.add('film');
   }
   const OFF = 3.3, REST = { x: 0, y: 0, power: 0, look: [0, 0], zoom: 0, jump: false, hold: false, use: false, scan: false };       // OFF: seconds from shutting down until the screen is dark
-  // Into the pod at the base until the battery is full. It is a short scene that any button ends.
+  // Into the pod at the base, or the cradle on the ship, until the battery is full. It is a short scene that any button ends.
   function recharge() {
-    const from = battery.left; me.act = me.target = me.lock = me.emote = me.next = null; wings?.(0); Object.assign(body, { x: home[0], z: home[1], y: heightAt(...home), vx: 0, vy: 0, vz: 0, grip: null, gliding: false, grounded: true }); me.yaw = Math.PI * 1.1; me.high = body.y; view.yaw = me.yaw + Math.PI; document.body.classList.add('film', 'charging');
-    arrival = makeCharge({ pod: at.pod, body, me, cam: view.cam, tall: W / H < .8, pace: eris.pace(0), onFill(k) { battery.fill(Math.max(0, from + (battery.most - from) * k - battery.left)); ui.power(battery, 0); hurt.update(1 / 60, battery, true); if (k === 1) beeped = false; } });
+    const from = battery.left; me.act = me.target = me.lock = me.emote = me.next = null; wings?.(0); const how = { pod: at.pod, body, me, view, cam: view.cam, tall: W / H < .8, pace: eris.pace(0), onFill(k) { battery.fill(Math.max(0, from + (battery.most - from) * k - battery.left)); ui.power(battery, 0); hurt.update(1 / 60, battery, true); if (k === 1) beeped = false; } };
+    if (!hub) { Object.assign(body, { x: home[0], z: home[1], y: heightAt(...home), vx: 0, vy: 0, vz: 0, grip: null, gliding: false, grounded: true }); me.yaw = Math.PI * 1.1; me.high = body.y; view.yaw = me.yaw + Math.PI; }
+    document.body.classList.add('film', 'charging'); arrival = hub ? at.recharge(how) : makeCharge(how);
   }
   const steady = () => body.carry ? body.carry.to : planet.land.fall && !body.grounded ? body.safe : body;       // never save a spot in mid-air
   const store = () => { if (!gone && !arrival) saves.write(slot, { ...file, played, skin: ui.state.skin, at: hub ? file.at : here, aboard: !!hub, kit: kit.save(), news: news.save(), [here]: hub ? { ...at.save(), planter: planter.save(), log: [...ui.log] } : { ...at.save(), nature: nature?.save(), rings: rings?.save(), station: station.save(), bay: bay.save(), log: [...ui.log], deployed: me.deployed, ...pals.save(), x: steady().x, z: steady().z } }); };
@@ -149,7 +150,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     // For goal(): the things with these ids, and what the log still misses, as far as it is out right now
     every: (...ids) => targets.filter(t => ids.includes(t.id) && t.on !== false), missing: () => targets.filter(t => t.on !== false && byId[t.id] && !ui.log.has(t.id)) };        // what the planet gets to work with
   // Things ERIS can interact with. Some can be scanned too, and share the scan target. `only` names the ones that can't.
-  const uses = hub ? at.uses(game) : [
+  const uses = hub ? [...at.uses(game), { text: 'Recharge in the cradle', at: at.cradle, r: 2.4, on: () => !battery.full && !gone, run: () => setTimeout(recharge) }] : [
     { text: 'Set up base', at: { ...BASE, y: BASE.y + 1.2 }, r: 3.9, on: () => !me.deployed, run() { me.deployed = 1; since = clock; sound.play('unfold'); ui.tell('Base is ready', planet.words.base); feel('happy', 3, 3.5); } },
     { text: 'Recharge in the pod', at: null, r: 2.7, on: () => !!me.deployed && !battery.full && clock > since + 5 && !gone, run: () => setTimeout(recharge) },
     // Not right after setting up, so a second press can't send ERIS straight home again
@@ -241,7 +242,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
   // Back to the ship. The base packs itself up around ERIS wherever it was, because the scene cuts to the pod. Nothing is saved after this.
   function leave() {
-    if (gone || arrival || me.down) return; ui.toggle('', false); field?.drop(); battery.fill(); store(); gone = true; if (hub) return onLeave();
+    if (gone || arrival || me.down) return; ui.toggle('', false); field?.drop(); store(); gone = true; if (hub) return onLeave();
     ui.quiet(); input.rest(true); for (const l of ['scan', 'gliding']) sound.loop(l, 0); const held = at.hold?.(); onLeave(held ? null : over => {
       done = over; me.act = me.target = me.lock = me.emote = me.next = null; wings?.(0); me.pulse = -1; ERIS.uniforms.uPulse.value = -1; Object.assign(body, { x: home[0], z: home[1], y: heightAt(...home), vx: 0, vy: 0, vz: 0, grip: null, carry: null, gliding: false, swimming: false, grounded: true }); me.yaw = 0; eris.root.rotation.set(0, 0, 0); if (me.deployed) { works.settle(); garden.settle(ui.log); }
       arrival = trip('leave');
@@ -301,7 +302,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (busyHands) return { act, pose: HELD, steady: 1 };
     if (deep > .6) return { act, pose: wade(-Math.cos(me.phase / .62 * Math.PI) * me.go), steady: .8 };
     if (under > .3 && battery.stage < 3) return { act, face: 'surprised' };
-    if (battery.stage > 2 && !hub) return { act, pose: moving ? { bend: [.16, 0, Math.sin(me.phase / .62 * Math.PI) * .09], ear: [0, .5] } : act === 'rest' ? { bend: [.2, 0, .07], look: [.16, 0, .06], ear: [0, .6] } : undefined, face: 'speechless' };
+    if (battery.stage > 2) return { act, pose: moving ? { bend: [.16, 0, Math.sin(me.phase / .62 * Math.PI) * .09], ear: [0, .5] } : act === 'rest' ? { bend: [.2, 0, .07], look: [.16, 0, .06], ear: [0, .6] } : undefined, face: 'speechless' };
     const wind = moving ? Math.max(nature?.wind || 0, at.blast?.() || 0) : 0; return { act, pose: wind > .15 ? against(Math.min(1, wind)) : undefined };
   }
 
@@ -391,7 +392,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     eris.update(clock, { off: me.down > .5 || me.down > 0 && Math.sin(clock * 40) > 0 || hurt.blink && Math.sin(clock * 70) > 0, act, pose, steady, shut, tool, aim, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground, rate: grip || body.swimming ? 14 : me.act?.kind === 'use' || me.emote ? 18 : 9, swap: .55, beam, grip: grip && hold(grip, dt) });
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v }, dt, menu.touch || device.kind === 'pad', menu, snap);       // the camera swings in behind ERIS, because one thumb has to do both looking and pressing
     if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.fov; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.fov - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
-    veil.update(view.cam.position, body, dt, snap); if (!hub) { hurt.update(dt, battery, body.swimming, temper.at); ui.power(battery, at.climate ? temper.at : 0); }
+    veil.update(view.cam.position, body, dt, snap); hurt.update(dt, battery, body.swimming, temper.at); ui.power(battery, at.climate ? temper.at : 0);
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
