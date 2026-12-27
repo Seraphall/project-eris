@@ -6,7 +6,7 @@
 const RISE = 7.6; export const DEPTH = 3.8, HOLDS = 1.15, WEAK = .5, JOLT = .55, BACK = 26;       // metres down; seconds a plate holds, and a weak one, how much of that a landing takes, and how far away ERIS has to be before it dries over again
 export const PANS = [{ lake: true, x: 37.5, z: -28.5, y: 2.9, r: 8, way: -.3, rise: 6.4, from: 1.9, lip: .4, half: 2 }, { x: 12.5, z: 36, y: .1, r: 4.8, way: 3.25, rise: RISE, from: -1.4, lip: -.1, half: 1.15 }].map(p => ({ ...p, dx: Math.sin(p.way), dz: Math.cos(p.way) }));
 export const LAKE = PANS[0];
-const CELL = .92, smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const SILL = .45, CELL = .92, smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // Where a spot lies: u along the way out, v to its side, d from the middle. And back again
 export const into = (p, x, z) => { const X = x - p.x, Z = z - p.z; return { u: X * p.dx + Z * p.dz, v: X * p.dz - Z * p.dx, d: Math.hypot(X, Z) }; };
 export const spot = (p, u, v) => ({ x: p.x + u * p.dx + v * p.dz, z: p.z + u * p.dz - v * p.dx });
@@ -22,7 +22,9 @@ export const shapeThin = (h, x, z) => {
 // The lake is cut out of the hills, so it comes after them. Around its far half they stand right up to the mud, and the only way to the shelf is across.
 export const shapeLake = (h, x, z) => {
   const p = LAKE, at = into(p, x, z); if (at.d > 24) return h; const far = smooth(-1, 4, -at.u); h += (p.y - h) * smooth(p.r + 5 - 2.4 * far, p.r + 1.6 - 1.9 * far, at.d);
-  h = Math.max(h, h + (p.y + 6 - h) * far * smooth(p.r + .1, p.r + 2.4, at.d)); h += (p.y - h) * smooth(SHELF.r + 1, SHELF.r, Math.hypot(x - SHELF.x, z - SHELF.z)); return sink(h, p, at);
+  h = Math.max(h, h + (p.y + 6 - h) * far * smooth(p.r + .1, p.r + 2.4, at.d)); h += (p.y - h) * smooth(SHELF.r + 1, SHELF.r, Math.hypot(x - SHELF.x, z - SHELF.z)); const cut = sink(h, p, at);
+  // In front of the shelf the shore slopes down gently to the top of the cistern's wall, so that ERIS can still get up there when the mud along it has gone
+  const front = at.u < 0 ? smooth(3, 2.2, Math.abs(at.v)) : 0; return front ? cut + (p.y - SILL * smooth(p.r + 1.5, p.r + .3, at.d) - (DEPTH - SILL) * smooth(p.r + .1, p.r - .6, at.d) - cut) * front * smooth(p.r + 2.4, p.r + 1.4, at.d) : cut;
 };
 // More lines for the ground there, see makeGround
 export const LAKE_LINES = { x: [27, 48, 26], z: [-42, -12, 38] };
