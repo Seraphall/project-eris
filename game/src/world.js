@@ -8,6 +8,7 @@ import { buildDaylight, dark } from './daylight.js';
 import { offStation } from './station/places.js';
 import { offHollow } from './hollow/rules.js';
 import { thicken } from './nature/air.js';
+import { BULBS } from './danger/thin.js';
 import { uncut } from './nature/worlds.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS;
@@ -91,7 +92,7 @@ export function buildWorld(scene) {
     } }));
   };
   some('bellfern', spots(190, 44, .55, 1.3, .15, 2.4), .4, { alive: { shrink: .5, bend: true } });
-  some('thirstbulb', spots(46, 44, .7, 1.3, .1, 6), .25, {});
+  some('thirstbulb', [...spots(46, 44, .7, 1.3, .1, 6), ...BULBS.map(([x, z], i) => [x, heightAt(x, z) - .03, z, 1 + i * .08, i * 1.7, 0])], .25, {});
   some('threadgrass', spots(38, 40, .8, 1.25, .1, 5), .5, { alive: { shrink: .3, bend: true } });
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .022, h = .2 + (i % 3) * .07, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .4, h, z + s * h * .4]; }), 3)); tuft.computeVertexNormals();
   plant([[tuft, '#a2cc70', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }]], spots(1700, 43, .7, 1.4, .2, .3), { shadow: false, alive: { shrink: .35, bend: true } });

@@ -2,6 +2,7 @@
 // ERIS lands on the home island in the south (+z). The orchard is in the west, the basin in the east and the harbour in the north. Two small
 // rocks lie on the way to the harbour, and one island is too far for any jump.
 import { MENDS, mendSolid } from '../mend/rules.js';
+import { hazardSolids, offHazard } from '../danger/hazards.js';
 import { clamp, hash, lerp, noise, random, smooth } from '../level.js';
 import { rising } from '../gusts.js';
 import { offStation, stationSolids } from '../station/places.js';
@@ -122,7 +123,8 @@ function scatter(id, n, pad, make) { let tries = 0; const i = ISLES[id]; for (le
 const tree = (x, z, y, id) => { const size = .8 + rnd() * .45; return { type: 'cyl', kind: 'tree', crown: [1.1, 2.6, 4], x, z, r: .22 * size, y0: y - .5, y1: y + 4.6 * size, ground: y, size, turn: rnd() * TAU, id }; }, rock = (x, z, y) => { const size = .35 + rnd() ** 2 * .8; return { type: 'cyl', kind: 'rock', x, z, r: size * .86, y0: y - size, y1: y + size * .62, ground: y, size, turn: rnd() * TAU }; };
 for (const [id, n, m] of [['home', 7, 6], ['orchard', 7, 5], ['basin', 4, 6], ['harbour', 5, 7], ['far', 1, 2]]) { scatter(id, n, 2.2, tree); scatter(id, m, 1.1, rock); }
 for (let i = solids.length; i--;) if ((solids[i].kind === 'tree' || solids[i].kind === 'rock') && !offRings(solids[i].x, solids[i].z)) solids.splice(i, 1);
-solids.push(...ringSolids, mendSolid(MENDS.sky));
+for (let i = solids.length; i--;) if (['tree', 'rock', 'kelp'].includes(solids[i].kind) && !offHazard('sky', solids[i].x, solids[i].z)) solids.splice(i, 1);       // see danger/hazards.js
+solids.push(...ringSolids, mendSolid(MENDS.sky), ...hazardSolids('sky', heightAt));
 export { solids };
 // While the basin's water hangs in the air, its surface is column.top. It carries a body with a dive seal, and pushes anything else back out: column.pushed says it just did.
 export const column = { top: COLUMN.top, pushed: false };

@@ -6,6 +6,7 @@ import { rising } from '../gusts.js';
 import { nicheSolid, offStation, stationSolids } from '../station/places.js';
 import { LEVELS } from './tide.js';
 import { MENDS, even, mendSolid } from '../mend/rules.js';
+import { hazardSolids, offHazard } from '../danger/hazards.js';
 import { DEEP, LINES as MORE, current, deepSolids, offDeep, shapeDeep } from '../areas/deep.js';
 
 export const EDGE = 64, WADE = .98, FLOOR = -13;                        // how deep ERIS can wade, and how deep the drop is
@@ -101,7 +102,8 @@ scatter(30, 1.4, (x, z, y) => { const size = .4 + rnd() ** 2 * 1; return { type:
 // Nothing loose lies where the causeway, the foundry's wall and the barge are
 const built = s => near(BARGE, s.x, s.z) < 3.4 || near(WALL, s.x, s.z) < 3 || near(WEIGHT, s.x, s.z) < 2.6 || [18, 20, 22, 24, 26, 28, 30, 32, 34].some(r => near(along(r), s.x, s.z) < 2);
 for (let i = solids.length; i--;) if ((solids[i].kind === 'kelp' || solids[i].kind === 'rock') && (!offDeep(solids[i].x, solids[i].z) || built(solids[i]))) solids.splice(i, 1);
-solids.push(...deepSolids, mendSolid(MENDS.city));
+for (let i = solids.length; i--;) if (['tree', 'rock', 'kelp'].includes(solids[i].kind) && !offHazard('city', solids[i].x, solids[i].z)) solids.splice(i, 1);       // see danger/hazards.js
+solids.push(...deepSolids, mendSolid(MENDS.city), ...hazardSolids('city', heightAt));
 export { solids };
 
 // --- Water. sea.y is set by the planet. Inside the well there is none.
