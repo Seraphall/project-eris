@@ -2,7 +2,7 @@
 // and the tank whose buried pipe runs to the south. How they look; what they do to the water is in water.js.
 import * as T from 'three';
 import ERIS from './eris.js';
-import { CLIFF, HILL, PIPE, PONDS, TANK, VALVES, along, heightAt, lerp, random, smooth, solids } from './level.js';
+import { CLIFF, HILL, PIPE, PONDS, TANK, VALVES, along, barYaw, heightAt, lerp, random, smooth, solids } from './level.js';
 import { bake, merge } from './living.js';
 import { ink } from './hollow/view.js';
 import { mark } from './lens.js';
@@ -38,8 +38,9 @@ export function buildSprings(scene, water, stream, { stone, cap, dark, glyph }) 
   { const g = group(still, [TANK.x, TANK.y, TANK.z]); add(g, cyl(1.5, 1.62, 1.5, 10), stone, [0, -.1, 0]); add(g, new T.TorusGeometry(1.34, .17, 5, 20), cap, [0, .68, 0], [PI / 2, 0, 0]); add(g, cyl(1.25, 1.25, .06, 14), dark, [0, .52, 0]); }
   const pool = add(scene, cyl(1.22, 1.22, .06, 16), mat('#6fd0cc', { rough: .3, glow: .25 }), [TANK.x, TANK.y + .56, TANK.z]); pool.castShadow = false;
   const bronze = mat('#b98a4e', { rough: .45, metal: .35, rim: .3 }), read = { value: 0 }, cut = VALVES.map(v => v.at);
+  // The bar on a valve lies along its own pipe when it is open, and across it when it is shut. So on a side pipe it stands the other way round than on the main one.
   const valves = VALVES.map((v, i) => {
-    add(still, cyl(.42, .55, .9, 8), stone, [v.x, v.y + .2, v.z]); add(still, cyl(.46, .46, .1, 8), cap, [v.x, v.y + .68, v.z]); const g = group(scene, [v.x, v.y + .73, v.z], 'valve'); add(g, cyl(.3, .34, .22, 6), bronze, [0, .1, 0]); add(g, box(.74, .08, .12, .02), bronze, [0, .25, 0]); const m = mark(g, [0, .3, 0], [-PI / 2, 0, 0], .34, 'valve' + i);
+    add(still, cyl(.42, .55, .9, 8), stone, [v.x, v.y + .2, v.z]); add(still, cyl(.46, .46, .1, 8), cap, [v.x, v.y + .68, v.z]); const stand = group(scene, [v.x, v.y + .73, v.z]); stand.rotation.y = barYaw(v); const g = group(stand, [0, 0, 0], 'valve'); add(g, cyl(.3, .34, .22, 6), bronze, [0, .1, 0]); add(g, box(.74, .08, .12, .02), bronze, [0, .25, 0]); const m = mark(g, [0, .3, 0], [-PI / 2, 0, 0], .34, 'valve' + i);
     // Its light runs from this valve on to the next one, or to the end of a side pipe
     const next = i === 3 ? 1 : i === 0 ? .8 : 0, way = v.end ? branch(v) : course(i === 3 ? v.at : 0, next), l = add(scene, merge([[trail(way, .2, .07).g, [0, 0, 0]], ...[...Array(Math.floor(way.length / 4))].map((_, k) => { const p = way[k * 4 + 2], q = way[Math.min(way.length - 1, k * 4 + 3)], a = Math.atan2(q[0] - p[0], q[1] - p[1]); return [new T.CircleGeometry(.26, 3), [p[0], heightAt(p[0], p[1]) + .1, p[1]], [-PI / 2, 0, a - PI / 2]]; })]), ink(read)); l.castShadow = false; l.renderOrder = 2;
     const wet = v.end && add(scene, new T.CircleGeometry(1.5, 14).rotateX(-PI / 2), mat('#4f8f8c', { rough: .15, glow: .1, id: 'leak' + i }), [v.end.x, heightAt(v.end.x, v.end.z) + .07, v.end.z]); if (wet) { wet.castShadow = false; wet.scale.setScalar(.01); }

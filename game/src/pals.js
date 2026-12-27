@@ -55,6 +55,9 @@ const PET = {
   lamplet: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5.5, gap: 0, hold: 4.5, won: 'It settled on ERIS\'s hand and dimmed a little, the way something does when it rests.' },
   cinderwing: { fly: true, offer: 'Hold out a hand', again: 'Hold out a hand', far: 5, gap: 0, hold: 4.5, won: 'It landed on ERIS\'s hand. It is as warm as a cup of tea.' },
 };
+// The rare ones that are only met hurt, see bay/hurts.js: once they are well, they come when ERIS says hello
+const RARE = { hopper: { small: true, gap: .7 }, hushowl: { gap: .95 }, foamgull: { small: true, gap: .85 }, thawgoose: { gap: 1 }, kitefinch: { small: true, gap: .7 }, rooftern: { small: true, gap: .8 } }; for (const id in RARE) Object.assign(RARE[id], { again: 'Say hello', far: 4.5, hold: 2.6 });
+export const kindOf = a => a.nursed ? a.hurt ? null : PET[a.id] || RARE[a.id] : PET[a.id];       // how ERIS meets an animal, or null: a hurt one has to be looked after first
 export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));
 
 // modelOf: the planet's models, to know how tall each animal is. kit holds the satchel. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
@@ -102,7 +105,7 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   // The sound emitter calls an animal over from far away. It waits by ERIS for a moment, long enough to be offered something.
   let called = null; const word = id => byId[id].name.toLowerCase(), release = () => { if (!called) return; if (called.a.call === called.spot) { called.a.call = null; called.a.wait = 2; } called = null; };
   function callOver(a, body) { release(); called = { a, t: 0, stay: 0, spot: { haste: 2.2 } }; aside(body); a.call = called.spot; sound.play('emit'); }
-  function aside(body) { const { a, spot } = called, c = PET[a.id], yaw = Math.atan2(a.x - body.x, a.z - body.z), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; called.yaw = yaw; Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
+  function aside(body) { const { a, spot } = called, c = kindOf(a), yaw = Math.atan2(a.x - body.x, a.z - body.z), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; called.yaw = yaw; Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
 
   return {
     // For the lessons: the closest wild animal that likes something ERIS carries, and the plants an item can be collected from now
@@ -111,10 +114,10 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
     friends, wild, won: () => tame.some(a => a.friend), get total() { return tame.length + nursed.length; }, nurse(list) { nursed.push(...list); },
     // A nursed animal of this kind goes back to the others as a friend. Returns what that means on its planet, or null when all of them are friends already. The first of a kind is left out, because some of those hold something that ERIS has to earn.
     adopt(id) { const a = tame.find(a => a.id === id && !a.friend && a.key !== `${id}0`); if (!a) return null; a.friend = true; friends.add(a.key); return onFriend?.(a) || ''; },
-    bond: t => !t.a || !t.a.nursed && !PET[t.id] ? '' : t.a.friend ? 'friend' : 'wild', save: () => ({ friends: [...friends] }), kinds: () => [...new Set(everyone().filter(a => a.friend).map(a => a.id))],
+    bond: t => !t.a || !t.a.nursed && !PET[t.id] ? '' : t.a.friend ? 'friend' : t.a.hurt ? 'hurt' : 'wild', save: () => ({ friends: [...friends] }), kinds: () => [...new Set(everyone().filter(a => a.friend).map(a => a.id))],
     // What can be done with a target, if anything
     useOf(t) {
-      const p = PICK[t?.id], c = PET[t?.id];
+      const p = PICK[t?.id], c = t?.a && kindOf(t.a);
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
         t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); kit.gain(p.item, p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
@@ -125,7 +128,7 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
     // Meeting an animal: ERIS holds out a hand, it comes over, and the two spend a moment together
     meet(thing, body) {
       if (called?.a === thing.at.a) called = null; else release();
-      const a = thing.at.a, c = PET[a.id], food = !a.friend && c.eats, small = c.small || !c.fly && a.size < .8;
+      const a = thing.at.a, c = kindOf(a), food = !a.friend && c.eats, small = c.small || !c.fly && a.size < .8;
       return { kind: 'meet', t: 0, stay: 0, thing, a, c, food, yaw: Math.atan2(a.x - body.x, a.z - body.z), gap: a.id === 'dewback' ? (small ? 1.22 : food ? c.gap : c.gap - .12) : c.gap, pose: c.fly ? 'perch' : small ? food ? 'low' : c.treat === 'wave' ? c.again.startsWith('Knock') ? 'knock' : 'wave' : 'reach' : food ? 'offer' : 'pet' };       // offer and reach are poses in eris.js, the others are in moves.js
     },
     // Returns true while the meeting goes on

@@ -19,6 +19,13 @@ export function chargeTimes(out) {
 // How far the roof and the ramp are open, and how far the mast on the roof is let down, 0 to 1. The mast goes down before the roof tips over, and comes up once it is shut.
 export const opening = (t, S) => ({ mast: span(t, 0, .4) - span(t, S.CLEAR + .6, S.CLEAR + 1.1), lid: span(t, .35, .95) - span(t, S.CLEAR, S.CLEAR + .6), ramp: span(t, 0, .8) - span(t, S.CLEAR, S.CLEAR + .7) });
 
+// How ERIS gets onto the ship's cradle from x, z away from its middle: straight at it, never backing off first. It hops from where it stands, or walks up from further away and hops without stopping.
+// hop: false if it already stands on the cradle. from: where it hops, or walks to. walk: metres until there. way and face: which way it walks and hops.
+export function mount(x, z) {
+  const r = Math.hypot(x, z), hop = r > .9, side = clamp(Math.atan2(x, z), -1.35, 1.35), R = !hop ? 0 : r < 1.6 ? Math.max(1, r) : 1.3, from = { x: Math.sin(side) * R, z: Math.cos(side) * R }, walk = Math.hypot(x - from.x, z - from.z), face = side + PI;       // side: the cradle's back is in the way further round
+  return { hop, from, walk: walk > .05 ? walk : 0, way: walk > .05 ? Math.atan2(from.x - x, from.z - z) : face, face: hop ? face : Math.atan2(-x, -z) };
+}
+
 // body stands where ERIS comes out again, in front of the pod. onFill(k): how full it is, 0 to 1
 export function makeCharge({ pod, works, body, me, cam, tall, pace, onFill }) {
   const { x: x0, y: y0, z: z0 } = land.base, LONG = Math.hypot(body.x - x0, body.z - z0 - RAMP.foot), away = Math.atan2(body.x - x0, body.z - z0 - RAMP.foot), S = chargeTimes(LONG), eye = new T.Vector3(), look = new T.Vector3(), q = new T.Quaternion(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0), mix = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k; let t = 0;
