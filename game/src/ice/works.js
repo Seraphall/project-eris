@@ -4,8 +4,10 @@ import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
 import { podModel } from '../waterworks.js';
-import { ARM, BASE, BOWL, CAGE, CAVE, EMBERS, ENGINE, RUIN, SLATE, SLED, VALLEYS, dome, frost, seal } from './level.js';
+import { ARM, BASE, BOWL, CAGE, CAVE, GAP, EMBERS, ENGINE, RISERS, RUIN, SLATE, SLED, VALLEYS, dome, frost, ridge, risers, seal } from './level.js';
 import { gust } from './heat.js';
+import { mark } from '../lens.js';
+import { rock } from '../areas/view.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, IDS = Object.keys(VALLEYS), ball = (r, d = 1) => new T.IcosahedronGeometry(r, d);
 const stone = () => mat('#5f6978', { rough: .9, rim: .25, pulse: true }), cap = () => mat('#aab4c2', { rough: .9, rim: .25, pulse: true }), copper = () => mat('#a8745a', { rough: .45, metal: .4, rim: .3 }), copperIn = () => mat('#7c5343', { rough: .5, metal: .4, rim: .2, double: true }), glyph = () => mat('#8fe6ff', { glow: 1 }), dark = () => mat('#2c333d', { rough: 1, rim: 0 }), white = () => mat('#f2f7ff', { rough: .9, rim: .25 });
@@ -85,7 +87,7 @@ function flameModel(g, y, size) {
   const q = add(g, geo, m, [0, y, 0]); q.frustumCulled = false; return { q, k };
 }
 
-export function buildWorks(scene, heat) {
+export function buildWorks(scene, heat, lift) {
   const found = [], still = group(scene, [0, 0, 0], 'masonry'), seen = (id, p, up, o) => { const t = { id, x: p.x, y: p.y + up, z: p.z, ...o }; found.push(t); return t; };
   // --- The ember well, and a hearth and a stack for every valley
   const glow = hot(1.3, 'well'), wg = group(scene, [EMBERS.x, EMBERS.y, EMBERS.z], 'emberwell'); wellModel(wg, glow); bake(wg); seen('emberwell', EMBERS, .8);
@@ -108,6 +110,9 @@ export function buildWorks(scene, heat) {
   const cg = group(scene, [CAVE.x, CAVE.y, CAVE.z], 'cave'); cg.rotation.y = CAVE.yaw; { const q = group(cg), rock = mat('#7f8a9a', { rough: .95, rim: .2 }), b = (x, y, z, w, h, d, t) => add(q, loft([[-d / 2, w * .8, h * .85, .2], [-d * .1, w, h, .25], [d / 2, w * .9, h * .92, .2]]), rock, [x, y, z], [0, t, 0]); b(-1.35, 1.2, 0, 1.2, 3.2, 2.1, .1); b(1.35, 1.15, 0, 1.2, 3.1, 2.1, -.12); b(0, 1.3, -.85, 2.4, 3.2, .9, 0); b(0, 2.95, -.05, 3.7, 1, 2.3, .05); add(q, box(2.2, .3, 1.6, .05), stone(), [0, -.02, .1]); add(q, ball(1, 1), white(), [0, 3.4, -.1]).scale.set(1.9, .28, 1.1); bake(q); }
   const inner = group(cg, [0, .1, -.12]); thawedModel(inner); bake(inner); const old = pane.clone(); old.onBeforeCompile = pane.onBeforeCompile; old.customProgramCacheKey = pane.customProgramCacheKey; old.color.set('#7fb2dc'); old.opacity = .93; const lump = group(cg, [0, -.1, .95], 'oldice'); add(lump, loft([[0, 2.3, 1, .25], [1, 2, .85, .22, .04], [2, 1.9, .8, .22], [2.75, 2, .9, .25, -.05]]), old, [0, 0, 0], [-PI / 2, 0, 0]);
   const words = seen('thawed', { x: CAVE.x + Math.sin(CAVE.yaw) * .4, y: CAVE.y, z: CAVE.z + Math.cos(CAVE.yaw) * .4 }, 1.2, { on: false });
+  // --- The ridge that shelters the high shelf, and the stepping stones in the gap: columns with a violet mark on top and on the side that faces the edge
+  rock(scene, ridge, mat('#7f8a9a', { rough: .95, rim: .2 }), 5); for (const s of [-1, 1]) add(scene, ball(1, 1), white(), [ridge.x, ridge.y1 - .15, ridge.z + s * 1.4]).scale.set(.75, .3, 1.7);
+  const columns = RISERS.map((p, i) => { const g = group(scene, [p.x, 0, p.z], 'riser'), q = group(g), h = p.y - GAP.y + 1.5; add(q, cyl(p.r * .8, p.r * .92, h, 8), stone(), [0, -h / 2 - .1, 0]); add(q, cyl(p.r, p.r * .86, .26, 8), cap(), [0, -.13, 0]); add(q, new T.TorusGeometry(p.r * .86, .05, 4, 8), copper(), [0, -.75, 0], [PI / 2, 0, 0]); bake(q); return { g, top: mark(g, [0, .015, 0], [-PI / 2, 0, 0], .8, 'riser' + i), side: mark(g, [-p.r * .86, -.48, 0], [0, -PI / 2, 0], .36, 'riserside' + i) }; });
   // --- Sparks over every fire
   const FIRES = [EMBERS, ...IDS.map(id => VALLEYS[id])], burn = { value: FIRES.map((_, i) => i ? 0 : 1) }, sp = new T.BufferGeometry(), rnd = random(12), at = [], which = []; FIRES.forEach((f, i) => { for (let n = 0; n < 22; n++) { at.push(f.x + (rnd() - .5) * 1.1, f.y + (i ? 1.1 : .6) + rnd() * 2.6, f.z + (rnd() - .5) * 1.1); which.push(i); } }); sp.setAttribute('position', new T.Float32BufferAttribute(at, 3)); sp.setAttribute('fire', new T.Float32BufferAttribute(which, 1));
   const base0 = FIRES.map((f, i) => f.y + (i ? 1.1 : .6)), sparks = new T.Points(sp, shader(`attribute float fire;uniform float uTime,burn[4],foot[4];varying float k;void main(){int i=int(fire+.5);vec3 p=position;float f=foot[i],u=mod(p.y-f+uTime*(.7+fract(p.x*9.)*.6),2.6)/2.6;p.y=f+u*2.6;p.x+=sin(uTime*1.7+position.z*9.+u*4.)*.3*u;p.z+=cos(uTime*1.4+position.x*9.+u*4.)*.3*u;k=burn[i]*(1.-u);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=min(9.,34./-m.z);gl_Position=projectionMatrix*m;}`, 'varying float k;void main(){vec2 p=abs(gl_PointCoord-.5);if(p.x+p.y>.5||k<.02)discard;gl_FragColor=vec4(1.,.62,.22,k);\n#include <colorspace_fragment>\n}', { burn, foot: { value: base0 } }, { blending: T.AdditiveBlending })); sparks.frustumCulled = false; scene.add(sparks);
@@ -128,6 +133,7 @@ export function buildWorks(scene, heat) {
       const cold = heat.sun === 'in' ? 0 : 1; level += ((cold ? 0 : 1) - level) * Math.min(1, dt * .6); needle.rotation.z = lerp(2, -1.9, level) + Math.sin(clock * 11) * .02 * level; dial.color.set('#8fe6ff').lerp(new T.Color(HOT), level); dial.emissive.copy(dial.color);
       caged.visible = heat.sun === 'in'; put.visible = heat.healed; caged.rotation.y = put.rotation.y = clock * .5; put.position.y = BOWL.y + 1.02 + Math.sin(clock * 1.1) * .06; sunny.emissiveIntensity = 1.7 + Math.sin(clock * 1.3) * .15;
       if (heat.sun === 'in') spot.set(CAGE.x, CAGE.y, CAGE.z); else if (heat.healed) spot.copy(put.position); else if (w.held) w.held.getWorldPosition(spot); halo.position.copy(spot); halo.material.uniforms.px.value = h * (pixels || 1); halo.material.uniforms.k.value = (heat.sun === 'in' ? .25 + .3 * open : heat.healed ? .75 : .55) * (.7 + night * .4);
+      columns.forEach((c, i) => { const s = lift.s[i], k = s.on ? .5 + .5 * Math.min(1, s.k * 2) : s.k * .4; c.g.position.y = risers[i].y1; c.top.set(k, clock + i); c.side.set(k, clock + i); });
       melted = clamp(melted + (w.door ? dt / 2.6 : -9)); lump.scale.set(1 - melted * .35, Math.max(.01, 1 - smooth(0, 1, melted)), 1 - melted * .5); lump.visible = melted < 1; frost.off = melted > .7; words.on = melted > .7;
       shake = Math.max(0, shake - dt); const grip = smooth(0, .8, shake) * smooth(3.4, 2.5, shake); arm.fingers.forEach(({ f, t }) => { f.rotation.z += (.35 + grip * .35 - f.rotation.z) * Math.min(1, dt * 5); t.rotation.z += (.75 + grip * .5 - t.rotation.z) * Math.min(1, dt * 5); });
       opened += Math.sign(deployed - opened) * Math.min(Math.abs(deployed - opened), dt / 3.2); base(clamp(opened), clock, w.lid); dome.off = opened < .5;

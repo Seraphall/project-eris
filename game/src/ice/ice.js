@@ -2,19 +2,21 @@
 // ../play.js runs it; this file says what is in it and what happens there.
 import * as T from 'three';
 import { ICEWORLD } from '../entries.js';
-import { closest } from '../guide.js';
+import { WAITS, closest, stuck } from '../guide.js';
 import { makeClock } from '../clock.js';
 import { smooth } from '../level.js';
 import { sound } from '../sound.js';
-import { ARM, BOWL, CAVE, EMBERS, ICE, ICE_LAND, LAKE, VALLEYS, heightAt, ice as sheet, windOf } from './level.js';
+import { ARM, BOWL, CAVE, DRIFT, EMBERS, ICE, ICE_LAND, LAKE, LANDING, VALLEYS, gale, heightAt, ice as sheet, windOf } from './level.js';
+import { makeRisers } from './gap.js';
 import { makeHeat } from './heat.js';
+import { buildSnow } from './snow.js';
 import { bareAt, carryWarm, setWarm, warmAt } from './flora.js';
 import { buildWorld } from './world.js';
 import { buildCarry, buildWorks } from './works.js';
 import { buildLife, modelOf } from './life.js';
 import { makeVoices } from './voices.js';
 
-const IDS = Object.keys(VALLEYS), NAME = { west: 'pine wood', east: 'lake shore', north: 'high shelf' };
+const IDS = Object.keys(VALLEYS), NEEDS = { west: '', east: 'emitter', north: 'light' }, NAME = { west: 'pine wood', east: 'lake shore', north: 'high shelf' };
 const WOKE = { west: 'The snow around the fire is gone, and flowers that were only waiting are coming up through the rest of it.', east: 'The lake is open water again, with a little ice adrift on it. One of the boulders on the shore just stretched its neck.', north: 'The air over the shelf is still, and the light has brought cinderwings.' };
 
 export const ice = {
@@ -23,7 +25,7 @@ export const ice = {
   gauges: { names: { west: 'Wood', east: 'Lake', north: 'Shelf', ember: 'Ember' }, path: 'M12.6 2.5C13.4 7 19.8 9.8 19.8 17A7.8 8 0 0 1 4.2 17C4.2 13.4 6 11.8 7 9.2C8.4 10.2 8.9 11.3 9 12.6C11.4 10.3 12.8 6.7 12.6 2.5Z', colour: '#ffab5e' },       // flames that fill as the valleys thaw, and one for what is in ERIS's hand, until nothing is left to carry
   portraits: { Plant: '#cfe2ef', Animal: '#c6d8ea', 'Ancient machine': '#aebfd0', 'Ancient writing': '#46506a' },
   reach: { rimepine: 7, emberwell: 5, hearth: 5.5, chillstack: 9, engine: 8, sunbowl: 5, sunsled: 6, fifth: 5, liftarm: 6, mufflox: 6.5, cinderwing: 6, bellyskid: 8, slumberback: 7 },
-  size: { rimepine: [1, 3.8, 1.4], emberwell: [1, .5, .8], hearth: [.95, 1, 1.1], chillstack: [1.4, 3.2, 2.5], engine: [2.8, 2.8, 2], sunbowl: [.9, .5, .7], sunsled: [1.3, .5, .7], fifth: [.6, .5, .8], liftarm: [1.1, 1.6, 1.3], thawed: [.8, 1, 1], 'old-ice': [.9, 1.2, .9], 'old-ice-shut': [.9, 1.2, .9], mufflox: [.85, .5, .9], pipfox: [.4, .25, .3], cinderwing: [.35, .2, .2], bellyskid: [.35, .3, .3], slumberback: [1.2, .5, .7], wakebloom: [.35, .5, .3] },
+  size: { rimepine: [1, 3.8, 1.4], emberwell: [1, .5, .8], hearth: [.95, 1, 1.1], chillstack: [1.4, 3.2, 2.5], engine: [2.8, 2.8, 2], sunbowl: [.9, .5, .7], sunsled: [1.3, .5, .7], fifth: [.6, .5, .8], liftarm: [1.1, 1.6, 1.3], thawed: [.8, 1, 1], 'old-ice': [.9, 1.2, .9], 'old-ice-shut': [.9, 1.2, .9], mufflox: [.85, .5, .9], pipfox: [.4, .25, .3], cinderwing: [.35, .2, .2], bellyskid: [.35, .3, .3], slumberback: [1.2, .5, .7], wakebloom: [.35, .5, .3], drift: [1.6, 1, 1.1], 'drift-shut': [1.6, 1, 1.1], risers: [1.4, .8, 1] },
   dome: { green: '#dbe8f0', places: {
     rimepine: [0, 0, .33], emberbud: [.5, .95, .95], frostlace: [2.2, .95, .85], wakebloom: [3.5, 1, .62], hearthmoss: [5, 1.05, .9],
     emberwell: [1.25, 1.72, .3], hearth: [1.95, 1.78, .27], chillstack: [2.65, 1.75, .13], engine: [3.4, 1.66, .125], sunbowl: [4.1, 1.8, .33], sunsled: [4.75, 1.74, .19], fifth: [5.35, 1.82, .4], liftarm: [5.95, 1.74, .17], thawed: [.35, 1.82, .28],
@@ -32,15 +34,16 @@ export const ice = {
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. It is cold here, and the only warm spot is just up ahead.', complete: 'ERIS has met everything that lives in the snow, and everything that waited under it.' },
 
   async build({ scene, eris, saved, breathe }) {
-    const heat = makeHeat(IDS, ['east']), sky = makeClock({ time: saved.time ?? .22 }), coils = new Set((Array.isArray(saved.coils) ? saved.coils : []).filter(id => IDS.includes(id))); heat.load(saved.heat); let spread = heat.healed ? 160 : 0;      // coils: stacks that have given up a cold coil
-    const world = buildWorld(scene); await breathe(); const works = buildWorks(scene, heat); await breathe(); const life = buildLife(scene, heat, world.found), voices = makeVoices({ heat, life }), targets = [...world.found, ...works.found, ...life.found]; await breathe();
-    works.door = !!saved.door; const carry = buildCarry(scene, eris); works.held = carry.sun; let first = null, lost = 0, since = 9, blast = 0, reach = 0, shook = false, felt = 0, blew = [0, 1];       // felt, blew: how much wind gets to what ERIS carries, and which way it goes
+    const heat = makeHeat(IDS, ['east'], ['east']), sky = makeClock({ time: saved.time ?? .22 }), coils = new Set((Array.isArray(saved.coils) ? saved.coils : []).filter(id => IDS.includes(id))); heat.load(saved.heat); let spread = heat.healed ? 160 : 0;      // coils: stacks that have given up a cold coil
+    const lift = makeRisers(), world = buildWorld(scene); await breathe(); const works = buildWorks(scene, heat, lift), snow = buildSnow(scene, !heat.buried.east); await breathe(); const life = buildLife(scene, heat, world.found), voices = makeVoices({ heat, life }), targets = [...world.found, ...works.found, ...life.found]; await breathe();
+    works.door = !!saved.door; const carry = buildCarry(scene, eris); works.held = carry.sun; let first = null, lost = 0, since = 9, blast = 0, reach = 0, shook = false, felt = 0, blew = [0, 1], rose = false, folded = 0;       // felt, blew: how much wind gets to what ERIS carries, and which way it goes
+    const heap = { x: DRIFT.x, y: DRIFT.y + 1.3, z: DRIFT.z }, brink = { x: LANDING.x + 1, y: LANDING.y + .6, z: LANDING.z };
     works.ready();
     const melt = () => heat.healed ? smooth(26, 40, spread) : heat.warm.east, health = () => heat.healed ? 1 : IDS.reduce((k, id) => k + heat.warm[id], 0) / 4, lake = () => { sheet.off = melt() > .6; };
     const free = () => !heat.healed && heat.sun === 'in' && !heat.ember && !heat.open, fires = () => [EMBERS, ...IDS.filter(id => heat.lit[id]).map(id => VALLEYS[id])];
     function pick(ui, feel) { heat.take(); sound.play('ember'); feel('surprised', 1.6, .3); if (!saved.told) { saved.told = true; ui.tell('Hot, and cooling', 'An ember keeps its heat for a while in still air, and loses it in seconds in the wind. The snow around ERIS melts as long as it is warm.', { sec: 9 }); } }
     return {
-      nature: { alive: (x, z) => warmAt(x, z, true) }, heat, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
+      nature: { alive: (x, z) => warmAt(x, z, true) }, heat, snow, lift, world, sky, sun: world.sun, pod: works.pod, works, life, targets,
       settle() { setWarm(heat.warm, BOWL, spread); lake(); }, health, save: () => ({ time: sky.time, heat: heat.save(), coils: [...coils], door: works.door, told: !!saved.told }),
       waterAt: (x, z) => sheet.off && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1.8 && heightAt(x, z) < ICE - .05 ? ICE - .05 : -99,
       ground: (x, z) => !sheet.off && heightAt(x, z) < ICE && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1 ? 'ice' : bareAt(x, z) < .5 ? 'snow' : 'grass',
@@ -50,9 +53,12 @@ export const ice = {
       uses: ({ me, body, feel, kit, ui, store }) => {
         const up = () => !!me.deployed, of = id => targets.find(t => t.id === id);
         return [
-          ...IDS.map(id => ({ text: 'Light the hearth', at: works.hearth(id), r: 2.6, on: () => up() && heat.ember > 0 && !heat.lit[id], run() {
+          ...IDS.map(id => ({ text: 'Light the hearth', at: works.hearth(id), r: 2.6, on: () => up() && heat.ember > 0 && !heat.lit[id] && !heat.buried[id] && !(id === 'east' && snow.falling), run() {
             heat.light(id); sound.play('catch', { at: VALLEYS[id] }); feel('love', 4, .8); const n = heat.count; ui.tell(`The ${NAME[id]} is thawing`, `The hearth has caught, and the stack has stopped. ${WOKE[id]}${n === 3 ? ' Far off in the north, a sheet of ice just broke.' : ''}`, { sec: n === 3 ? 12 : 9 }); sound.play('thaw', { wait: .6 }); if (n === 3) sound.play('shatter', { wait: 2.2 });
           } })),
+          { text: 'Play a deep note', only: 'drift', at: heap, r: 5.5, on: () => up() && heat.buried.east && kit.has('emitter'), run() { heat.sweep('east'); sound.play('emit', { pitch: .4 }); sound.play('thaw', { wait: .5, pitch: .5 }); sound.play('raise', { wait: 1.1, pitch: .5 }); snow.start(); feel('surprised', 3.4, .6); ui.tell('The shelf comes down', 'One long, low note, and the snow above the shore lets go. It sweeps the hearth clean on its way past, and ends up as a wall against the wind.', { sec: 10 }); store(); } },
+          { text: 'Look at the drift', only: 'drift-shut', at: { ...heap }, r: 4.2, on: () => up() && heat.buried.east && !kit.has('emitter'), run() { feel('confused', 2.6, .4); ui.tell('Under the snow', `A hearth is buried in here, and digging only makes more slide in${kit.has('heat') ? ', and so does melting' : ''}. A heavy shelf of snow hangs on the slope above. It trembles when the stack howls: a low sound, held for long enough, might bring it all down at once.`, { sec: 11 }); } },
+          { text: 'Look into the gap', only: 'risers', at: brink, r: 2.8, on: () => up() && !heat.lit.north && !kit.has('light'), run() { feel('confused', 2.6, .4); ui.tell('Too wide to jump', 'Old stepping stones lie at the bottom, each with the same mark on it: a ring that isn\'t closed, around a dot. They look as if they could rise. They are waiting for a light, and an ember is not the right kind.', { sec: 11 }); } },
           { text: 'Take an ember', at: of('emberwell'), r: 2.7, on: () => up() && free(), run() { pick(ui, feel); } },
           ...IDS.map(id => ({ text: 'Take an ember', at: works.hearth(id), r: 2.6, on: () => up() && heat.lit[id] && free(), run() { pick(ui, feel); } })),
           // With a heat core an ember never goes cold by itself, so there has to be a way to get both hands free again
@@ -65,11 +71,12 @@ export const ice = {
           { text: 'Take its hand', at: of('liftarm'), r: 2.4, on: () => up() && ui.log.has('liftarm') && body.y > ARM.y - .5, run() { works.grasp(); sound.play('servo', { pitch: .4 }); feel('love', 4, 1.2); if (!shook) { shook = true; setTimeout(() => ui.tell('A careful grip', 'The big fingers close around ERIS\'s, wait, and let go. Nothing else on this tower still moves.', { sec: 9 }), 1500); } } },
         ];
       },
-      goal({ ui, every, missing }) {
-        const has = id => ui.log.has(id), n = heat.count, cold = () => IDS.filter(id => !heat.lit[id]).map(works.hearth);
+      goal({ ui, kit, every, missing }) {
+        const has = id => ui.log.has(id), n = heat.count, open = IDS.filter(id => !heat.lit[id] && (!NEEDS[id] || kit.has(NEEDS[id]))), cold = () => open.map(works.hearth);
         if (heat.healed) return ui.log.size === ICEWORLD.length ? 'Hoarfell is awake, and the log is complete.' : [`Hoarfell is awake. Finish the log: ${ui.log.size} of ${ICEWORLD.length}.`, missing];
         if (heat.sun === 'held') return ['Find a place that was made to hold a sun. Try the stepped ruins.', () => every('sunbowl')];
         if (heat.open) return ['Every hearth is burning. The ice on the winter engine has let go, far in the north.', () => [works.take]];
+        if (stuck(NEEDS, heat.lit, kit)) return [WAITS];
         if (heat.ember) return [`Carry the ember to a cold hearth, out of the wind: ${n} of 3 burning.`, cold];
         if (n) return [`Light every hearth: ${n} of 3 burning.`, cold];
         if (has('hearth')) return ['Bring something hot to a hearth.', () => every('emberwell')];
@@ -80,9 +87,12 @@ export const ice = {
       lead({ ui, body }) { if (['emberwell', 'hearth', 'chillstack', 'engine'].some(id => ui.log.has(id)) || heat.count || heat.ember) return null; return { at: first = closest(targets, 'emberwell', body, first), by: 'scan' }; },
       meters: ({ ui }) => ui.log.has('hearth') || heat.count || heat.ember ? heat.healed ? { west: 1, east: 1, north: 1 } : { ...heat.warm, ember: heat.sun === 'held' ? 1 : heat.ember } : null,
       step(dt, { ui, body, feel, kit }) {
+        gale.k = heat.wind('north'); lift.step(dt, body, kit.has('light')); snow.update(dt); if (snow.push(body.x, body.z)) { body.vx = -6.5; body.vz = 2.5; body.grip = null; }
+        if (!rose && !heat.lit.north && lift.s.some(s => s.k > .3)) { rose = true; sound.play('raise', { at: LANDING }); feel('love', 3, .4); ui.tell('They know this light', 'The marks on the stones wake up in the light of the scanner, and the stones rise. They only stay up while it shines on them.', { sec: 9 }); }
+        folded -= dt; if (gale.hit) { gale.hit = false; if (folded < 0) { folded = 12; ui.tell('Too much wind', 'The stack blows right over the high shelf, and the wind folds the glider at once.', { sec: 6 }); } }
         let wind = 0; for (const id of IDS) { const w = windOf(id, body.x, body.z) * heat.wind(id); if (w > wind) { wind = w; blew = VALLEYS[id].stack.dir; } } if (life.lee(body)) wind = 0; felt = wind;
         const fire = fires().some(f => Math.hypot(f.x - body.x, f.z - body.z) < 2.8), north = windOf('north', body.x, body.z) > 0;
-        if (heat.step(dt, { wind, fire, keep: kit.has('heat') })[0]) { sound.play('fizzle'); feel('speechless', 2.4, .3); lost++; const windy = wind > .2; ui.tell('The ember went cold', !windy ? 'It took too long. A burning hearth gives embers too, and may be closer than the well.' : north ? `There is nothing up here to hide behind${lost > 1 ? '. Something large and woolly would have to come along' : ', and too much open ground to cross'}.` : 'The wind took it. Look for places where the streaks of snow break, and wait there between gusts.', { sec: 8 }); }
+        if (heat.step(dt, { wind, fire, keep: kit.has('heat') })[0]) { sound.play('fizzle'); feel('speechless', 2.4, .3); lost++; const windy = wind > .2; ui.tell('The ember went cold', !windy ? 'It took too long. A burning hearth gives embers too, and may be closer than the well.' : north ? `The stack blows over all of this${lost > 1 ? '. Something large and woolly could walk on the windy side' : ''}. Only a strip in the shadow of the ridge stays calm, from the shelf all the way to the west.` : 'The wind took it. Look for places where the streaks of snow break, and wait there between gusts.', { sec: 8 }); }
         if (heat.healed && (since += dt) > .8) spread = Math.min(160, spread + dt * 12); setWarm(heat.warm, BOWL, spread); lake();
       },
       // Everything that moves by itself
