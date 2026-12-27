@@ -78,15 +78,13 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   hearts.frustumCulled = false; hearts.visible = false; scene.add(hearts);
   const love = (a, n) => { for (let i = 0; i < n; i++) puffs[next++ % N] = { life: 1 + i * .22, x: a.x + (Math.random() - .5) * .5, y: a.target.y + .2, z: a.z + (Math.random() - .5) * .5, k: .1 + Math.random() * .06 }; };
 
-  // Friends carry a small heart over their heads, and wild ones don't. It has a pale edge, to stand out from pink wings and from snow.
-  const FAR = 30, tops = {}, topOf = id => tops[id] ??= new T.Box3().setFromObject(modelOf(id).g).max.y, badge = [[1.3, -.02, '#fff4ea'], [1, 0, '#ff5f87']].map(([k, z, c]) => { const g = new T.ShapeGeometry(shape, 5).scale(k, k, 1).translate(0, -.06 * (k - 1), z), n = g.attributes.position.count, q = new T.Color(c); g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: n }, () => [q.r, q.g, q.b]).flat(), 3)); return g; });
-  const marks = new T.InstancedMesh(mergeGeometries(badge), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), tame.length); marks.name = 'friends'; marks.frustumCulled = false; marks.visible = false; scene.add(marks); let clock = 0;
-  function mark(dt, camera, body, hide) {
-    clock += dt; let n = 0; if (!hide) for (const a of tame) {
-      if (!a.friend || !a.on || !a.g.visible) continue; const { x, y, z } = a.g.position, s = a.g.scale.y, k = Math.min(1, s * 2) * Math.min(1, Math.max(0, (FAR - Math.hypot(x - body.x, z - body.z)) / 6)); if (k < .02) continue;
-      M.compose(at.set(x, y + topOf(a.id) * s + .2 + Math.sin(clock * 1.8 + a.seed) * .025, z), camera.quaternion, S.setScalar(.13 * k)); marks.setMatrixAt(n++, M);
-    }
-    marks.count = n; marks.visible = n > 0; marks.instanceMatrix.needsUpdate = true;
+  // A friend shows a small heart over its head while it is the target, and a wild animal doesn't. It has a pale edge, to stand out from pink wings and from snow.
+  const tops = {}, topOf = id => tops[id] ??= new T.Box3().setFromObject(modelOf(id).g).max.y, badge = [[1.3, -.02, '#fff4ea'], [1, 0, '#ff5f87']].map(([k, z, c]) => { const g = new T.ShapeGeometry(shape, 5).scale(k, k, 1).translate(0, -.06 * (k - 1), z), n = g.attributes.position.count, q = new T.Color(c); g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: n }, () => [q.r, q.g, q.b]).flat(), 3)); return g; });
+  const heart = new T.Mesh(mergeGeometries(badge), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); heart.name = 'friend'; heart.visible = false; scene.add(heart); let clock = 0, over = null, grown = 0;
+  function mark(dt, camera, target) {
+    clock += dt; const now = target?.a?.friend && target.a.on ? target.a : null; if (now && now !== over) { over = now; grown = 0; }
+    grown = Math.min(1, Math.max(0, grown + (now ? dt : -dt) * 6)); heart.visible = grown > 0 && over.g.visible; if (!heart.visible) return;
+    const { x, y, z } = over.g.position; heart.position.set(x, y + topOf(over.id) * over.g.scale.y + .2 + Math.sin(clock * 1.8) * .025, z); heart.quaternion.copy(camera.quaternion); heart.scale.setScalar(.13 * grown * Math.max(1, heart.position.distanceTo(camera.position) / 9));       // far away it stays big enough to see
   }
 
   // What the animal says when it gets here
@@ -134,9 +132,9 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
       }
       return m.stay > c.hold ? end() : true;
     },
-    // hide: a cinematic plays
-    update(dt, camera, body, hide) {
-      mark(dt, camera, body, hide);
+    // target: what ERIS is targeting
+    update(dt, camera, body, target) {
+      mark(dt, camera, target);
       if (called) { const { a } = called; called.t += dt; if (!a.on || a.call !== called.spot) called = null; else { aside(body); if (a.near && !called.stay) sound.play(a.id, { at: a, treat: true }); if (a.near || called.stay) called.stay += dt; if (called.stay > STAY || !called.stay && called.t > COME) release(); } }
       // Picked plants grow back once ERIS has moved on
       for (let i = bare.length; i--;) { const t = bare[i]; if ((t.bare -= dt) < 1) { t.bare = 1; if (Math.hypot(t.x - body.x, t.z - body.z) > 9) { t.bare = 0; t.pick(true); bare.splice(i, 1); } } }
