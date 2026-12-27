@@ -74,7 +74,7 @@ export function buildLife(scene, calls, plants) {
   spawn('knockshell', HERDS.coast.knockshell, i => ({ x: COVES.flats.x + Math.cos(i * 1.3) * 6.5, z: COVES.flats.z + 2 + Math.sin(i * 1.3) * 5, size: .9 + rnd() * .5 }));
   const ids = Object.keys(COVES); spawn('thrumble', HERDS.coast.thrumble, i => { const c = COVES[ids[i % 3]], mine = blooms.filter(b => Math.hypot(b.x - c.x, b.z - c.z) < c.r); return { cove: ids[i % 3], blooms: mine, x: c.x, z: c.z, y: 3, on: false, show: 0, size: 1 + rnd() * .35 }; });
   spawn('tidestilt', 3, i => ({ x: [-41, -20, -38][i], z: [-15, -19.5, -22][i], size: [1, .92, .7][i] }));
-  spawn('silverskip', 3, i => { const [x, z] = [[1.5, -25], [16.5, -30], [-16, -26]][i]; return { x, z, y: 0, on: false, show: 0, yaw: i * 2 }; });
+  spawn('silverskip', 3, i => { const [x, z] = [[-.5, -25], [16.5, -30], [-16, -26]][i]; return { x, z, y: 0, led: true, on: false, show: 0, yaw: i * 2 }; });
 
   const free = (x, z, pad) => !solids.some(q => q.kind !== 'slab' && covers(q, x, z, pad)) && Math.hypot(x, z) < 47, wet = (x, z) => heightAt(x, z) > -.55;
   const pick = (a, x, z, r0, r1, pad, ok = wet) => { for (let i = 0; i < 9; i++) { const w = Math.random() * 6.283, r = r0 + Math.random() * (r1 - r0), X = x + Math.cos(w) * r, Z = z + Math.sin(w) * r; if (free(X, Z, pad) && ok(X, Z)) { a.tx = X; a.tz = Z; return; } } };

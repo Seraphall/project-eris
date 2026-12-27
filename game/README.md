@@ -108,6 +108,10 @@ Its marks are chosen in `src/waymarks.js`: the base, the places a planet is heal
 
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
+## Room for the animals
+
+Each planet's own code moves the middle of its animals. `src/berth.js` keeps the rest of them, from nose to tail, out of trees, rocks, walls, low branches and each other: it measures how much room an animal takes on its own model, and moves and turns it aside. That works for every animal that goes through `pose()` in `src/lively.js`, so a new one needs nothing. It leaves an animal alone while ERIS feeds or pets it; for that, `src/pals.js` has ERIS turn to where the whole animal has room. Mark an animal `led` when it keeps to a path or a perch of its own. Only solids count, so scenery that should not be walked through needs one.
+
 ## The wildlife bay
 
 ERIS can walk onto the bay's deck. Friends rest there, each in a place that suits them. The rules are in `src/bay/rules.js` and the parts outside the bay in `src/bay/field.js`.

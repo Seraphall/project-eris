@@ -69,7 +69,7 @@ export function buildLife(scene, tide) {
   spawn('tilecrab', HERDS.city.tilecrab, i => ({ ...(i < 5 ? town([-.3, .75, -.75, 1.45, .15][i], [33, 34, 23, 22, 12][i]) : { x: -4, z: -26 }), size: .9 + rnd() * .4 }));
   spawn('gardenback', HERDS.city.gardenback, i => i ? { ...town(2.05, 23.6), size: .85, sleep: 0 } : { x: CHAIN.x, z: CHAIN.z, yaw: -1.2, size: 1, sleep: tide.moved ? 0 : 1 });
   spawn('lamplet', HERDS.city.lamplet, i => ({ ...(i < 6 ? town(i * 1.05 - .5, 14 + (i % 3) * 9) : { x: (i - 6.5) * 9, z: -18 }), y: 3, size: 1 + rnd() * .6 }));
-  spawn('threadfin', 3, i => ({ ...[{ x: MOUTH.x, z: MOUTH.z, r: 4.6 }, { x: -9, z: -24, r: 5 }, { x: 11, z: -27, r: 6 }][i], y: -5, turn: i % 2 ? -1 : 1 })); for (const a of all) if (a.id === 'threadfin') a.c = { ...a.home };
+  spawn('threadfin', 3, i => ({ ...[{ x: MOUTH.x, z: MOUTH.z, r: 3.3 }, { x: -9, z: -24, r: 2.8 }, { x: 11, z: -25.6, r: 2.8 }][i], y: -5, led: true, turn: i % 2 ? -1 : 1 })); for (const a of all) if (a.id === 'threadfin') a.c = { ...a.home };
 
   const free = (x, z, pad) => !solids.some(q => !q.off && !q.clear && q.kind !== 'pod' && covers(q, x, z, pad)) && Math.hypot(x, z) < 50 && !inWell(x, z);
   const pick = (a, x, z, r0, r1, pad, ok = () => true) => { for (let i = 0; i < 9; i++) { const w = Math.random() * 6.283, r = r0 + Math.random() * (r1 - r0), X = x + Math.cos(w) * r, Z = z + Math.sin(w) * r; if (free(X, Z, pad) && ok(X, Z)) { a.tx = X; a.tz = Z; return; } } };
