@@ -62,6 +62,14 @@ export const MACHINES = {
   slate: slateModel, barge: bargeModel, sunk: sunkModel, ear(g) { earModel(g); }, catchring: ringModel, tally(g) { tallyModel(g); add(g, box(1.6, .3, .7, .04), stone(), [0, 0, 0]); },
 };
 
+// Old blue ice around the foot of the cold stone, and rings that glow as it warms up. Returns set(warmth, dt), which shows how warm it is.
+function chillModel(scene, s) {
+  const g = group(scene, [s.x, s.y, s.z], 'chill'), ice = mat('#a9dcf5', { rough: .15, rim: .8, glow: .12, id: 'stone-ice' }), hot = mat('#ff7a3c', { glow: 0, id: 'stone-hot' }), shards = [...Array(9)].map((_, i) => { const a = i / 9 * PI * 2, h = .5 + (i * 5 % 4) * .22, m = add(g, cyl(.02, .15, h, 5), ice, [Math.cos(a) * .47, h * .4, Math.sin(a) * .47], [Math.sin(a) * .3, a, -Math.cos(a) * .3]); return m; }), coat = add(g, cyl(.4, .5, .42, 7), ice, [0, .3, 0]);
+  const rings = [.86, 1.36, 1.84].map(y => { const m = add(g, new T.TorusGeometry(.4, .028, 4, 6), hot, [0, y, 0], [PI / 2, 0, 0]); m.castShadow = false; return m; });
+  return k => { const cold = 1 - smooth(0, .55, k); for (const m of shards) m.scale.setScalar(.25 + .75 * cold); coat.scale.set(.88 + .12 * cold, 1, .88 + .12 * cold); ice.emissiveIntensity = .05 + .15 * cold; hot.emissiveIntensity = k * k * 2.4; hot.color.set('#3a4650').lerp(HOT, Math.min(1, k * 1.2)); rings.forEach((m, i) => { m.scale.setScalar(k > .7 ? 1.06 + .05 * i : 1); }); };
+}
+const HOT = new T.Color('#ff7a3c');
+
 export function buildWorks(scene, calls) {
   const found = [], still = group(scene, [0, 0, 0], 'masonry'), byNote = (id, n) => { const m = lampOf(n, id); m.emissiveIntensity = .1; return m; }, dim = new T.Color('#4a5256');
   const glow = (m, note, k) => { m.color.set(NOTE[note].colour).lerp(dim, .8 * (1 - Math.min(1, k))); m.emissive.set(NOTE[note].colour); m.emissiveIntensity = k * 1.7; };
@@ -71,8 +79,8 @@ export function buildWorks(scene, calls) {
     return [id, { g, lamps, broken, bowls: bowls.map(b => ({ b, y: b.position.y })), target, hush: 1 - calls.loud[id] }];
   }));
   // --- Stones
-  const stones = STONES.map(s => { const g = group(scene, [s.x, s.y, s.z], 'stone'), key = s.cove + s.i, lamps = [0, 1, 2].map(n => byNote(key, n)), crown = mat('#bfffd0', { glow: .1, id: 'crown' + key }); g.rotation.y = s.x * 3; stoneModel(g, n => lamps[n], crown); bake(g); const target = { id: 'stone', key, cove: s.cove, i: s.i, x: s.x, y: s.y + 1.15, z: s.z }; found.push(target); return { ...s, lamps, crown, target, beat: 0 }; });
-  const far = Object.fromEntries(Object.entries(COVES).map(([id, c]) => [id, [...c.stones, ...(c.code.length > c.stones.length ? [[SLAB.x, SLAB.z]] : [])].map(([x, z]) => Math.hypot(x - c.horn.x, z - c.horn.z))]));       // how far the call travels to each stone
+  const stones = STONES.map(s => { const g = group(scene, [s.x, s.y, s.z], 'stone'), key = s.cove + s.i, lamps = [0, 1, 2].map(n => byNote(key, n)), crown = mat('#bfffd0', { glow: .1, id: 'crown' + key }); g.rotation.y = s.x * 3; stoneModel(g, n => lamps[n], crown); bake(g); const target = { id: 'stone', key, cove: s.cove, i: s.i, x: s.x, y: s.y + 1.15, z: s.z }; found.push(target); return { ...s, lamps, crown, target, beat: 0, chill: calls.isCold(s.cove, s.i) ? chillModel(scene, s) : null }; });
+  const far = Object.fromEntries(Object.entries(COVES).map(([id, c]) => [id, [...c.stones, ...(c.code.length > c.stones.length ? [[SLAB.x, SLAB.z]] : [])].map(([x, z]) => Math.hypot(x - c.horn.x, z - c.horn.z)).map((d, i, all) => Math.max(...all.slice(0, i + 1)) + (i && d < all[i - 1] ? 1 : 0))]));       // how far the call travels to each stone
   // --- The flat rock where the deep note belongs, with the horn's widest ring cut into it
   { const g = group(still, [SLAB.x, SLAB.y, SLAB.z], 'slab'); add(g, cyl(SLAB.r, SLAB.r + .25, 1, 9), stone(), [0, -.5, 0]); } const ring = lampOf(DEEP, 'slab'), rim = add(scene, new T.TorusGeometry(1.15, .05, 4, 28), ring, [SLAB.x, SLAB.y + .02, SLAB.z], [PI / 2, 0, 0]); rim.castShadow = false;
   // --- Sand mirror, tuned to the horn on the flats
@@ -108,7 +116,7 @@ export function buildWorks(scene, calls) {
         const d = far[id], f = q.front; let r = 0; if (f >= 0) { const i = Math.min(d.length - 1, Math.floor(f)); r = lerp(d[i], d[i + 1] ?? d[i] + 2.4, f - i); } else if (f > -1) r = d[0] * clamp(1 + f * BEAT / .7);
         holdRing(n, at.x, at.z, r, r > .3 && f < d.length ? .75 * smooth(d.length, d.length - .5, f) : 0);
       });
-      for (const s of stones) { s.beat = Math.max(0, s.beat - dt / BEAT); const note = calls.notes[s.cove][s.i], still = calls.quiet[s.cove], ok = still || calls.right[s.cove][s.i]; s.lamps.forEach((m, n) => glow(m, n, n === note ? (still ? .45 : .55) + s.beat * .7 : .02)); s.crown.emissiveIntensity += ((ok ? 1.6 : .05) - s.crown.emissiveIntensity) * Math.min(1, dt * 10); }
+      for (const s of stones) { s.chill?.(calls.heat[s.cove]); s.beat = Math.max(0, s.beat - dt / BEAT); const note = calls.notes[s.cove][s.i], still = calls.quiet[s.cove], ok = still || calls.right[s.cove][s.i]; s.lamps.forEach((m, n) => glow(m, n, n === note ? (still ? .45 : .55) + s.beat * .7 : .02)); s.crown.emissiveIntensity += ((ok ? 1.6 : .05) - s.crown.emissiveIntensity) * Math.min(1, dt * 10); }
       const sung = calls.now.cliffs, deep = sung.answer === 3 && calls.noteOf('cliffs', 3) === DEEP ? 1 - sung.k : 0; glow(ring, DEEP, calls.quiet.cliffs ? .5 : .3 + deep + (sung.call === 3 ? .5 : 0));
       // Sand dances only while the horn on the flats is calling
       const fl = calls.now.flats, n = fl.call >= 0 ? COVES.flats.code[fl.call] : -1; figure += ((n >= 0 ? 1 : 0) - figure) * Math.min(1, dt * (n >= 0 ? 16 : 3)); sand.u.k.value = figure; if (n >= 0) { sand.u.r.value += ([.66, .4, .15][n] - sand.u.r.value) * Math.min(1, dt * 18); sand.u.wide.value = [.2, .14, .12][n]; sand.u.c.value.set(NOTE[n].colour); } sand.marks.forEach((m, i) => { m.emissiveIntensity = i === fl.call ? 2 : .1; });

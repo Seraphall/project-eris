@@ -9,6 +9,10 @@ export function closest(targets, id, from, last) {
   const far = t => Math.hypot(t.x - from.x, t.z - from.z) - (t === last ? 6 : 0); return targets.filter(t => t.id === id && t.on !== false).sort((a, b) => far(a) - far(b))[0] || null;
 }
 
+// Does everything that is left on a planet need a tool that ERIS doesn't have yet? needs: { part: the tool it takes, or '' }. done: { part: is it finished }
+export const stuck = (needs, done, kit) => { const left = Object.keys(needs).filter(id => !done[id]); return left.length > 0 && left.every(id => needs[id] && !kit.has(needs[id])); };
+export const WAITS = 'What is left here has to wait. It takes something that can only be made on another world.';
+
 // The closest of several places, or null
 export const nearest = (places, from) => places.reduce((best, p) => { const d = Math.hypot(p.x - from.x, p.z - from.z); return best && best.d <= d ? best : { p, d }; }, null)?.p || null;
 
