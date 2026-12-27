@@ -61,7 +61,18 @@ export function fallSheet(scene, parent, w, h, { bow = .5, a = '#5fc3c4', b = '#
 // Plants on their own spots, as instances. parts: [geometry, colour, options] as in PLANTS. spots: [x, y, z, size, turn]. grow(k) scales all of them, 0 to 1.
 export function plants(parent, parts, spots, o = {}) {
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3(), all = parts.map(([geo, c, opt]) => { const m = new T.InstancedMesh(geo, c.isMaterial ? c : mat(c, opt), spots.length); m.castShadow = o.shadow !== false; m.receiveShadow = true; parent.add(m); return m; }); let was = -1;
-  const lay = { all, grow(k) { if (Math.abs(k - was) < .004 && k !== 0 && k !== 1 || k === was) return; was = k; for (const m of all) { m.visible = k > 0; spots.forEach(([x, y, z, size, turn = 0, tilt = 0], i) => m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, 0)), S.setScalar(size * Math.max(.001, k))))); m.instanceMatrix.needsUpdate = true; if (k > 0) m.computeBoundingSphere(); } } }; lay.grow(1); return lay;
+  const lay = { all, grow(k) { if (Math.abs(k - was) < .004 && k !== 0 && k !== 1 || k === was) return; was = k; for (const m of all) { m.visible = k > 0; spots.forEach(([x, y, z, size, turn = 0, tilt = 0], i) => m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, 0)), S.setScalar(size * Math.max(.001, k))))); m.instanceMatrix.needsUpdate = true; if (k > 0) m.computeBoundingSphere(); } lay.targets?.forEach(t => { t.on = k > .2; }); } }; lay.grow(1);
+  // Every plant with an entry can be selected while it can be seen. One that was picked sags a little.
+  if (o.id) lay.targets = spots.map(([x, y, z, size, turn = 0, tilt = 0], i) => ({ id: o.id, x, y: y + UP[o.id], z, size, on: true, tucked: !!o.tucked, pick: full => { const k = size * Math.max(.001, was); M.compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, 0)), full ? S.setScalar(k) : S.set(k * .85, k * .65, k * .85)); for (const m of all) { m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true; } } }));
+  return lay;
+}
+// How far above the ground a plant is aimed at
+const UP = { bellkelp: 1.4, tidelace: .8, lensleaf: .35, whistlegrass: .5, cliffcup: .35, dripstar: .3, tidebloom: .62, saltpillow: .2, whisperreed: .7, seasilk: .22, hushcap: .3, starmoss: .1, nightbell: .75, tileweed: .25, cupcoral: .25, sillbloom: .45, bellfern: .4, threadgrass: .5, thirstbulb: .3, hearthmoss: .1, frostlace: .3, wakebloom: .3, cloudmoss: .15, tetherbloom: .95 };
+// Plants that can be selected: sow(id, spots, parts) draws them and adds each one to sow.targets. own: the planet's PLANTS.
+// The planet's own plants are `tucked` in here: they can be scanned and picked, but nothing leads the player to them, because the area may still be shut.
+export function sower(parent, own = {}) {
+  const sow = (id, spots, parts = own[id]) => { const lay = plants(parent, parts, spots, { id, tucked: id in own }); sow.targets.push(...lay.targets); return lay; };
+  sow.targets = []; return sow;
 }
 export function spread(n, seed, make) { const rnd = random(seed), out = []; for (let i = 0; out.length < n && i < n * 40; i++) { const q = make(rnd); if (q) out.push(q); } return out; }
 

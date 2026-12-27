@@ -107,7 +107,7 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   return {
     // For the lessons: the closest wild animal that likes something ERIS carries, and the plants an item can be collected from now
     shy(body, far) { const a = tame.filter(a => !a.friend && a.on && !a.busy && PET[a.id].eats && bag[PET[a.id].eats] > 0).map(a => ({ a, d: Math.hypot(a.x - body.x, a.z - body.z) })).filter(q => q.d < far).sort((p, q) => p.d - q.d)[0]?.a; return a ? { name: byId[a.id].name.toLowerCase(), at: a.target } : null; },
-    picked: (item, targets) => targets.filter(t => PICK[t.id]?.item === item && !t.bare && t.on !== false),
+    picked: (item, targets) => targets.filter(t => PICK[t.id]?.item === item && !t.tucked && !t.bare && t.on !== false),
     friends, wild, won: () => tame.some(a => a.friend), get total() { return tame.length + nursed.length; }, nurse(list) { nursed.push(...list); },
     // A nursed animal of this kind goes back to the others as a friend. Returns what that means on its planet, or null when all of them are friends already. The first of a kind is left out, because some of those hold something that ERIS has to earn.
     adopt(id) { const a = tame.find(a => a.id === id && !a.friend && a.key !== `${id}0`); if (!a) return null; a.friend = true; friends.add(a.key); return onFriend?.(a) || ''; },
