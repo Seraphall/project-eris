@@ -491,13 +491,13 @@ Progress is saved in the browser. Backup, on the title, puts the autosave and th
 
 1. Climb the stepped ruins and open the moonwell's shutter. It sends a beam to the first mirror.
 2. Turn the first mirror to the middle grove's eye. Lamplight drowns a beam, so the light only goes on through a grove that is already dark. The eye is clear, and the beam continues to the middle mirror.
-3. The middle mirror can send the beam west or east, but not both. 
+3. The middle mirror can send the beam west or east, but not both, until it holds a prism (step 4).
    - **West (sound emitter):** a flock of veilswifts sleeps on the dawn eye. A note wakes them and they follow it. Another note at the bare tree north-west of the grove, out of the lamplight, makes them land there for good. If they are left alone for twelve seconds they go back to the eye.
    - **East (climbing grips):** the mirror stands on the roof of a notched tower, high over the beam. A lever on the roof makes the tower fold into itself, which sets the mirror down at the right height.
-4. When the western grove is dark, glintmoles come out of their burrow. Give one hushcap spores and it hands over a prism.
-5. Fit the prism in the middle mirror. It splits the beam, and with all three groves dark at once the lamps shut down for good.
+4. As soon as the middle grove is dark, two glintmoles come out of a burrow there. Give one hushcap spores and it hands over a prism.
+5. Fit the prism in the middle mirror. It splits the beam, so the far groves can be done in either order and both stay dark. This works at any point after the middle grove. With all three groves dark at once the lamps shut down for good.
 
-A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, glintmoles in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 18 entries: six plants, five animals and seven ancient machines. One of the machines is on the notched tower, which needs climbing grips, one is behind a listening door, which needs the sound emitter, and one of the plants sleeps until ERIS brings the heat core.
+A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, two glintmoles in the middle and one in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 18 entries: six plants, five animals and seven ancient machines. One of the machines is on the notched tower, which needs climbing grips, one is behind a listening door, which needs the sound emitter, and one of the plants sleeps until ERIS brings the heat core.
 
 The forest does not use the day and night cycle, because its star never rises.
 

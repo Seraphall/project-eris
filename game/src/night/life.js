@@ -7,7 +7,7 @@ import { clamp, lerp, random } from '../level.js';
 import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
-import { GROVES, HOLE, LAMPS, STONES, heightAt, solids } from './level.js';
+import { DENS, GROVES, LAMPS, STONES, heightAt, solids } from './level.js';
 import { PLANTS } from './flora.js';
 import { MACHINES } from './works.js';
 
@@ -73,7 +73,7 @@ export function buildLife(scene, light, plants) {
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g, i), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, tx: 0, tz: 0, on: true, show: 0, x: 0, z: 0, y: 0, ...make(i) }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: a.on, live: true }; all.push(a); found.push(a.target); } }
   const FAR = { x: -7, z: -40 };       // the last dark corner, where the herd waits
   spawn('moonhart', HERDS.forest.moonhart, i => ({ x: FAR.x + Math.cos(i * 1.6) * 3, z: FAR.z + Math.sin(i * 1.6) * 2, size: i === 3 ? .66 : .92 + rnd() * .14, slot: i }));
-  spawn('glintmole', HERDS.forest.glintmole, i => ({ x: HOLE.x + 2 + i * .5, z: HOLE.z + 1.5 - i, size: i ? .75 + rnd() * .15 : 1.1, on: false }));
+  spawn('glintmole', HERDS.forest.glintmole, i => ({ home: DENS[i], x: DENS[i].x + 2 + i * .5, z: DENS[i].z + 1.5 - i, size: i ? .75 + rnd() * .15 : 1.1, on: false }));
   spawn('duskwing', HERDS.forest.duskwing, i => { const mine = LAMPS.filter(l => l.grove === GROVES[i % 3].id), l = mine[i % mine.length], bell = bells.filter(b => Math.hypot(b.x - GROVES[i % 3].x, b.z - GROVES[i % 3].z) < GROVES[i % 3].r); return { lamp: l, bells: bell, x: l.x, z: l.z, y: l.head, size: .85 + rnd() * .4, turn: i % 2 ? 1 : -1 }; });
   const perches = [...STONES.filter(s => s.x > 10).map(s => ({ x: s.x, z: s.z, y: s.y + 3.6 })), ...LAMPS.filter(l => l.grove === 'east' && l.r < .4).map(l => ({ x: l.x, z: l.z, y: heightAt(l.x, l.z) + l.tall + .28 }))];
   spawn('hushowl', 2, i => { const p = perches[2 + i] || perches[i]; return { perch: p, x: p.x, z: p.z, y: p.y, on: false, size: 1 - i * .15, wait: 5 + i * 6 }; });
@@ -106,8 +106,8 @@ export function buildLife(scene, light, plants) {
             const left = walk(a, a.scare ? 4 : far > 11 ? 2.5 : .85, dt, a.scare ? 7 : 3); a.down = !a.scare && left < .4 && Math.sin(T0 * .35) > -.2 && d > 3; a.alert = d < 7;
           }
         } else if (a.id === 'glintmole') {
-          a.on = isDark('west') || a.show > .02; a.show = clamp(a.show + (isDark('west') ? dt : -dt * 1.6)); if (!a.on) { a.x = HOLE.x + .3; a.z = HOLE.z + .3; a.tx = a.x; a.tz = a.z; continue; }
-          if (a.call) come(a, 1.5, dt); else { if (!a.friend && d < 1.8 && noise > 2.4) { a.tx = a.x + dx / d * 2.5; a.tz = a.z + dz / d * 2.5; a.wait = 1; a.rush = .8; } a.rush = Math.max(0, (a.rush || 0) - dt); if (a.wait < 0) { a.wait = 2.5 + Math.random() * 4; pick(a, HOLE.x, HOLE.z, 1.6, 4.5, .35); } const left = walk(a, a.rush ? 2.4 : .8, dt, 6); a.down = left < .3; }
+          const h = a.home, out = isDark(h.grove); a.on = out || a.show > .02; a.show = clamp(a.show + (out ? dt : -dt * 1.6)); if (!a.on) { a.x = h.x + .3; a.z = h.z + .3; a.tx = a.x; a.tz = a.z; continue; }
+          if (a.call) come(a, 1.5, dt); else { if (!a.friend && d < 1.8 && noise > 2.4) { a.tx = a.x + dx / d * 2.5; a.tz = a.z + dz / d * 2.5; a.wait = 1; a.rush = .8; } a.rush = Math.max(0, (a.rush || 0) - dt); if (a.wait < 0) { a.wait = 2.5 + Math.random() * 4; pick(a, h.x, h.z, 1.6, 4.5, .35); } const left = walk(a, a.rush ? 2.4 : .8, dt, 6); a.down = left < .3; }
         } else if (a.id === 'duskwing') {
           a.show = 1; a.busy = !isDark(a.lamp.grove); let X, Y, Z;
           if (a.call) { const c = a.call; X = c.x; Y = c.y; Z = c.z; a.near = Math.hypot(X - a.x, Y - a.y, Z - a.z) < .12; if (a.near) a.yaw = c.yaw; }

@@ -1,4 +1,4 @@
-// The forest's machines: everlamps, dawn eyes, turning mirrors, the moonwell and the beams between them. Also the base and the burrow.
+// The forest's machines: everlamps, dawn eyes, turning mirrors, the moonwell and the beams between them. Also the base and the burrows.
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
@@ -8,7 +8,7 @@ import { buildNiche } from '../listening.js';
 import { notched } from '../areas/view.js';
 import { beastOf } from '../nature/beasts.js';
 import { podModel } from '../waterworks.js';
-import { BASE, COURT, EYES, FOLLY, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, ROOST, SKYGLASS, TOP, WELL, atLever, dome, heightAt, plate, setFolly, SEEDS } from './level.js';
+import { BASE, COURT, DEN, EYES, FOLLY, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, ROOST, SKYGLASS, TOP, WELL, atLever, dome, heightAt, plate, setFolly, SEEDS } from './level.js';
 import { MOON } from './world.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
@@ -142,9 +142,10 @@ export function buildWorks(scene, light, flock) {
     const tip = add(scene, new T.IcosahedronGeometry(.3, 1), shader(tube, 'varying vec3 n,v;void main(){gl_FragColor=vec4(.8,.92,1.,pow(abs(dot(normalize(n),v)),2.5)*.8);\n#include <colorspace_fragment>\n}', {}, ADD)); return pool[i] = { g, u, tip };
   }
   const high = p => p === WELL ? LENS.y : HIGH;
-  // --- The burrow, with what the glintmoles have collected
-  const hole = group(scene, [HOLE.x, heightAt(HOLE.x, HOLE.z), HOLE.z], 'burrow'), soil = mat('#4d4658', { rough: 1, rim: .15 }); add(hole, new T.TorusGeometry(.95, .42, 5, 11), soil, [0, .05, 0], [PI / 2, 0, 0]); add(hole, cyl(.75, .75, .05, 10), mat('#0b0d14', { rough: 1, rim: 0 }), [0, .06, 0]); for (let i = 0; i < 9; i++) { const a = i * .72 + .4, r = 1.15 + (i % 3) * .28; add(hole, i % 2 ? new T.OctahedronGeometry(.08, 0) : box(.13, .05, .1, .01), i % 3 ? bronze() : glyph(), [Math.cos(a) * r, .22 - (i % 3) * .06, Math.sin(a) * r], [i, a, .3]); } bake(hole);
-  const loot = prismModel(group(scene, [HOLE.x + 1.05, heightAt(HOLE.x, HOLE.z) + .72, HOLE.z + .55]), .8);
+  // --- The burrows, and beside the middle one what the glintmoles have collected
+  const soil = mat('#4d4658', { rough: 1, rim: .15 });
+  for (const at of [DEN, HOLE]) { const hole = group(scene, [at.x, heightAt(at.x, at.z), at.z], 'burrow'); add(hole, new T.TorusGeometry(.95, .42, 5, 11), soil, [0, .05, 0], [PI / 2, 0, 0]); add(hole, cyl(.75, .75, .05, 10), mat('#0b0d14', { rough: 1, rim: 0 }), [0, .06, 0]); for (let i = 0; i < 9; i++) { const a = i * .72 + .4, r = 1.15 + (i % 3) * .28; add(hole, i % 2 ? new T.OctahedronGeometry(.08, 0) : box(.13, .05, .1, .01), i % 3 ? bronze() : glyph(), [Math.cos(a) * r, .22 - (i % 3) * .06, Math.sin(a) * r], [i, a, .3]); } bake(hole); }
+  const loot = prismModel(group(scene, [DEN.x + 1.05, heightAt(DEN.x, DEN.z) + .72, DEN.z + .55]), .8);
 
   const niche = buildNiche(scene, NICHE, [stone(), cap(), '#b9a2ff'], g => standModel(group(g, [0, 0, .06]))), stand = { id: 'cradled', x: NICHE.x + Math.sin(NICHE.yaw) * .1, y: NICHE.y + .95, z: NICHE.z + Math.cos(NICHE.yaw) * .1, on: false }; found.push(stand);
   const sleepers = buildSleepers(scene, SEEDS, heightAt); found.push(sleepers.target);
