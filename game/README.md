@@ -188,7 +188,7 @@ The book button opens the log with three pages: *Collection*, *Guide* and *Messa
 
 The line under the goal follows the tool that a world has the parts for, and names one part that can be had right now (`src/station/parts.js`). Tapping it makes ERIS point there, and so does asking for the goal a second time while ERIS is still pointing. A use that gives an ancient part says so with `part`.
 
-Tapping the goal box makes ERIS point at the nearest thing that goal still takes, on every planet and aboard, at any time in the game. What is done already is left out. `goal()` of each place returns its line together with a function that lists those things, so a new goal needs both. Moving, or using something, ends the pointing. A use can also have ERIS point at something by itself, with `pointAt(place)`.
+Tapping the goal box makes ERIS point at the nearest thing that goal still takes, on every planet and aboard, at any time in the game. What is done already is left out. `goal()` of each place returns its line together with a function that lists those things, so a new goal needs both. Moving, or using something, ends the pointing. On phones the box folds down to two lines of the goal 8 seconds after anything in it last changed; that tap also opens it again (`makeFold` in `src/guide.js`). A use can also have ERIS point at something by itself, with `pointAt(place)`.
 
 "New" marks what has not been opened yet. "Clear all "New" tags" in the log clears that place's tags, and in the archive all of them, records included.
 
