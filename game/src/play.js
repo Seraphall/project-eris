@@ -4,7 +4,7 @@
 //   { id, entries, treats, land, look, modelOf, dome, portraits, gauges, reach, size, words, build(env) }
 // build() sets up the scene and returns { sun, pod, works, targets, life, uses(game), step(dt, game), scenery(dt, game), goal(game),
 // lead(game), meters(game), health(), waterAt(x, z), ground(x, z), settle(), save(), onFriend(animal), onSkin(skin), hush(body), sky, nature }. The last five are optional:
-// goal() is the line in the goal box, or [line, places()]: what ERIS points at when the box is tapped, which is whatever that line still takes.
+// goal() is the line in the goal box, or [line, places()]: what ERIS points at when the player asks for the way, which is whatever that line still takes.
 // nature turns on weather, visiting animals and replanting, which come from nature/worlds.js: { alive(x, z), share(layer, x, z) }, see nature/nature.js.
 // hush is how far the music steps back where ERIS stands (0 to 1), and sky is the planet's clock. The music itself is in music/scores.js, under the planet's id.
 // The ship also sets `hub` and `scene`, and its build() returns start, zoom, far, sees(target) and arrive().
@@ -125,7 +125,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     document.body.classList.add('film', 'charging'); arrival = hub ? at.recharge(how) : makeCharge(how); onFilm();
   }
   const steady = () => body.carry ? body.carry.to : planet.land.fall && !body.grounded ? body.safe : body;       // never save a spot in mid-air
-  // What the compass marks. A tap on the goal, or on the line for a tool's part, marks that too.
+  // What the compass marks. Asking for the way, or tapping the line for a tool's part, marks that too.
   const way = hub ? null : makeWaymarks({ places: planet.marks, saved: saved.marks, base: () => me.deployed ? BASE : null, hurt: () => !me.deployed ? [] : field.nursed.about().filter(a => a.c.stage === 'wild' && !a.well && a.on).map(a => ({ id: `${a.key}-${a.trouble.id}`, name: `Hurt ${byId[a.id].name.toLowerCase()}`, at: a })) });
   const askWay = () => { me.ask = clock + 1.5; way?.ask(() => goal()[1]?.(), clock); };
   const partWay = () => way?.ask(() => spare?.places(), clock);
@@ -209,7 +209,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   const goal = () => { if (!me.deployed) return ['Set up a base at the landing pod.', () => [setUp.at]]; const g = [at.goal(game)].flat(); const all = /log is complete/.test(g[0]), pets = all && friendly(); if (pets && !whole && pets[1]().length) return pets; return (all || /Finish the log/.test(g[0])) && (rings?.goal() || nature?.goal(ui, body)) || pets || g; };
   // The last thing to do on a planet: the animals that are still wild. Some only move in on replanted ground, so when none is out, the patches come first.
   const friendly = () => { const left = pals.wild(); return left.length ? [`The log is complete. Make friends: ${pals.total - left.length} of ${pals.total}.`, () => left.map(a => a.on ? a.target : a.where?.()).filter(Boolean)] : whole ? [`${world.name} is at 100%.`] : at.mend.done ? null : [`The log is complete. The old ${at.mend.name} is still broken.`, () => [at.mend.target]]; };
-  // Tapping the goal: ERIS points at the nearest thing it still takes. Anything else the player does ends it.
+  // Asking for the way: ERIS points at the nearest thing it still takes. Anything else the player does ends it.
   const free = () => !me.act || me.act.kind === 'point';
   function point() {
     const { show } = me; me.ask = 0; me.show = null; const places = show ? () => [show] : goal()[1]; if (!places) return feel('happy', 2, .1); const p = nearest(places(), body);

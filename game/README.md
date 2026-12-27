@@ -79,7 +79,7 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 | Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu | Triggers, or ERIS's menu |
 | Through ERIS's eyes | V, or zoom in all the way and then once more | Pinch in all the way and then once more, or ERIS's menu | Right stick pressed, or zoom in all the way and then once more |
 | Close a message | Its X, or Escape | Its X | B; once more lets go of the target |
-| Have ERIS point the way | Q, or click the goal | Tap the goal | D-pad up |
+| Have ERIS point the way | Q, or click the goal | Hold the goal box | D-pad up |
 | Collection log | L, or the book button | Book button | View |
 | ERIS's menu | C, Escape when nothing is open, or the face button | Face button | Menu |
 | Sound on or off | M, or the speaker on the title | Speaker on the title | Can be set |
@@ -104,7 +104,7 @@ ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colo
 
 The compass shows which way the view faces, on every world but not aboard the ship. On wide screens it is at the top in the middle, and on an upright phone under the battery. North is -z and east is +x everywhere, and place names go by that from the middle of the land, so a new planet has to keep to it (`src/compass.js`; `test/compass.test.js` checks the places whose names or descriptions give a direction).
 
-Its marks are chosen in `src/waymarks.js`: the base, the places a planet is healed at (`marks` of a planet, with the ids of its meters), hurt animals, and a gem for 45 seconds after a tap on the goal box or on the line for a tool's part. Places and animals only show once ERIS has been near them, and the places are kept in the save as `marks`. The name of a mark shows when it is straight ahead.
+Its marks are chosen in `src/waymarks.js`: the base, the places a planet is healed at (`marks` of a planet, with the ids of its meters), hurt animals, and a gem for 45 seconds after the player asks for the way with the goal box, its key, or the line for a tool's part. Places and animals only show once ERIS has been near them, and the places are kept in the save as `marks`. The name of a mark shows when it is straight ahead.
 
 The face button shows the same expression as ERIS, blinks included, so you can see it while the camera is behind. Its outline is the colour chosen for ERIS.
 
@@ -192,7 +192,7 @@ The book button opens the log with three pages: *Collection*, *Guide* and *Messa
 
 The line under the goal follows the tool that a world has the parts for, and names one part that can be had right now (`src/station/parts.js`). Tapping it makes ERIS point there, and so does asking for the goal a second time while ERIS is still pointing. A use that gives an ancient part says so with `part`.
 
-Tapping the goal box makes ERIS point at the nearest thing that goal still takes, on every planet and aboard, at any time in the game. What is done already is left out. `goal()` of each place returns its line together with a function that lists those things, so a new goal needs both. Moving, or using something, ends the pointing. On phones the box folds down to two lines of the goal 8 seconds after anything in it last changed; that tap also opens it again (`makeFold` in `src/guide.js`). A use can also have ERIS point at something by itself, with `pointAt(place)`.
+Holding the goal box makes ERIS point at the nearest thing that goal still takes, on every planet and aboard, at any time in the game. What is done already is left out. `goal()` of each place returns its line together with a function that lists those things, so a new goal needs both. Moving, or using something, ends the pointing. On phones the box folds down to two lines of the goal 8 seconds after anything in it last changed; that tap also opens it again (`makeFold` in `src/guide.js`). A use can also have ERIS point at something by itself, with `pointAt(place)`.
 
 "New" marks what has not been opened yet. "Clear all "New" tags" in the log clears that place's tags, and in the archive all of them, records included.
 
@@ -512,7 +512,7 @@ Stillsound has three coves, and a call horn in each repeats a few notes over and
 Every note can be seen as well as heard, so the puzzle works with the sound off: low is orange and at the bottom, middle is yellow, high is blue and at the top, and the deep note is violet. The horn's bowls light up, rings spread over the ground, and the gem on a stone lights when its note was right.
 
 1. **Dunes:** three stones. Low, high, middle.
-2. **Flats:** four stones. This horn's lights are broken: it still sounds, but its bowls stay dark. The sand mirror on the stepped ruins draws each of its notes as a ring. Looking at the dark bowls, or tapping the goal while near this horn, makes ERIS point at the mirror. High, low, middle, low.
+2. **Flats:** four stones. This horn's lights are broken: it still sounds, but its bowls stay dark. The sand mirror on the stepped ruins draws each of its notes as a ring. Looking at the dark bowls, or asking for the way while near this horn, makes ERIS point at the mirror. High, low, middle, low.
 3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, low. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
 4. With all three coves quiet, answer the beacon at the end of the spit.
 

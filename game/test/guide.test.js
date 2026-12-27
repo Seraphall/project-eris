@@ -31,6 +31,9 @@ test('ERIS points at the closest of what is left', () => {
 
 test('the goal box folds once nothing in it changes, and opens again for news or a tap', () => {
   const f = makeFold(8); assert.equal(f.step('a', 0), false); assert.equal(f.step('a', 7.9), false); assert.equal(f.step('a', 8), true);
-  assert.equal(f.step('b', 20), false); assert.equal(f.step('b', 28), true); f.open(); assert.equal(f.step('b', 30), false); assert.equal(f.step('b', 37), false); assert.equal(f.step('b', 38), true);
-  assert.equal(f.step('b', 50, true), false); assert.equal(f.step('b', 57), false); assert.equal(f.step('b', 58), true);
+  assert.equal(f.step('b', 20), false); assert.equal(f.step('b', 28), true); assert.equal(f.step('b', 50, true), false); assert.equal(f.step('b', 57), false); assert.equal(f.step('b', 58), true);
+});
+test('the player can fold and unfold the goal box', () => {
+  const f = makeFold(8); f.step('a', 0, false, 'g'); f.step('a', 9, false, 'g'); f.turn(); assert.equal(f.step('a', 10, false, 'g'), false); assert.equal(f.step('a', 99, false, 'g'), false, 'it stays open');
+  f.turn(); assert.equal(f.step('a', 100, false, 'g'), true); assert.equal(f.step('b', 101, true, 'g'), true, 'a seed more does not open it'); assert.equal(f.step('b', 102, false, 'h'), false, 'a new goal does'); assert.equal(f.step('b', 120, false, 'h'), true);
 });

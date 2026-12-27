@@ -9,6 +9,7 @@ import { MENDS } from './mend/rules.js';
 import { landed, nameOf } from './save.js';
 import { device, rich } from './device.js';
 import { makeFold } from './guide.js';
+import { makeHold } from './tap.js';
 import { makeSettings } from './settings.js';
 import { sound } from './sound.js';
 import { UPGRADES } from './station/rules.js';
@@ -41,9 +42,11 @@ const DEEDS = {
   Use: ['Build', 'M14.500 6.500a4 4 0 0 0-5.400 4.900L3.500 17 7 20.500l5.600-5.600a4 4 0 0 0 4.900-5.400L15 12l-3-3Z'], Take: ['Take', 'M12 3.500v9M8.300 9 12 12.700 15.700 9M4 13.500v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
 };
 
+let heard = false, deed = null;       // the goal box is the same one for every place, so it is only listened to once
+
 // treats: what the satchel shows on this planet. entries: this planet's collection log. gauges: the row of meters under the goal. One that meters() leaves out is hidden. { names: { id: label }, path, colour }.
 // portrait(id, known) returns a canvas picture of a log entry. isNew(id) says whether an entry has never been opened, and onOpen(id) hears when it is. onClear() hears that all of them count as opened.
-// onPoint() hears a tap on the goal.
+// onPoint() hears that the player asks for the way, on the goal box.
 // mask is ERIS's face, which the menu button copies. here is this planet's id, kit holds the upgrades, and progress() returns the game so far, shaped like a save.
 // onMap(i) opens the star map, on planet i if given. It only exists aboard the ship. onLeave() goes back to the ship, or from the ship to the title.
 // notes: the guide and the messages that can be read again, see notes.js. onWave() hears that a lesson was waved away, and onPart() a tap on the line that follows a tool.
@@ -212,11 +215,14 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   const fold = makeFold(); box.classList.remove('folded');
   function folding(clock, part, meters, bag) {
     const says = JSON.stringify([asked, part, meters && Object.entries(meters).map(([k, v]) => [k, Math.round(v * 10)]), Object.keys(items).map(k => bag[k] || 0)]);
-    const on = fold.step(says, clock, led || box.classList.contains('fresh')); if (on === box.classList.contains('folded')) return; box.classList.toggle('folded', on); since = 0;
-    // The arrow only shows when there is more to see
+    const on = fold.step(says, clock, led || box.classList.contains('fresh'), asked); if (on === box.classList.contains('folded')) return; box.classList.toggle('folded', on); since = 0;
+    // The arrow only shows when there is more to see, and points up while that is open
     if (on) box.classList.toggle('more', !drops.hidden || !bagEl.hidden || !bit.hidden || goal.scrollHeight > goal.clientHeight + 1);
   }
-  $('#point').onclick = () => { fold.open(); onPoint(); $('#view').focus({ preventScroll: true }); };
+  // A tap folds and unfolds the box, and holding it makes ERIS point. On big screens the box never folds, so there a tap points too.
+  const folds = matchMedia('(max-width: 640px) and (orientation: portrait), (max-height: 480px)'), point = () => { onPoint(); $('#view').focus({ preventScroll: true }); };
+  if (!heard) makeHold($('#point'), { onTap: () => deed.tap(), onHold: () => deed.hold(), onDown: on => box.classList.toggle('held', on) }); heard = true;
+  deed = { tap() { if (!folds.matches) return point(); fold.turn(); $('#view').focus({ preventScroll: true }); }, hold() { navigator.vibrate?.(12); point(); } };
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
   const goal = $('#goal p'), drops = $('#drops'), { names: NAMES, path: DROP, colour } = gauges;
   drops.innerHTML = Object.keys(NAMES).map(p => `<span><svg viewBox="0 0 24 28" aria-hidden="true"><clipPath id="c-${p}"><rect x="0" y="28" width="24" height="28"/></clipPath><path d="${DROP}" fill="rgba(255,255,255,.16)"/><path d="${DROP}" fill="${colour}" clip-path="url(#c-${p})"/></svg>${NAMES[p]}</span>`).join('');
