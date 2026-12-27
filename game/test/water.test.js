@@ -45,4 +45,8 @@ test('ponds keep their water, and filling all three heals the meadow once', () =
 });
 test('restarting the turbine empties the ponds again', () => { const w = fresh(); w.turn('a'); wait(w, 40); w.turn('a'); wait(w, 30); assert.equal(w.ponds.east, 0); assert.ok(!w.full.east); });
 test('a saved game comes back as it was', () => { const w = fresh(); w.turn('a'); wait(w, 40); const v = fresh(); v.load(JSON.parse(JSON.stringify(w.save()))); assert.deepEqual(v.save(), w.save()); assert.equal(v.power, 0); assert.ok(v.arrives('toEast')); });
+test('a full pond that has lost a little is still full after loading', () => {
+  const gates = { a: 1, b: 1 }, w = fresh(); w.load({ gates, ponds: { east: .9, south: .5 } }); assert.ok(w.full.east, 'an older save'); assert.ok(!w.full.south); const v = fresh(); v.load(JSON.parse(JSON.stringify(w.save()))); assert.deepEqual(v.full, w.full);
+  v.load({ gates, ponds: { east: .9 }, full: { east: false } }); assert.ok(!v.full.east, 'was still filling');
+});
 test('a broken save starts fresh', () => { const w = fresh(); w.load({ gates: 'x', ponds: { east: 'no' } }); assert.equal(w.ponds.east, 0); });
