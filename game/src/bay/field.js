@@ -55,14 +55,14 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   const rest = () => { const top = Math.max(floor(a.x, a.z, a.y), wet(a.x, a.z) - .12); return a.fly ? Math.max(top + .9, body.y + 1.25) + Math.sin(clock * 1.7) * .12 : top; };
   const more = () => bay.studied(a.id) ? 1 : 0, geared = () => kit.gear.has(a.id);
   function pay(list, n, title) {
-    const k = any(list), got = n + more() * (geared() && bay.skill === 'fetch' ? 2 : 1); kit.gain(k, got); sound.play('pop'); ui.tell(title, `${got} ${ITEMS[k].name.toLowerCase()}, now in the satchel.`, { sec: 5 }); feel('happy', 2.4, .2); store();
+    const k = any(list), got = n + more() * (geared() && bay.skill === 'fetch' ? 2 : 1); kit.gain(k, got); sound.play('pop'); ui.tell(title, `${got} ${ITEMS[k].name.toLowerCase()}, now in the satchel.`, { keep: false, sec: 5 }); feel('happy', 2.4, .2); store();
   }
   // What it does when it isn't just following
   const JOBS = {
     track(j, dt) {
       const t = j.to; if (t.on === false || ui.log.has(t.id) && !wild(t) || j.t > 90) return false; const d = Math.hypot(t.x - body.x, t.z - body.z), ahead = Math.min(d - 1.6, 6.5), k = Math.max(0, ahead) / (d || 1), p = { x: body.x + (t.x - body.x) * k, z: body.z + (t.z - body.z) * k };
       if (dist(a, body) < 8.5) walk(p, 4.4, dt, .5); else a.v *= Math.exp(-dt * 7); if (a.v < .2) turn(a, Math.atan2(t.x - a.x, t.z - a.z), 1 - Math.exp(-dt * 6)); if (d < 3.2 || a.stuck > 2.5) a.stuck = 0;
-      if ((j.say -= dt) < 0) { j.say = 3.5; sound.play(a.id, { at: a, treat: d < 5 }); } if (d < 4 && !j.there) { j.there = true; feel('alert', 2, 0); ui.tell('It found something', `The ${name(a.id)} has stopped, and is looking right at it.`, { sec: 5 }); } return true;
+      if ((j.say -= dt) < 0) { j.say = 3.5; sound.play(a.id, { at: a, treat: d < 5 }); } if (d < 4 && !j.there) { j.there = true; feel('alert', 2, 0); ui.tell('It found something', `The ${name(a.id)} has stopped, and is looking right at it.`, { keep: false, sec: 5 }); } return true;
     },
     dig(j, dt) {
       const far = walk(j.to.at, 3, dt, .5); if (far > .6 && j.t < 6) return true; a.v = 0; a.treat = 'eat'; j.dug = (j.dug || 0) + dt; if ((j.say -= dt) < 0) { j.say = .45; sound.play('dig', { at: a }); dust.puff(j.to.at.x, j.to.at.y - .2, j.to.at.z, 4, 1); }
@@ -105,23 +105,23 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
     // Some animals never sit still, and some are always alone. Whoever keeps watching sees the rest of it too.
     const i = seen < 0 && spent[t.id] > PATIENCE ? [0, 1, 2].find(k => !bay.seen(t.id, k)) : seen; watch = i < 0 ? Math.max(0, watch - dt) : watch + dt;
     if (watch < WATCH) return; watch = 0; const r = bay.study(t.id, i); if (!r) return; spent[t.id] = 0; sound.play(r === 'page' ? 'complete' : 'found'); feel(r === 'page' ? 'love' : 'happy', 2.4, .2); const lines = bay.lines(t.id), skill = bay.helpers.includes(t.id);
-    ui.tell(TOPICS[i], r === 'page' ? `${STUDIES[t.id][i]} That completes the study.${skill ? ' It is now better at its skill.' : ''}` : STUDIES[t.id][i], { kind: `${byId[t.id].name}, ${lines} of 3`, id: t.id, sec: r === 'page' ? 9 : 6 }); store();
+    ui.tell(TOPICS[i], r === 'page' ? `${STUDIES[t.id][i]} That completes the study.${skill ? ' It is now better at its skill.' : ''}` : STUDIES[t.id][i], { keep: false, kind: `${byId[t.id].name}, ${lines} of 3`, id: t.id, sec: r === 'page' ? 9 : 6 }); store();
   }
 
   const uses = game => [
     { get text() { return a && bay.skill === 'track' ? `Ask the ${name(a.id)} to search` : a ? `Pet the ${name(a.id)}` : ''; }, only: 'partner', quiet: true, move: 'look', at: spot, r: 2.4, on: () => !!a && shows() && !a.job, run() {
       if (bay.skill !== 'track') { a.treat = 'pet'; a.pet = 1.8; sound.play(a.id, { at: a, treat: true }); return feel('love', 2, .2); }
       const near = ok => targets.filter(t => t.on !== false && byId[t.id] && ok(t) && (!at.sees || at.sees(t))).map(t => ({ t, d: Math.hypot(t.x - body.x, t.z - body.z) })).filter(q => q.d < SEEK[more()] + (geared() ? BETTER.seek : 0) && q.d > 1).sort((x, y) => x.d - y.d)[0], list = near(t => !ui.log.has(t.id)) || near(wild);       // with nothing left to scan close by, it looks for animals that are still wild
-      if (list) { start('track', list.t); ui.tell('It has a scent', `Follow the ${name(a.id)}. It waits when ERIS falls behind.`, { sec: 5 }); } else { a.treat = 'pet'; a.pet = 1.4; feel('confused', 2.2, .1); ui.tell('Nothing new here', `The ${name(a.id)} turned in a circle and sat down. Everything close by is in the log already, and nothing here is still wild. Or it is hiding.`, { sec: 6 }); }
+      if (list) { start('track', list.t); ui.tell('It has a scent', `Follow the ${name(a.id)}. It waits when ERIS falls behind.`, { keep: false, sec: 5 }); } else { a.treat = 'pet'; a.pet = 1.4; feel('confused', 2.2, .1); ui.tell('Nothing new here', `The ${name(a.id)} turned in a circle and sat down. Everything close by is in the log already, and nothing here is still wild. Or it is hiding.`, { keep: false, sec: 6 }); }
     } },
     ...mounds.map((m, i) => ({ get text() { return bay.skill === 'dig' ? `Let the ${name(bay.partner)} dig` : 'Look at the mound'; }, only: 'mound' + i, move: 'look', at: m.at, r: 2.6, on: () => shows() && bay.full(m.key) && !a?.job && m.at.y > wet(m.at.x, m.at.z), run() {
       if (bay.skill === 'dig') start('dig', m); else ui.tell('Loose earth', `Something is buried here, too deep for ERIS's hands. The ${name(bay.helpers.find(k => bay.skillOf(k) === 'dig'))} could dig it up.`, { sec: 7 }); } })),
     ...bundles.map((b, i) => ({ get text() { return bay.skill === 'fetch' && !close(b) ? `Send the ${name(bay.partner)} up` : close(b) ? 'Take the bundle' : 'Look at the bundle'; }, only: 'bundle' + i, move: 'look', at: b.at, r: 6, tall: 9, on: () => shows() && bay.full(b.key) && b.at.y > wet(b.at.x, b.at.z) && !a?.job, run() {
-      if (close(b)) { bay.empty(b.key); const k = any(loot); kit.gain(k, 2); sound.play('pop'); feel('happy', 2.4, .2); ui.tell('Taken by hand', `2 ${ITEMS[k].name.toLowerCase()}, now in the satchel.`, { sec: 5 }); return store(); }
+      if (close(b)) { bay.empty(b.key); const k = any(loot); kit.gain(k, 2); sound.play('pop'); feel('happy', 2.4, .2); ui.tell('Taken by hand', `2 ${ITEMS[k].name.toLowerCase()}, now in the satchel.`, { keep: false, sec: 5 }); return store(); }
       if (bay.skill === 'fetch') start('fetch', b); else ui.tell('Out of reach', `Something is tied up in a bundle up there. The ${name(bay.helpers.find(k => bay.skillOf(k) === 'fetch'))} could bring it down.`, { sec: 7 }); } })),
     { get text() { return bay.stage === 'free' ? `Say hello to the ${name(patient.id)}` : `Pick up the ${name(patient.id)}`; }, get move() { return bay.stage === 'free' ? 'look' : 'lift'; }, at: lying, r: 2.4, on: () => shows() && (bay.stage === 'wild' && !carried || bay.stage === 'free'), run() {
       if (bay.stage === 'free') { p.treat = 'pet'; p.pet = 2; sound.play(p.id, { at: p, treat: true }); return feel('love', 2.6, .2); }
-      if (game.busy()) { feel('speechless', 2, .1); return ui.tell('Hands full', 'ERIS needs both hands to carry it. Put down what it is holding first.', { sec: 6 }); }
+      if (game.busy()) { feel('speechless', 2, .1); return ui.tell('Hands full', 'ERIS needs both hands to carry it. Put down what it is holding first.', { keep: false, sec: 6 }); }
       lift(true); sound.play(p.id, { at: p }); feel('speechless', 2.6, .3); ui.tell('Hurt', `${patient.found} Carry it to the wildlife bay.`, { kind: patient.name, sec: 10 }); } },
   ], close = b => Math.hypot(b.at.x - body.x, b.at.z - body.z) < 1.8 && Math.abs(b.at.y - body.y) < 1.8;
 

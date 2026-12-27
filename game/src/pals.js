@@ -98,6 +98,9 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   function aside(body) { const { a, spot } = called, c = PET[a.id], yaw = Math.atan2(a.x - body.x, a.z - body.z), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; called.yaw = yaw; Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
 
   return {
+    // For the lessons: the closest wild animal that likes something ERIS carries, and the plants an item can be collected from now
+    shy(body, far) { const a = wild().filter(a => a.on && !a.busy && PET[a.id].eats && bag[PET[a.id].eats] > 0).map(a => ({ a, d: Math.hypot(a.x - body.x, a.z - body.z) })).filter(q => q.d < far).sort((p, q) => p.d - q.d)[0]?.a; return a ? { name: byId[a.id].name.toLowerCase(), at: a.target } : null; },
+    picked: (item, targets) => targets.filter(t => PICK[t.id]?.item === item && !t.bare && t.on !== false),
     friends, wild, total: tame.length, bond: t => !t.a || !PET[t.id] ? '' : t.a.friend ? 'friend' : 'wild', save: () => ({ friends: [...friends] }), kinds: () => [...new Set(life.all.filter(a => a.friend).map(a => a.id))],
     // What can be done with a target, if anything
     useOf(t) {

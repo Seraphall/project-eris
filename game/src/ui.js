@@ -10,6 +10,7 @@ import { device, rich } from './device.js';
 import { makeSettings } from './settings.js';
 import { sound } from './sound.js';
 import { UPGRADES } from './station/rules.js';
+import { GROUPS, LESSONS, pageOf as wordsOf } from './lessons.js';
 import { CELL } from './battery.js';
 import { satchel } from './station/satchel.js';
 
@@ -42,7 +43,8 @@ const DEEDS = {
 // onPoint() hears a tap on the goal.
 // mask is ERIS's face, which the menu button copies. here is this planet's id, kit holds the upgrades, and progress() returns the game so far, shaped like a save.
 // onMap(i) opens the star map, on planet i if given. It only exists aboard the ship. onLeave() goes back to the ship, or from the ship to the title.
-export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, here, kit, progress, portrait, isNew, onOpen, onClear, onPoint, mask, zoom, onZoom }) {
+// notes: the guide and the messages that can be read again, see notes.js. onWave() hears that a lesson was waved away, and onPart() a tap on the line that follows a tool.
+export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges, store, saves, skin, onSave, onSkin, onToggle, onReset, onLeave, onMap, here, kit, progress, portrait, isNew, onOpen, onClear, onPoint, mask, zoom, onZoom }) {
   const panels = { menu: $('#menu'), log: $('#log'), saves: $('#saves'), station: $('#station') }, state = { open: '', side: 0, bottom: 0, skin: 'silver', touch: false, auto: true }, log = new Set();
   const icon = $('#open').firstElementChild.getContext('2d'); icon.imageSmoothingQuality = 'high'; let shown = null;
   // The menu button wears the same face as ERIS, blinks included. It is only copied when the face was redrawn.
@@ -71,7 +73,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   function tools() {
     const row = (name, text) => el('li', {}, el('div', {}, el('b', { textContent: name }), el('p', { textContent: text }))), all = Object.keys(UPGRADES), left = all.filter(u => !kit.has(u)).length;
     $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), row('Battery', `${kit.battery.bars} bars. Hard landings, deep water, and too much cold or heat take from it. The pod at a base fills it up, and so does the cradle on the ship.`), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
-    if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made in the workshop on the ship.` }));
+    if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made at the workbench on the ship.` }));
   }
   // How far a planet has come: a bar, and with it what is repaired, scanned and befriended
   const healing = (p, s) => gauge(progressOf(s, p.id));
@@ -96,7 +98,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const reset = $('#reset'), ask = `Erase progress on ${world?.name}`; let sure = 0; $('#again').hidden = !world; reset.textContent = ask; reset.classList.remove('sure');
   $('#again p').textContent = `Everything done and scanned on ${world?.name} is erased from the autosave. Other planets, ERIS's upgrades and your own saves stay.`;
   reset.onclick = () => { if (Date.now() - sure < 4000) return onReset(); sure = Date.now(); reset.textContent = 'Press again to erase it'; reset.classList.add('sure'); setTimeout(() => { reset.textContent = ask; reset.classList.remove('sure'); }, 4000); };
-  function save(n) { const ok = onSave(n); toggle('', false); if (ok) sound.play('saved'); if (ok) tell('Game saved', `Kept in ${nameOf(n).toLowerCase()}.`, { sec: 3 }); else tell('Not saved', 'This browser is not letting the game store anything.'); }
+  function save(n) { const ok = onSave(n); toggle('', false); if (ok) sound.play('saved'); if (ok) tell('Game saved', `Kept in ${nameOf(n).toLowerCase()}.`, { sec: 3, keep: false }); else tell('Not saved', 'This browser is not letting the game store anything.', { keep: false }); }
 
   // The controls on the Settings page are shared with the title
   const { setAuto, showZoom } = makeSettings({ store, zoom, onZoom, onAuto: on => { state.auto = on; } });
@@ -107,7 +109,7 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
     const want = on ? name : ''; if (want === state.open) return; sound.play(want ? 'open' : 'close'); state.open = want; measure();
     for (const n in panels) { panels[n].inert = n !== want; panels[n].classList.toggle('on', n === want); }
     document.body.classList.toggle('menu', !!want); $('#open').setAttribute('aria-expanded', want === 'menu'); $('#book').setAttribute('aria-expanded', want === 'log');
-    if (want === 'menu') turnTo(tab); if (want === 'log') { $('#book').classList.remove('new'); fill(); } if (want === 'saves') saveInto(panels.saves.querySelector('ul'), saves, save); onToggle(want);
+    if (want === 'menu') turnTo(tab); if (want === 'log') { $('#book').classList.remove('new'); leaf('collection'); } if (want === 'saves') saveInto(panels.saves.querySelector('ul'), saves, save); onToggle(want);
     (want ? panels[want].querySelector('.done') : $('#view')).focus({ preventScroll: true });
   }
   $('#open').onclick = () => toggle('menu', true); $('#book').onclick = () => toggle('log', true); addEventListener('resize', measure);
@@ -132,6 +134,29 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
       el('h2', {}, plural(k), el('span', { textContent: `${list.filter(e => log.has(e.id)).length} of ${list.length}` })),
       el('div', { className: 'grid' }, ...list.map(e => { const known = log.has(e.id), b = el('button', { className: known ? '' : 'unknown' }, portrait(e.id, known), known ? e.name : 'Unknown'), f = known && friends(e.id); if (f) b.append(el('span', { className: f[0] === f[1] ? 'bond all' : 'bond' }, heart(f[0] > 0), `${f[0]} of ${f[1]}`)); if (known && isNew(e.id)) b.append(el('span', { className: 'tag', textContent: 'New' })); b.onclick = () => { b.querySelector('.tag')?.remove(); wipe.hidden = !$('#entries .tag'); if (known) onOpen(e.id); show(e.id); }; return b; }))]; }));
   }
+  // --- The other two pages of the log: the guide, and the messages that showed up. The log always opens on the collection.
+  const LEAVES = ['collection', 'guide', 'messages'], leafTab = id => $(`#tab-${id}`);
+  const dot = () => leafTab('guide').classList.toggle('new', notes.fresh > 0);
+  function leaf(id) {
+    for (const l of LEAVES) { const on = l === id; leafTab(l).setAttribute('aria-selected', on); leafTab(l).tabIndex = on ? 0 : -1; $(`#page-${l}`).hidden = !on; }
+    panels.log.scrollTop = 0; dot(); if (id === 'collection') fill(); if (id === 'guide') pages(); if (id === 'messages') messages();
+  }
+  function pages(open = '') {
+    const rows = GROUPS.flatMap(g => { const list = LESSONS.filter(l => l.group === g && notes.has(l.id)); return !list.length ? [] : [el('h2', { textContent: g }), ...list.map(l => {
+      const box = el('div', { className: 'words', hidden: l.id !== open }, ...wordsOf(l.id, device.kind).map(t => el('p', {}, rich(t)))), tag = notes.isNew(l.id) && l.id !== open ? [el('span', { className: 'tag', textContent: 'New' })] : [], b = el('button', {}, el('span', { textContent: l.title }), ...tag); b.setAttribute('aria-expanded', l.id === open); b.dataset.page = l.id;
+      b.onclick = () => { box.hidden = !box.hidden; b.setAttribute('aria-expanded', !box.hidden); if (notes.open(l.id)) { b.querySelector('.tag')?.remove(); dot(); } }; return el('div', { className: 'leaf' }, b, box); })]; });
+    $('#page-guide').replaceChildren(...rows, el('p', { className: 'note', textContent: rows.length ? 'More pages turn up as ERIS gets to know things.' : 'Pages turn up here as ERIS gets to know things.' })); if (open) { notes.open(open); dot(); }
+  }
+  // This place first, and then the others
+  function messages() {
+    const places = [{ id: 'ship', name: 'The ship' }, ...PLANETS].sort((a, b) => (b.id === here) - (a.id === here)), all = places.flatMap(p => { const list = notes.said(p.id); return !list.length ? [] : [el('h2', { textContent: p.name }), ...list.map(m => el('div', { className: 'said' }, el('h3', { textContent: m.t }), ...(m.k ? [el('p', { className: 'kind', textContent: m.k })] : []), ...(m.x ? [el('p', {}, rich(m.x))] : [])))]; });
+    $('#page-messages').replaceChildren(...(all.length ? all : [el('p', { className: 'note', textContent: 'Messages can be read again here.' })]));
+  }
+  $('#ask-guide').onclick = () => consult({ greenhouse: 'grow', planter: 'grow', bay: 'bay', workshop: 'bench' }[panels.station.dataset.kind] || 'base');
+  // Straight to one page of the guide. Asking for it is a way to learn it.
+  function consult(id) { notes.learn(id, true); toggle('log', true); leaf('guide'); pages(id); const b = $(`#page-guide [data-page="${id}"]`); b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); }
+  for (const l of LEAVES) leafTab(l).onclick = () => leaf(l);
+  panels.log.querySelector('.tabs').onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (!step) return; e.preventDefault(); e.stopPropagation(); const i = LEAVES.findIndex(l => !$(`#page-${l}`).hidden), to = LEAVES[(i + step + 3) % 3]; leaf(to); leafTab(to).focus(); };
   $('#book').classList.remove('new'); const count = () => { $('#book b').textContent = `${log.size}/${ENTRIES.length}`; };
   function learn(id, quiet) { const fresh = !log.has(id); log.add(id); count(); if (fresh && !quiet) $('#book').classList.add('new'); return fresh; }
   count();
@@ -152,7 +177,9 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const card = $('#card'), shut = $('#hint button').cloneNode(true); let timer = 0; shut.setAttribute('aria-label', 'Dismiss message');
   function dismiss() { if (!card.classList.contains('on')) return; clearTimeout(timer); card.classList.remove('on'); sound.play('close'); $('#view').focus({ preventScroll: true }); }
   shut.onclick = dismiss; const quiet = () => { clearTimeout(timer); card.classList.remove('on'); hint.classList.add('gone'); };
-  function tell(title, text, { kind, id, sec = 7 } = {}) {
+  // keep: false for what isn't worth reading again, or is kept somewhere else already. learn: the page of the guide that comes with it.
+  function tell(title, text, { kind, id, sec = 7, keep = true, learn: page } = {}) {
+    if (keep) notes.keep(here, title, text, kind); if (page && notes.learn(page)) $('#book').classList.add('new');
     const words = el('div', {}, el('h3', { textContent: title })); if (kind) words.append(el('p', { className: 'kind', textContent: kind })); if (text) words.append(el('p', {}, rich(text)));
     card.replaceChildren(...(id ? [portrait(id, true)] : []), words, shut); card.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => card.classList.remove('on'), sec * 1000);
   }
@@ -167,13 +194,14 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   }
   function guide(lead, goalText, clock) {
     // A finished goal is ticked off for a moment before the next one takes its place
-    if (asked === null || !led && !lead) { text(goal, goalText); asked = goalText; } else if (goalText !== asked) { asked = goalText; tick = clock + 1.3; box.classList.add('done'); sound.play('goal'); }
+    if (asked === null || !led && (!lead || lead.lesson)) { text(goal, goalText); asked = goalText; } else if (goalText !== asked) { asked = goalText; tick = clock + 1.3; box.classList.add('done'); sound.play('goal'); }
     const waiting = clock < tick; if (!waiting && goal.textContent !== asked) text(goal, asked); if (!waiting && box.classList.contains('done')) { box.classList.remove('done', 'fresh'); void box.offsetWidth; box.classList.add('fresh'); }
-    if (!led && lead) box.classList.add('fresh'); led = !!lead || waiting; box.classList.toggle('lead', led);
+    if (!led && lead && !lead.lesson) box.classList.add('fresh'); led = !!lead && !lead.lesson || waiting; box.classList.toggle('lead', led);
     for (const k in press) press[k].classList.toggle('glow', lead?.press === k);
     beacon.hidden = !lead || waiting || lead.busy || lead.press === 'scan' || lead.press === 'use'; if (beacon.hidden) return; const { x, y, edge, turn } = lead.spot;
     beacon.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; beacon.classList.toggle('edge', edge); arrow.style.rotate = `${turn.toFixed(2)}rad`; if (lead.press === 'jump' && !state.touch) { if (!label.firstElementChild) label.replaceChildren(rich('{jump}')); } else text(label, lead.far > 8 ? `${Math.round(lead.far)} m` : '');
   }
+  const bit = $('#part'); bit.onclick = () => { onPart(); $('#view').focus({ preventScroll: true }); };
   $('#point').onclick = () => { onPoint(); $('#view').focus({ preventScroll: true }); };
   const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
   const goal = $('#goal p'), drops = $('#drops'), { names: NAMES, path: DROP, colour } = gauges;
@@ -184,19 +212,27 @@ export function makeUI({ entries: ENTRIES, treats, gauges, store, saves, skin, o
   const items = Object.fromEntries([...bagEl.children].map(e => [e.dataset.item, e]));
 
   const hint = $('#hint');
+  let tipping = false, taught = '', noted = 0; hint.classList.remove('lesson', 'noted');
   const say = () => { hint.firstElementChild.replaceChildren(rich({ touch: 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.', keys: '{up}{left}{down}{right} to move, {run} to run, {jump} to jump. Drag to look around, scroll to zoom.', pad: '{L} to move, {R} to look around, {jump} to jump, {scan} to scan, {use} to interact.' }[device.kind])); };
   // Fingers get the joystick and round buttons. Keys and controllers get labels with what to press.
-  function hands() { state.touch = device.kind === 'touch'; $('#touch').hidden = !state.touch; since = 0; say(); } device.onChange(hands); hands(); const touch = () => device.set('touch');
-  const hideHint = () => hint.classList.add('gone');
-  hint.lastElementChild.onclick = () => { hideHint(); $('#view').focus({ preventScroll: true }); };
+  function hands() { state.touch = device.kind === 'touch'; $('#touch').hidden = !state.touch; since = 0; if (!taught && !noted) say(); } device.onChange(hands); hands(); const touch = () => device.set('touch');
+  // The same place shows the line of a lesson, and for a moment that a page was added to the guide. The first tip goes before both.
+  const hideHint = () => { if (tipping || !taught && !noted) hint.classList.add('gone'); tipping = false; };
+  function added(title) { $('#book').classList.add('new'); if (tipping) return; taught = ''; noted = 3.5; hint.classList.remove('lesson', 'gone'); hint.classList.add('noted'); hint.firstElementChild.replaceChildren(`New in the guide: ${title.toLowerCase()}`); sound.play('goal'); }
+  let ticked = 0;
+  function lessonLine(line, clock) {
+    const dt = Math.min(.1, Math.max(0, clock - ticked)); ticked = clock; if (tipping) return; if (noted > 0) { if ((noted -= dt) > 0) return; noted = 0; hint.classList.remove('noted'); hint.classList.add('gone'); }
+    if (line === taught) return; taught = line; hint.classList.toggle('lesson', !!line); hint.classList.toggle('gone', !line); if (line) hint.firstElementChild.replaceChildren(rich(line)); since = 0;
+  }
+  hint.lastElementChild.onclick = () => { if (taught && !tipping) onWave(); taught = ''; noted = 0; hint.classList.remove('lesson', 'noted'); hint.classList.add('gone'); tipping = false; $('#view').focus({ preventScroll: true }); };
   return {
     get telling() { return card.classList.contains('on'); }, state, log, setFriends: f => { friends = f; }, setStudies: f => { studies = f; }, setAuto, learn, tell, power, sting, toggle, touch, setSkin, hideHint, dismiss, quiet,
     // How to move and look: shown once, on the first landing on this device
     showZoom,
-    firstHint() { if (store.get('eris.tip')) return; store.set('eris.tip', 'seen'); hint.classList.remove('gone'); },
+    firstHint() { if (!notes.tip('tip')) return; say(); tipping = true; hint.classList.remove('gone'); }, get hinting() { return tipping || noted > 0; }, added, consult,
     // Once per frame
-    room, refresh({ clock, lead, goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
-      wear(); if (state.open === 'menu' && tab === 'eris' && JSON.stringify(kit.bag) !== held) carry(); guide(lead, goalText, clock); drops.hidden = !meters; if (meters) for (const p in NAMES) { const none = !(p in meters), box = rects[p].closest('span'); if (box.hidden !== none) box.hidden = none; if (none) continue; const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
+    room, refresh({ clock, lesson, part, lead, goalText, meters, bag, useText, target, ready, locked, busy, name, at }) {
+      wear(); if (state.open === 'menu' && tab === 'eris' && JSON.stringify(kit.bag) !== held) carry(); guide(lead, goalText, clock); lessonLine(lesson, clock); if (bit.hidden !== !part) bit.hidden = !part; text(bit.firstElementChild, part); drops.hidden = !meters; if (meters) for (const p in NAMES) { const none = !(p in meters), box = rects[p].closest('span'); if (box.hidden !== none) box.hidden = none; if (none) continue; const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.keys(items).some(k => bag[k]); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[useText] || DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready;
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 

@@ -57,7 +57,7 @@
 <script>try { const k = 'eris.ride', r = JSON.parse(sessionStorage.getItem(k)); sessionStorage.removeItem(k); if (r) { const e = document.getElementById('ride'); e.outerHTML = r.html; document.getElementById('ride').style.setProperty('--gone', `${r.since - Date.now()}ms`); document.body.className = 'film riding'; globalThis.erisRide = r; } } catch { /* a fresh start */ }</script>
 <p id="tale" role="status"></p>
 <button id="skip" hidden><kbd data-pad="back" hidden></kbd>Skip</button>
-<div id="top"><section id="goal"><div class="now"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="gem" d="M12 2.500 20 12l-8 9.500L4 12Z"/><path class="tick" d="m5 12.500 4.700 4.700L19 7.500"/></svg><p role="status"></p></div><div id="drops" hidden></div><div id="bag" hidden></div><button id="point" aria-label="Point the way"></button></section>
+<div id="top"><section id="goal"><div class="now"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="gem" d="M12 2.500 20 12l-8 9.500L4 12Z"/><path class="tick" d="m5 12.500 4.700 4.700L19 7.500"/></svg><p role="status"></p></div><div id="drops" hidden></div><div id="bag" hidden></div><button id="point" aria-label="Point the way"></button><button id="part" hidden><span></span></button></section>
 <div id="card" role="status"></div></div>
 <div id="beacon" hidden aria-hidden="true"><div><svg viewBox="0 0 24 24"><path d="M12 2.500 20 12l-8 9.500L4 12Z"/></svg><i></i></div><span></span></div>
 <div id="acts"><button id="use" hidden><kbd data-act="use"></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><small aria-hidden="true"></small><span></span></button><button id="scan" hidden aria-label="Scan"><kbd data-act="scan"></kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.4"/></svg><span>Scan</span></button></div>
@@ -72,11 +72,14 @@
 <button id="book" aria-label="Collection log" aria-expanded="false" aria-controls="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6c3.5-.2 6.5.3 8.5 1.8 2-1.5 5-2 8.5-1.8V4.7C17 4.5 14 5 12 6.5Zm0 0v13.6"/></svg><b></b></button>
 <aside id="log" class="panel" aria-label="Collection log" inert>
   <header><h1>Log</h1><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
-  <article id="entry" hidden></article>
-  <div id="entries"></div>
+  <div class="tabs" role="tablist" aria-label="Log"><button role="tab" id="tab-collection" aria-controls="page-collection">Collection</button><button role="tab" id="tab-guide" aria-controls="page-guide">Guide</button><button role="tab" id="tab-messages" aria-controls="page-messages">Messages</button></div>
+  <div id="page-collection" role="tabpanel" aria-labelledby="tab-collection"><article id="entry" hidden></article>
+  <div id="entries"></div></div>
+  <div id="page-guide" role="tabpanel" aria-labelledby="tab-guide" hidden></div>
+  <div id="page-messages" role="tabpanel" aria-labelledby="tab-messages" hidden></div>
 </aside>
 <aside id="station" class="panel" aria-label="Field station" inert>
-  <header><h1></h1><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
+  <header><h1></h1><button id="ask-guide" aria-label="Read about this in the guide">?</button><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
   <div class="body"></div>
 </aside>
 <aside id="saves" class="panel" aria-label="Save game" inert>
@@ -102,6 +105,7 @@
     <h2><label for="volume">Sound effects</label></h2><input class="slide" type="range" id="volume" min="0" max="100" step="5">
     <h2><label for="zoom">Zoom</label></h2><input class="slide" type="range" id="zoom" min="0" max="100">
     <button id="auto" class="switch" role="switch" aria-checked="true"><span>Auto-target<small>ERIS picks the nearest thing to scan or use. Tapping something always targets it, and tapping it again uses it.</small></span><i></i></button>
+    <button id="lessons" class="switch" role="switch" aria-checked="true"><span>Lessons<small>Shows how something works the first time it comes up. The guide keeps all of it either way.</small></span><i></i></button>
     <h2 id="drawing-name">Drawing</h2>
     <div id="drawing" class="tabs" role="group" aria-labelledby="drawing-name"><button value="cool">Cool</button><button value="balanced">Balanced</button><button value="smooth">Smooth</button></div>
     <p class="note"><span id="drawing-note"></span> <span id="frames"></span></p>
