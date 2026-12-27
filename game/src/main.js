@@ -45,6 +45,7 @@ function start() {
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;       // draw says when
   const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves); binds.load(saves);
   const pad = makePad(), controls = makeControls({ pad }); startDevice(); pad.onAny = () => { if (navigator.userActivation?.isActive !== false) sound.wake(); };       // some browsers don't let a controller start the sound
+  const offer = () => { skip.hidden = false; skip.focus({ preventScroll: true }); };       // shows Skip, for a scene that has just started
   const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); if (packed) sound.carry(RUMBLE.up); else sound.wake(); let trip = null, rushed = false, still = false, opening = false, seen = null, woke = '';       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen. opening: a new game's film is on, or about to be. seen: ends the film. woke: the world on which the battery ran out, until that has been said
   const eris = ERIS.designs.eris(); let space = buildSpace(eris, GROUND), game = null, hub = null, walking = false, clock = 0, busy = false, painted = {}, planet = meadow; space.state.calm = space.rooms.state.calm = calm;
 
@@ -69,16 +70,16 @@ function start() {
     const came = trip; trip = null; busy = true; look('film'); flash.className = 'dark wait'; flash.style.opacity = 1; if (came && !ride.on) { prepare('up', came.id, brief(saves.read(AUTO), came.id, 'up'), { gl, eris }); await ride.show('up'); } await frame();
     try {
       saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = i => { hub.pause(); front.open(i); };
-      const made = await play(makeShip({ space, grounds: GROUND, how: came?.film && !calm ? 'dock' : how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, pad, saves, slot: AUTO, film: !calm && (how === 'wake' || !!came?.film), breathe: frame, onReady: ready, onLeave: () => location.reload(), onScene() {}, onMap: map });
+      const made = await play(makeShip({ space, grounds: GROUND, how: came?.film && !calm ? 'dock' : how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, pad, saves, slot: AUTO, film: !calm && (how === 'wake' || !!came?.film), breathe: frame, onReady: ready, onFilm: offer, onLeave: () => location.reload(), onScene() {}, onMap: map });
       hub = made; W = 0; size(); if (fresh) await film(); space.go('walk'); walking = true; step(1 / 60); await gl.compileAsync(space.scene, hub.cam); draw(); await frame(); await landing(!came?.film); last = performance.now(); busy = false;
-      flash.className = 'dark clear'; flash.style.opacity = 0; if (document.body.classList.contains('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
+      flash.className = 'dark clear'; flash.style.opacity = 0; if (document.body.classList.contains('film')) { offer(); }
     } catch (e) { fail(e); }
   }
 
   // The film before a new game: from the worlds to the charging bay, where ERIS wakes up. Skip goes straight to the waking up, which has its own Skip.
   const tale = $('#tale');
   async function film() {
-    space.go('intro', { to: hub.cam }); await gl.compileAsync(space.scene, space.cam); flash.className = 'dark'; skip.hidden = false; skip.focus({ preventScroll: true });
+    space.go('intro', { to: hub.cam }); await gl.compileAsync(space.scene, space.cam); flash.className = 'dark'; offer();
     await new Promise(r => { seen = r; }); seen = null; opening = false; tale.classList.remove('on'); skip.hidden = true;
   }
   function tell(t) { const words = lineAt(t); tale.classList.toggle('on', !!words); if (words && tale.textContent !== words) tale.textContent = words; flash.style.opacity = dark(t); if (t >= FILM) seen?.(); }
@@ -89,26 +90,26 @@ function start() {
   // Small parts are drawn together once a place is complete. ERIS is taken out of that while the loading screen's pictures are drawn.
   const packs = new Map(), prepare = (...a) => { for (const b of packs.values()) b.off(); ride.prepare(...a); for (const b of packs.values()) b.on(); };
   // The end of a loading screen, if there is one: everything is ready, but it stays up long enough to be read, or until Skip
-  async function landing(quick) { if (!ride.on) return; still = true; const wait = ride.finish(quick); if (ride.done) { skip.hidden = false; skip.focus({ preventScroll: true }); } await wait; skip.hidden = true; ride.hide(); if (quick) rumble(''); still = false; }       // quick: no scene follows that sets the engines' sound itself
+  async function landing(quick) { if (!ride.on) return; still = true; const wait = ride.finish(quick); if (ride.done) { offer(); } await wait; skip.hidden = true; ride.hide(); if (quick) rumble(''); still = false; }       // quick: no scene follows that sets the engines' sound itself
   // --- The trip back. away(done) plays the way off the planet. The ship is a new page, because a planet can only be built once in each.
   async function home(away) {
     saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); rushed = false; look('film'); prepare('up', planet.id, brief(saves.read(AUTO), planet.id, 'up'), { gl, eris }); const from = { id: planet.id, film: true };
-    if (away && !calm) { skip.hidden = false; skip.focus({ preventScroll: true }); await new Promise(away); }
+    if (away && !calm) { offer(); await new Promise(away); }
     still = true; skip.hidden = true; sound.music(''); sound.hush(); rumble('up'); await ride.show('up'); from.film = !rushed; saves.next({ to: 'ship', trip: from }); ride.pack(from); location.reload();
   }
 
   // --- The trip down
   function go(p) {
     if (busy) return; busy = true; planet = GROUND[p.id]; hub?.close(); sound.score(''); const s = saves.read(AUTO); front.show(''); front.stop(); look('film'); rushed = false; prepare('down', planet.id, brief(s, planet.id, 'down'), { gl, eris }); const known = landed(s, planet.id); space.rooms.fill(PLANETS.map(w => domeLog(s, w.id))); space.go('launch', { quick: known });       // the launch flies past the observatory
-    if (calm) return land(false); skip.hidden = false; skip.focus({ preventScroll: true });
+    if (calm) return land(false); offer();
   }
   const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
   async function land(film) {       // the ground is built behind the white of the atmosphere
     if (space.state.mode === 'gone') return; space.state.mode = 'gone'; skip.hidden = true; sound.loop('ship', 0); if (!film) sound.hush(); rumble('down'); flash.style.opacity = 1; flash.className = ''; await ride.show('down'); await frame();
     try {
-      const old = space, made = await play(planet, { gl, eris, canvas, pad, saves, slot: AUTO, film, breathe: frame, onReady: ready, onDown: () => { saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship', down: planet.id }); location.reload(); }, onLeave: away => { if (away !== undefined) return home(away); saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
+      const old = space, made = await play(planet, { gl, eris, canvas, pad, saves, slot: AUTO, film, breathe: frame, onReady: ready, onFilm: offer, onDown: () => { saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship', down: planet.id }); location.reload(); }, onLeave: away => { if (away !== undefined) return home(away); saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
       packs.set(made.scene, makeBundle(made.scene, made.sun)); await gl.compileAsync(made.scene, made.cam); still = true; W = 0; game = made; space = null; size(); game.step(1 / 60); draw(); await frame(); await landing(!film); last = performance.now();
-      flash.classList.add('clear'); flash.style.opacity = 0; if (film && document.body.classList.contains('film')) { skip.hidden = false; skip.focus({ preventScroll: true }); }
+      flash.classList.add('clear'); flash.style.opacity = 0; if (film && document.body.classList.contains('film')) { offer(); }
     } catch (e) { fail(e); }
   }
   function ready() { look(''); skip.hidden = true; canvas.focus({ preventScroll: true }); if (woke) { const from = woke; woke = ''; setTimeout(() => hub?.tell('Awake again', `The battery ran out on ${from}. It is full now, and everything ERIS found there is still in its satchel and its log.`, { sec: 9 })); } }
