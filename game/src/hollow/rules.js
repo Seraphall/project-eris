@@ -49,16 +49,30 @@ export function shapeHollow(h, x, z) {
 // How many sedge seeds ERIS still carries: one for each pond, once they are gathered
 export const seedsLeft = (hollow, ponds) => { const h = makeHollow(hollow, ponds); return h.seed ? ponds.length - h.sown.size : 0; };
 
+// Planted sedge comes up over GROW seconds of play. It starts where ERIS stood and goes both ways around the pond.
+export const GROW = 100;
+const SPREAD = .7, clamp = k => Math.min(1, Math.max(0, k));
+// How big one plant is, 0 to 1. k: how far the whole bank is, way: the angle ERIS planted at, a: the angle of this plant
+export function sprung(k, way, a) {
+  if (k >= 1) return 1; const d = Math.abs(Math.atan2(Math.sin(a - way), Math.cos(a - way))) / Math.PI, x = (k - d * SPREAD) / (1 - SPREAD);
+  return x <= 0 ? 0 : .16 * smooth(0, .12, x) + .84 * smooth(0, 1, x);
+}
+
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 // ponds: ids of the ponds where sedge can be planted
 export function makeHollow(saved, ponds) {
   const o = plain(saved) ? saved : {}, t = Array.isArray(o.turns) ? o.turns : [], fits = () => s.turns.every((v, i) => v === ANSWER[i]);
+  const sown = new Set((Array.isArray(o.sown) ? o.sown : []).filter(p => ponds.includes(p))), num = (v, or) => Number.isFinite(v) ? v : or;
   const s = {
-    turns: ANSWER.map((_, i) => Number.isInteger(t[i]) && t[i] >= 0 ? t[i] % SYMBOLS.length : 0), open: false, seed: !!o.seed, hinted: !!o.hinted, sown: new Set((Array.isArray(o.sown) ? o.sown : []).filter(p => ponds.includes(p))),
-    save: () => ({ turns: [...s.turns], open: s.open, seed: s.seed, hinted: s.hinted, sown: [...s.sown] }),
+    // For each planted pond, how far it has grown and where it began. A save from before sedge took its time has it fully grown.
+    grown: Object.fromEntries([...sown].map(p => [p, clamp(num(o.grown?.[p], 1))])), way: Object.fromEntries([...sown].map(p => [p, num(o.way?.[p], 0)])),
+    turns: ANSWER.map((_, i) => Number.isInteger(t[i]) && t[i] >= 0 ? t[i] % SYMBOLS.length : 0), open: false, seed: !!o.seed, hinted: !!o.hinted, sown,
+    save: () => ({ turns: [...s.turns], open: s.open, seed: s.seed, hinted: s.hinted, sown: [...s.sown], grown: { ...s.grown }, way: { ...s.way } }),
     // Turns one stone by a quarter. Returns true when that opens the door, which stays open.
     turn(i) { if (s.open) return false; s.turns[i] = (s.turns[i] + 1) % SYMBOLS.length; return s.open = fits(); },
-    sow(p) { if (!s.seed || !ponds.includes(p) || s.sown.has(p)) return false; s.sown.add(p); return true; },
+    // way: the angle ERIS stands at, seen from the middle of the pond
+    sow(p, way = 0) { if (!s.seed || !ponds.includes(p) || s.sown.has(p)) return false; s.sown.add(p); s.grown[p] = 0; s.way[p] = way; return true; },
+    grow(dt) { for (const p of s.sown) s.grown[p] = clamp(s.grown[p] + dt / GROW); },
   };
   s.open = !!o.open || fits(); return s;
 }
