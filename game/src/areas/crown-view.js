@@ -12,6 +12,8 @@ function barkOf(r, y0, y1, n = 18) {
   const g = new T.CylinderGeometry(r, r, y1 - y0, n, Math.max(2, Math.round((y1 - y0) / 1.4)), true), p = g.attributes.position; g.translate(0, (y0 + y1) / 2, 0);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 - .035 * (1 + Math.sin(a * 9 + Math.sin(y * .6) * .8)) + .13 * Math.max(0, 1 - (y - y0 - 1) / 1.6) ** 2; p.setX(i, x * k); p.setZ(i, z * k); } g.computeVertexNormals(); return g.toNonIndexed();
 }
+// How far out the bark is, seen from the middle of the trunk, on the flat faces between barkOf's edges. foot: its lowest edge
+const barkAt = (r, foot, n) => (u, y) => { const at = i => { const a = i / n * PI * 2; return r * (1 - .035 * (1 + Math.sin(a * 9 + Math.sin((y - foot - 1) * .6) * .8)) + .13 * Math.max(0, 1 - (y - foot - 1) / 1.6) ** 2); }, k = (u / (PI * 2) % 1 + 1) % 1 * n, i = Math.floor(k), p = at(i), q = at(i + 1), w = PI * 2 / n, t = (k - i) * w; return p * q * Math.sin(w) / (p * Math.sin(t) + q * Math.sin(w - t)); };
 const rootsOf = (r, n, seed) => { const rnd = random(seed); return merge(fan(n, (i, a) => { a += rnd() * .5; const l = 1.3 + rnd() * 1.2; return [new T.ConeGeometry(.42, l * 2, 5), [Math.sin(a) * (r + .1), .02, Math.cos(a) * (r + .1)], [PI / 2 - .12, a, 0]]; })); };
 function shelf(g, r = 1.35) { add(g, cap(r, .2), mat('#4fb6b0', { rough: .6, rim: .4, double: true }), [0, -.2, 0]); add(g, cyl(r * .98, r * .55, .16, 9), mat('#d8cfe6', { rough: .8, rim: .3, glow: .15 }), [0, -.27, 0]); add(g, new T.TorusGeometry(r * .72, .05, 4, 14), mat('#9ff0e4', { glow: .5 }), [0, -.06, 0], [PI / 2, 0, 0]); }
 // Returns the glass, so that it can be lit
@@ -23,17 +25,22 @@ function barkling(g) {
   const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, f]) => { const l = group(body, [s * .1, -.02, f * .11]); add(l, slab(.13, .035, .045, .01), fur, [s * .05, -.03, 0], [0, 0, s * -.5]); return l; });
   return (t, v) => { legs.forEach((l, i) => { l.rotation.y = v ? Math.sin(t * 22 + (i % 3 ? PI : 0)) * .6 : 0; }); tail.rotation.y = Math.sin(t * (v ? 9 : 2)) * .35; head.rotation.y = v ? 0 : Math.sin(t * 1.3) * .5; };
 }
-// It runs over a trunk: { x, z, y, r, from, to }. free(x, y, z) is false where it won't go.
-function runner(parent, trunk, seed, free = () => true) {
+// It runs over a trunk: { x, z, r, from, to, skin }. skin(u, y): how far out the bark is there. free(u, y) is false where it won't go.
+export function runner(parent, trunk, seed, free = () => true) {
   const rnd = random(seed * 53), g = group(parent, [0, 0, 0], 'barkling'), tilt = group(g), pose = barkling(tilt), a = { id: 'barkling', x: 0, y: 0, z: 0, on: true }; let u = rnd() * 6.3, y = trunk.from + 1.5, to = [u, y], wait = rnd() * 3, dir = 0, run = 0; g.scale.setScalar(1.9);
-  const at = (u, y) => [trunk.x + Math.sin(u) * trunk.r, y, trunk.z + Math.cos(u) * trunk.r];
+  const at = (u, y) => { const r = trunk.skin(u, y) - .06; return [trunk.x + Math.sin(u) * r, y, trunk.z + Math.cos(u) * r]; };
   return { target: a, update(dt, t, body, up = true) {
     g.visible = a.on = up; if (!up) return; const near = Math.hypot(a.x - body.x, a.y - body.y - .8, a.z - body.z) < 1.8; wait -= dt;
-    if (!run && (wait < 0 || near)) { for (let i = 0; i < 8; i++) { const v = u + (rnd() - .5) * 2.4 + (near ? 1.6 : 0), h = clamp(y + (rnd() - .5) * 6, trunk.from, trunk.to); let ok = true; for (let k = 0; k <= 1; k += .1) ok &&= free(...at(u + (v - u) * k, y + (h - y) * k)); if (ok) { to = [v, h]; run = 1; if (rnd() < .35) sound.play('barkling', { at: a, reach: 14 }); break; } } wait = 2 + rnd() * 5; }
+    if (!run && (wait < 0 || near)) { for (let i = 0; i < 8; i++) { const v = u + (rnd() - .5) * 2.4 + (near ? 1.6 : 0), h = clamp(y + (rnd() - .5) * 6, trunk.from, trunk.to); let ok = true; for (let k = 0; k <= 1; k += .1) ok &&= free(u + (v - u) * k, y + (h - y) * k); if (ok) { to = [v, h]; run = 1; if (rnd() < .35) sound.play('barkling', { at: a, reach: 14 }); break; } } wait = 2 + rnd() * 5; }
     if (run) { const du = (to[0] - u) * trunk.r, dy = to[1] - y, d = Math.hypot(du, dy), s = Math.min(d, dt * 2.6); if (d < .03) run = 0; else { u += du / d * s / trunk.r; y += dy / d * s; const want = Math.atan2(du, dy); dir += Math.atan2(Math.sin(want - dir), Math.cos(want - dir)) * Math.min(1, dt * 12); } }
-    [a.x, a.y, a.z] = at(u, y); g.position.set(a.x, a.y, a.z); g.rotation.set(0, u, 0); tilt.rotation.set(-PI / 2, 0, 0); tilt.rotation.order = 'ZXY'; tilt.rotation.z = -dir; pose(t + seed, run);
+    [a.x, a.y, a.z] = at(u, y); g.position.set(a.x, a.y, a.z); g.rotation.set(0, u, 0); tilt.rotation.set(PI / 2, 0, PI - dir, 'ZXY');       // its back away from the bark, its nose where it goes
+    pose(t + seed, run);
   } };
 }
+const bark = r => ({ ...r, from: r.y + 1.3, to: r.y + r.top - 1 });
+export const TRUNK = { ...bark(TREE), skin: barkAt(TREE.r, TREE.y - 1, 26) };
+// Clean bark with room for all of it: no sap or drips, and no shelf
+export const clean = (u, y) => [-.14, 0, .14].every(a => [-.5, 0, .5, .9].every(h => !sappy(TREE.x + Math.sin(u + a), y + h, TREE.z + Math.cos(u + a)))) && SHELVES.every(s => Math.abs(y - TREE.y - s.y) > 1.1 || Math.abs(Math.atan2(Math.sin(u - s.a), Math.cos(u - s.a))) * TREE.r > 2.2);
 const CANOPY = [[0, 23.4, 0, 6.4, 3.2], [-5.4, 21.8, 2.2, 4.4, 2.3], [5, 22.4, 2.8, 4.6, 2.4], [1.2, 21.6, -5.6, 4.4, 2.3], [-2.4, 25.4, -1.4, 4, 2.2]];
 const MODELS = {
   crowntree(g) { const m = M(); add(g, barkOf(.62, 0, 3.4, 10), m.bark); add(g, rootsOf(.62, 5, 3), m.bark).scale.set(.62, .5, .62); add(g, merge(CANOPY.map(([x, y, z, r, h]) => [cap(r * .27, h * .3), [x * .22, y * .19 - .6, z * .22]])), mat('#2c7f86', { double: true, rim: .4, glow: .12 })); },
@@ -69,7 +76,7 @@ export const crown = {
     const parts = id => PLANTS[id].map(([geo, c, o, d]) => [geo, c, d && d.power > .3 ? { ...o, glow: .55 } : o]); plants(scene, parts('fern'), round(46, 21, 1)); const sow = sower(scene, PLANTS), dark = [sow('hushcap', round(46, 22, 1.3), parts('hushcap')), sow('starmoss', round(40, 23, 1.2), parts('starmoss')), sow('nightbell', round(30, 24, 1), parts('nightbell'))]; dark.forEach(g => g.grow(state.done ? 1 : 0));
     const motes = new T.InstancedMesh(new T.OctahedronGeometry(.055, 0), mat('#c8fff4', { glow: 1.2 }), 46), S = [...Array(46)].map(() => [rnd() * 6.3, .3 + rnd() * 1.6, rnd()]), X = new T.Matrix4(); motes.castShadow = false; motes.frustumCulled = false; scene.add(motes);
     // --- Barklings: one lives on the tall tree, the rest come back
-    const bark = (r, n) => ({ ...r, from: r.y + .6, to: r.y + r.top - .8 }), folk = [runner(scene, bark(TREE), 1, (x, y, z) => !sappy(x, y, z)), runner(scene, bark(TREE), 2, (x, y, z) => !sappy(x, y, z)), ...STUMPS.slice(0, 3).map((s, i) => runner(scene, bark(s), i + 3))];
+    const folk = [1, 2].map(n => runner(scene, TRUNK, n, clean)); STUMPS.slice(0, 3).forEach((s, i) => folk.push(runner(scene, { ...bark(s), skin: () => s.r * 1.01 }, i + 3)));
     let k = state.done ? 1 : 0, tell = null; const writing = { id: 'crownnote', x: NOTE.x, y: NOTE.y + 1, z: NOTE.z, on: state.done };
     const targets = [...sow.targets, ...lamps.map(l => l.at), { id: 'crowntree', x: TREE.x, y: TREE.y + 2.2, z: TREE.z - 2.6 }, { id: 'crowntree', x: TREE.x, y: TREE.y + 2.2, z: TREE.z + 2.6 }, ...SHELVES.map(s => ({ id: 'stairfungus', x: TREE.x + Math.sin(s.a) * 3.9, y: TREE.y + s.y, z: TREE.z + Math.cos(s.a) * 3.9 })), ...folk.map(f => f.target), writing];
     return {

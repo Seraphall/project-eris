@@ -15,7 +15,7 @@ const horn = (x, z, y) => ({ x, z, y });
 export const COVES = {
   dunes: { x: -3, z: -8, r: 13, horn: horn(-3, -13, .55), stones: [[-5.6, -9.2], [-1.4, -6.8], [-5, -3.4]], code: [0, 2, 1], start: [0, 0, 0] },
   flats: { x: -31, z: -11, r: 13, horn: horn(-32, -17, -.12), stones: [[-28.4, -15.8], [-36.2, -11.8], [-26.6, -9.6], [-32.6, -5.4]], code: [2, 0, 1, 0], start: [0, 1, 0, 2], cold: 2 },
-  cliffs: { x: 29.5, z: -7, r: 13, horn: horn(29.5, -13, .5), stones: [[26, -11.2], [32.4, -8], [30, -32]], code: [1, 2, 0, DEEP], start: [2, 0, 0] },
+  cliffs: { x: 29.5, z: -7, r: 13, horn: horn(29.5, -13, .5), stones: [[26, -11.2], [32.4, -8], [30, -32]], code: [1, 2, 1, DEEP], start: [2, 0, 0] },
 };
 export const SLAB = { x: 36.2, z: -20.6, y: .28, r: 1.5 };                // a flat rock at the water's edge, where the deep note belongs
 export const STONES = Object.entries(COVES).flatMap(([cove, c]) => c.stones.map(([x, z], i) => ({ cove, i, x, z, sunk: z < -25 })));      // sunk: on the sea floor, for a dive seal

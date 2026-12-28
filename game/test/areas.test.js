@@ -151,3 +151,9 @@ test('saves of the currents keep what was done, and damaged ones start over', ()
 test('air that an area lets rise lifts a glider, although physics reads a copy of the planet\'s land', () => {
   const of = { ...FOREST_LAND, rise: b => b.x > 5 ? 2 : 0 }; enter(of); joinRise(of, of.rise, b => b.x < -5 ? 3 : 0); assert.deepEqual([6, 0, -6].map(x => land.rise({ x })), [2, 0, 3]);
 });
+
+test('a barkling runs on the outside of the bark, and clear of sap and shelves', async () => {
+  const T = await import('three'), { TRUNK, clean, runner } = await import('../src/areas/crown-view.js'), scene = new T.Scene(), v = new T.Vector3(), far = { x: 60, y: 3, z: 88 };
+  for (const n of [1, 2]) { const r = runner(scene, TRUNK, n, clean), g = scene.children.at(-1), head = g.getObjectByName('head'); let went = 0, was = null; for (let t = 0; t < 60; t += 1 / 30) { r.update(1 / 30, t, far); if (Math.round(t * 30) % 15) continue; g.updateMatrixWorld(true); const { x, y, z } = r.target, u = Math.atan2(x - TRUNK.x, z - TRUNK.z);
+    head.getWorldPosition(v); assert.ok(Math.hypot(v.x - TRUNK.x, v.z - TRUNK.z) > TRUNK.skin(Math.atan2(v.x - TRUNK.x, v.z - TRUNK.z), v.y) + .08, `head in the bark at ${t}`); head.parent.getWorldPosition(v); assert.ok(Math.hypot(v.x - TRUNK.x, v.z - TRUNK.z) > TRUNK.skin(u, y) + .1); assert.ok(clean(u, y)); if (was) went += Math.hypot(x - was[0], y - was[1], z - was[2]); was = [x, y, z]; } assert.ok(went > 5, `only ran ${went}`); }
+});

@@ -29,6 +29,7 @@ export const PONDS = [                                          // y is the rim;
 ];
 export const DEEP = 1.05, FULL = .22;                           // bed depth, and how far below the rim a full pond stands
 export const pondLevel = (p, k) => p.y - DEEP + .06 + (DEEP - .06 - FULL) * k;
+export const DECK = .62;                                        // how high the deck of a gate lies over its channels, so that the water runs through under it
 export const GATES = { a: { x: 0, z: -33, y: 3 }, b: { x: -2, z: -17, y: 2.1 } }, TANK = { x: -11, z: -5, y: 1.45, r: 1.45 };       // the tank feeds the buried pipes
 const G = g => g === 'tank' ? [TANK.x, TANK.z, TANK.y] : [GATES[g].x, GATES[g].z, GATES[g].y];
 // Each channel is a line of [x, z, height] points running downhill
@@ -108,7 +109,7 @@ pillar(...place(-4.2, -4.6), .75, 8.5, .07); pillar(...place(8.6, -3.4), .7, 5, 
 // Water works. Channels are low enough to step onto.
 export const CURB = .22;
 for (const c of CHANNELS) for (const { p, q, len } of c.legs) solids.push({ type: 'box', kind: 'channel', x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, yaw: Math.atan2(-(q[1] - p[1]), q[0] - p[0]), hx: len / 2, hz: .72, y0: q[2] - 1.5, low: p[2] + CURB, y1: q[2] + CURB });
-for (const id in GATES) { const g = GATES[id]; solids.push({ type: 'cyl', kind: 'gate', x: g.x, z: g.z, r: 1.45, y0: g.y - 1, y1: g.y + .25 }, { type: 'cyl', kind: 'vane', x: g.x, z: g.z, r: .3, y0: g.y - 1, y1: g.y + 1.7 }); }
+for (const id in GATES) { const g = GATES[id]; solids.push({ type: 'cyl', kind: 'gate', x: g.x, z: g.z, r: 1.5, y0: g.y - 1, y1: g.y + DECK }, { type: 'cyl', kind: 'vane', x: g.x, z: g.z, r: .3, y0: g.y - 1, y1: g.y + DECK + 1.45 }, ...CHANNELS.filter(c => c.from === id).map(c => { const [, [x, z]] = c.path, yaw = Math.atan2(x - g.x, z - g.z); return { type: 'box', kind: 'vane', x: g.x + Math.sin(yaw) * 1.72, z: g.z + Math.cos(yaw) * 1.72, yaw, hx: .7, hz: .12, y0: g.y - 1, y1: g.y + 1.4 }; })); }
 solids.push({ type: 'cyl', kind: 'tank', x: TANK.x, z: TANK.z, r: TANK.r, y0: TANK.y - 1, y1: TANK.y + .75 });
 for (const v of VALVES) { v.y = heightAt(v.x, v.z); solids.push({ type: 'cyl', kind: 'valve', x: v.x, z: v.z, r: .42, y0: v.y - .5, y1: v.y + 1.1 }); }
 for (const [x, z, hx, hz, y1] of CLIFFS) solids.push({ type: 'box', kind: 'cliff', x, z, yaw: 0, hx, hz, y0: -.6, y1 });

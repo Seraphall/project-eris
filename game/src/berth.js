@@ -63,13 +63,13 @@ function others(a, reach) {
     for (const p of room) list.push({ type: 'cyl', x: b.x + (p.x * c + p.z * s) * k, z: b.z + (p.z * c - p.x * s) * k, r: p.r * k, y0: b.y + p.lo * k, y1: b.y + p.hi * k }); } return list;
 }
 
-// Moves the animal out of whatever it is in. Not while it is with ERIS, whose hands are on it, and not one that sleeps, does a job or keeps to a path or a perch of its own (`led`).
+// Moves the animal out of whatever it is in. Not while it is with ERIS, whose hands are on it, and not one that sleeps, does a job or keeps to a path or a perch of its own (`led`). `onto`: the kind of solid that an animal is meant to climb onto, like the lullseal's flat rock. On the way there the others make room for it.
 export function giveWay(a, dt, solids = land.solids, y = heightAt) {
   const q = a.berth ||= { pressed: 0, air: false, side: a.seed % 1 < .5 ? -1 : 1, x: a.x, z: a.z }, cx = a.x - q.x, cz = a.z - q.z, came = Math.hypot(cx, cz) > 12 * dt ? 0 : Math.hypot(cx, cz);       // how far it got since the last time, or nothing when it was put somewhere else
    q.x = a.x; q.z = a.z; if (!a.call) q.squeeze = false;
   if (a.up === true) q.air = true; else if (a.v > .05 || a.hop > 0 || a.lash) q.air = false; else if (came > .1 * dt) q.air = true;       // whoever gets about without walking flies
   if (a.led || a.near || a.treat || a.job?.lift !== undefined || a.hurt || a.sleep > .5 || a.hold > .5 || q.squeeze) return;
-  const room = roomOf(a), size = a.size || 1, reach = far(room) * size, near = [...close(solids, a.x, a.z, reach + .3), ...others(a, reach)]; let x = a.x, z = a.z, turn = 0, deep = 0;
+  const room = roomOf(a), size = a.size || 1, reach = far(room) * size, near = [...close(solids, a.x, a.z, reach + .3).filter(s => !a.onto || s.kind !== a.onto), ...(a.onto ? [] : others(a, reach))]; let x = a.x, z = a.z, turn = 0, deep = 0;
   if (near.length) for (let i = 0; i < 4; i++) { const w = worst(room, near, x, a.y, z, a.yaw, size); if (w.deep < .01) break; deep = Math.max(deep, w.deep);
     const d = into(w.s, x, z, 9, -99, 99, way); if (d && w.x * way.x + w.z * way.z < 0) { w.x = way.x / d * .4; w.z = way.z / d * .4; }       // it always leaves on the side that its middle is on, also when its nose is through to the other
     x += w.x; z += w.z; if (!i) turn = (w.rz * w.x - w.rx * w.z) / w.deep; }
