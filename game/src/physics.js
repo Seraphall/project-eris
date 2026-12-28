@@ -77,6 +77,7 @@ function edgeAt(b, s, { nx, nz, x, z }, top, feet) {
 // --- Walls. Solids marked `climb` have sides a body with grips can hold anywhere: `b.climber` says it has them. With `climb: 'free'`, such as roots, nobody needs grips.
 // holds(x, y, z) can say that part of a wall gives no hold right now, for example because water runs down it.
 // Pushing on goes up, pulling back goes down, and sideways follows the wall, also round its corners. Near the top it becomes a ledge.
+// Walking off the top of one, ERIS turns round and swings down onto it, see `mount`.
 // A jump depends on where the stick points: up the wall reaches for a higher hold, sideways leaps along it, over a gap too, and otherwise it leaps off.
 const RISE = 1.7, SHUFFLE = 1.2, SHIMMY = 1;                    // metres a second: up, sideways on a wall, and sideways along an edge
 const LEAN = .12;                                               // seconds of pushing before ERIS takes hold from the ground
@@ -91,6 +92,22 @@ export function findWall(b, wish) {
     return { s, nx, nz, x, z, top: s.y1, half: half - .05, wall: true, went: 0 };
   }
   return null;
+}
+// The wall below an edge that a body has just walked off: only one it can climb, with a drop below that is worth holding on for. top: where it stood
+const MOUNT = .7;                                               // seconds from the edge to hanging on the wall
+function wallBelow(b, top) {
+  if (b.laden || b.regrab > 0) return null;
+  for (const s of b.solids) {
+    if (!s.climb || s.off || s.low != null || !(b.climber || s.climb === 'free') || Math.abs(s.y1 - top) > .12 || !covers(s, b.x, b.z, RADIUS + .06)) continue;
+    const { nx, nz, x, z, half } = faceAt(s, b.x, b.z), hx = x + nx * RADIUS, hz = z + nz * RADIUS, y = s.y1 - HANG; if (b.vx * nx + b.vz * nz < .1 || y < s.y0 || !holds(s, x, y, z)) continue;
+    if (floorAt(hx, hz, top - STEP_UP) > y - .3 || blocked(b.solids, s, hx, hz, y + .12, s.y1 + TALL)) continue;
+    return { s, nx, nz, x, z, top: s.y1, half: half - .05, wall: true, went: 0, mount: 1e-6, from: [b.x, top, b.z] };
+  }
+  return null;
+}
+function stepMount(b, dt) {
+  const g = b.grip, k = g.mount = Math.min(1, g.mount + dt / MOUNT), over = smooth(0, .5, k), down = smooth(.2, 1, k), [x, y, z] = g.from; b.vx = b.vy = b.vz = 0;
+  b.x = lerp(x, g.x + g.nx * RADIUS, over); b.z = lerp(z, g.z + g.nz * RADIUS, over); b.y = lerp(y, g.top - HANG, down); if (k === 1) g.mount = 0; return b;
 }
 const part = v => Math.abs(v) < .35 ? 0 : clamp(v / 1.5, -1, 1);
 // What the stick asks for, seen from the wall: up is positive, and so is one way along it. Going round a corner turns the wall under a stick that
@@ -116,7 +133,9 @@ function slide(b, g, d, wish, fits) {
 // Leaps along the wall. The hands stay ready for it, so that the next hold is caught without steering at it.
 function dash(b, side) { const { nx, nz, s } = b.grip, way = Math.sign(side); b.grip = null; b.regrab = .16; b.vx = -nz * way * 4.5; b.vz = nx * way * 4.5; b.vy = 3.9; b.jumped = true; b.reach = { x: -nx * 3, z: -nz * 3, t: 1, from: s }; return b; }
 function stepWall(b, wish, dt) {
-  const g = b.grip, s = g.s, { push, side } = steer(g, wish), wide = Math.abs(side) > Math.abs(push); g.t += dt; b.vx = b.vy = b.vz = 0;
+  const g = b.grip, s = g.s; g.t += dt; if (g.mount && !s.off && holds(s, g.x, g.top - HANG, g.z)) return stepMount(b, dt); g.mount = 0;
+  let { push, side } = steer(g, wish); if (g.hush) { if (Math.hypot(wish.x, wish.z) < .35 || push < -.35) g.hush = false; else push = Math.min(0, push); }       // hush: a stick that has pointed up the wall since before ERIS was on it doesn't count yet
+  const wide = Math.abs(side) > Math.abs(push); b.vx = b.vy = b.vz = 0;
   const drop = (out, up) => { b.grip = null; b.regrab = .3; b.vx = g.nx * out; b.vz = g.nz * out; b.vy = up; return b; };
   if (s.off || !holds(s, g.x, b.y, g.z)) { b.slipped = true; drop(1.4, 0); b.regrab = .6; return b; }
   if (wish.jump && !g.lunge) { if (part(side) && wide) return dash(b, side); if (part(push) > 0 && g.top - HANG - b.y > .15) g.lunge = { t: 0, from: b.y }; else if (part(push) <= 0) { b.jumped = true; return drop(3.2, 4.4); } }
@@ -229,13 +248,16 @@ export function stepBody(b, wish, dt) {
   if (wall && (b.climber || wall.s.climb === 'free') && b.vy < 2.5 && b.lean > (b.grounded ? LEAN : 0)) if (b.laden) b.refused = true; else { b.reach = null; b.jumped = false; b.grip = { ...wall, t: 0, climb: 0 }; b.vx = b.vy = b.vz = b.lean = 0; b.grounded = false; return b; }
 
   b.y += b.vy * dt;
-  const floor = floorAt(b.x, b.z, b.grounded ? b.y : b.y - STEP_UP + .12 + Math.max(0, -b.vy * dt));
+  const stood = b.grounded, floor = floorAt(b.x, b.z, b.grounded ? b.y : b.y - STEP_UP + .12 + Math.max(0, -b.vy * dt));
   if (b.vy <= 0 && b.y <= floor + (b.grounded ? .3 : 0) || b.y < floor) {
     if (!b.grounded) b.landed = Math.max(.01, -b.vy);
     b.y = floor; b.vy = 0; b.grounded = true; b.jumped = b.gliding = false;
     if (Math.hypot(b.x - b.safe.x, b.z - b.safe.z) > .4 && !steep && sturdy(b.x, b.z, b.y)) b.safe = { x: b.x, y: b.y, z: b.z };
     if (land.sea && under < .8) b.dry = { x: b.x, y: b.y, z: b.z };
-  } else b.grounded = false;
+  } else {
+    b.grounded = false; const below = stood ? wallBelow(b, b.y - b.vy * dt) : null;
+    if (below) { b.reach = null; b.jumped = b.gliding = false; b.buffer = b.coyote = b.lean = 0; b.grip = { ...below, t: 0, climb: 0 }; b.y = below.from[1]; b.vx = b.vy = b.vz = 0; return b; }
+  }
   if (trapped(b, wish, steep || !b.grounded, dt)) { const { x, y, z } = b.safe; b.trap = null; b.gliding = false; b.carry = { from: [b.x, b.y, b.z], to: { x, z, y: floorAt(x, z, y ?? 99) }, t: 0 }; }
   if (land.fall && b.y < land.fall) { const { x, z } = b.safe; b.gliding = false; b.carry = { from: [b.x, b.y, b.z], to: { x, z, y: floorAt(x, z, 99) }, t: 0 }; }
   return b;

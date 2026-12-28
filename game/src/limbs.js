@@ -24,7 +24,7 @@ export function makeLimbs() {
     // wall, sway: -1 to 1 for which side the weight is on, up, side: speed on the wall, landed: whether a hand has just taken hold }
     step(body, y, dt) {
       const g = body.grip, from = grip; let landed = false;
-      const belongs = (l, ahead = 0) => l.hand && !g.wall ? onWall(g, l.q * .23 + side * ahead, g.top + .045, l.off) : onWall(g, l.q * l.wide + side * ahead, y + l.y + up * ahead, l.off);
+      const belongs = (l, ahead = 0) => l.hand && (!g.wall || g.mount) ? onWall(g, l.q * .23 + side * ahead, g.top + .045, l.off) : onWall(g, l.q * l.wide + side * ahead, y + l.y + up * ahead, l.off);
       if (g !== from) { grip = g; up = side = sway = kick = 0; last = null; leapt = false; limbs = LIMBS.map(l => ({ ...l, at: belongs(l), out: 0, go: null })); }
       if (last && dt > 0) { const k = 1 - Math.exp(-dt * 45), dx = body.x - last.x, dz = body.z - last.z; up += (clamp((y - last.y) / dt, -2, 2) - up) * k; side += (clamp((dz * g.nx - dx * g.nz) / dt, -2, 2) - side) * k; }
       last = { x: body.x, y, z: body.z };

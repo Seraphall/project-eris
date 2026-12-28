@@ -14,7 +14,7 @@ import { clamp, smooth } from './level.js';
 import { enter, heightAt } from './land.js';
 import { makeLimbs } from './limbs.js';
 import { EMOTES, HELD, MEET, MOVES, against, dangle, glide as gliding, idle, moveOf, swim, wade } from './moves.js';
-import { SWIM, floorAt, makeBody, stepBody, wallAhead } from './physics.js';
+import { floorAt, makeBody, stepBody, wallAhead } from './physics.js';
 import { buildDust } from './world.js';
 import { buildDome } from './dome.js';
 import { makePortraits } from './portraits.js';
@@ -55,7 +55,7 @@ import { owed, setMended } from './mend/rules.js';
 import { seedsLeft } from './hollow/rules.js';
 import { PONDS } from './level.js';
 import { buried, covered } from './sight.js';
-import { GRACE, HARD, fallHarm, makeTemper, soak } from './battery.js';
+import { HARD, fallHarm, makeSoak, makeTemper } from './battery.js';
 import { makeHurt } from './hurt.js';
 import { makeCharge } from './charge.js';
 
@@ -82,7 +82,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   for (const id of Array.isArray(saved.log) ? saved.log : []) if (ENTRIES.some(e => e.id === id)) ui.learn(id, true);
 
   // Open on ERIS's face, with the planet's best view behind
-  const me = { yaw: at.start?.yaw ?? .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, wings: 0, bank: 0, swim: 0, stroke: 0, mood: '', moodFor: 0, deployed: hub || saved.deployed ? 1 : 0, act: null, target: null, lock: null, poke: false, pulse: -1, health: 0, emote: null, next: null, fidget: 7, last: '', high: 0, turn: 0 };
+  const me = { yaw: at.start?.yaw ?? .2, phase: 0, lag: 0, crouch: 0, dip: 0, air: 0, still: 0, walked: 0, go: 0, foot: 0, wings: 0, bank: 0, swim: 0, stroke: 0, mood: '', moodFor: 0, deployed: hub || saved.deployed ? 1 : 0, act: null, target: null, lock: null, poke: false, pulse: -1, health: 0, emote: null, next: null, fidget: 7, last: '', turn: 0 };
   let clock = 0, W = 0, H = 0, sinceSave = 0, glide = null, done = null;
   view.yaw = hub ? at.start.aim ?? me.yaw + Math.PI : innerWidth < innerHeight ? -.26 : -.06; if (hub) { view.usual = at.zoom; view.cam.far = at.far; } else if (me.deployed) { works.settle(); garden.settle(ui.log); } at.settle();
 
@@ -92,23 +92,24 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   function size(w, h) { W = w; H = h; view.size(w, h); }
   const ground = (x, z) => {      // ground height under a foot, in ERIS's own space
     const c = Math.cos(me.yaw), s = Math.sin(me.yaw), g = body.grip;
-    if (g?.climb) { const past = (g.x - body.x - x * c - z * s) * g.nx + (g.z - body.z + x * s - z * c) * g.nz; return Math.max(0, g.top - body.y) * smooth(-.12, .02, past); }       // lift feet over the edge
+    if (g?.climb || g?.mount) { const past = (g.x - body.x - x * c - z * s) * g.nx + (g.z - body.z + x * s - z * c) * g.nz; return Math.max(0, g.top - body.y) * smooth(-.12, .02, past); }       // lift feet over the edge
     if (me.air > .02) return 0;
     return clamp(floorAt(body.x + x * c + z * s, body.z - x * s + z * c, body.y) - body.y - me.lag, -.22, .3);
   };
   // Hands and feet on a wall or an edge, for eris.update()
   const limbs = makeLimbs();
+  const rising = g => g.climb || (g.mount ? 1 - g.mount : 0);       // how far over the edge ERIS is: 1 is up there. Swinging down goes the other way
   function hold(g, dt) {
-    const y = body.y + me.lag, l = limbs.step(body, y, dt), c = Math.cos(me.yaw), s = Math.sin(me.yaw), [right, left, footR, footL] = l.spots.map(p => { const x = p.x - body.x, z = p.z - body.z; return [x * c - z * s, p.y - y, x * s + z * c]; });
+    const over = rising(g), y = body.y + me.lag, l = limbs.step(body, y, dt), c = Math.cos(me.yaw), s = Math.sin(me.yaw), [right, left, footR, footL] = l.spots.map(p => { const x = p.x - body.x, z = p.z - body.z; return [x * c - z * s, p.y - y, x * s + z * c]; });
     if (l.landed && g.t > .3 && (me.took ?? -9) < clock - .3) { me.took = clock; sound.play('grab', { gain: g.wall ? .45 : .3, pitch: .95 + Math.random() * .2 }); }
-    return { at: [right, left], k: g.climb ? 1 - smooth(.6, .9, g.climb) : smooth(0, .09, g.t), feet: [footR, footL], step: smooth(0, .2, g.t) * (1 - smooth(0, .4, g.climb)), wall: l.feet, sway: l.sway, up: l.up, side: l.side, leap: l.leap };
+    return { at: [right, left], k: over ? 1 - smooth(.6, .9, over) : g.from && g.wall ? 1 : smooth(0, .09, g.t), feet: [footR, footL], step: smooth(0, .2, g.t) * (1 - smooth(0, .4, over)), wall: l.feet, sway: l.sway, up: l.up, side: l.side, leap: l.leap };
   }
   // --- The battery. It is full whenever ERIS wakes up in the cradle, and nothing takes from it aboard. See battery.js.
-  const { battery } = kit, temper = makeTemper(), hurt = makeHurt(scene, eris); if (at.rested) battery.fill(); let under = 0, beeped = battery.stage > 2, sting = 0;
-  // Takes n from the battery. hard: all at once, so ERIS starts. quiet: a slow drain, which only tingles now and then
-  function harm(n, { hard = false } = {}) {
+  const { battery } = kit, temper = makeTemper(), joints = makeSoak(), hurt = makeHurt(scene, eris); if (at.rested) battery.fill(); let under = 0, beeped = battery.stage > 2, sting = 0;
+  // Takes n from the battery. hard: all at once, so ERIS starts. Anything else is a slow drain, which only tingles now and then: every: seconds between that
+  function harm(n, { hard = false, every = 1.1 } = {}) {
     if (hub || !(n > 0) || arrival || me.down || tied() || body.carry) return; battery.drain(n); ui.sting(hard);
-    if (hard || clock > sting) { sting = clock + 1.1; sound.play('hurt', { gain: hard ? 1 : .5 }); if (hard) { feel('surprised', 1.4, .05); if (!body.swimming) hurt.burst(8); } }
+    if (hard || clock > sting) { sting = clock + every; sound.play('hurt', { gain: hard ? 1 : .5 }); if (hard) { feel('surprised', 1.4, .05); if (!body.swimming) hurt.burst(8); } }
     if (battery.empty) return shutdown();
     if (battery.stage > 2 && !beeped) { beeped = true; sound.play('lowpower', { wait: .5 }); if (!ui.telling) ui.tell('Battery low', me.deployed ? 'ERIS can recharge in the pod at the base.' : 'ERIS can recharge in the pod, once the base is set up.', { keep: false, sec: 6 }); }
     else if (!under && notes.tip('battery')) { ui.tell('Careful', 'That took some of the battery. It never runs down by itself, only when something hurts ERIS. The pod at the base fills it up again, and so does the cradle on the ship.', { learn: 'battery', sec: 9 }); }
@@ -121,7 +122,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // Into the pod at the base, or the cradle on the ship, until the battery is full. It is a short scene with a Skip button, like the others.
   function recharge() {
     notes.tip('charge'); const from = battery.left; me.act = me.target = me.lock = me.emote = me.next = null; wings?.(0); const how = { pod: at.pod, works, body, me, view, cam: view.cam, tall: W / H < .8, pace: eris.pace(0), onFill(k) { battery.fill(Math.max(0, from + (battery.most - from) * k - battery.left)); ui.power(battery, 0); hurt.update(1 / 60, battery, true); if (k === 1) beeped = false; } };
-    if (!hub) { Object.assign(body, { x: home[0], z: home[1], y: heightAt(...home), vx: 0, vy: 0, vz: 0, grip: null, gliding: false, grounded: true }); me.yaw = view.yaw = Math.PI * .1; me.high = body.y; }       // it comes out facing the camera
+    if (!hub) { Object.assign(body, { x: home[0], z: home[1], y: heightAt(...home), vx: 0, vy: 0, vz: 0, grip: null, gliding: false, grounded: true }); me.yaw = view.yaw = Math.PI * .1; }       // it comes out facing the camera
     document.body.classList.add('film', 'charging'); arrival = hub ? at.recharge(how) : makeCharge(how); onFilm();
   }
   const steady = () => body.carry ? body.carry.to : planet.land.fall && !body.grounded ? body.safe : body;       // never save a spot in mid-air
@@ -347,7 +348,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
         const name = idle({ rain: ['rain', 'shower', 'squall', 'snow'].includes(kind), cold: here === 'ice' && (me.health < .6 || kind === 'snow'), near: beast, plants: plant }, me.last); me.emote = { name, t: 0, look: name === 'watch' ? beast : null, turn: name === 'flower' ? plant : null }; me.last = name; me.fidget = me.still + EMOTES[name].sec + 4 + Math.random() * 5;
       }
     }
-    if (grip) return { act: grip.climb > .78 ? 'rest' : grip.climb ? 'climb' : grip.wall ? 'wall' : 'hang' };
+    if (grip) return { act: rising(grip) > .78 ? 'rest' : rising(grip) ? 'climb' : grip.wall ? 'wall' : 'hang' };
     if (body.gliding) return { act: 'glide', pose: gliding(clock, me.bank, body.vy < 0 && !planet.land.rise?.(body) ? smooth(1.5, .5, body.y - floorAt(body.x, body.z, body.y)) : 0) };
     if (body.swimming && air) return { act: 'swim', pose: swim(me.stroke, Math.hypot(body.vx, body.vz)) };
     if (air) return { act: body.vy > 0 && !body.carry ? 'jump' : 'fall', pose: body.carry ? dangle(clock) : busyHands ? full : undefined };
@@ -417,12 +418,20 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (body.glider && !body.gliding && me.air > .45 && !notes.seen('glide') && !me.told) { me.told = true; ui.tell('Wings', 'Jump again while ERIS is in the air to open the glider.', { sec: 6 }); }
     sound.loop('gliding', body.gliding ? 1 : 0, { tune: clamp(Math.hypot(body.vx, body.vz) / 7) });
     // Water in the joints, and the weather
-    if (body.swimming && !body.diver) { if ((under += dt) > GRACE) harm(soak(at.waterAt(body.x, body.z) - body.y - SWIM) * dt); if (under > .3 && !me.down && notes.tip('soaked')) { feel('surprised', 2, .1); ui.tell('Water in the joints', 'Hold jump to get back up. Deep water drains the battery fast, and ERIS\'s hands won\'t close down here. Something would have to seal the joints.', { sec: 9 }); } } else under = 0;
+    const wets = body.diver || hub ? 0 : joints.step(Math.max(at.waterAt(body.x, body.z), planet.land.sea?.(body.x, body.z) ?? -99) - body.y, !body.grounded && !body.swimming && !body.grip);
+    if (wets) {
+      under += dt; harm(wets * dt, { every: Math.max(1.1, 3 - wets * .3) });
+      if (under > .3 && !me.down) {
+        if (body.swimming) { if (notes.tip('soaked')) { feel('surprised', 2, .1); ui.tell('Over its head', 'Hold jump to get back up. Down here the battery drains fast, and ERIS\'s hands won\'t close. Something would have to seal the joints.', { sec: 9 }); } }
+        else if (notes.tip('knees')) { feel('surprised', 2, .1); ui.tell('Water in the joints', 'Water above the knees gets into ERIS\'s joints and drains the battery, and every joint it reaches makes that faster. Jumping doesn\'t shake it out.', { sec: 9 }); }
+      }
+    } else under = 0;
     if (at.climate && !care?.open) { harm(temper.step(dt, { ...at.climate(body), core: kit.has('heat') })); const side = Math.sign(temper.at), word = side < 0 ? 'cold' : 'hot'; if (Math.abs(temper.at) > .6 && !me.down && notes.tip(word)) { feel('surprised', 2, .1); if (side < 0) ui.tell('Freezing', 'The draft goes right through ERIS, and frost drains the battery. Something hot in its hand would keep it warm for a while.', { sec: 8 }); else ui.tell('Too hot', 'ERIS is heating up, and too much heat drains the battery. A cold draft cools it down, and so does letting go of the fire.', { sec: 8 }); } }
     me.wings += clamp((body.gliding ? 1 : 0) - me.wings, -dt * 5, dt * 4); wings?.(me.wings);
     me.lag *= Math.exp(-dt * 14); me.air = body.grounded ? 0 : me.air + dt;
     // Ledges
     const grip = body.grip; if (grip && grip !== held) { sound.play('grab'); me.dip = Math.max(me.dip, .05); }
+    if (grip?.mount && view.first) grip.hush = true;       // through its eyes, forward turns into up on a wall, and ERIS would climb right back
     if (grip?.climb && !me.climbing) sound.play('climb'); if (held && !grip && body.grounded && me.climbing) { sound.play('step', { ground: 'stone', hard: 1 }); dust.puff(body.x, body.y, body.z, 4, .8); } me.climbing = !!grip?.climb;
     if (grip?.lunge && !me.lunge) { sound.play('jump', { gain: .7 }); sound.play('grab', { wait: .24, gain: .8 }); } me.lunge = !!grip?.lunge;
     if (body.slipped) { body.slipped = false; sound.play('cancel'); feel('surprised', 1.6, .1); if (notes.tip('slip')) { ui.tell('No hold', planet.words.slip || 'The wall gives nothing to hold on to there. Something has to change first.', { sec: 7 }); } }
@@ -442,7 +451,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     me.go += ((moving ? smooth(.1, 1.1, v) : 0) - me.go) * (1 - Math.exp(-dt * 12)); if (me.go < .004) me.go = 0;
     if (moving) me.phase += v * dt * eris.pace(run) * (me.act?.way < 0 || view.first && body.vx * Math.sin(me.yaw) + body.vz * Math.cos(me.yaw) < -.1 ? -1 : 1);
     if (hit > 1.2 && !snap) { const hard = clamp(hit / 6.5, .35, 1.3); if (wet) sound.play('splash', { hard }); else sound.play('land', { ground: underfoot(0), hard }); }
-    if (body.grounded) { if (hit && me.high - body.y > HARD && !wet && !snap) { me.emote = { name: 'slam', t: 0 }; me.next = null; harm(fallHarm(me.high - body.y, planet.land.pull?.(body.x, body.z) ?? 1), { hard: true }); } me.high = body.y; } else me.high = open || body.gliding || body.carry || body.grip || body.swimming ? body.y : Math.max(me.high, body.y);
+    if (body.grounded && hit > HARD && !wet && !snap) { me.emote = { name: 'slam', t: 0 }; me.next = null; harm(fallHarm(hit), { hard: true }); }
     if (hit > 2) { me.dip = Math.min(.17, hit * .022); if (!wet) dust.puff(body.x, body.y, body.z, 9, Math.min(2.4, hit * .28)); }
     me.dip *= Math.exp(-dt * 7); me.crouch += (me.dip - me.crouch) * (1 - Math.exp(-dt * 26));
     const foot = Math.floor(me.phase / .62); if (foot !== me.foot) { me.foot = foot; if (moving && v > .2 && hit < 1.2) sound.play('step', { ground: underfoot(wet > .1), hard: .5 + run * .5 }); if (moving && run > .5 && !wet) dust.puff(body.x, body.y, body.z, 3, .7); }
