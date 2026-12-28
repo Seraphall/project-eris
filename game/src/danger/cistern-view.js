@@ -1,7 +1,7 @@
 // Draws the old cistern under Sedgemere's dry lake and the shelf past its far shore, and adds them to the planet. Where things stand is in cistern.js and thin.js.
 import { blade } from '../living.js';
 import { pondShader } from '../waterworks.js';
-import { stele, words } from '../hollow/view.js';
+import { onStone, stele, words } from '../hollow/view.js';
 import { T, add, bake, cyl, group, loft, mat, merge, random, slab, smooth, sound, sower, spread, PI } from '../areas/view.js';
 import { plain } from '../areas/area.js';
 import { DEPTH, LAKE, PILLARS, spot } from './thin.js';
@@ -18,27 +18,27 @@ const DRIPSTAR = [
 // A pale newt with feathery gills and no eyes
 function newt(g) {
   const skin = mat('#f3dcd6', { rough: .45, rim: .5 }), gill = mat('#ff8f9c', { rough: .6, glow: .35 }), body = group(g, [0, .06, 0]); add(body, loft([[-.13, .05, .05, .02], [-.04, .1, .08, .04], [.08, .09, .07, .03], [.15, .06, .05, .02]]), skin); const head = group(body, [0, .005, .15]); add(head, ball(.055), skin, [0, 0, .03]).scale.set(1.05, .7, 1.15);
-  add(head, merge([-1, 1].flatMap(s => [0, 1, 2].map(i => [blade(.085, .014), [s * .045, .015, -.005], [-.5 - i * .3, 0, -s * (.6 + i * .35)]]))), gill); const tail = []; let at = body; for (let i = 0; i < 4; i++) { at = group(at, [0, 0, i ? -.07 : -.12]); add(at, ball(.045 - i * .009), skin, [0, 0, -.03]).scale.set(.5, 1.1, 1.3); tail.push(at); }
+  add(head, merge([-1, 1].flatMap(s => [0, 1, 2].map(i => [blade(.085, .014), [s * .045, .015, -.005], [-.5 - i * .3, 0, -s * (.6 + i * .35)]]))), gill); const tail = []; let at = body; for (let i = 0; i < 4; i++) { at = group(at, [0, 0, i ? i * .006 - .07 : -.12]); add(at, ball(.045 - i * .009), skin, [0, 0, -.03]).scale.set(.5, 1.1, 1.3); tail.push(at); }
   const legs = [[-1, .08], [1, .08], [-1, -.08], [1, -.08]].map(([s, z]) => { const l = group(body, [s * .045, -.01, z]); add(l, cyl(.011, .008, .08, 4), skin, [s * .03, -.02, 0], [0, 0, s * .95]); return l; });
   return (t, v) => { tail.forEach((q, i) => { q.rotation.y = Math.sin(t * (v ? 7 : 1.6) - i * .9) * (v ? .3 : .16); }); body.rotation.y = Math.sin(t * 7) * (v ? .12 : 0); legs.forEach((l, i) => { l.rotation.y = v ? Math.sin(t * 9 + (i % 3 ? PI : 0)) * .55 : 0; }); head.rotation.y = v ? 0 : Math.sin(t * .8) * .35; };
 }
 // One pillar: a foot, a shaft and a wide head. marks: the lines that show how high the water stood
 function pillar(g, m, h, marks) {
-  add(g, slab(1.15, .3, 1.15, .05), m.cap, [0, .12, 0]); add(g, cyl(.36, .42, h - .5, 8), m.stone, [0, (h - .5) / 2, 0]); add(g, cyl(.92, .4, .5, 6), m.stone, [0, h - .72, 0]); add(g, cyl(.95, .95, .5, 6), m.cap, [0, h - .19, 0]);
+  add(g, slab(1.15, .3, 1.15, .05), m.cap, [0, .12, 0]); add(g, cyl(.36, .42, h - .5, 8), m.stone, [0, (h - .5) / 2, 0]); add(g, cyl(.92, .4, .5, 6), m.stone, [0, h - .72, 0]); add(g, cyl(.95, .95, .56, 6), m.cap, [0, h - .22, 0]);
   if (marks) for (let i = 0; i < 9; i++) add(g, cyl(.425 - i * .005, .43 - i * .005, .035, 8), i ? m.dark : m.glyph, [0, .55 + i * .27, 0]);
 }
 // The rain gauge: a funnel over a clear tube, with a float in it and marks round the front of the glass, at every quarter of what it holds. Returns level(k), which sets how full it is, 0 to 1
 const TUBE = { from: .56, to: 1.4 };
 function gauge(g, m) {
-  const { from, to } = TUBE, tall = to - from, high = k => .03 + k * (tall - .2), mark = (y, arc) => [new T.TorusGeometry(.137, .011, 4, 14, arc).rotateZ(PI / 2 - arc / 2).rotateX(PI / 2), [0, y, 0]]; add(g, cyl(.36, .48, .5, 7), m.stone, [0, .15, 0]); add(g, cyl(.24, .27, .14, 8), m.bronze, [0, .47, 0]); add(g, new T.CylinderGeometry(.6, .15, .36, 12, 1, true), mat('#b98a4e', { rough: .45, metal: .35, rim: .3, double: true }), [0, 1.62, 0]); add(g, new T.TorusGeometry(.16, .035, 5, 12), m.bronze, [0, 1.44, 0], [PI / 2, 0, 0]);
+  const { from, to } = TUBE, tall = to - from, high = k => .03 + k * (tall - .2), mark = (y, arc) => [new T.TorusGeometry(.137, .011, 4, 14, arc).rotateZ(PI / 2 - arc / 2).rotateX(PI / 2), [0, y, 0]]; add(g, cyl(.36, .48, .5, 7), m.stone, [0, .15, 0]); add(g, cyl(.24, .27, .18, 8), m.bronze, [0, .49, 0]); add(g, new T.CylinderGeometry(.6, .15, .36, 12, 1, true), mat('#b98a4e', { rough: .45, metal: .35, rim: .3, double: true }), [0, 1.62, 0]); add(g, new T.TorusGeometry(.16, .035, 5, 12), m.bronze, [0, 1.44, 0], [PI / 2, 0, 0]);
   add(g, merge([[0, -.19], [-.19, 0], [.19, 0]].map(([x, z]) => [cyl(.022, .022, tall + .06, 5), [x, from + tall / 2, z]])), m.bronze); add(g, merge([0, 1, 2, 3, 4].map(i => mark(from + high(i / 4), i % 4 ? 1.3 : 2.5))), m.dark);
-  const glass = add(g, cyl(.13, .13, tall, 12), new T.MeshBasicMaterial({ color: '#d8f2f2', transparent: true, opacity: .22, depthWrite: false }), [0, from + tall / 2, 0]); glass.castShadow = false; glass.renderOrder = 2; const water = add(g, cyl(.105, .105, 1, 12).translate(0, .5, 0), mat('#4fb9c0', { rough: .2, glow: .3, id: 'gaugewater' }), [0, from, 0]), float = add(g, ball(.075), mat('#ff8a4e', { rough: .5, glow: .4, id: 'gaugefloat' }));
+  const glass = add(g, cyl(.13, .13, tall + .04, 12), new T.MeshBasicMaterial({ color: '#d8f2f2', transparent: true, opacity: .22, depthWrite: false }), [0, from + tall / 2 + .02, 0]); glass.castShadow = false; glass.renderOrder = 2; const water = add(g, cyl(.105, .105, 1, 12).translate(0, .5, 0), mat('#4fb9c0', { rough: .2, glow: .3, id: 'gaugewater' }), [0, from, 0]), float = add(g, ball(.075), mat('#ff8a4e', { rough: .5, glow: .4, id: 'gaugefloat' }));
   const level = k => { const h = high(k); water.scale.y = h; float.position.y = from + h + .045; }; level(0); return level;
 }
 const MODELS = {
   dripstar(g) { for (const [geo, c, o] of DRIPSTAR) add(g, geo, mat(c, o)); }, wellnewt: newt, raingauge(g) { gauge(g, M())(.45); },
   cistern(g) { const m = M(); for (const [x, z, k] of [[-.95, -.5, 0], [.95, -.5, 1], [0, .75, 0]]) pillar(group(g, [x, 0, z]), m, 3.2, k); add(g, cyl(2, 2.1, .12, 14), m.stone, [0, -.02, 0]); add(g, cyl(1.2, 1.2, .02, 16), mat('#5cc3c0', { rough: .15, glow: .2 }), [0, .06, .1]); },
-  lakenote(g) { stele(g, 'gorge'); add(g, merge(words(377, 5, .82)), mat('#ffe2a8', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
+  lakenote(g) { stele(g, 'gorge'); add(g, merge(words(377, 5, .82)), mat('#ffe2a8', { glow: .9, double: true }), ...onStone(1.2)); },
 };
 
 export function cellar(planet) {

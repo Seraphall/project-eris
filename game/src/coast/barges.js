@@ -18,7 +18,7 @@ function vessel(h, hull, { k = 1, engines = [-1, 1], floats = [-1, 1], metal = g
   for (const s of engines) engine(group(h, [-3.45 * k, .2, s * .52]), metal, inner);
 }
 function engine(g, metal = green, inner = greenIn) { add(g, cyl(.24, .3, .4, 10), dark(), [-.05, 0, 0], [0, 0, PI / 2]); add(g, cyl(.24, .46, .6, 10, true), inner(), [-.45, 0, 0], [0, 0, -PI / 2]); add(g, new T.TorusGeometry(.46, .05, 5, 16), metal(), [-.75, 0, 0], [0, PI / 2, 0]); add(g, cyl(.27, .27, .03, 10), burnt(), [-.36, 0, 0], [0, 0, PI / 2]); }
-function dish(g) { add(g, cyl(.05, .08, .42, 6), cap(), [0, .2, 0]); const d = group(g, [0, .5, 0]); d.rotation.set(0, PI / 2, 0); const t = group(d); t.rotation.x = -.45; add(t, cyl(.36, .1, .2, 12, true), greenIn(), [0, 0, .1], FLAT); add(t, new T.TorusGeometry(.36, .035, 5, 16), green(), [0, 0, .2]); add(t, new T.OctahedronGeometry(.07, 0), glyph(), [0, 0, .28]); }
+function dish(g) { add(g, cyl(.05, .08, .42, 6), cap(), [0, .2, 0]); const d = group(g, [0, .5, 0]); d.rotation.set(0, PI / 2, 0); const t = group(d); t.rotation.x = -.45; add(t, cyl(.36, .1, .2, 12, true), greenIn(), [0, 0, .1], FLAT); add(t, new T.TorusGeometry(.36, .035, 5, 16), green(), [0, 0, .2]); add(t, cyl(.11, .06, .1, 8), cap(), [0, 0, -.02], FLAT); add(t, cyl(.014, .014, .3, 5), cap(), [0, 0, .13], FLAT); add(t, new T.OctahedronGeometry(.07, 0), glyph(), [0, 0, .28]); }
 
 export function bargeModel(g) {
   const hull = mat('#7d7468', { rough: .9, rim: .15, pulse: true }), h = group(g, [0, .62, 0]); h.rotation.set(.1, 0, .04); vessel(h, hull);
@@ -28,7 +28,7 @@ export function bargeModel(g) {
     add(h, cyl(.82, .82, .62, 14, true), greenIn(), [x, .97, 0]); add(h, new T.TorusGeometry(.84, .05, 5, 18), green(), [x, 1.26, 0], FLAT);
     for (const s of [-1, 1]) add(h, new T.OctahedronGeometry(.13, 0), glyph(), [x, .98, s * .84]).scale.set(1, 1.6, .4);
     if (i) { lid(group(h, [x, 1.32, 0])); for (let n = 0; n < 4; n++) { const a = n * PI / 2 + PI / 4; add(h, box(.14, .26, .1, .02), cap(), [x + Math.sin(a) * .88, 1.27, Math.cos(a) * .88], [0, a, 0]); } }
-    else { add(h, cyl(.79, .79, .04, 14), mat('#cfc3a2', { rough: 1, rim: 0 }), [x, .76, 0]); const hinge = group(h, [x - .84, 1.32, 0]); hinge.rotation.z = 1.75; lid(group(hinge, [.84, 0, 0])); }       // open, with the dried scale of the water inside
+    else { add(h, cyl(.815, .815, .04, 14), mat('#cfc3a2', { rough: 1, rim: 0 }), [x, .76, 0]); const hinge = group(h, [x - .84, 1.32, 0]); hinge.rotation.z = 1.75; lid(group(hinge, [.84, 0, 0])); }       // open, with the dried scale of the water inside
   });
   dish(group(h, [2.95, .58, 0]));       // hears the beacon
 }

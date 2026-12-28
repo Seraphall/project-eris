@@ -47,6 +47,9 @@ export function dusky(color, o = {}, { glow = '#000000', power = 0, shrink = 0, 
 const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4)), ball = (r, d = 1) => new T.IcosahedronGeometry(r, d);
 const TEAL = '#5ff0e0', VIOLET = '#a98bff', GREEN = '#8dffa0';
 // Each plant is a list of [geometry, colour, options, options for the dark]
+// Glarevine's loops, and the spots on them where its leaves sit, highest first
+const LOOPS = [...Array(7)].map((_, i) => ({ r: .2 + (i % 3) * .07, at: [Math.cos(i * 2.4) * .25, .14 + (i % 2) * .1, Math.sin(i * 2.4) * .25], turn: [i, i * 2.4, i * .7] }));
+const leafAt = k => { const { r, at, turn } = LOOPS[k % 7], e = new T.Euler(...turn); return [...Array(9)].map((_, i) => new T.Vector3(Math.cos(i * .5 + .1) * r, Math.sin(i * .5 + .1) * r, 0).applyEuler(e).add(new T.Vector3(...at))).sort((p, q) => q.y - p.y)[Math.floor(k / 7) * 2]; };
 const cap = (r, h) => { const g = new T.SphereGeometry(r, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(1, h / r, 1); return g; };
 export const PLANTS = {
   veilwood: [
@@ -65,8 +68,8 @@ export const PLANTS = {
     [merge([[ball(.3), [0, 0, 0], [0, 0, 0], [1, .42, 1]], [ball(.2), [.3, 0, .12], [0, 1, 0], [1, .45, 1]], [ball(.16), [-.18, 0, .28], [0, 2, 0], [1, .5, 1]]]), '#2f6b55', { rough: .95, rim: .25 }, { glow: '#2f9a6a', power: .12, wake: .3 }],
     [merge(fan(12, (i, a) => [new T.OctahedronGeometry(.02, 0), [Math.cos(a) * (.05 + i * .02), .135 - i * .006, Math.sin(a) * (.05 + i * .02)]])), '#c9f5d0', {}, { glow: GREEN, power: .7, wake: 2.2 }]],
   glarevine: [
-    [merge([...fan(7, (i, a) => [new T.TorusGeometry(.2 + (i % 3) * .07, .022, 4, 9, 4.2), [Math.cos(a) * .25, .14 + (i % 2) * .1, Math.sin(a) * .25], [i, a, i * .7]]), [new T.TorusGeometry(.16, .025, 4, 8, 5), [0, .5, 0], [.4, .3, 0]]]), '#7d7a2e', { rough: .8 }],
-    [merge(fan(15, (i, a) => [blade(.2, .07), [Math.cos(a) * (.14 + (i % 4) * .09), .16 + (i % 5) * .1, Math.sin(a) * (.14 + (i % 4) * .09)], [Math.sin(a) * 1.1, a, -Math.cos(a) * 1.1]])), '#e0c23e', { rough: .6, rim: .3 }]],
+    [merge([...LOOPS.map(l => [new T.TorusGeometry(l.r, .022, 4, 9, 4.2), l.at, l.turn]), [new T.TorusGeometry(.16, .025, 4, 8, 5), [0, .5, 0], [.4, .3, 0]]]), '#7d7a2e', { rough: .8 }],
+    [merge(fan(15, i => { const p = leafAt(i), a = Math.atan2(p.z, p.x); return [blade(.2, .07), p.toArray(), [Math.sin(a) * 1.1, a, -Math.cos(a) * 1.1]]; })), '#e0c23e', { rough: .6, rim: .3 }]],
   // Undergrowth that isn't in the log
   fern: [[merge(fan(9, (i, a) => { const t = i % 2 ? 1.05 : .65; return [blade(.72, .085), [Math.sin(a) * .05, 0, Math.cos(a) * .05], [t * Math.cos(a), 0, -t * Math.sin(a)]]; })), '#2a6070', { sway: .06, rim: .4 }, { glow: '#2f8fb0', power: .1 }]],
 };

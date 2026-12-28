@@ -61,7 +61,7 @@ export function podModel(g) {
 
   const legs = group(g); for (let i = 0; i < 4; i++) {
     const l = group(legs); l.rotation.y = i * PI / 2 + .78; add(l, box(.17, .15, .95, .03), dark(), [0, .42, 1.15], [.6, 0, 0]); add(l, box(.2, .04, .5, .012), shell(), [0, .535, 1.12], [.6, 0, 0]); for (const s of [-1, 1]) add(l, cyl(.03, .03, .72, 6), bronze(), [s * .12, .29, 1.22], [PI / 2 + .32, 0, 0]);
-    add(l, cyl(.1, .14, .12, 8), bronze(), [0, .17, 1.56]); add(l, cyl(.27, .33, .1, 10), deep(), [0, .05, 1.6]); add(l, ring(.27, .022, 4, 14), shell(), [0, .1, 1.6], FLAT);
+    add(l, cyl(.1, .14, .15, 8), bronze(), [0, .155, 1.56]); add(l, cyl(.27, .33, .1, 10), deep(), [0, .05, 1.6]); add(l, ring(.27, .022, 4, 14), shell(), [0, .1, 1.6], FLAT);
   } bake(legs);
 
   // The five panels. What they show once they are down is a deck: a pale frame around dark plates
@@ -78,7 +78,7 @@ export function podModel(g) {
   const kit = [pipes, porthole, rack, desk].map((build, i) => { const a = (i + 1) * SIDE, s = group(g, out(a, WALL - .02, .98)); s.rotation.y = a; build(s); bake(s); return s; });
 
   const mast = group(g, [0, 2.3, 0]), pole = group(mast); add(pole, cyl(.045, .07, 1.4, 6), deep(), [0, .7, 0]); add(pole, cyl(.1, .14, .12, 8), shell(), [0, .08, 0]); add(pole, cyl(.075, .075, .05, 8), bronze(), [0, .75, 0]); add(pole, box(.62, .03, .03, .008), grey(), [0, .98, 0]); for (const s of [-1, 1]) { add(pole, cyl(.012, .016, .34, 5), grey(), [s * .29, 1.14, 0]); add(pole, new T.IcosahedronGeometry(.028, 0), amber(), [s * .29, 1.33, 0]); } bake(pole);
-  const dish = group(mast, [0, 1.45, 0]); add(dish, cyl(.1, .1, .12, 8), shell()); const bowl = group(dish, [0, .12, .14]); bowl.rotation.x = .8; add(bowl, cyl(.7, .16, .26, 14, true), mat('#e2e7f0', { rough: .3, double: true })); add(bowl, ring(.7, .022, 4, 28), deep(), [0, .13, 0], FLAT); add(bowl, cyl(.17, .1, .14, 8), deep(), [0, -.16, 0]); round(3, a => { const r = group(bowl); r.rotation.y = a; add(r, cyl(.012, .012, .62, 4), grey(), [0, .3, .27], [-.87, 0, 0]); }); add(bowl, cyl(.05, .07, .08, 8), shell(), [0, .5, 0]); add(bowl, new T.IcosahedronGeometry(.055, 0), glow(), [0, .44, 0]); bake(dish);
+  const dish = group(mast, [0, 1.45, 0]); add(dish, cyl(.1, .1, .12, 8), shell()); const bowl = group(dish, [0, .12, .14]); bowl.rotation.x = .8; add(bowl, cyl(.7, .16, .26, 14, true), mat('#e2e7f0', { rough: .3, double: true })); add(bowl, ring(.7, .022, 4, 28), deep(), [0, .13, 0], FLAT); add(bowl, cyl(.17, .1, .14, 8), deep(), [0, -.16, 0]); round(3, a => { const r = group(bowl); r.rotation.y = a; add(r, cyl(.012, .012, .72, 4), grey(), [0, .285, .325], [-.93, 0, 0]); }); add(bowl, cyl(.05, .07, .08, 8), shell(), [0, .5, 0]); add(bowl, new T.IcosahedronGeometry(.055, 0), glow(), [0, .44, 0]); bake(dish);
 
   const X = dome.x - BASE.x, Z = dome.z - BASE.z, away = Math.hypot(X, Z), way = Math.atan2(X, Z), lab = group(g, [X, 0, Z]), R = dome.r - .13, glass = domeShell(lab, R), extra = group(lab); domeKit(extra, R, way + PI); bake(extra);
   // The passage between the two, which grows out from the middle
@@ -92,8 +92,8 @@ export function podModel(g) {
 }
 // The equipment. Each stands on the cabin's floor level, is at most .7 wide and .8 high, and faces +z. Folded up it is pressed flat, to a seventh of its depth.
 function pipes(g) {
-  add(g, box(.66, .8, .1, .03), deep(), [0, .47, .03]); for (const x of [-.2, 0, .2]) { add(g, cyl(.04, .04, .74, 7), x ? grey() : bronze(), [x, .47, .15]); for (const y of [.2, .74]) add(g, cyl(.055, .055, .05, 7), shell(), [x, y, .15]); }
-  for (const [x, y] of [[-.2, .56], [.2, .38]]) { add(g, cyl(.02, .02, .1, 6), dark(), [x, y, .22], FLAT); add(g, ring(.075, .016, 4, 12), amber(), [x, y, .27]); } add(g, cyl(.085, .085, .04, 12), shell(), [0, .56, .2], FLAT); add(g, box(.014, .06, .012, .003), mat('#e8674f', { glow: .4 }), [.01, .57, .226], [0, 0, -.6]);
+  add(g, box(.66, .8, .1, .03), deep(), [0, .47, .03]); for (const x of [-.2, 0, .2]) { add(g, cyl(.04, .04, .74, 7), x ? grey() : bronze(), [x, .47, .115]); for (const y of [.2, .74]) add(g, cyl(.055, .055, .05, 7), shell(), [x, y, .115]); }
+  for (const [x, y] of [[-.2, .56], [.2, .38]]) { add(g, cyl(.02, .02, .1, 6), dark(), [x, y, .19], FLAT); add(g, ring(.075, .016, 4, 12), amber(), [x, y, .235]); for (const a of [.4, .4 + PI / 2]) add(g, box(.15, .016, .014, .004), amber(), [x, y, .235], [0, 0, a]); } add(g, cyl(.085, .085, .04, 12), shell(), [0, .56, .165], FLAT); add(g, box(.014, .06, .012, .003), mat('#e8674f', { glow: .4 }), [.01, .57, .19], [0, 0, -.6]);
 }
 function porthole(g) {
   add(g, box(.66, .8, .08, .03), shell(), [0, .47, .02]); add(g, cyl(.24, .24, .06, 16), mat('#ffdf9a', { glow: .75 }), [0, .54, .05], FLAT); add(g, ring(.25, .04, 6, 20), deep(), [0, .54, .09]); for (const a of [0, PI / 2]) add(g, box(.46, .025, .03, .006), deep(), [0, .54, .095], [0, 0, a]); round(6, a => add(g, cyl(.018, .018, .03, 6), bronze(), [Math.sin(a) * .25, .54 + Math.cos(a) * .25, .13], FLAT));

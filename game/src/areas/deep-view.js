@@ -2,7 +2,7 @@
 import { PLANTS } from '../city/flora.js';
 import { heightAt } from '../city/level.js';
 import { blade } from '../living.js';
-import { stele, words } from '../hollow/view.js';
+import { onStone, stele, words } from '../hollow/view.js';
 import { DEEP, DOORS, HEART, NOTE, PLUG, WHEELS, deepSolids, flow, makeCurrents, plug } from './deep.js';
 import { T, add, bake, clamp, cyl, ease, group, loft, mat, merge, PI, random, rock, shader, slab, smooth, sound, sower, spread, wheel } from './view.js';
 
@@ -15,8 +15,8 @@ const TIDELACE = [
   [merge([.42, .66, .9].map(r => [new T.TorusGeometry(r, .018, 3, 12, 2.3), [0, .45, 0], [0, 0, (PI - 2.3) / 2]])), '#ffb3a0', { sway: .06, rim: .4, glow: .25 }],
 ];
 function drifteel(g) {
-  const skin = mat('#e8d27a', { rough: .5, rim: .5 }), band = mat('#4f6f8c', { rough: .5, rim: .4 }), segs = [...Array(8)].map((_, i) => { const s = group(g); add(s, ball(.1 - Math.abs(i - 2) * .011), i % 2 ? band : skin).scale.set(.8, 1, 1.5); return s; }); const head = segs[0]; for (const s of [-1, 1]) add(head, ball(.02, 0), mat('#1d2a33', { rough: .3 }), [s * .055, .035, .09]); add(segs[7], blade(.2, .08), skin, [0, 0, -.04], [-PI / 2, 0, 0]);
-  return t => segs.forEach((s, i) => { s.position.set(Math.sin(t * 3 - i * .75) * .035 * i, Math.sin(t * 1.3 - i * .4) * .03, .5 - i * .17); s.rotation.y = Math.cos(t * 3 - i * .75) * .28; });
+  const skin = mat('#e8d27a', { rough: .5, rim: .5 }), band = mat('#4f6f8c', { rough: .5, rim: .4 }), segs = [...Array(8)].map((_, i) => { const s = group(g); add(s, ball(.1 - Math.abs(i - 2) * .009), i % 2 ? band : skin).scale.set(.8, 1, 1.5); return s; }); const head = segs[0]; for (const s of [-1, 1]) add(head, ball(.02, 0), mat('#1d2a33', { rough: .3 }), [s * .055, .035, .09]); add(segs[7], blade(.2, .08), skin, [0, 0, -.04], [-PI / 2, 0, 0]);
+  return t => { let x = 0, z = .55; segs.forEach((s, i) => { const yaw = Math.cos(t * 3 - i * .75) * (.12 + i * .06); s.position.set(x, Math.sin(t * 1.3 - i * .4) * .03, z); s.rotation.y = yaw; const far = .15 - Math.max(0, i - 4) * .012; x -= Math.sin(yaw) * far; z -= Math.cos(yaw) * far; }); };       // every piece follows from the one before it
 }
 function gate(g, m, i, wide = 1.6, tall = 3.7) { for (const s of [-1, 1]) add(g, slab(.5, tall + .4, 1.3, .08), m.cap, [s * (wide + .1), tall / 2, 0]); add(g, slab(wide * 2 + 1.1, .55, 1.4, .08), m.cap, [0, tall + .3, 0]); add(g, new T.TorusGeometry(wide - .15, .07, 4, 20, PI), glow(i), [0, tall - wide + .05, .5]); add(g, new T.TorusGeometry(wide - .15, .07, 4, 20, PI), glow(i), [0, tall - wide + .05, -.5]); }
 const ARROW = () => merge([[slab(.16, .1, 1.3, .02), [0, 0, 0]], [slab(.16, .1, .62, .02), [.18, 0, .45], [0, -.75, 0]], [slab(.16, .1, .62, .02), [-.18, 0, .45], [0, .75, 0]]]);
@@ -25,7 +25,7 @@ const MODELS = {
   tidelace(g) { for (const [geo, c, o] of TIDELACE) add(g, geo, mat(c, o)); }, drifteel,
   currentgate(g) { const m = M(); gate(g, m, 1); add(g, ARROW(), glow(1), [0, 4.25, 0]); add(g, slab(3.2, .2, 1.8, .05), m.stone, [0, .02, 0]); },
   stillheart(g) { heart(g, M()); add(g, ball(.42), mat('#8dfff0', { glow: .9 }), [0, 1.35, 0]); },
-  deepnote(g) { stele(g, 'deep'); add(g, merge(words(277, 5, .82)), mat('#8dfff0', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
+  deepnote(g) { stele(g, 'deep'); add(g, merge(words(277, 5, .82)), mat('#8dfff0', { glow: .9, double: true }), ...onStone(1.2)); },
 };
 
 export const deep = {

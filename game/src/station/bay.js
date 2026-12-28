@@ -42,7 +42,7 @@ export function buildBay(g, planet = 'meadow') {
   const [px, , pz] = SEATS.pool; add(g, cyl(.74, .8, .2, 10), shell, [px, FLOOR + .07, pz]); add(g, cyl(.62, .62, .03, 10), water, [px, FLOOR + .17, pz]); add(g, box(.09, .74, .09, .02), deep, [1.95, FLOOR + .37, -.72]); add(g, box(.36, .07, .1, .02), deep, [1.78, FLOOR + .73, -.68], [0, .3, 0]); add(g, cyl(.018, .03, .52, 6), water, [1.62, FLOOR + .44, -.63]);
   for (const [x, z, r] of [[.72, .1, .1], [.86, .24, .07], [1.78, .16, .11]]) add(g, new T.DodecahedronGeometry(r, 0), wood, [x, FLOOR + .06, z]);
   // The perch is a real branch, held by two clamps on the wall
-  for (const [x, y, z, l, rz, ry] of [[.78, 1.42, -1.42, 1.5, 1.5, -.35], [1.2, 1.6, -1.2, .5, .7, .5], [.42, 1.58, -1.52, .4, -.6, 0]]) add(g, cyl(.028, .045, l, 5), wood, [x, y, z], [0, ry, rz]); add(g, box(.1, .14, .5, .02), deep, [.2, 1.4, -1.78]); add(g, box(.1, .14, .42, .02), deep, [1.3, 1.4, -1.5], [0, -.6, 0]);
+  for (const [x, y, z, l, rz, ry] of [[.78, 1.42, -1.42, 1.5, 1.5, -.35], [1.2, 1.6, -1.2, .5, .7, .5], [.42, 1.58, -1.52, .4, -.6, 0]]) add(g, cyl(.028, .045, l, 5), wood, [x, y, z], [0, ry, rz]); add(g, box(.1, .14, .6, .02), deep, [.2, 1.4, -1.83]); add(g, box(.1, .14, .56, .02), deep, [1.27, 1.4, -1.46], [0, -.6, 0]);
   // The care table: a soft top and a scanning ring that travels along it
   const [tx, , tz] = SEATS.table; add(g, cyl(.17, .25, .46, 8), deep, [tx, FLOOR + .22, tz]); add(g, box(1.02, .1, .62, .04), shell, [tx, FLOOR + .48, tz]); add(g, box(.9, .06, .5, .025), mat('#6fa8b8', { rough: 1 }), [tx, FLOOR + .55, tz]);
   // A box of feed from the greenhouse on the deck beside the ramp, and a post with the partner's scarf and a light for each friend that is home

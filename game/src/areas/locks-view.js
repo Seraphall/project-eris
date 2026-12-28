@@ -3,7 +3,7 @@ import { drawGust } from '../gustview.js';
 import { PLANTS } from '../ice/flora.js';
 import { heightAt } from '../ice/level.js';
 import { blade } from '../living.js';
-import { stele, words } from '../hollow/view.js';
+import { onStone, stele, words } from '../hollow/view.js';
 import { pondShader } from '../waterworks.js';
 import { CHASM, COLUMNS, GALLERY, GUSTS, LOCKS, NOTE, POOL, STEP, TAPS, VENT, columns, lockSolids, makeStair, stand } from './locks.js';
 import { T, add, bake, clamp, cyl, fallSheet, group, loft, mat, merge, PI, random, rock, slab, smooth, sound, sower, spread } from './view.js';
@@ -13,7 +13,7 @@ const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), fan = (n, f) => [...
 const LENSLEAF = [
   [merge(fan(6, (i, a) => [blade(.36, .13), [Math.sin(a) * .05, 0, Math.cos(a) * .05], [.85 * Math.cos(a), 0, -.85 * Math.sin(a)]])), '#4d8f86', { double: true, rim: .4 }],
   [merge([[cyl(.014, .02, .34, 5), [0, .17, 0]], [new T.SphereGeometry(.13, 8, 3, 0, PI * 2, PI / 2, PI / 2), [0, .45, 0]]]), '#c96f8e', { double: true, rim: .35 }],
-  [ball(.095).translate(0, .46, 0), '#e6f8ff', { rough: .05, glow: .35, rim: .8 }],
+  [ball(.095).translate(0, .425, 0), '#e6f8ff', { rough: .05, glow: .35, rim: .8 }],
 ];
 function glassfin(g) {
   const skin = mat('#d4f0fb', { rough: .1, rim: .9, glow: .12 }), fin = mat('#a9dcf2', { rough: .2, rim: .6, double: true, glow: .1 }), body = group(g, [0, .1, 0]); add(body, loft([[-.24, .03, .05, .01], [-.05, .09, .15, .04], [.12, .08, .13, .035], [.23, .03, .04, .01]]), skin); add(body, ball(.032, 0), mat('#ff5a5a', { glow: 1.1 }), [0, .01, .1]).castShadow = false;
@@ -22,12 +22,12 @@ function glassfin(g) {
 }
 // tall: how high it stands
 function column(g, m, r, tall) { add(g, cyl(r * .96, r, tall, 9), m.ice, [0, tall / 2, 0]); add(g, cyl(r * .7, r * .75, tall + .02, 7), m.deep, [0, tall / 2, 0]); add(g, new T.TorusGeometry(r * .93, .07, 4, 9), m.deep, [0, tall - .03, 0], [PI / 2, 0, 0]); }
-function tap(g, m) { add(g, loft([[-.5, .5, .5, .1], [.75, .36, .36, .07]]), m.stone, [0, 0, 0], [-PI / 2, 0, 0]); add(g, cyl(.24, .28, .16, 8), m.copper, [0, .82, 0]); add(g, merge([[slab(.09, .05, .34, .01), [0, 0, -.06]], [slab(.09, .05, .22, .01), [.065, 0, .1], [0, -.75, 0]], [slab(.09, .05, .22, .01), [-.065, 0, .1], [0, .75, 0]]]), m.glyph, [0, .95, 0]); add(g, cyl(.03, .03, .4, 5), m.copper, [0, .5, .22], [PI / 2, 0, 0]); }
+function tap(g, m) { add(g, loft([[-.5, .5, .5, .1], [.75, .36, .36, .07]]), m.stone, [0, 0, 0], [-PI / 2, 0, 0]); add(g, cyl(.24, .28, .16, 8), m.copper, [0, .82, 0]); add(g, merge([[slab(.09, .05, .34, .01), [0, 0, -.06]], [slab(.09, .05, .22, .01), [.065, 0, .1], [0, -.75, 0]], [slab(.09, .05, .22, .01), [-.065, 0, .1], [0, .75, 0]]]), m.glyph, [0, .92, 0]); add(g, cyl(.03, .03, .4, 5), m.copper, [0, .5, .22], [PI / 2, 0, 0]); }
 const MODELS = {
   lensleaf(g) { for (const [geo, c, o] of LENSLEAF) add(g, geo, mat(c, o)); }, glassfin,
   icestair(g) { const m = M(); COLUMNS.forEach((c, i) => { const k = group(g, [(c.z) * .55, 0, -(c.x + 93.2) * .45]); column(k, m, .8, [3, 2, 1][i] * .8); add(k, cyl(1.05, 1.15, .25, 9), m.stone, [0, .05, 0]); }); },
   warmtap(g) { tap(g, M()); },
-  icenote(g) { stele(g, 'locks'); add(g, merge(words(818, 5, .82)), mat('#ffb066', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
+  icenote(g) { stele(g, 'locks'); add(g, merge(words(818, 5, .82)), mat('#ffb066', { glow: .9, double: true }), ...onStone(1.2)); },
 };
 
 export const locks = {

@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
 import { podModel } from '../pod.js';
 import { buildNiche } from '../listening.js';
-import { curve, ink, line, lit, stele, words } from '../hollow/view.js';
+import { curve, ink, line, lit, onStone, stele, words } from '../hollow/view.js';
 import { BARGE, BASE, BRIDGE, CHAIN, CRADLES, DOOR, EAR, GATE, GAUGE, ICE, LEDGE, LINES, MOUTH, PILLAR, RING, STELE, TOWER, WALL, WEIGHT, WELL, WHEELS, barge, by, dome, door, heightAt, lump, sea, setBarge, setWeight } from './level.js';
 import { LEVELS, PULL, SLUICES } from './tide.js';
 import { soaked } from './flora.js';
@@ -38,10 +38,10 @@ function mouthModel(g, m) {       // a ring in the floor of the square, with lip
 const WORLDS = [w => line(curve(9, k => { const a = .45 - k * (PI + .9); return k === 0 ? [0, .22] : k === 1 ? [0, .22] : [Math.cos(a) * .13, Math.sin(a) * .13 - .06]; }), w), w => [...line(curve(8, k => [-.2 + k * .4, .05 - Math.sin(k * PI) * .13]), w), ...[-.1, 0, .1].flatMap(x => line([[x, -.1], [x * 1.4, -.18]], w))], w => [.08, 0, -.08].flatMap(y => line(curve(8, k => [-.2 + k * .4, y + Math.sin(k * 4 * PI) * .03]), w)), w => [0, 1, 2].flatMap(i => { const a = i * PI / 3; return line([[-Math.cos(a) * .2, -Math.sin(a) * .2], [Math.cos(a) * .2, Math.sin(a) * .2]], w); }), w => [...line([[-.2, -.12], [.2, -.12]], w), ...line([[-.14, .02], [.02, .02]], w), ...line([[.04, .14], [.18, .14]], w)]];
 function gateModel(g, m) {       // five marks on the way in, one for each other world, and the city's own on the keystone
   for (const s of [-1, 1]) { add(g, box(1, 5, 1.1, .08), stone(), [s * 1.9, 2.1, 0]); add(g, box(1.16, .3, 1.26, .05), cap(), [s * 1.9, 4.5, 0]); } add(g, box(5.4, .9, 1.2, .1), cap(), [0, 5, 0]); add(g, loft([[-.3, 1.5, 1.3, .1], [.7, 1.1, 1, .1]]), stone(), [0, 5.5, 0], [-PI / 2, 0, 0]);
-  const cut = mat(OPEN, { glow: 1, double: true, id: 'worldgate' }); WORLDS.forEach((f, i) => add(g, merge(f(.045)), cut, [-1.8 + i * .9, 5, .61])); add(g, merge(mark(.24, .032)), cut, [0, 5.7, .66]);
+  const cut = mat(OPEN, { glow: 1, double: true, id: 'worldgate' }); WORLDS.forEach((f, i) => add(g, merge(f(.045)), cut, [-1.8 + i * .9, 5, .604])); add(g, merge(mark(.24, .032)), cut, [0, 5.7, .585], [-.149, 0, 0]);
 }
 function linesModel(g) {       // one line for every year the water rose, and a hand's height at the end
-  add(g, box(3.4, 3.2, .7, .08), cap(), [0, 1.5, 0]); add(g, box(3.6, .24, .86, .05), stone(), [0, 3.15, 0]); const cut = dark(); for (let i = 0; i < 17; i++) { const y = .25 + 2.4 * (1 - .84 ** i), w = .5 + (i % 3) * .1; add(g, box(w, .03, .03, .003), cut, [-.9 + (i % 2) * .05, y, .36]); add(g, merge(words(200 + i, 1, .5, .02)), mat('#26363b', { rough: 1, rim: 0, double: true }), [.35 + (i % 4) * .12, y, .362]); } add(g, box(3, .04, .03, .003), mat(OPEN, { glow: 1 }), [0, 2.86, .36]);
+  add(g, box(3.4, 3.2, .7, .08), cap(), [0, 1.5, 0]); add(g, box(3.6, .24, .86, .05), stone(), [0, 3.15, 0]); const cut = dark(); for (let i = 0; i < 17; i++) { const y = .25 + 2.4 * (1 - .84 ** i), w = .5 + (i % 3) * .1; add(g, box(w, .03, .03, .003), cut, [-.9 + (i % 2) * .05, y, .36]); add(g, merge(words(200 + i, 1, .5, .02)), mat('#26363b', { rough: 1, rim: 0, double: true }), [.35 + (i % 4) * .12, y, .354]); } add(g, box(3, .04, .03, .003), mat(OPEN, { glow: 1 }), [0, 2.86, .36]);
 }
 const LETTER = () => merge([...words(311, 5, .84), ...line(curve(16, k => { const a = .9 + k * PI * 1.55; return [Math.cos(a) * .16, .5 + Math.sin(a) * .16]; }), .028), [new T.CircleGeometry(.03, 6), [-.06, .5, 0]], [new T.CircleGeometry(.03, 6), [.06, .5, 0]]]);
 function doorModel(g, m) {
@@ -50,8 +50,9 @@ function doorModel(g, m) {
 }
 // A shell on its cradle, as far as it got. done: 0 to 1. none: the cradle is open, and nothing is in it.
 function shellModel(g, done, none) {
-  add(g, cyl(.52, .6, .2, 10), stone(), [0, .06, 0]); add(g, box(.14, 1.7, .16, .03), bronze(), [0, .95, -.36]); add(g, box(.5, .1, .2, .03), bronze(), [0, 1.75, -.3]); for (const s of [-1, 1]) add(g, loft([[0, .07, .07, .02], [.3, .05, .05, .015, .05]]), bronze(), [s * .2, .95, -.3], [0, s * (none ? 1.1 : .35), 0]); add(g, merge(mark(.09, .012)), mat(SHUT, { glow: none ? 1.4 : .5, id: 'shellmark' + !!none }), [0, 1.75, -.19]); if (none) return;
-  const s = shellM(), d = mat('#1a2024', { rough: .3, rim: .4 }); add(g, loft([[-.13, .2, .2, .06, .02], [-.02, .3, .32, .09], [.1, .26, .28, .08]]), s, [0, .72, -.05]); if (done > .3) { add(g, loft([[-.15, .24, .24, .08], [0, .34, .32, .11], [.13, .3, .28, .1]]), s, [0, 1.16, -.02]); add(g, loft([[.12, .24, .2, .07], [.15, .22, .18, .06]]), d, [0, 1.16, 0]); } if (done > .5) for (const q of [-1, 1]) add(g, box(.08, .34, .09, .03), s, [q * .13, .38, -.05]); if (done > .75) add(g, box(.07, .36, .08, .025), s, [.22, .68, -.02], [0, 0, .2]);
+  add(g, cyl(.52, .6, .2, 10), stone(), [0, .06, 0]); add(g, box(.14, 1.7, .16, .03), bronze(), [0, .95, -.36]); add(g, box(.5, .1, .2, .03), bronze(), [0, 1.75, -.3]); add(g, box(.5, .08, .1, .02), bronze(), [0, .95, -.31]); for (const s of [-1, 1]) add(g, loft([[0, .07, .07, .02], [.3, .05, .05, .015, .05]]), bronze(), [s * .2, .95, -.3], [0, s * (none ? 1.1 : .35), 0]); add(g, merge(mark(.09, .012)), mat(SHUT, { glow: none ? 1.4 : .5, id: 'shellmark' + !!none }), [0, 1.75, -.19]); if (none) return;
+  for (const y of done > .3 ? [.72, 1.16] : [.72]) add(g, box(.07, .06, .2, .015), bronze(), [0, y, -.22]);
+  const s = shellM(), d = mat('#1a2024', { rough: .3, rim: .4 }); add(g, loft([[-.13, .2, .2, .06, .02], [-.02, .3, .32, .09], [.1, .26, .28, .08]]), s, [0, .72, -.05]); if (done > .3) { add(g, loft([[-.15, .24, .24, .08], [0, .34, .32, .11], [.13, .3, .28, .1]]), s, [0, 1.16, -.02]); add(g, loft([[.12, .24, .2, .07], [.15, .22, .18, .06]]), d, [0, 1.16, -.02]); } if (done > .5) for (const q of [-1, 1]) add(g, box(.08, .34, .09, .03), s, [q * .09, .45, -.05]); if (done > .75) add(g, box(.07, .36, .08, .025), s, [.18, .68, -.02], [0, 0, .2]);
 }
 // The last machine: a wide dark disc on a stem, with the mark on it. The dots look a lot like eyes, or like nothing at all.
 function askerModel(g, m) {
@@ -60,7 +61,7 @@ function askerModel(g, m) {
 const plain = () => mat(OPEN, { glow: 1, id: 'city-log' });
 export const MACHINES = {
   sluice(g) { sluiceModel(g, plain()); }, skiff(g) { bargeModel(g, plain()); }, tidegauge(g) { gaugeModel(g, plain()); }, seamouth(g) { mouthModel(g, plain()).forEach(l => { l.rotation.x = .5; }); }, worldgate: gateModel, waterlines: linesModel, welldoor(g) { doorModel(g, 'log'); },
-  lowstone(g) { stele(g, 'lowstone'); add(g, LETTER(), mat('#c9b2ff', { glow: 1, double: true }), [0, .96, .245], [-.036, 0, 0]); }, shells(g) { shellModel(g, .8); }, asker(g) { askerModel(g, mat(SHUT, { glow: 1.2, id: 'asker-log' })); },
+  lowstone(g) { stele(g, 'lowstone'); add(g, LETTER(), mat('#c9b2ff', { glow: 1, double: true }), ...onStone(.86)); }, shells(g) { shellModel(g, .8); }, asker(g) { askerModel(g, mat(SHUT, { glow: 1.2, id: 'asker-log' })); },
 };
 
 export function buildWorks(scene, tide, well, found_) {
@@ -104,7 +105,7 @@ export function buildWorks(scene, tide, well, found_) {
   // The still skin of air in the doorway, which holds the sea back
   const skin = add(scene, new T.PlaneGeometry(3.4, DOOR.h + .2, 1, 1), shader('varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', 'varying vec2 u;uniform float uTime,k;void main(){float r=sin(length(u-vec2(.5,.45))*42.-uTime*2.5)*.5+.5,e=pow(max(abs(u.x-.5),abs(u.y-.5))*2.,4.);gl_FragColor=vec4(.55,1.,.92,(.12+r*.1+e*.4)*k);\n#include <colorspace_fragment>\n}', { k: { value: 0 } }, { side: T.DoubleSide }), [DOOR.x, DOOR.y + DOOR.h / 2, DOOR.z + .3]); skin.castShadow = false;
   // Light: a blank stone. Sound: a door that listens. Heat: something caught in old ice.
-  const read = { value: found_.has('lowstone') ? 1 : 0 }, note = seen('lowstone', STELE, 1.05, { on: false }); { const g = group(still, [STELE.x, STELE.y, STELE.z]); g.rotation.y = STELE.yaw; stele(g, 'lowstone'); g.updateMatrixWorld(true); const m = add(g, LETTER(), ink(read), [0, .96, .235], [-.036, 0, 0]); m.castShadow = false; m.renderOrder = 2; scene.attach(m); }
+  const read = { value: found_.has('lowstone') ? 1 : 0 }, note = seen('lowstone', STELE, 1.05, { on: false }); { const g = group(still, [STELE.x, STELE.y, STELE.z]); g.rotation.y = STELE.yaw; stele(g, 'lowstone'); g.updateMatrixWorld(true); const m = add(g, LETTER(), ink(read), ...onStone(.86)); m.castShadow = false; m.renderOrder = 2; scene.attach(m); }
   const knob = (g, id) => { const m = glow('key-' + id, '#4f6a6a'); add(g, cyl(.24, .3, .6, 8), stone(), [0, .3, 0]); const h = group(g, [0, .72, 0]); add(h, cyl(.17, .17, .1, 10), bronze()); add(h, new T.OctahedronGeometry(.12, 0), m, [0, .16, 0]); return { h, m }; };
   const kl = put({ x: STELE.x + 1.3, y: STELE.y, z: STELE.z + .5 }, 'key'), keys = { light: knob(kl, 'light') }, niche = buildNiche(scene, EAR, [stone(), cap(), mat(OPEN, { glow: 1.1 })], g => { keys.sound = knob(g, 'sound'); }), kh = put(ICE, 'key'); keys.heat = knob(kh, 'heat'); let melted = well.has('heat') ? 1 : 0;
   const pane = mat('#a9d4f0', { rough: .08, metal: .05, rim: .8, glow: .12, id: 'city-ice' }); pane.transparent = true; pane.alphaToCoverage = false; pane.opacity = .8; const ice = group(scene, [ICE.x, ICE.y - .2, ICE.z], 'oldice'); add(ice, new T.IcosahedronGeometry(1.35, 1), pane, [0, 1.1, 0]).scale.set(1, 1.3, .95);

@@ -84,7 +84,7 @@ export function buildWaterworks(scene, water) {
     const wet = mat('#6fd0cc', { rough: .3, glow: .25 }), arm = r => { const h = group(g); h.rotation.y = r; add(h, box(.86, .07, 1.5, .01), dark, [0, .19, .72]); const w = add(h, box(.62, .05, 1.5, .01), wet, [0, .215, .72]); w.castShadow = false; return { h, w }; };
     const feed = arm(into), out = arm(angle(outs[water.gates[id]]));
     const fin = group(out.h, [0, .2, 0]); add(fin, cyl(.2, .34, .75, 8), stone, [0, .35, 0]); add(fin, cyl(.42, .42, .1, 10), bronze, [0, .74, 0]);
-    add(fin, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1.12, 0]); for (const s of [-1, 1]) add(fin, box(.02, .09, .7, .005), glyph, [s * .085, 1.1, .1]);
+    add(fin, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1, 0]); for (const s of [-1, 1]) add(fin, box(.03, .09, .7, .005), glyph, [s * .078, .98, .1]);
     gates[id] = { g, feed, out, angles: outs.map(angle), a: angle(outs[water.gates[id]]) }; found.push({ id: 'gate', x, y: y + 1.1, z });
   }
   // --- Pumps, one at each pond, with a pipe down into the bed
@@ -141,7 +141,7 @@ function pumpModel(g, stone, cap, bronze, power) {
   for (let i = 0; i < 3; i++) add(g, box(.34, .1, .05, .01), power, [0, .32 - i * .2, 1.03 + i * .035]); return m;
 }
 function turbineModel(g, stone, cap, bronze, power, glyph) {
-  for (const z of [-1.25, 1.25]) { for (const s of [-1, 1]) add(g, loft([[-1, .9, .5, .08], [5, .55, .45, .08]]), stone, [s * 1.9, 0, z], [-Math.PI / 2, 0, 0]); add(g, box(4.7, .5, .6, .08), cap, [0, 5.1, z]); }
+  for (const z of [-1.25, 1.25]) { for (const s of [-1, 1]) add(g, loft([[-1, .9, .5, .08], [5, .55, .45, .08]]), stone, [s * 1.9, 0, z], [-Math.PI / 2, 0, 0]); add(g, box(3.5, .34, .3, .05), stone, [0, 2.75, z]); add(g, cyl(.48, .48, .42, 8), cap, [0, 2.75, z], [Math.PI / 2, 0, 0]); add(g, box(4.7, .5, .6, .08), cap, [0, 5.1, z]); }
   add(g, box(4.9, .3, 3.2, .05), cap, [0, 0, 0]); add(g, box(4.7, .3, 3.1, .05), stone, [0, 5.4, 0]); for (let i = -1; i < 2; i++) add(g, box(.5, .12, .06, .01), glyph, [i * 1.2, 5.1, 1.57]);
   const w = group(g, [0, 2.75, 0], 'wheel'); add(w, cyl(.35, .35, 2.6, 8), bronze, [0, 0, 0], [Math.PI / 2, 0, 0]); add(w, cyl(.5, .5, .5, 8), power, [0, 0, 0], [Math.PI / 2, 0, 0]);
   add(w, new T.TorusGeometry(2.05, .13, 5, 16), bronze, [0, 0, .5]); add(w, new T.TorusGeometry(2.05, .13, 5, 16), bronze, [0, 0, -.5]);
@@ -149,8 +149,8 @@ function turbineModel(g, stone, cap, bronze, power, glyph) {
 }
 // Stand-alone models for the collection log
 export const MACHINES = {
-  gate(g) { const stone = mat('#5d6b69', { rough: .9 }), bronze = mat('#b98a4e', { rough: .45, metal: .35 }); add(g, cyl(1.45, 1.6, .5, 12), stone); add(g, cyl(1.28, 1.34, .1, 12), mat('#93a39c', { rough: .9 }), [0, .28, 0]); add(g, box(.7, .08, 1.5, .01), mat('#6fd0cc', { glow: .25 }), [0, .32, .72]); add(g, cyl(.2, .34, .75, 8), stone, [0, .6, 0]); add(g, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1.35, 0]); },
+  gate(g) { const stone = mat('#5d6b69', { rough: .9 }), bronze = mat('#b98a4e', { rough: .45, metal: .35 }); add(g, cyl(1.45, 1.6, .5, 12), stone); add(g, cyl(1.28, 1.34, .1, 12), mat('#93a39c', { rough: .9 }), [0, .28, 0]); add(g, box(.7, .08, 1.5, .01), mat('#6fd0cc', { glow: .25 }), [0, .32, .72]); add(g, cyl(.2, .34, .75, 8), stone, [0, .6, 0]); add(g, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1.25, 0]); add(g, cyl(.42, .42, .1, 10), bronze, [0, .99, 0]); for (const s of [-1, 1]) add(g, box(.03, .09, .7, .005), mat('#35d9b0', { glow: 1.1 }), [s * .078, 1.23, .1]); },
   pump(g) { pumpModel(g, mat('#5d6b69', { rough: .9 }), mat('#93a39c', { rough: .9 }), mat('#b98a4e', { rough: .45, metal: .35 }), mat('#ff8a4a', { glow: 1.1 })); },
   turbine(g) { turbineModel(g, mat('#5d6b69', { rough: .9 }), mat('#93a39c', { rough: .9 }), mat('#b98a4e', { rough: .45, metal: .35 }), mat('#ff8a4a', { glow: 1.1 }), mat('#35d9b0', { glow: 1.1 })); },
-  tablet(g) { add(g, box(.9, 1.15, .16, .05), mat('#5d6b69', { rough: .9 }), [0, .75, 0], [-.25, 0, 0]); add(g, cyl(.5, .6, .3, 8), mat('#93a39c', { rough: .9 }), [0, .15, 0]); const q = mat('#35d9b0', { glow: 1.1 }), f = group(g, [0, .77, .1]); f.rotation.x = -.25; for (const [x, y, r] of [[0, .25, .08], [-.22, .02, .05], [.2, -.05, .06], [-.05, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); for (const [x, y, l, a] of [[-.11, .13, .28, .8], [.1, .1, .32, -1], [.07, -.16, .3, .75]]) add(f, box(l, .025, .02, .004), q, [x, y, 0], [0, 0, a]); },
+  tablet(g) { add(g, box(.9, 1.15, .16, .05), mat('#5d6b69', { rough: .9 }), [0, .75, 0], [-.25, 0, 0]); add(g, cyl(.5, .6, .3, 8), mat('#93a39c', { rough: .9 }), [0, .15, 0]); const q = mat('#35d9b0', { glow: 1.1 }), f = group(g, [0, .77, .085]); f.rotation.x = -.25; for (const [x, y, r] of [[0, .25, .08], [-.22, .02, .05], [.2, -.05, .06], [-.05, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); for (const [x, y, l, a] of [[-.11, .13, .28, .8], [.1, .1, .32, -1], [.07, -.16, .3, .75]]) add(f, box(l, .025, .02, .004), q, [x, y, 0], [0, 0, a]); },
 };

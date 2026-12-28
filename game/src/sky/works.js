@@ -4,7 +4,7 @@ import ERIS from '../eris.js';
 import { clamp, hash, lerp, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
 import { podModel } from '../pod.js';
-import { curve, ink, line, lit, stele, words } from '../hollow/view.js';
+import { curve, ink, line, lit, onStone, stele, words } from '../hollow/view.js';
 import { BASE, BOARDS, CHART, DOCK, CRANE, ENGINES, LEDGER, LOOSE, MOORING, POND, POSTS, QUAY, WHEEL, bridges, cellAt, dome, heightAt, solids, stones } from './level.js';
 import { CELL } from './ballast.js';
 import { buildLifts } from './lifts.js';
@@ -17,36 +17,36 @@ const blend = (m, k, power = 1.1) => { m.color.set(LOST).lerp(new T.Color(KEPT),
 // --- Models, shared with the collection log and the ecodome
 function engineModel(g, glow) {       // two arms hold a core that nothing touches. Returns the rings that spin around it, and the core.
   add(g, cyl(1.02, 1.15, .7, 8), stone(), [0, .1, 0]); add(g, cyl(.9, 1, .22, 8), cap(), [0, .56, 0]); add(g, cyl(.34, .6, .8, 8), stone(), [0, 1, 0]); add(g, cyl(.42, .36, .1, 8), brass(), [0, 1.42, 0]);
-  for (const s of [-1, 1]) { const arc = [[.72, .6], [1.02, 1.3], [1.08, 2.2], [.9, 3.1], [.5, 3.85]]; arc.slice(1).forEach(([x, y], i) => { const [px, py] = arc[i], d = Math.hypot(x - px, y - py); add(g, box(.34 - i * .04, d + .12, .5 - i * .06, .06), i % 2 ? cap() : stone(), [s * (x + px) / 2, (y + py) / 2, 0], [0, 0, -s * Math.atan2(x - px, y - py)]); }); add(g, new T.OctahedronGeometry(.13, 0), glow, [s * .36, 4.05, 0]); for (let i = 0; i < 4; i++) add(g, box(.05, .22, .54, .01), glow, [s * (.98 + (i === 0 ? -.08 : i === 3 ? .02 : .07)), 1 + i * .5, 0]); }
+  for (const s of [-1, 1]) { const arc = [[.72, .6], [1.02, 1.3], [1.08, 2.2], [.9, 3.1], [.5, 3.85]]; arc.slice(1).forEach(([x, y], i) => { const [px, py] = arc[i], d = Math.hypot(x - px, y - py); add(g, box(.34 - i * .04, d + .12, .5 - i * .06, .06), i % 2 ? cap() : stone(), [s * (x + px) / 2, (y + py) / 2, 0], [0, 0, -s * Math.atan2(x - px, y - py)]); }); add(g, new T.OctahedronGeometry(.13, 0), glow, [s * .43, 3.97, 0]); for (let i = 0; i < 4; i++) add(g, box(.05, .22, .54, .01), glow, [s * (.98 + (i === 0 ? -.08 : i === 3 ? .02 : .07)), 1 + i * .5, 0]); }
   const core = group(g, [0, 2.45, 0], 'core'); add(core, new T.IcosahedronGeometry(.42, 0), glow).castShadow = false; const rings = [.66, .82].map((r, i) => { const q = group(core, [0, 0, 0], 'ring'); add(q, new T.TorusGeometry(r, .05, 5, 24), i ? cap() : brass()); for (const s of [-1, 1]) add(q, box(.14, .16, .16, .03), brass(), [s * r, 0, 0]); return q; }); return { core, rings };
 }
 function ballastModel(g, glow) {       // a stone far too heavy for its size, with a grip worn smooth on every side
   add(g, box(1.12, 1.08, 1.12, .12), heavy(), [0, .56, 0]); add(g, box(.7, .1, .7, .03), cap(), [0, 1.12, 0]); add(g, new T.OctahedronGeometry(.15, 0), glow, [0, 1.2, 0]).scale.y = .6; add(g, box(.62, .08, .62, .02), dark(), [0, 0, 0]);
   for (let q = 0; q < 4; q++) { const a = q * PI / 2, s = Math.sin(a), c = Math.cos(a); add(g, box(.56, .13, .06, .02), dark(), [s * .545, .72, c * .545], [0, a, 0]); add(g, merge([[box(.05, .34, .03, .005), [0, .32, 0]], [box(.26, .05, .03, .005), [0, .2, 0]], [box(.16, .05, .03, .005), [0, .1, 0]]]), glow, [s * .56, 0, c * .56], [0, a, 0]); }
 }
-function postModel(g, glow) { add(g, cyl(.3, .38, .4, 6), stone(), [0, .1, 0]); add(g, cyl(.15, .22, 1, 6), cap(), [0, .7, 0]); const b = group(g, [0, 1.32, 0], 'bell'); add(b, cyl(.1, .3, .3, 8, true), mat('#c79a5b', { rough: .45, metal: .35, rim: .3, double: true })); add(b, new T.TorusGeometry(.3, .035, 5, 14), brass(), [0, -.14, 0], [PI / 2, 0, 0]); add(b, new T.OctahedronGeometry(.09, 0), glow, [0, -.18, 0]); add(g, new T.OctahedronGeometry(.08, 0), glow, [0, 1.56, 0]); return b; }
+function postModel(g, glow) { add(g, cyl(.3, .38, .4, 6), stone(), [0, .1, 0]); add(g, cyl(.15, .22, 1, 6), cap(), [0, .7, 0]); const b = group(g, [0, 1.32, 0], 'bell'); add(b, cyl(.1, .3, .3, 8, true), mat('#c79a5b', { rough: .45, metal: .35, rim: .3, double: true })); add(b, new T.TorusGeometry(.3, .035, 5, 14), brass(), [0, -.14, 0], [PI / 2, 0, 0]); add(b, new T.OctahedronGeometry(.09, 0), glow, [0, -.18, 0]); add(b, cyl(.06, .105, .06, 8), brass(), [0, .16, 0]); add(g, cyl(.03, .05, .36, 6), cap(), [0, 1.34, 0]); add(g, new T.OctahedronGeometry(.08, 0), glow, [0, 1.57, 0]); return b; }
 function wheelModel(g, glow) {
   add(g, cyl(1.15, 1.4, .8, 10), stone(), [0, .15, 0]); add(g, cyl(1, 1.1, .16, 10), cap(), [0, .62, 0]); add(g, cyl(.2, .34, 1.1, 8), brass(), [0, 1.2, 0]); for (let i = 0; i < 10; i++) { const a = i * PI / 5; add(g, box(.09, .28, .04, .01), glow, [Math.sin(a) * 1.24, .3, Math.cos(a) * 1.24], [-.2, a, 0]); }
-  const w = group(g, [0, 1.55, 0], 'wheel'); add(w, new T.TorusGeometry(1.22, .09, 6, 30), brass(), [0, 0, 0], [PI / 2, 0, 0]); add(w, cyl(.36, .36, .2, 8), cap()); for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(w, box(.09, .09, 1.15, .02), cap(), [Math.sin(a) * .7, 0, Math.cos(a) * .7], [0, a, 0]); add(w, cyl(.055, .045, .34, 6), dark(), [Math.sin(a) * 1.22, .2, Math.cos(a) * 1.22]); } add(g, new T.OctahedronGeometry(.2, 0), glow, [0, 2.1, 0]); return w;
+  const w = group(g, [0, 1.55, 0], 'wheel'); add(w, new T.TorusGeometry(1.22, .09, 6, 30), brass(), [0, 0, 0], [PI / 2, 0, 0]); add(w, cyl(.36, .36, .2, 8), cap()); for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(w, box(.09, .09, 1.15, .02), cap(), [Math.sin(a) * .7, 0, Math.cos(a) * .7], [0, a, 0]); add(w, cyl(.055, .045, .34, 6), dark(), [Math.sin(a) * 1.22, .2, Math.cos(a) * 1.22]); } add(g, new T.OctahedronGeometry(.2, 0), glow, [0, 1.9, 0]); return w;
 }
 function chartModel(g) {       // a hole in the middle, and a line thrown from it to every world on the star tablets
   add(g, cyl(1.12, 1.25, .6, 12), stone(), [0, .15, 0]); add(g, cyl(1.18, 1.14, .12, 12), cap(), [0, .5, 0]); const q = mat(KEPT, { glow: 1.1 }), top = .575; add(g, cyl(.15, .15, .03, 10), dark(), [0, top - .005, 0]); add(g, new T.TorusGeometry(.17, .016, 4, 16), brass(), [0, top, 0], [PI / 2, 0, 0]);
-  [[.5, .78, .06], [1.9, .62, .05], [3.3, .84, .085], [4.9, .7, .05]].forEach(([a, d, r]) => { add(g, new T.OctahedronGeometry(r, 0), q, [Math.sin(a) * d, top + .02, Math.cos(a) * d]); for (let i = 0; i < 7; i++) { const k = .25 + i / 7 * .68, bow = Math.sin(k * PI) * .13; add(g, box(.024, .016, .07, .003), q, [Math.sin(a) * d * k + Math.cos(a) * bow, top, Math.cos(a) * d * k - Math.sin(a) * bow], [0, a - Math.cos(k * PI) * .5, 0]); } });
-  for (const r of [.13]) add(g, new T.TorusGeometry(r, .01, 4, 12), q, [Math.sin(3.3) * .84, top, Math.cos(3.3) * .84], [PI / 2, 0, 0]);
+  [[.5, .78, .06], [1.9, .62, .05], [3.3, .84, .085], [4.9, .7, .05]].forEach(([a, d, r]) => { add(g, new T.OctahedronGeometry(r, 0), q, [Math.sin(a) * d, top + .02, Math.cos(a) * d]); for (let i = 0; i < 7; i++) { const k = .25 + i / 7 * .68, bow = Math.sin(k * PI) * .13; add(g, box(.024, .016, .07, .003), q, [Math.sin(a) * d * k + Math.cos(a) * bow, top - .008, Math.cos(a) * d * k - Math.sin(a) * bow], [0, a - Math.cos(k * PI) * .5, 0]); } });
+  for (const r of [.13]) add(g, new T.TorusGeometry(r, .01, 4, 12), q, [Math.sin(3.3) * .84, top - .01, Math.cos(3.3) * .84], [PI / 2, 0, 0]);
 }
 function tallyModel(g) {       // a rod with a weight for every load, larger towards the top
   add(g, cyl(.24, .3, .2, 8), stone(), [0, .08, 0]); add(g, cyl(.04, .04, 1.1, 6), brass(), [0, .6, 0]); for (let i = 0; i < 7; i++) add(g, cyl(.11 + i * .02, .11 + i * .02, .085, 8), i % 2 ? cap() : heavy(), [0, .25 + i * .115, 0]); add(g, new T.OctahedronGeometry(.08, 0), mat(KEPT, { glow: 1.1 }), [0, 1.2, 0]);
 }
 function mooringModel(g, glow) {       // four claws around an empty place
   add(g, cyl(2.1, 2.3, .16, 12), stone(), [0, .02, 0]); add(g, cyl(1.5, 1.5, .05, 12), cap(), [0, .12, 0]); add(g, new T.TorusGeometry(1.1, .05, 4, 24), glow, [0, .15, 0], [PI / 2, 0, 0]);
-  for (let k = 0; k < 4; k++) { const a = k * PI / 2 + .6, c = group(g, [Math.cos(a) * 3, 0, Math.sin(a) * 3]); c.rotation.y = -a - PI / 2; add(c, box(.7, .6, .7, .08), stone(), [0, .2, 0]); add(c, loft([[0, .5, .5, .08], [1, .42, .42, .07, 0], [1.7, .36, .4, .06, -.22], [2.3, .24, .3, .05, -.62]]), cap(), [0, .3, 0], [-PI / 2, 0, 0]); add(c, box(.28, .5, .1, .03), brass(), [0, 2.38, .66], [.5, 0, 0]); for (let i = 0; i < 3; i++) add(c, box(.24, .05, .03, .005), glow, [0, .8 + i * .22, .25]); }
+  for (let k = 0; k < 4; k++) { const a = k * PI / 2 + .6, c = group(g, [Math.cos(a) * 3, 0, Math.sin(a) * 3]); c.rotation.y = -a - PI / 2; add(c, box(.7, .6, .7, .08), stone(), [0, .2, 0]); add(c, loft([[0, .5, .5, .08], [1, .42, .42, .07, 0], [1.7, .36, .4, .06, -.22], [2.3, .24, .3, .05, -.62]]), cap(), [0, .3, 0], [-PI / 2, 0, 0]); add(c, box(.28, .5, .1, .03), brass(), [0, 2.38, .66], [.5, 0, 0]); for (let i = 0; i < 3; i++) add(c, box(.24, .05, .03, .005), glow, [0, .8 + i * .22, .23 - i * .009]); }
 }
 // The writing by the quay: loads leaving on an arc, first one, then many
 const LETTER = () => merge([...words(141, 4, .84), ...line(curve(12, k => [-.36 + k * .72, .36 + Math.sin(k * PI) * .3]), .022), ...[.16, .34, .5, .64, .75, .84, .91].map((k, i) => [new T.CircleGeometry(.02 + i * .006, 6), [-.36 + k * .72, .36 + Math.sin(k * PI) * .3, 0]])]);
 const plain = () => mat(KEPT, { glow: 1.1, id: 'sky-log' });
 export const MACHINES = {
   lifter(g) { engineModel(g, plain()); }, ballast(g) { ballastModel(g, plain()); }, callpost(g) { postModel(g, plain()); }, slingwheel(g) { wheelModel(g, plain()); }, loadchart: chartModel, loadtally: tallyModel, mooring(g) { mooringModel(g, plain()); },
-  quaynote(g) { stele(g, 'quaynote'); add(g, LETTER(), mat('#c9b2ff', { glow: 1, double: true }), [0, .96, .245], [-.036, 0, 0]); },
+  quaynote(g) { stele(g, 'quaynote'); add(g, LETTER(), mat('#c9b2ff', { glow: 1, double: true }), ...onStone(.86)); },
 };
 
 export function buildWorks(scene, ballast, balloon, found_) {
@@ -99,7 +99,7 @@ export function buildWorks(scene, ballast, balloon, found_) {
   { const g = group(still, [CHART.x, CHART.y, CHART.z]); chartModel(g); found.push({ id: 'loadchart', x: CHART.x, y: CHART.y + .6, z: CHART.z }); }
   const claws = lamp('mooring'); { const g = group(scene, [MOORING.x, MOORING.y, MOORING.z], 'mooring'); mooringModel(g, claws); bake(g); found.push({ id: 'mooring', x: MOORING.x, y: MOORING.y + .7, z: MOORING.z }); }
   // --- A blank stone by the quay. The light scanner brings out what is on it.
-  const read = { value: found_.has('quaynote') ? 1 : 0 }, note = { id: 'quaynote', x: QUAY.x, y: QUAY.y + 1.05, z: QUAY.z, on: false }; { const g = group(still, [QUAY.x, QUAY.y, QUAY.z]); g.rotation.y = -1.9; stele(g, 'quaynote'); g.updateMatrixWorld(true); const m = add(g, LETTER(), ink(read), [0, .96, .235], [-.036, 0, 0]); m.castShadow = false; m.renderOrder = 2; scene.attach(m); found.push(note); }
+  const read = { value: found_.has('quaynote') ? 1 : 0 }, note = { id: 'quaynote', x: QUAY.x, y: QUAY.y + 1.05, z: QUAY.z, on: false }; { const g = group(still, [QUAY.x, QUAY.y, QUAY.z]); g.rotation.y = -1.9; stele(g, 'quaynote'); g.updateMatrixWorld(true); const m = add(g, LETTER(), ink(read), ...onStone(.86)); m.castShadow = false; m.renderOrder = 2; scene.attach(m); found.push(note); }
   bake(still);
 
   // --- Base

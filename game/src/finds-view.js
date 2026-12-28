@@ -11,7 +11,7 @@ const { mat, add, group, box, cyl, loft } = ERIS, PI = Math.PI, ball = (r, d = 1
 const LATEBLOOM = [
   [merge([[cyl(.018, .028, .62, 5), [0, .31, 0]], ...fan(5, (i, a) => [blade(.3, .1), [Math.sin(a) * .03, .02, Math.cos(a) * .03], out(1.05, a)])]), '#6d9a4e', { double: true, rim: .3 }],
   [merge(fan(11, (i, a) => [blade(.27, .07), [Math.sin(a) * .04, .62, Math.cos(a) * .04], out(1.2 - i % 2 * .4, a)])), '#ff7a59', { double: true, glow: .4, rim: .3 }],
-  [merge([[ball(.075), [0, .64, 0], [0, 0, 0], [1, .7, 1]], ...fan(6, (i, a) => [ball(.018, 0), [Math.sin(a) * .06, .7, Math.cos(a) * .06]])]), '#ffd66e', { glow: .8 }],
+  [merge([[ball(.075), [0, .64, 0], [0, 0, 0], [1, .7, 1]], ...fan(6, (i, a) => [ball(.018, 0), [Math.sin(a) * .06, .684, Math.cos(a) * .06]])]), '#ffd66e', { glow: .8 }],
 ];
 const MODELS = {
   latebloom(g) { for (const [geo, c, o] of LATEBLOOM) add(g, geo, mat(c, o)); },
@@ -19,11 +19,11 @@ const MODELS = {
   yearstones(g) {
     const slab = mat('#7f8d86', { rough: .9, rim: .2 }), dark = mat('#26302f', { rough: 1, rim: 0 }), rnd = random(12); add(g, box(2.1, .3, 1.3, .06), slab, [0, .12, 0]); add(g, box(1.9, .95, .28, .05), slab, [0, .72, -.42], [-.14, 0, 0]);
     const slots = [], stones = []; for (let k = 0; k < 4; k++) for (let i = 0; i < 9; i++) { const low = k < 2, p = low ? [-.84 + i * .21, .28, .12 + k * .3] : [-.84 + i * .21, .52 + (k - 2) * .34, -.3 - (k - 2) * .05]; slots.push([ball(.085, 0), p]); if (k * 9 + i < 30) stones.push([ball(.075 + rnd() * .012), low ? [p[0], p[1] + .05, p[2]] : [p[0], p[1], p[2] + .05], [rnd() * 3, rnd() * 3, 0]]); }
-    add(g, merge(slots), dark); add(g, merge(stones), mat('#e9e2c8', { rough: .5, glow: .18, rim: .3 })); add(g, new T.TorusGeometry(.13, .02, 5, 20, PI * 1.6), mat('#35d9b0', { glow: 1.1 }), [.84, 1.34, -.42], [-.14, 0, .95]);
+    add(g, merge(slots), dark); add(g, merge(stones), mat('#e9e2c8', { rough: .5, glow: .18, rim: .3 })); add(g, new T.TorusGeometry(.085, .015, 5, 20, PI * 1.6), mat('#35d9b0', { glow: 1.1 }), [.82, 1.065, -.325], [-.14, 0, .95]);
   },
   // The end of a root, thick as a trunk, that divides and glows where it drinks
   drinkroot(g) {
-    const bark = mat('#5b4f74', { rough: .95, rim: .3 }), tip = mat('#8dfff0', { glow: .9 }); add(g, loft([[0, .8, .7, .3], [1.1, .62, .55, .26], [2, .4, .36, .17]]), bark, [0, 2.5, -.55], [PI / 2 + .35, 0, 0]);
+    const bark = mat('#5b4f74', { rough: .95, rim: .3 }), tip = mat('#8dfff0', { glow: .9 }); add(g, loft([[0, .8, .7, .3], [1.1, .62, .55, .26], [2, .4, .36, .17]]), bark, [0, 2.5, -.55], [PI / 2 - .35, 0, 0]);
     add(g, merge(fan(6, (i, a) => [cyl(.05, .15, 1.25, 6), [Math.sin(a) * .34, .72, Math.cos(a) * .34], [-Math.cos(a) * .5, 0, Math.sin(a) * .5]])), bark); add(g, merge(fan(6, (i, a) => [ball(.1), [Math.sin(a) * .66, .14, Math.cos(a) * .66], [0, 0, 0], [1, 1.5, 1]])), tip); add(g, merge(fan(14, (i, a) => [cyl(.008, .014, .36, 4), [Math.sin(a) * (.5 + i % 3 * .18), .16, Math.cos(a) * (.5 + i % 3 * .18)], [Math.cos(a) * .7, 0, -Math.sin(a) * .7]])), tip);
   },
   // Wide leaves in the mud, and one closed cup on a coiled stem

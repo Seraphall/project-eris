@@ -5,7 +5,7 @@ import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
 import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
-import { blade, condense, merge } from '../living.js';
+import { blade, condense, merge, onto } from '../living.js';
 import { DOCK, ISLES, POND, cellAt, heightAt, isleAt, looseAt, rimGap, SITES, solids } from './level.js';
 import { PLANTS } from './flora.js';
 import { MACHINES } from './works.js';
@@ -39,15 +39,15 @@ const BUILD = {
   },
   cloudwhale(g) {
     const back = mat('#7f8fc4', { rough: .7, rim: .5 }), belly = mat('#f2ecf4', { rough: .8, rim: .4 }), fin = mat('#6b7ab2', { rough: .7, rim: .5 }), spot = mat('#cfe3ff', { glow: .5 }), moss = mat('#8fcba0', { rough: 1, rim: .4 });
-    const body = group(g); add(body, loft([[-3.4, .5, .55, .16, .35], [-2, 1.5, 1.4, .45, .15], [0, 2.7, 2.2, .7, 0], [1.8, 2.7, 2, .7, -.05], [3, 1.9, 1.3, .5, -.2], [3.5, .9, .6, .24, -.35]]), back); add(body, loft([[-1.6, .9, .4, .15, -.45], [.2, 2.2, .7, .3, -.85], [2, 2.3, .7, .3, -.8], [3.35, 1, .3, .12, -.6]]), belly);
-    for (let i = 0; i < 7; i++) add(body, box(.06, .05, 2.2 - Math.abs(i - 3) * .2, .02), mat('#c9bfd6', { rough: .9 }), [(i - 3) * .3, -1.22 + Math.abs(i - 3) * .04, 1.4]); for (const s of [-1, 1]) { add(body, ball(.12), dark(), [s * 1.13, -.25, 2.55]); for (let i = 0; i < 7; i++) add(body, ball(.07 + (i % 3) * .03, 0), spot, [s * (1.24 - Math.abs(i - 3) * .03), .4 + (i % 2) * .22, 1.9 - i * .55]).scale.x = .35; }
+    const body = group(g), hull = loft([[-3.4, .5, .55, .16, .35], [-2, 1.5, 1.4, .45, .15], [0, 2.7, 2.2, .7, 0], [1.8, 2.7, 2, .7, -.05], [3, 1.9, 1.3, .5, -.2], [3.5, .9, .6, .24, -.35]]), side = hull.clone().rotateZ(PI / 2); add(body, hull, back); add(body, loft([[-1.6, .9, .4, .15, -.45], [.2, 2.2, .7, .3, -.85], [2, 2.3, .7, .3, -.8], [3.35, 1, .3, .12, -.6]]), belly);
+    for (let i = 0; i < 7; i++) add(body, box(.06, .05, 2.2 - Math.abs(i - 3) * .2, .02), mat('#c9bfd6', { rough: .9 }), [(i - 3) * .3, -1.22 + Math.abs(i - 3) * .04, 1.4]); for (const s of [-1, 1]) { add(body, ball(.12), dark(), [s * 1.13, -.25, 2.55]); for (let i = 0; i < 7; i++) add(body, ball(.07 + (i % 3) * .03, 0), spot, [s * onto(side, -.4 - (i % 2) * .22, 1.9 - i * .55)[1], .4 + (i % 2) * .22, 1.9 - i * .55]).scale.x = .35; }
     for (const [x, z, r] of [[0, .6, .6], [.5, -.3, .42], [-.4, 1.4, .4], [-.3, -.8, .35]]) add(body, ball(r, 1), moss, [x, 1.05 - Math.abs(z - .5) * .08, z]).scale.set(1.2, .28, 1.2); add(body, new T.ConeGeometry(.34, .5, 6), mat('#4f9a90', { rough: 1, rim: .3 }), [.1, 1.62, .5]); add(body, cyl(.05, .07, .4, 5), mat('#8a6652', { rough: 1 }), [.1, 1.3, .5]);
     const fins = [-1, 1].map(s => { const f = group(body, [s * 1.2, -.45, 1.2]); add(f, loft([[0, 1.1, .22, .08], [1.2, .85, .14, .05, 0], [2.3, .3, .07, .02, 0]]), fin, [0, 0, 0], [0, s * (PI / 2 + .35), 0]); return { f, s }; }), tail = group(body, [0, .35, -3.3]); add(tail, loft([[-1, .22, .24, .08, .06], [0, .5, .52, .16]]), back); const fluke = group(tail, [0, .06, -.95]); for (const s of [-1, 1]) add(fluke, loft([[0, .7, .16, .05], [1.3, .3, .06, .02]]), fin, [0, 0, 0], [0, s * (PI / 2 + .6), 0]); condense(g);
     return t => { const w = t * .75; body.rotation.x = Math.sin(w) * .05; body.position.y = Math.sin(w * .6) * .4; tail.rotation.x = Math.sin(w - 1) * .2; fluke.rotation.x = Math.sin(w - 1.8) * .3; for (const { f, s } of fins) f.rotation.z = s * (-.25 + Math.sin(w * .8) * .3); };
   },
   dripnewt(g) {
     const skin = mat('#58d3c4', { rough: .25, rim: .6, glow: .15 }), frill = mat('#ff8fb1', { rough: .5, glow: .25, double: true }), body = group(g); add(body, loft([[-.14, .05, .05, .015], [0, .1, .08, .025], [.1, .07, .065, .02]]), skin); const head = group(body, [0, .01, .12], 'head'); add(head, loft([[-.03, .09, .075, .025], [.05, .11, .075, .025], [.1, .05, .04, .012]]), skin); for (const s of [-1, 1]) { add(head, ball(.017, 0), dark(), [s * .045, .035, .05]); add(head, merge([0, 1, 2].map(i => [blade(.085, .014), [s * .045, .01, -.02], [-.5 + i * .4, 0, s * -1.2 - i * .1]])), frill); }
-    const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, f]) => { const l = group(body, [s * .045, -.02, f * .07]); add(l, box(.07, .016, .022, .005), skin, [s * .035, -.01, 0]); return { l, s, f }; }), tail = []; let at = group(body, [0, 0, -.13]); for (let i = 0; i < 4; i++) { add(at, box(.03 - i * .005, .06 - i * .006, .08, .008), i > 1 ? frill : skin, [0, 0, -.035]); tail.push(at); at = group(at, [0, 0, -.07]); } condense(g);
+    const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, f]) => { const l = group(body, [s * .03, -.02, f * .07]); add(l, box(.07, .016, .022, .005), skin, [s * .035, -.01, 0]); return { l, s, f }; }), tail = []; let at = group(body, [0, 0, -.13]); for (let i = 0; i < 4; i++) { add(at, box(.03 - i * .005, .06 - i * .006, .08, .008), i > 1 ? frill : skin, [0, 0, -.035]); tail.push(at); at = group(at, [0, 0, -.07]); } condense(g);
     return (t, v, s) => { tail.forEach((q, i) => { q.rotation.y = Math.sin(t * 7 - i * .9) * .35; }); body.rotation.y = Math.sin(t * 7 + .8) * .12; for (const { l, s: d, f } of legs) l.rotation.y = d * (.5 + Math.sin(t * 7 + f) * .5); };
   },
 };

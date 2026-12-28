@@ -86,6 +86,16 @@ const plain = o => o.isMesh && !o.isInstancedMesh && !o.material.isShaderMateria
 export function bake(group) { group.updateMatrixWorld(true); const list = []; group.traverse(o => { if (plain(o)) list.push(o); }); join(group, list, true); }
 export function condense(group) { group.updateMatrixWorld(true); const limbs = []; group.traverse(o => { if (o.isGroup) limbs.push(o); }); for (const l of limbs) join(l, l.children.filter(plain)); }
 export const blade = (h, w) => { const g = new T.ConeGeometry(w, h, 4); g.scale(1, 1, .4); g.translate(0, h / 2, 0); return g; };
+// The point at height h of a blade or stalk that stands at p and is turned by r, for what grows on its tip
+export const tip = (h, p = [0, 0, 0], r = [0, 0, 0]) => new T.Vector3(0, h, 0).applyEuler(new T.Euler(...r)).add(new T.Vector3(...p)).toArray();
+// How high a shape is at x, z, seen from above, for what lies on its back. Outside it, the spot is pulled toward its middle. Returns the point.
+export function onto(geo, x, z, mid = [0, 0]) {
+  const p = geo.attributes.position, ix = geo.index, n = ix ? ix.count : p.count, v = k => { const i = ix ? ix.getX(k) : k; return [p.getX(i), p.getY(i), p.getZ(i)]; };
+  for (let s = 1; s > 0; s -= .1) { const X = mid[0] + (x - mid[0]) * s, Z = mid[1] + (z - mid[1]) * s; let top = -Infinity; for (let i = 0; i < n; i += 3) { const [a, b, c] = [v(i), v(i + 1), v(i + 2)], d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]); if (Math.abs(d) < 1e-9) continue; const q = ((X - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (Z - a[2])) / d, r = ((b[0] - a[0]) * (Z - a[2]) - (X - a[0]) * (b[2] - a[2])) / d; if (q >= 0 && r >= 0 && q + r <= 1) top = Math.max(top, a[1] + q * (b[1] - a[1]) + r * (c[1] - a[1])); } if (top > -Infinity) return [X, top, Z]; }
+  return [x, 0, z];
+}
+// A flat spot on the side of a pillar with n sides and radius r, on the side that faces a, moved out by k. wide: half the width of what goes there, so it stays off the corners. Returns [x, z, turn].
+export function facet(n, r, a, k = 0, wide = 0) { const w = 2 * Math.PI / n, turn = (Math.floor(a / w) + .5) * w, side = r * Math.sin(w / 2) - wide, t = Math.max(-side, Math.min(side, r * Math.cos(w / 2) * Math.tan(a - turn))), d = r * Math.cos(w / 2) + k; return [Math.sin(turn) * d + Math.cos(turn) * t, Math.cos(turn) * d - Math.sin(turn) * t, turn]; }
 const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4));
 const LEAF = '#4f9150', PETAL = '#fdf3e3';
 
@@ -100,16 +110,16 @@ export const PLANTS = {
     [merge(fan(6, i => [cyl(.03, .1, .2, 5), [.2 + Math.cos(i * 1.05) * 1.45, 3.98, Math.sin(i * 1.05) * 1.45]])), PETAL, { sway: .002, glow: .35 }]],
   threadgrass: [
     [merge(fan(13, (i, a) => [blade(.75 + (i % 4) * .16, .03), [Math.sin(a) * .1, 0, Math.cos(a) * .1], [.26 * Math.cos(a), 0, -.26 * Math.sin(a)]])), '#7fae4e', { sway: .12, rim: .2 }],
-    [merge(fan(7, (i, a) => [new T.OctahedronGeometry(.045, 0), [Math.sin(a) * .3, .92 + (i % 3) * .1, Math.cos(a) * .3], [0, a, 0], [1, 2, 1]])), '#f0a45c', { sway: .12, glow: .25 }]],
+    [merge(fan(7, (i, a) => [new T.OctahedronGeometry(.045, 0), tip(.74 + (i % 4) * .16, [Math.sin(a) * .1, 0, Math.cos(a) * .1], [.26 * Math.cos(a), 0, -.26 * Math.sin(a)]), [0, a, 0], [1, 2, 1]])), '#f0a45c', { sway: .12, glow: .25 }]],
   thirstbulb: [
     [merge([[new T.IcosahedronGeometry(.27, 1), [0, .17, 0], [0, 0, 0], [1, .85, 1]], [new T.IcosahedronGeometry(.15, 1), [.32, .1, .1]], [new T.IcosahedronGeometry(.12, 1), [-.2, .08, .27]]]), '#a35d78', { rough: .55, rim: .35 }],
     [merge([...fan(6, i => [blade(.2, .035), [Math.cos(i * 1.05) * .08, .37, Math.sin(i * 1.05) * .08], [Math.sin(i * 1.05) * .5, 0, -Math.cos(i * 1.05) * .5]]), [blade(.12, .025), [.32, .22, .1]], [blade(.1, .022), [-.2, .17, .27]]]), '#ffd98a', { glow: .25 }]],
   reed: [
     [merge(fan(6, (i, a) => [blade(.9 + (i % 3) * .25, .03), [Math.sin(a) * .1, 0, Math.cos(a) * .1], [.13 * Math.cos(a), 0, -.13 * Math.sin(a)]])), '#3f8f63', { sway: .08, rim: .2 }],
-    [merge(fan(3, (i, a) => [new T.CylinderGeometry(.035, .035, .2, 5), [Math.sin(a) * .19, .98 + i * .14, Math.cos(a) * .19]])), '#8a5a3c', { sway: .08 }]],
+    [merge(fan(3, (i, a) => [new T.CylinderGeometry(.035, .035, .2, 5), tip(.82 + i * .24, [Math.sin(a) * .1, 0, Math.cos(a) * .1], [.13 * Math.cos(a), 0, -.13 * Math.sin(a)]), [.13 * Math.cos(a), 0, -.13 * Math.sin(a)]])), '#8a5a3c', { sway: .08 }]],
   sedge: [
     [merge(fan(9, (i, a) => [blade(.7 + (i % 3) * .14, .028), [Math.sin(a) * .08, 0, Math.cos(a) * .08], [.3 * Math.cos(a), 0, -.3 * Math.sin(a)]])), '#4c9f86', { sway: .1, rim: .25 }],
-    [merge(fan(5, (i, a) => [new T.IcosahedronGeometry(.062, 0), [Math.sin(a) * (.1 + i * .035), .84 + (i % 3) * .1, Math.cos(a) * (.1 + i * .035)], [0, a, 0], [1, 1.5, 1]])), '#6f8dff', { sway: .1, glow: .35 }]],
+    [merge(fan(5, (i, a) => [new T.IcosahedronGeometry(.062, 0), tip(.68 + (i % 3) * .14, [Math.sin(a) * .08, 0, Math.cos(a) * .08], [.3 * Math.cos(a), 0, -.3 * Math.sin(a)]), [0, a, 0], [1, 1.5, 1]])), '#6f8dff', { sway: .1, glow: .35 }]],
   lily: [
     [merge([0, 1, 2].map(i => { const g = new T.CylinderGeometry(.34 - i * .06, .3 - i * .06, .03, 8, 1, false, .3, 5.6); return [g, [[0, 0, 0], [.55, 0, .2], [.12, 0, -.5]][i], [0, i * 2, 0]]; })), '#3f9d6a', { rim: .2, double: true }],
     [merge([...fan(7, i => [blade(.24, .06), [Math.cos(i * .9) * .04, .03, Math.sin(i * .9) * .04], [Math.sin(i * .9) * .75, 0, -Math.cos(i * .9) * .75]]), ...fan(5, i => [blade(.2, .05), [0, .05, 0], [Math.sin(i * 1.26) * .35, 0, -Math.cos(i * 1.26) * .35]])]), '#f5b3cf', { glow: .25 }],
