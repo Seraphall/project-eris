@@ -130,7 +130,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   function show(id) {
     const e = byId[id], known = log.has(id), box = $('#entry'); box.hidden = false;
     box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })); const f = known && friends(id); if (f) box.append(bonds(f)); else if (known && e.kind === 'Animal') box.append(el('p', { className: 'note', textContent: 'It stays wild. Scanning it is enough.' }));
-    const s = known && studies(id); if (s) box.append(el('dl', { className: 'study' }, ...s.flatMap(([topic, seen]) => [el('dt', { textContent: topic }), el('dd', { className: seen ? '' : 'none', textContent: seen || 'Not seen yet. Stand still nearby and watch.' })])));
+    const s = known && studies(id); if (s) box.append(el('dl', { className: 'study' }, ...s.flatMap(([topic, seen]) => [el('dt', { textContent: topic }), el('dd', { className: seen ? '' : 'none', textContent: seen || 'Not seen yet. Stand still nearby and watch it happen.' })])));
     panels.log.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function fill() {

@@ -92,15 +92,16 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   const near = p => Math.hypot(p.x - body.x, p.z - body.z) < Math.max(12, reach[p.id] || 0), canStudy = t => !!t && t.on !== false && STUDIES[t.id] && ui.log.has(t.id) && !bay.studied(t.id) && near(t), actor = t => animals.find(o => o.target === t);
   // sees(target): is it on the screen, with nothing in front of it?
   const inView = q => canStudy(q.a.target) && still > 0 && sees(q.a.target);
-  function note(id, i) {
-    const r = bay.study(id, i); if (!r) return; sound.play(r === 'page' ? 'complete' : 'found'); feel(r === 'page' ? 'love' : 'happy', 2.4, .2); const lines = bay.lines(id), skill = bay.helpers.includes(id);
-    ui.tell(TOPICS[i], r === 'page' ? `${STUDIES[id][i]} That completes the study.${skill ? ' It is now better at its skill.' : ''}` : STUDIES[id][i], { keep: false, kind: `${byId[id].name}, ${lines} of 3`, id, sec: r === 'page' ? 9 : 6 }); store();
+  function note(id, i) { const r = bay.study(id, i); if (r) { waiting.push([id, i, r, bay.lines(id)]); store(); } }
+  function tell(id, i, r, lines) {
+    sound.play(r === 'page' ? 'complete' : 'found'); feel(r === 'page' ? 'love' : 'happy', 2.4, .2); const skill = bay.helpers.includes(id);
+    ui.tell(TOPICS[i], r === 'page' ? `${STUDIES[id][i]} That completes the study.${skill ? ' It is now better at its skill.' : ''}` : STUDIES[id][i], { keep: false, kind: `${byId[id].name}, ${lines} of 3`, id, sec: r === 'page' ? 9 : 6 });
   }
   function study(dt, me) {
     const quiet = !me.act && !ui.state.open && (body.grounded || body.swimming) && Math.hypot(body.vx, body.vz) < .6; still = quiet ? still + dt : 0; let want = null;
     if (still > .7 && !stage.on.some(q => q.ps.some(p => p.a.target === me.target) && !bay.seen(q.id, q.line) && q.phase !== 'go')) { const t = canStudy(me.target) ? me.target : animals.map(o => o.target).filter(t => canStudy(t) && sees(t)).sort((p, q) => dist(p, body) - dist(q, body))[0], o = t && actor(t); if (o) want = { a: o, lines: [0, 1, 2].filter(i => !bay.seen(o.id, i)) }; }
-    stage.update(dt, clock, { want, look: inView, calm: false, onSeen: (id, i) => { if (ui.log.has(id) && !bay.seen(id, i) && !waiting.some(q => q[0] === id && q[1] === i)) waiting.push([id, i]); } });
-    const live = stage.on.find(q => q.phase !== 'go' && !q.done && canStudy(q.a.target) && !bay.seen(q.id, q.line)); watching = !live ? 0 : inView(live) ? 2 : 1; if (waiting.length && !ui.telling && !ui.state.open) note(...waiting.shift());
+    stage.update(dt, clock, { want, look: inView, calm: false, onSeen: (id, i) => { if (ui.log.has(id)) note(id, i); } });
+    const live = stage.on.find(q => q.phase !== 'go' && !q.done && canStudy(q.a.target) && !bay.seen(q.id, q.line)); watching = !live ? 0 : inView(live) ? 2 : 1; if (waiting.length && !ui.telling && !ui.state.open) tell(...waiting.shift());
   }
 
   const uses = (game, care) => [

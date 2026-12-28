@@ -117,7 +117,8 @@ Each planet's own code moves the middle of its animals. `src/berth.js` keeps the
 ERIS can walk onto the bay's deck. Friends rest there, each in a place that suits them. The rules are in `src/bay/rules.js` and the parts outside the bay in `src/bay/field.js`.
 
 - **Partners:** one friend can come along. Each planet has one animal for each skill (`SKILL`): a tracker leads ERIS to the nearest thing that is missing from the log, a digger opens small mounds of loose earth, a fetcher brings bundles down from high places, and shy animals stay put around a calmer. Mounds and bundles fill up again after four minutes of play.
-- **Studies:** standing still near an animal that is in the log, and watching it, writes up to three lines about it (`src/bay/studies.js`). What it is doing decides which line comes first, and twelve seconds of watching always give one. A partner is better at its skill once its study is finished.
+- **Studies:** there are three lines to find out about every animal (`src/bay/studies.js`), and each of them is a scene that really happens (`src/acts/`). Animals play their scenes by themselves near ERIS. While ERIS stands still near one that is in the log, it soon shows something that has not been written down yet. A line only counts when the player has seen it: on the screen, nothing in front of it, for at least 70% of the part that matters. A partner is better at its skill once its study is finished.
+- **Adding a scene:** `src/acts/cue.js` explains how a scene is written. It is a function of time that says where everybody and everything is, so it can be tried without a planet; `test/acts.test.js` does that for all of them. A new animal needs three lines and three scenes.
 - **Hurt animals:** see [below](#hurt-animals). Some need the bay's table and a remedy from the greenhouse.
 - Where mounds and hurt animals are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save. Bundles have fixed places in `src/bay/bundles.js`, which no jump or climb reaches; `test/bay.test.js` tries them.
 
@@ -316,7 +317,7 @@ None of these is needed to heal a world, and each one gives a sign before it hur
 
 **Hostile animals** stand their ground where others run. The ridgeclaw puts its claws up and rattles when ERIS comes within 3.8 m, or runs within 8 m. After 1.7 seconds of that it lunges and shoves ERIS away, if ERIS is still in reach. It never leaves its place to follow. Offer it a treat from outside its circle, or call it with the sound emitter, and it comes over and becomes a friend like any other animal, which counts toward 100%. A partner that calms animals makes the circle smaller, the warning longer, and running harmless. The rules are in `src/danger/temper.js`, and `fierce` in `src/nature/wild.js` moves the animal. To add one: a kind in `KINDS`, and an animal with `way: 'fierce'` and its `homes` in `src/nature/worlds.js`. An animal with `hurt` set never turns hostile.
 
-**Thin ground** is dried mud over a hollow. A plate carries ERIS for about a second, cracks, and then breaks with the ones around it. Running gets across, standing still or landing from a jump doesn't. The fall takes less than a bar, and a slope leads back up. The mud dries over again once ERIS is far away. Rules and places are in `src/danger/thin.js`, the look in `src/danger/thin-view.js`.
+**Thin ground** is dried mud over a hollow. A plate carries ERIS for 0.7 seconds, cracks, and then breaks with the ones around it. Running gets across, standing still or landing from a jump doesn't. The fall takes less than a bar, and a slope leads back up. The mud dries over again once ERIS is far away. Rules and places are in `src/danger/thin.js`, the look in `src/danger/thin-view.js`.
 
 **The dry lake** in the east of Sedgemere is thin ground on a larger scale, with an old cistern under it. The grey plates are the heads of the cistern's pillars and never give way, the pale ones break in half the time, and some are gone already. Across it is a shelf with two finds, which can't be reached any other way. Whoever falls through lands in the cistern, with three more finds and a door that only opens from the inside and stays open; the goal line points to it until then. The walls are as thick as the ground around them, so nothing falls in behind. The rain gauge on the shelf really measures: rain fills it, dry weather empties it. Nothing down there is needed to heal the valley, but the five finds are part of the log. Places are in `src/danger/thin.js` (`LAKE`, `PILLARS`, `HOLES`) and `src/danger/cistern.js`, the look in `src/danger/cistern-view.js`.
 
@@ -484,6 +485,8 @@ A new planet gets music by adding a score under its id. Without one it stays qui
 
 *Spoilers.* A spring feeds one stone channel. At the start, the first gate sends all of the water to a turbine, and the turbine powers a pump at every pond.
 
+The water runs through under the deck of a gate. Its fin points where the water goes, and the sluice on that side is up while the other is down.
+
 1. Turn the first gate away from the turbine, and the pumps stop.
 2. A second gate sends the water to the east pond or to the tank by the south pond. A full pond keeps its water while the pumps are off.
 3. **West pond (glider):** it has a spring of its own, on a cliff, behind fallen rocks. ERIS glides there from the hill to the south and pushes the rocks away.
@@ -519,7 +522,7 @@ Every note can be seen as well as heard, so the puzzle works with the sound off:
 
 1. **Dunes:** three stones. Low, high, middle.
 2. **Flats:** four stones. This horn's lights are broken: it still sounds, but its bowls stay dark. The sand mirror on the stepped ruins draws each of its notes as a ring. Looking at the dark bowls, or asking for the way while near this horn, makes ERIS point at the mirror. High, low, middle, low.
-3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, low. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
+3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, middle. The third stone stands on the sea floor and starts on a low note, so the cove takes the dive seal. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
 4. With all three coves quiet, answer the beacon at the end of the spit.
 
 Each quiet cove blooms by itself. The log has 20 entries: five plants, five animals and ten ancient machines. Four need upgrades: the listening ear on the notched stack, the barge tally behind a listening door, the catching ring on a rock out at sea, which takes the glider, and the sunken barge on the sea floor, which takes the dive seal. None of that is needed to heal the planet.
@@ -646,6 +649,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/waterlook.js`: how all open water looks: ripples, reflected sky, glitter
 - `src/carpet.js`: the thick grass and small flowers around ERIS
 - `src/lively.js`: small movements every animal shares: slopes, turns, breathing, watching ERIS, starting and shaking
+- `src/acts/`: what animals can be seen doing. One file for the scenes of each planet, `cue.js` what a scene can ask for, `props.js` the small things in them, and `stage.js`, which finds a place, borrows the animals, plays the scene and gives them back
 - `src/world.js`: ground, ruins, plants and fireflies
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base

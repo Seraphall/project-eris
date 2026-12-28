@@ -109,11 +109,11 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
     a.show = Math.min(1, a.show + dt * pace); return true;
   }
   // A flock decides together
-  const flocks = {}; for (const id in beasts) if (beasts[id].way === 'flock') flocks[id] = { n: beasts[id].n, from: beasts[id].from, on: false, mode: 'air', t: any(6, 14), x: 0, z: 0, y: 12, r: 5.5, spin: .85, spot: null, startle: false };
+  const flocks = {}; for (const id in beasts) if (beasts[id].way === 'flock') flocks[id] = { n: beasts[id].n, from: beasts[id].from, shore: beasts[id].shore, on: false, mode: 'air', t: any(6, 14), x: 0, z: 0, y: 12, r: 5.5, spin: .85, spot: null, startle: false };
   function lead(f, dt, c) {
     if (!f.on && c.health >= f.from) Object.assign(f, { on: true, x: c.body.x + 26, z: c.body.z - 20, y: c.body.y + 13, w: 0 }); if (!f.on) return; f.w = (f.w || 0) + dt * .06; f.t -= dt;
     const X = f.spot ? f.spot.x : c.body.x + Math.cos(f.w * 2.1) * 15, Z = f.spot ? f.spot.z : c.body.z + Math.sin(f.w * 1.7) * 15 - 5, dx = X - f.x, dz = Z - f.z, d = Math.hypot(dx, dz) || 1, v = Math.min(3.4, d) * dt; f.x += dx / d * v; f.z += dz / d * v; f.y += (Math.max(height(f.x, f.z), surface(f.x, f.z), c.body.y) + 9 - f.y) * Math.min(1, dt * .4);
-    if (f.mode === 'land' && (f.t < 0 || f.startle || Math.hypot(f.spot.x - c.body.x, f.spot.z - c.body.z) > 60)) { f.mode = 'air'; f.spot = null; f.t = f.startle ? any(16, 26) : any(20, 36); f.startle = false; } else if (f.mode === 'air' && f.t < 0) { const s = near(c.body, 11, 22, (x, z) => free(x, z, .8) && free(x + 1.4, z, .3) && free(x - 1.4, z, .3), 20); if (s) { f.mode = 'land'; f.spot = s; f.t = any(28, 44); f.startle = false; } else f.t = 4; }
+    if (f.mode === 'land' && (f.t < 0 || f.startle || Math.hypot(f.spot.x - c.body.x, f.spot.z - c.body.z) > 60)) { f.mode = 'air'; f.spot = null; f.t = f.startle ? any(16, 26) : any(20, 36); f.startle = false; } else if (f.mode === 'air' && f.t < 0) { const ok = (x, z) => free(x, z, .8) && free(x + 1.4, z, .3) && free(x - 1.4, z, .3), s = f.shore && near(c.body, 8, 24, (x, z) => ok(x, z) && height(x, z) - surface(x, z) < .5, 60) || near(c.body, 11, 22, ok, 20); if (s) { f.mode = 'land'; f.spot = s; f.t = any(28, 44); f.startle = false; } else f.t = 4; }
   }
 
   return {

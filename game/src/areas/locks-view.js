@@ -58,7 +58,7 @@ export const locks = {
     const fish = [...Array(7)].map((_, i) => { const g = group(scene, [0, 0, 0], 'glassfin'), pose = glassfin(g); g.scale.setScalar(1.3); return { g, pose, a: { id: 'glassfin', x: 0, y: 0, z: 0, on: true }, u: i * .9, r: 1 + (i % 4) * .6, s: (i % 2 ? 1 : -1) * (.35 + (i % 3) * .1), leap: 2 + i * 2.3, k: 1 }; });
     let k = state.open ? 1 : 0, told = false; const ends = { x: VENT.x, y: VENT.y + .7, z: VENT.z };
     return {
-      critters: fish.map(f => critter(f, f.a)),
+      critters: fish.map(f => critter(f, f.a, f, { within: (x, z) => Math.hypot(x - POOL.x, z - POOL.z) < POOL.r })),
       state, save: () => state.save(), targets: [...TAPS.map(t => ({ id: 'warmtap', x: t.x, y: t.y + .95, z: t.z })), ...COLUMNS.map((c, i) => ({ id: 'icestair', get x() { return c.x + c.r * .8; }, get y() { return F + Math.min(1.6, cols[i].y); }, z: c.z })), { id: 'icenote', x: NOTE.x, y: NOTE.y + 1, z: NOTE.z }, ...sow.targets, ...fish.map(f => f.a)],
       waterAt: (x, z) => Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + .1 ? POOL.y : -99,
       uses: ({ me, ui, feel, store, kit }) => [

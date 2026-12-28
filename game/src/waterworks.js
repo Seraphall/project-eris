@@ -1,7 +1,7 @@
 // The channels, gates, pumps, turbine, ponds and the base: every machine in the valley and the water that moves through it.
 import * as T from 'three';
 import ERIS from './eris.js';
-import { BASE, CHANNELS, GATES, PONDS, SPRING, TURBINE, along, clamp, dome, heightAt, lerp, pondLevel, smooth } from './level.js';
+import { BASE, CHANNELS, DECK, GATES, PONDS, SPRING, TURBINE, along, clamp, dome, heightAt, lerp, pondLevel, smooth } from './level.js';
 import { PLANTS, col, bake, feet, merge } from './living.js';
 import { tint } from './daylight.js';
 import { WATER, waterUniforms } from './waterlook.js';
@@ -75,17 +75,12 @@ export function buildWaterworks(scene, water) {
     for (const s of [-1, 1]) add(f, loft([[-1, 1.7, 1.9, .2], [H * .8, 1.4, 1.5, .2], [H + 1.1, .9, 1, .15]]), stone, [s * 1.65, 0, 0], [-Math.PI / 2, 0, 0]);
     add(f, box(5.4, .8, 1.9, .1), cap, [0, H + 1.1, 0]); add(f, box(2.4, H + 2, .5, .05), dark, [0, H / 2 - .3, -.75]); add(f, box(1.5, .16, .06, .01), glyph, [0, H + 1.1, .96]);
   }
-  // --- Gates: a stone disc whose fin and groove point where the water goes
+  // --- Gates: a stone deck over the water. Its fin points where the water goes, and the sluice on the other side is down
   const gates = {};
   for (const id in GATES) {
     const { x, y, z } = GATES[id], g = group(scene, [x, y, z], 'gate'), outs = CHANNELS.filter(c => c.from === id).sort((a, b) => a.side - b.side), inn = CHANNELS.find(c => c.to === id);
-    add(g, cyl(1.45, 1.6, .5, 12), stone, [0, -.13, 0]); add(g, cyl(1.28, 1.34, .1, 12), cap, [0, .16, 0]);
     const angle = c => Math.atan2(c.path[1][0] - x, c.path[1][1] - z), into = Math.atan2(inn.path.at(-2)[0] - x, inn.path.at(-2)[1] - z);
-    const wet = mat('#6fd0cc', { rough: .3, glow: .25 }), arm = r => { const h = group(g); h.rotation.y = r; add(h, box(.86, .07, 1.5, .01), dark, [0, .19, .72]); const w = add(h, box(.62, .05, 1.5, .01), wet, [0, .215, .72]); w.castShadow = false; return { h, w }; };
-    const feed = arm(into), out = arm(angle(outs[water.gates[id]]));
-    const fin = group(out.h, [0, .2, 0]); add(fin, cyl(.2, .34, .75, 8), stone, [0, .35, 0]); add(fin, cyl(.42, .42, .1, 10), bronze, [0, .74, 0]);
-    add(fin, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1.12, 0]); for (const s of [-1, 1]) add(fin, box(.02, .09, .7, .005), glyph, [s * .085, 1.1, .1]);
-    gates[id] = { g, feed, out, angles: outs.map(angle), a: angle(outs[water.gates[id]]) }; found.push({ id: 'gate', x, y: y + 1.1, z });
+    const angles = outs.map(angle), side = water.gates[id]; gates[id] = { ...gateModel(g, { stone, cap, dark, bronze, glyph }, into, angles), angles, a: angles[side], up: angles.map((_, i) => i === side ? 1 : 0) }; found.push({ id: 'gate', x, y: y + DECK + .9, z });
   }
   // --- Pumps, one at each pond, with a pipe down into the bed
   const pumps = PONDS.map(p => {
@@ -118,7 +113,7 @@ export function buildWaterworks(scene, water) {
     found, springs, pod, lid: 0, pondAt: (x, z) => { for (const q of ponds) if (Math.hypot(x - q.p.x, z - q.p.z) < q.p.r + 1.5 && q.level > .03) return q.m.position.y; return -99; },
     update(dt, clock, wake, deployed) {
       for (const id in streams) { const { u, c } = streams[id], r = water.run[id]; u.head.value = r.head * c.length; u.tail.value = r.tail * c.length; }
-      for (const id in gates) { const g = gates[id]; g.a += turnTo(g.a, g.angles[water.gates[id]]) * (1 - Math.exp(-dt * 4)); g.out.h.rotation.y = g.a; g.feed.w.visible = g.out.w.visible = water.fed(id); }
+      for (const id in gates) { const g = gates[id]; g.a += turnTo(g.a, g.angles[water.gates[id]]) * (1 - Math.exp(-dt * 4)); g.fin.rotation.y = g.a; g.sluices.forEach((s, i) => { g.up[i] += ((i === water.gates[id] ? 1 : 0) - g.up[i]) * (1 - Math.exp(-dt * 4)); s.position.y = g.up[i] * LIFT; }); }
       power.emissiveIntensity = .05 + water.power * (1 + .25 * Math.sin(clock * 5)); power.color.set('#ff8a4a').multiplyScalar(.25 + .75 * water.power);
       spin += dt * 1.7 * water.power; wheel.rotation.z = -spin; for (const m of pumps) { m.position.y = m.userData.y + Math.sin(spin * 2.4) * .35; }
       ponds.forEach(q => {
@@ -133,6 +128,19 @@ export function buildWaterworks(scene, water) {
   };
 }
 
+const LIFT = .5;       // how far a sluice goes up: its lower edge is then just under the deck, well clear of the water
+// A deck on a drum of stone. The drum is open toward `into`, where the water comes from, and toward each of `outs`, which have a sluice that can shut them. Returns what moves.
+function gateModel(g, { stone, cap, dark, bronze, glyph }, into, outs) {
+  const N = 30, wall = [], R = 1.4, open = [into, ...outs]; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; if (open.every(o => Math.abs(turnTo(o, a)) > .54)) wall.push([box(.32, 1.5, .3, .02), [Math.sin(a) * R, DECK - .16 - .75, Math.cos(a) * R], [0, a, 0]]); }
+  add(g, merge(wall), dark); add(g, cyl(1.62, 1.58, .16, 12), stone, [0, DECK - .1, 0]); add(g, cyl(1.42, 1.5, .06, 12), cap, [0, DECK - .01, 0]); add(g, cyl(.24, .28, DECK, 8), dark, [0, DECK / 2 - .1, 0]);
+  const sluices = outs.map(a => {
+    const h = group(g, [0, 0, 0], 'sluice'); h.rotation.y = a; add(h, merge([-1, 1].flatMap(s => [[box(.14, 1.5, .2, .02), [s * .62, .55, 1.72]]])), stone); add(h, box(1.42, .12, .24, .02), cap, [0, 1.33, 1.72]);
+    const p = group(h); add(p, box(1.12, .52, .07, .015), bronze, [0, .24, 1.72]); add(p, box(.6, .05, .02, .005), glyph, [0, .36, 1.765]); add(p, cyl(.03, .03, .55, 6), bronze, [0, .72, 1.72]); return p;
+  });
+  const fin = group(g, [0, DECK, 0]); add(fin, cyl(.2, .34, .75, 8), stone, [0, .35, 0]); add(fin, cyl(.42, .42, .1, 10), bronze, [0, .74, 0]);
+  add(fin, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1.12, 0]); for (const s of [-1, 1]) add(fin, box(.02, .09, .7, .005), glyph, [s * .085, 1.1, .1]);
+  return { fin, sluices };
+}
 function pumpModel(g, stone, cap, bronze, power) {
   add(g, cyl(.95, 1.15, 1.1, 8), stone, [0, .1, 0]); add(g, cyl(1.05, 1.05, .16, 8), cap, [0, .7, 0]);
   for (const s of [-1, 1]) add(g, loft([[0, .3, .42, .06], [2.4, .22, .3, .05]]), stone, [s * .68, .6, 0], [-Math.PI / 2, 0, 0]);
@@ -174,7 +182,8 @@ export function podModel(g) {
 }
 // Stand-alone models for the collection log
 export const MACHINES = {
-  gate(g) { const stone = mat('#5d6b69', { rough: .9 }), bronze = mat('#b98a4e', { rough: .45, metal: .35 }); add(g, cyl(1.45, 1.6, .5, 12), stone); add(g, cyl(1.28, 1.34, .1, 12), mat('#93a39c', { rough: .9 }), [0, .28, 0]); add(g, box(.7, .08, 1.5, .01), mat('#6fd0cc', { glow: .25 }), [0, .32, .72]); add(g, cyl(.2, .34, .75, 8), stone, [0, .6, 0]); add(g, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1.35, 0]); },
+  gate(g) { const wet = mat('#6fd0cc', { rough: .3, glow: .25 }), dark = mat('#3a4544', { rough: .95 }), stone = mat('#5d6b69', { rough: .9 }), cap = mat('#93a39c', { rough: .9 }), h = group(g, [0, .35, 0]), { sluices } = gateModel(h, { stone, cap, dark, bronze: mat('#b98a4e', { rough: .45, metal: .35 }), glyph: mat('#35d9b0', { glow: 1.1 }) }, Math.PI, [0, Math.PI / 2]); sluices[0].position.y = LIFT;
+    add(h, box(1.3, .3, 3.7, .02), dark, [0, -.2, 0]); add(h, box(1, .05, 3.7, .01), wet, [0, .1, 0]); for (const s of [-1, 1]) for (const z of [-1.6, 1.6]) add(h, box(.24, .5, .55, .03), cap, [s * .62, -.05, z]); },
   pump(g) { pumpModel(g, mat('#5d6b69', { rough: .9 }), mat('#93a39c', { rough: .9 }), mat('#b98a4e', { rough: .45, metal: .35 }), mat('#ff8a4a', { glow: 1.1 })); },
   turbine(g) { turbineModel(g, mat('#5d6b69', { rough: .9 }), mat('#93a39c', { rough: .9 }), mat('#b98a4e', { rough: .45, metal: .35 }), mat('#ff8a4a', { glow: 1.1 }), mat('#35d9b0', { glow: 1.1 })); },
   tablet(g) { add(g, box(.9, 1.15, .16, .05), mat('#5d6b69', { rough: .9 }), [0, .75, 0], [-.25, 0, 0]); add(g, cyl(.5, .6, .3, 8), mat('#93a39c', { rough: .9 }), [0, .15, 0]); const q = mat('#35d9b0', { glow: 1.1 }), f = group(g, [0, .77, .1]); f.rotation.x = -.25; for (const [x, y, r] of [[0, .25, .08], [-.22, .02, .05], [.2, -.05, .06], [-.05, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); for (const [x, y, l, a] of [[-.11, .13, .28, .8], [.1, .1, .32, -1], [.07, -.16, .3, .75]]) add(f, box(l, .025, .02, .004), q, [x, y, 0], [0, 0, a]); },
