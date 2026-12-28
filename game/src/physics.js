@@ -210,7 +210,7 @@ export function stepBody(b, wish, dt) {
   b.regrab -= dt; if (b.carry) { b.landed = 0; return stepCarry(b, dt); } if (b.grip) { b.gliding = false; b.landed = 0; return stepGrip(b, wish, dt); }
   // With the glider, a jump pressed in the air opens or folds it
   if (b.grounded || !b.glider) b.gliding = false; else if (wish.jump && b.coyote <= 0 && (b.gliding || b.y - floorAt(b.x, b.z, b.y) > ROOM)) { b.gliding = !b.gliding; wish = { ...wish, jump: false }; }
-  // Deep water carries a body that can swim. Holding jump rises, letting go sinks, and a fresh jump at the surface leaps out.
+  // Deep water carries a body that can swim. Holding jump rises, letting go sinks, `hover` stays level while the hands are busy, and a fresh jump at the surface leaps out.
   const under = land.sea ? land.sea(b.x, b.z) - b.y : -99, swim = b.swimming = swims(b) && under > SWIM; if (swim) b.gliding = false;
   const aim = Math.hypot(wish.x, wish.z), fast = b.gliding ? aim > .3 ? FLY / Math.max(aim, 3) : 0 : 1, grip = swim && !b.grounded ? 3.4 : b.grounded ? 14 * (land.slick?.(b) ?? 1) : b.gliding ? 1.9 : 4, k = 1 - Math.exp(-grip * dt);
   b.vx += (wish.x * fast - b.vx) * k; b.vz += (wish.z * fast - b.vz) * k;
@@ -225,7 +225,7 @@ export function stepBody(b, wish, dt) {
   if (b.buffer > 0 && b.coyote > 0) { b.vy = JUMP; b.grounded = false; b.coyote = b.buffer = 0; b.jumped = true; }
   const G = GRAVITY * (land.pull ? land.pull(b.x, b.z) : 1);
   if (swim && under < 1.6 && wish.jump && !b.grounded) { b.vy = 5.2; b.jumped = true; b.buffer = 0; }
-  if (swim && b.vy < 3) { const want = wish.hold ? Math.min(UP, (under - FLOAT) * 6) : -DOWN; b.vy += (want - b.vy) * (1 - Math.exp(-5 * dt)); }
+  if (swim && b.vy < 3) { const want = wish.hover ? 0 : wish.hold ? Math.min(UP, (under - FLOAT) * 6) : -DOWN; b.vy += (want - b.vy) * (1 - Math.exp(-5 * dt)); }
   else if (b.gliding && (b.vy < 1 || land.rise?.(b))) { const lift = land.rise?.(b) || 0; b.vy += ((lift || -SINK) - b.vy) * (1 - Math.exp(-(lift ? 2.6 : 5) * dt)); }
   else b.vy -= G * dt * (b.jumped && b.vy > 0 && !wish.hold ? 2.4 : 1);      // letting go early makes a shorter hop
 
