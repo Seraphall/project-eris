@@ -6,6 +6,7 @@ import { UPGRADES } from './station/rules.js';
 export const GROUPS = ['Getting around', 'The base', 'Animals', 'Tools', 'The land'];
 const tool = u => ({ id: u, group: 'Tools', title: UPGRADES[u].name, had: f => f.upgrades.includes(u), done: c => c.kit.has(u), page: [UPGRADES[u].made, ...(MORE[u] || [])] });
 const MORE = {
+  emitter: ['Meeting an animal teaches ERIS its call as well. The log says which calls it knows.', 'A call carries about as far as ERIS can run in five seconds. Animals that stay wild don\'t come over, but they answer.', 'A door that listens hums a tune, first the start and then all of it, and ERIS plays it back. A ring lights up for each note: the outer ring is the lowest, the inner one the highest. After a wrong note the door hums again.'],
   grips: ['On the wall, jump while pushing up to reach for a higher hold, or while pushing sideways to leap along. Jump without a direction to let go.'],
   light: ['Its light also moves certain things that carry a violet mark.'],
   heat: ['Cold drafts and too much heat stop hurting ERIS.'],

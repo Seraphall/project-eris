@@ -2,7 +2,8 @@
 import { heightAt } from '../level.js';
 import { PLANTS, blade } from '../living.js';
 import { pondShader } from '../waterworks.js';
-import { listen } from '../listening.js';
+import { listen, shine } from '../listening.js';
+import { ringing } from '../hearing.js';
 import { stele, words } from '../hollow/view.js';
 import { DAM, GATE, GORGE, HEAD, LAKE, POOL, STONE, WALLS, WHEELS, door, gorgeSolids, makeFalls, panels } from './gorge.js';
 import { T, add, bake, clamp, cyl, fallSheet, flitter, group, loft, mat, merge, notched, PI, plants, rock, slab, smooth, sound, sower, spread, wheel } from './view.js';
@@ -57,7 +58,7 @@ export const gorge = {
     const note = group(still, P(STONE.x, STONE.y, STONE.z)); stele(note, 'gorge'); add(note, merge(words(212, 5, .82)), mat('#ffe2a8', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]);
     // --- The door in the pass
     const frame = group(still, [GATE.x, GATE.y, GATE.z]); frame.rotation.y = GATE.yaw; for (const s of [-1, 1]) add(frame, slab(.7, GATE.tall + 1, 1.5, .08), m.stone, [s * (GATE.wide + .15), GATE.tall / 2 - .2, 0]); add(frame, slab(GATE.wide * 2 + 1.6, .6, 1.8, .08), m.cap, [0, GATE.tall + .3, 0]);
-    const gate = group(scene, [GATE.x, GATE.y, GATE.z]), rings = mat('#35d9b0', { glow: .7, id: 'gorgedoor' }); gate.rotation.y = GATE.yaw; add(gate, slab(GATE.wide * 2, GATE.tall + .3, .4, .05), m.cap, [0, GATE.tall / 2, .1]); for (const r of [.3, .6, .9]) add(gate, new T.TorusGeometry(r, .04, 4, 22), rings, [0, 1.75, .31]); add(gate, new T.OctahedronGeometry(.1, 0), rings, [0, 1.75, .32]); let ajar = falls.door ? 1 : 0; door.off = falls.door;
+    const gate = group(scene, [GATE.x, GATE.y, GATE.z]), rings = [0, 1, 2].map(i => mat('#35d9b0', { glow: .7, id: `gorgedoor${i}` })); gate.rotation.y = GATE.yaw; add(gate, slab(GATE.wide * 2, GATE.tall + .3, .4, .05), m.cap, [0, GATE.tall / 2, .1]); [.9, .6, .3].forEach((r, i) => add(gate, new T.TorusGeometry(r, .04, 4, 22), rings[i], [0, 1.75, .31])); add(gate, new T.OctahedronGeometry(.1, 0), rings[2], [0, 1.75, .32]); let ajar = falls.door ? 1 : 0; door.off = falls.door;
     bake(still);
     // --- Water: the lake behind the dam, always, and the pool in front of it once the headgate is open
     const lake = add(scene, new T.PlaneGeometry(24, 13).rotateX(-PI / 2), pondShader(), [0, LAKE.y, LAKE.z - 5.4]), pool = add(scene, new T.CircleGeometry(POOL.r + .4, 30).rotateX(-PI / 2), pondShader(), [POOL.x, POOL.y, POOL.z]), run = add(scene, new T.PlaneGeometry(2.6, 7.4).rotateX(-PI / 2), pondShader(), [0, GORGE.y + .05, -91.2]); let full = falls.open ? 1 : 0;
@@ -75,15 +76,15 @@ export const gorge = {
     return {
       falls, targets, save: () => falls.save(),
       waterAt: (x, z) => z < DZ - 2.6 && Math.abs(x) < 12 && z > -112 ? LAKE.y : full > .2 && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r ? pool.position.y : -99,
-      uses: ({ me, ui, feel, kit, store }) => [
-        ...listen('gorge-door', GATE, { out: .32, up: 1.75, isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its note', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, { kit, ui, feel, store }),
+      uses: (game, { me, ui, feel, store } = game) => [
+        ...listen('gorge-door', GATE, { out: .32, up: 1.75, wide: .9, isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its tune', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, game),
         ...wheels.map((w, i) => ({ text: 'Turn the wheel', at: w.at, r: 1.9, on: () => !!me.deployed && !falls.open, run() { falls.turn(i); sound.play('gate', { at: w.at }); sound.play('splash', { wait: .5, hard: .7 }); } })),
         { text: 'Open the headgate', only: 'headgate', at: top, r: 2.4, on: () => !!me.deployed && !falls.open, run() { falls.open = true; sound.play('raise', { at: top }); sound.play('healed', { wait: .8 }); feel('love', 6, 1.2); ui.tell('The river has its old bed back', 'All of the lake\'s spare water goes down the middle now, and the walls are dry. Down below, something green has been waiting for this.', { sec: 11 }); store(); } },
       ],
       goal: ({ ui, every }) => falls.open ? ui.log.has('damnote') ? '' : ['Look around on top of the first dam.', () => every('damnote')] : ['Climb the first dam. Water on a wall leaves nothing to hold.', () => [top]],
       update(dt, { clock: t, body, wake }) {
         for (const s of spouts) s.fall.update(dt, !falls.open && falls.wheels[s.i] === s.j); flood.update(dt, falls.open); wheels.forEach((w, i) => { w.a += (falls.wheels[i] * 1.6 - w.a) * (1 - Math.exp(-dt * 4)); w.spin.rotation.y = w.a * 2; });
-        ajar = clamp(ajar + (falls.door ? dt / 2.6 : -1)); door.off = ajar > .7; gate.position.y = GATE.y - smooth(.1, 1, ajar) * (GATE.tall + .5); gate.visible = ajar < 1; rings.emissiveIntensity = falls.door ? 2 : .55 + .25 * Math.sin(t * 1.7);
+        const ring = ringing(GATE, dt); if (ring === null || !falls.door) ajar = clamp(ajar + (falls.door ? dt / 2.6 : -1)); door.off = ajar > .7; gate.position.y = GATE.y - smooth(.1, 1, ajar) * (GATE.tall + .5); gate.visible = ajar < 1; shine(rings, ring, falls.door, t);
         lift = clamp(lift + (falls.open ? dt / 2.5 : -1)); capstan.rotation.y = smooth(0, 1, lift) * 7; full = clamp(full + (falls.open ? dt / 9 : -1)); pool.visible = full > 0; pool.position.y = POOL.y - (1 - smooth(0, 1, full)) * .8; run.visible = full > .12; for (const q of [lake, pool, run]) q.material.uniforms.wake.value = wake;
         for (const b of banks) b.on = full > .8; const k = smooth(.25, 1, full); green.forEach((g, i) => g.grow(smooth(i * .1, .7 + i * .1, k))); scrub.grow(1 - k * .75); for (const w of wrens) w.update(dt, t, body);
         const d = Math.hypot(body.x - DX, body.z - DZ); sound.loop('outflow', d < 40 ? 1 - smooth(6, 40, d) : 0);

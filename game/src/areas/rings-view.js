@@ -4,6 +4,7 @@ import { heightAt, open } from '../sky/level.js';
 import { PLANTS } from '../sky/flora.js';
 import { blade } from '../living.js';
 import { stele, words } from '../hollow/view.js';
+import { doorKey, lasts, postTune } from '../hearing.js';
 import { BLOWS, DIAL, FUNNEL, GUSTS, HOOPS, LIFT, NEST, NOTE, PERCH, PLACES, POSTS, RINGS, angle, makeRings, riseLift, turnSails } from './rings.js';
 import { T, add, bake, clamp, cyl, group, loft, mat, merge, PI, random, shader, slab, smooth, sound, sower, spread, tint } from './view.js';
 
@@ -57,9 +58,10 @@ export const rings = {
     return {
       state, save: () => state.save(), rise: b => k > .5 ? riseLift(b) : 0,
       targets: [...spots, ...[0, 2, 4, 6].map(q => ({ id: 'windring', x: DIAL.x + Math.sin(q * .785) * HOOPS[2].r, y: F + 1.8, z: DIAL.z + Math.cos(q * .785) * HOOPS[2].r })), { id: 'nestnote', x: NOTE.x, y: NOTE.y + 1, z: NOTE.z }, ...sow.targets, ...rays.map(r => r.a)],
-      uses: ({ me, ui, feel, store, kit }) => spots.map((at, i) => ({ get text() { return kit.has('emitter') ? 'Sound the note' : 'Try the post'; }, only: 'ringpost', at, r: 2.2, on: () => !!me.deployed && !state.done && hoops.every((h, j) => Math.abs(h.at - state.at[j]) < .02 || Math.abs(Math.abs(h.at - state.at[j]) - PLACES) < .02), run() {
-        if (!kit.has('emitter')) { sound.play('knock', { at }); feel('confused', 2.6, .5); ui.tell('A post that listens', 'Three circles, and nothing to push or pull. It hums when ERIS taps it. It is waiting for one exact note.', { sec: 8 }); return; }
-        const done = state.turn(i); sound.play('emit'); sound.play('gate', { at, wait: .4 }); if (done) { sound.play('healed', { wait: 1.4 }); feel('love', 6, 1.8); ui.tell('The wind gets through', 'It goes in at one end, through three gaps in a row, and straight up from the middle. A glider could ride on that.', { sec: 11 }); store(); } else if (!told) { told = true; ui.tell('The rings turn', 'Each post moves the rings that are bright on it, one place at a time. The streaks of wind show how far it gets.', { sec: 9 }); }
+      uses: ({ me, ui, feel, store, kit }) => spots.map((at, i) => ({ get text() { return !kit.has('emitter') ? 'Try the post' : kit.knows(doorKey(`ringpost${i}`)) ? 'Play its tune' : 'Listen to the post'; }, only: 'ringpost', at, r: 2.2, on: () => !!me.deployed && !state.done && hoops.every((h, j) => Math.abs(h.at - state.at[j]) < .02 || Math.abs(Math.abs(h.at - state.at[j]) - PLACES) < .02), run() {
+        const notes = postTune(POSTS[i].turns); if (!kit.has('emitter')) { sound.play('knock', { at }); sound.play('tune', { at, notes, wait: .5 }); feel('confused', 2.6, 1.2); ui.tell('A post that listens', 'Three circles, and nothing to push or pull. It hums when ERIS taps it, and seems to be waiting to hear that back.', { sec: 8 }); return; }
+        if (kit.learn(doorKey(`ringpost${i}`))) { sound.play('tune', { at, notes, wait: .1 }); feel('alert', 2, 1); ui.tell('The post has a tune', 'One note for each circle that is bright on it. ERIS knows them now, and can play them back.', { sec: 6 }); store(); return; }
+        const done = state.turn(i); sound.play('tune', { notes, played: true }); sound.play('gate', { at, wait: lasts(notes) }); if (done) { sound.play('healed', { wait: 1.4 }); feel('love', 6, 1.8); ui.tell('The wind gets through', 'It goes in at one end, through three gaps in a row, and straight up from the middle. A glider could ride on that.', { sec: 11 }); store(); } else if (!told) { told = true; ui.tell('The rings turn', 'Each post moves the rings that are bright on it, one place at a time. The streaks of wind show how far it gets.', { sec: 9 }); }
       } })),
       goal: ({ ui, body, every }) => state.done ? ui.log.has('nestnote') ? '' : body.y > NEST.y - 2 ? ['Look around on the high rock.', () => every('nestnote')] : ['Ride the wind up from the middle of the rings, to the rock above.', () => [DIAL]] : [`Turn the rings until the wind can blow through all their gaps: ${state.through} of 3.`, () => spots],
       update(dt, { clock: t }) {

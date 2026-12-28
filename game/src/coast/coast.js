@@ -52,7 +52,7 @@ export const coast = {
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
       // The first lullseal to be won over gives the note that no stone can
       onFriend(a) { if (a.id !== 'lullseal' || calls.singer) return ''; calls.singer = a.key; return calls.quiet.cliffs ? '' : 'Off it goes, hauling itself to the flat rock by the horn, and humming very, very low.'; },
-      uses: ({ me, body, feel, kit, ui, store, pointAt }) => [
+      uses: (game, { me, body, feel, kit, ui, store, pointAt } = game) => [
         { text: 'Look at the dark bowls', at: works.horns.flats.target, r: 3, on: () => !!me.deployed && !calls.quiet.flats, run() {
           ui.tell('The lights are broken', ui.log.has('sand') ? 'The horn still sounds every note, but its bowls stay dark. The sand mirror over on the ruins draws the notes instead.' : 'The horn still sounds every note, but its bowls stay dark. Over on the stepped ruins, something moves each time it calls.', { sec: 9 }); feel('confused', 1.6, .3); pointAt(targets.find(t => t.id === 'sand'));
         } },
@@ -67,7 +67,7 @@ export const coast = {
         } })),
         ...IDS.map(id => ({ text: 'Take a bronze tongue', part: 'tongue', at: works.horns[id].target, r: 3, on: () => !!me.deployed && calls.quiet[id] && calls.loud[id] < .05 && !taken.has(id), run() { taken.add(id); kit.gain('tongue', 1); sound.play('raise', { at: COVES[id].horn }); ui.tell('A bronze tongue', `The part of the horn that did the shouting. ERIS has ${kit.bag.tongue}. The workbench on the ship can use ancient parts like this.`, { sec: 6 }); } })),
         { text: 'Answer the beacon', at: targets.find(t => t.id === 'beacon'), r: 4, on: () => !!me.deployed && calls.ready, run() { sound.chirp('neutral'); sound.play('reply', { at: BEACON, reach: 60, wait: 1 }); calls.answer(); spread = .01; blown = 0; feel('love', 7, 3.4); ui.tell('The beacon has its answer', 'ERIS gave it three small notes. The beacon gave the same three back, and stopped calling. Listen to the coast, then take another look around.', { sec: 14 }); sound.play('healed', { wait: 2.4, pitch: 1.12 }); store(); } },
-        ...listen('tally-door', TALLY, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its note', 'It sinks into the ground, slowly, the way it must have done many times before.', { sec: 7 }); } }, { kit, ui, feel, store }),
+        ...listen('tally-door', TALLY, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its tune', 'It sinks into the ground, slowly, the way it must have done many times before.', { sec: 7 }); } }, game),
         { text: 'Call into the dish', at: targets.find(t => t.id === 'ear'), r: 3, on: () => kit.has('emitter') && ui.log.has('ear') && body.y > EAR.y - .5, run() { sound.play('emit'); sound.play('faraway', { wait: 4.5 }); feel('alert', 3, 5.6); setTimeout(() => ui.tell('Something came back', 'ERIS\'s note returned from the fourth world, lower, and with one more note after it. An echo doesn\'t do that.', { sec: 11 }), 5200); } },
       ],
       goal({ ui, body, every, missing, kit }) {
