@@ -360,7 +360,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // The way to a thing that ERIS has to stand right in front of. Returns the same as stepUp, or false when it can't get there
   function walkUp(a, to, dt) {
     a.near += dt; const dx = to.x - body.x, dz = to.z - body.z, d = Math.hypot(dx, dz) || 1; if (to.left < .07 || a.near > .6 && to.left < .25 && Math.hypot(body.vx, body.vz) < .3) { a.near = -1; a.yaw = to.yaw; body.vx *= .3; body.vz *= .3; return null; }
-    if (a.near > 4 || !canUse(a.thing)) return false; a.yaw = to.left < .4 ? to.yaw : Math.atan2(dx, dz); const v = to.straight ? Math.min(1.9, .35 + to.left * 3) : 1.9; return { x: dx / d * v, z: dz / d * v };
+    if (a.near > 6 || !canUse(a.thing)) return false; a.yaw = to.left < .4 ? to.yaw : Math.atan2(dx, dz); const v = to.straight ? Math.min(1.9, .35 + to.left * 3) : 1.9; return { x: dx / d * v, z: dz / d * v };
   }
   // What ERIS's body does this frame: { act, pose, ... } for eris.update(). What the poses look like is in moves.js.
   const beasts = hub ? [] : [...life.all, ...(nature?.animals || [])];
