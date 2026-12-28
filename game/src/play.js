@@ -17,7 +17,7 @@ import { EMOTES, HELD, MEET, MOVES, against, dangle, glide as gliding, idle, mov
 import { SWIM, floorAt, makeBody, stepBody, wallAhead } from './physics.js';
 import { buildDust } from './world.js';
 import { buildDome } from './dome.js';
-import { makePortraits } from './portraits.js';
+import { drawPortraits, makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
 import { makeWaymarks } from './waymarks.js';
 import { makeEyes } from './eyes.js';
@@ -370,7 +370,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   }
 
   function step(dt, snap) {
-    clock += dt; ERIS.uniforms.uTime.value = clock; if (arrival) return arrive(dt); played += dt;
+    clock += dt; ERIS.uniforms.uTime.value = clock; drawPortraits(); if (arrival) return arrive(dt); played += dt;
     if (me.down && (me.down += dt) > OFF + .25) { if (gone) return; battery.fill(); store(); gone = true; return onDown(); }
     const keys = input.read(), i = me.down ? REST : keys, kept = !!tied(), menu = kept ? { ...ui.state, open: 'held', side: 0, bottom: care?.cover || 0 } : ui.state;       // held: a planet can keep ERIS where it is for a moment
     if (!menu.open) { view.look(...i.look); if (i.zoom) { const was = view.eyes; view.zoomBy(1.12 ** i.zoom); if (view.eyes !== was) seen(); else if (!was) ui.showZoom(view.zoom); } }

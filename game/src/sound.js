@@ -25,7 +25,8 @@ export function makeDesk(ctx) {
       if (!EFFECTS[name]) { console.warn(`There is no sound called ${name}`); return false; }       // a missing sound must never stop the game
       const [near, side] = hear(at, reach), level = near * gain * (MIX[name] ?? 1), t = ctx.currentTime + wait; if (level < .015 || Math.abs(t - (last[name] ?? -9)) < .03) return false; last[name] = t;
       const out = ctx.createGain(), pan = ctx.createStereoPanner(), wet = ctx.createGain(); out.gain.value = wet.gain.value = level; pan.pan.value = side; out.connect(pan).connect(main); wet.connect(send);
-      EFFECTS[name](kit(t + .005, pitch, out, wet), more); return true;
+      // Take it off the desk once it has ended. Browsers go on mixing a finished sound until they next tidy their memory, which can take minutes: by then thousands of silent ones use up all the time there is for sound, which gets choppy and goes out.
+      const k = kit(t + .005, pitch, out, wet); EFFECTS[name](k, more); k.done(() => { pan.disconnect(); wet.disconnect(); }); return true;
     },
     loop(name, level, { at, reach = 22, tune } = {}) {
       const [near, side] = hear(at, reach); level *= near * (MIX[name] ?? 1); let l = loops[name]; if (level < .004) level = 0;
