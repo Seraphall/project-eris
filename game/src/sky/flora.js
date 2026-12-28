@@ -1,7 +1,7 @@
 // The islands' plants, and the shader that lets go of them while an island has no weight: they lift off, turn slowly and lose their colour.
 import * as T from 'three';
 import ERIS from '../eris.js';
-import { blade, feet, merge } from '../living.js';
+import { blade, feet, merge, onto } from '../living.js';
 import { ISLES, LOOSE, hold, looseAt } from './level.js';
 
 const { mat, cyl } = ERIS;
@@ -33,6 +33,7 @@ export function adrift(color, o = {}, { lift = 0, tall = 0, bend = false, pale =
 }
 
 const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4)), ball = (r, d = 1) => new T.IcosahedronGeometry(r, d);
+const CUSHION = merge([[ball(.24), [0, .04, 0], [0, 0, 0], [1.2, .5, 1]], [ball(.17), [.26, .03, .12], [0, 1, 0], [1.1, .5, 1]], [ball(.14), [-.2, .03, .18], [0, 2, 0], [1.1, .55, 1]]]);       // cloudmoss, without its drops
 // Each plant is a list of [geometry, colour, options, options while it has no weight]
 export const PLANTS = {
   driftpine: [      // flat plates of needles, with roots that hold a stone each
@@ -44,13 +45,13 @@ export const PLANTS = {
     [merge([[ball(.2, 1), [0, 1.06, 0], [0, 0, 0], [1, .95, 1]], ...fan(14, (i, a) => { const y = 1 - (i + .5) / 7, r = Math.sqrt(1 - y * y); return [ball(.075, 0), [Math.cos(a) * r * .22, 1.06 + y * .21, Math.sin(a) * r * .22]]; })]), '#fff3da', { sway: .1, glow: .22, rim: .5 }, { lift: .5 }]],
   skyplum: [       // a bush whose fruit hangs upward, on threads
     [merge([[ball(.38), [0, .3, 0], [0, 0, 0], [1.1, .8, 1]], [ball(.27), [.36, .22, .12], [0, 1, 0], [1, .8, 1]], [ball(.24), [-.3, .2, .2], [0, 2, 0], [1, .8, 1]]]), '#5c8f6a', { rough: .85, rim: .25 }, { tall: .15 }],
-    [merge(fan(6, (i, a) => [cyl(.006, .006, .42, 3), [Math.cos(a) * (.12 + (i % 3) * .1), .72, Math.sin(a) * (.12 + (i % 3) * .1)]])), '#c7d8a0', { rim: .1 }, { tall: .2 }],
+    [merge(fan(6, (i, a) => [cyl(.006, .006, .65, 3), [Math.cos(a) * (.12 + (i % 3) * .1), .605, Math.sin(a) * (.12 + (i % 3) * .1)]])), '#c7d8a0', { rim: .1 }, { tall: .2 }],
     [merge(fan(6, (i, a) => [ball(.085, 1), [Math.cos(a) * (.12 + (i % 3) * .1), .97, Math.sin(a) * (.12 + (i % 3) * .1)], [0, 0, 0], [1, 1.15, 1]])), '#a566d6', { rough: .3, glow: .25, rim: .4 }, { lift: .25, pale: false }]],
   cloudmoss: [
-    [merge([[ball(.24), [0, .04, 0], [0, 0, 0], [1.2, .5, 1]], [ball(.17), [.26, .03, .12], [0, 1, 0], [1.1, .5, 1]], [ball(.14), [-.2, .03, .18], [0, 2, 0], [1.1, .55, 1]]]), '#9fd0b4', { rough: 1, rim: .5 }, { lift: .55 }],
-    [merge(fan(9, (i, a) => [ball(.022, 0), [Math.cos(a) * (.08 + (i % 4) * .06), .16 - (i % 4) * .015, Math.sin(a) * (.08 + (i % 4) * .06)]])), '#e6fbff', { rough: .1, glow: .4 }, { lift: .55 }]],
+    [CUSHION, '#9fd0b4', { rough: 1, rim: .5 }, { lift: .55 }],
+    [merge(fan(9, (i, a) => [ball(.022, 0), onto(CUSHION, Math.cos(a) * (.08 + (i % 4) * .06), Math.sin(a) * (.08 + (i % 4) * .06))])), '#e6fbff', { rough: .1, glow: .4 }, { lift: .55 }]],
   raincup: [
     [merge([[cyl(.014, .022, .6, 5), [0, .3, 0]], [cyl(.01, .016, .42, 5), [.12, .2, .05], [0, 0, -.35]], ...fan(5, (i, a) => [blade(.3, .07), [Math.sin(a) * .03, 0, Math.cos(a) * .03], [1.1 * Math.cos(a), 0, -1.1 * Math.sin(a)]])]), '#4d9a78', { sway: .07, rim: .2 }],
-    [merge([[cyl(.19, .05, .17, 7, true), [0, .67, 0]], [cyl(.13, .035, .12, 7, true), [.2, .43, .05], [0, 0, -.2]]]), '#5aa7f0', { sway: .07, glow: .2, rim: .4, double: true }],
-    [merge([[cyl(.15, .15, .01, 7), [0, .72, 0]], [cyl(.1, .1, .01, 7), [.21, .46, .05], [0, 0, -.2]]]), '#d8f6ff', { sway: .07, glow: .5, rough: .1 }]],
+    [merge([[cyl(.19, .012, .17, 7, true), [0, .67, 0]], [cyl(.13, .01, .12, 7, true), [.2, .43, .05], [0, 0, -.2]]]), '#5aa7f0', { sway: .07, glow: .2, rim: .4, double: true }],
+    [merge([[cyl(.147, .147, .01, 7), [0, .72, 0]], [cyl(.09, .09, .01, 7), [.206, .4594, .05], [0, 0, -.2]]]), '#d8f6ff', { sway: .07, glow: .5, rough: .1 }]],
 };

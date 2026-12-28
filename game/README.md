@@ -161,7 +161,7 @@ The rules are in `src/bay/gear.js`. `src/bay/wear.js` fits each piece to the mod
 ## The greenhouse, hybrids and rings
 
 - **Climates:** each of the three beds has light, water and warmth, in three steps. The climate decides how fast a plant grows: with none of the three right it won't, with one it is slow (half speed), with two average, and with all three fast (double speed). The plant shows what is wrong. With all three right, a grown plant thrives: twice the harvest, and a remedy for the wildlife bay. Each plant gives its own, and a rare plant gives one that helps any animal of its planet. The answers are `LIKES` in `src/station/climate.js`.
-- **Crossing:** the planet's two crops, thriving next to each other with the third bed empty, make that planet's hybrid. It can only be lifted, for three seedlings.
+- **Crossing:** the planet's two crops, thriving next to each other with the third bed empty, make that planet's hybrid. It uses up both plants. The hybrid can only be lifted, for three seedlings.
 - **Rings:** each planet has three rings of pale stones, `SPOTS` in `src/garden/spots.js`. A hybrid planted in one does its job there: springbulbs bounce ERIS onto pillars, moonbells bring out a shy animal, humpillows open buds, thawlace melts a drift, liftblooms lift the glider and tidelamps throw ERIS out of the water. Each leads to a seed pod with a rare seed or remedies.
 - **Rare plants:** a rare seed grows into an uncommon form of one of the planet's crops, with its own log entry.
 - `node tools/greenhouse/build.mjs` builds a page for trying the building, in `tools/greenhouse/dist/`.
@@ -231,7 +231,7 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 Three old fixtures aboard have each lost an ancient part. ERIS mends each with a spare one: a part that a tool still needs stays in the satchel. They are only for enjoyment, and no text says who used them before. All three and the planter can be scanned, broken or not, and count toward [the ship's 100%](#what-100-means). The bronze tongue, cold coil and old gasket can each be found three times, which is exactly enough for one tool, one [machine](#the-broken-machines) and one fixture. Nothing else may ever cost one; `test/toys.test.js` checks this.
 
 - **Listening horn** (archive, bronze tongue): plays the music of any world ERIS has been to, in its healed version once that world has recovered, and the call of any animal in the logs. The music keeps playing around the ship until it is switched off or the pod launches.
-- **Frost window** (pod bay, cold coil): a minigame on a page of its own, with the real view from that window behind the glass. The frost grows feathery white plants: four that always come up, and one for every plant in the logs. Rubbing the glass with a finger or the mouse leaves clear lines, and so does holding jump while moving with the keys or a stick. The button for the next target grows another plant. Whatever is on the glass stays there after stepping back, and in the save (`ship.frost`, kept as points).
+- **Frost window** (pod bay, cold coil): one pane of the bay's long window, which freezes over from the bottom up once the coil is in. Up close it is a minigame on a page of its own, with the real view from that window behind the glass. The frost grows feathery white plants: four that always come up, and one for every plant in the logs. Rubbing the glass with a finger or the mouse leaves clear lines, and so does holding jump while moving with the keys or a stick. The button for the next target grows another plant. Whatever is on the glass stays there after stepping back, and in the save (`ship.frost`, kept as points).
 - **Glass tank** (observatory, old gasket): fills with water, and the fish in the logs swim in it.
 - **Planter** (observatory, no part needed): one bed with the same three dials as a greenhouse, for any plant from any world. It has power once the first world has recovered. A rare plant grown here goes in the log of the world it comes from.
 
@@ -611,12 +611,12 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 `src/play.js` runs any planet. A planet is an object that says what is in it and what happens there; its shape is described at the top of that file. `src/meadow.js`, `src/night/forest.js`, `src/coast/coast.js`, `src/ice/ice.js`, `src/sky/sky.js` and `src/city/city.js` are the examples. To add one:
 
 - Name the treats its plants give in `treats`, and add `stationSolids(BASE)` to its solids
-- List its log entries in `src/entries.js` and fill in its line in `PLANETS`
+- List its log entries in `src/entries.js` and fill in its line in `PLANETS`, and give each a place in the ecodome in `src/domes.js`
 - Add its id to `PLANETS` in `src/save.js`, and how far it has recovered to `health`
 - For weather, animals that come with it and replanting: add it to `src/nature/worlds.js` and `src/nature/entries.js`, return `nature` from `build()`, and keep its own plants off the patches with `uncut`. A planet without `nature` just goes without
 - Write its music in `src/music/scores.js`, under its id
 - Add it to `GROUND` in `src/main.js`, and give its world in `src/space.js` a set of `lush` colours
-- In `src/ship/ship.js`, say what grows in its planter and which keepsake goes on the shelf, and write its records
+- In `src/ship/grows.js`, say which three plants grow in its planter, and in `src/ship/ship.js` which keepsake goes on the shelf, and write its records
 
 ## Files
 
@@ -675,7 +675,8 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings at a base stand (both without rendering), `models.js` the buildings and the workshop and `panel.js` their screens
 - `src/areas/`: one more area on every planet, see [Areas past the hills](#areas-past-the-hills)
 - `src/nature/`: weather, visiting animals and replanting on any planet. `worlds.js` and `entries.js` are the data, `weather.js` and `plots.js` the rules (all without rendering), `weatherview.js` rain, snow, mist and rainbows, `air.js` what weather does to the light, `beasts.js` the animals' models, `wild.js` how they behave, `plotview.js` the patches, and `nature.js` puts it together
-- `src/dome.js`: what lives in an ecodome, at a base or in the observatory
+- `src/pod.js`: the drop pod and the ecodome beside it, and how they open up into a base
+- `src/dome.js`: what lives in an ecodome, at a base or in the observatory. `domes.js` says where each thing stands, how big it is and how it moves. Everything in a log needs a place there, and `test/domes.test.js` checks that nothing overlaps or touches the glass
 - `src/observatory.js`: the room on the ship with every ecodome
 - `src/entries.js`: names and notes in the collection log and planet select
 - `src/sfx.js`: how each sound is made, and how loud it is

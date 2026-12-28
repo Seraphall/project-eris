@@ -3,7 +3,7 @@ import { buildNiche } from '../listening.js';
 import { heightAt } from '../coast/level.js';
 import { PLANTS, sendRing } from '../coast/flora.js';
 import { blade } from '../living.js';
-import { ink, line, lit, stele, words } from '../hollow/view.js';
+import { ink, line, lit, onStone, stele, words } from '../hollow/view.js';
 import { ARCH, BELLS, COVE, NOTE, SCALE, coveSolids, makeBells } from './cove.js';
 import { T, add, bake, block, clamp, critter, cyl, group, loft, mat, merge, PI, random, rock, slab, smooth, sound, sower, spread } from './view.js';
 
@@ -14,7 +14,7 @@ const BELLKELP = [
   [merge([[ball(.2), [0, 2.95, 0], [0, 0, 0], [1, 1.35, 1]], [ball(.12), [.16, 2.45, .05]], [ball(.1), [-.14, 2.1, .08]]]), '#ffc46b', { sway: .05, glow: .3, rim: .4 }],
 ];
 // size: how heavy it is
-function bell(g, m, n = 3) { const r = .3 + n * .035, h = .5 + n * .05; add(g, new T.LatheGeometry([[.05, 0], [r * .55, -.06], [r * .66, -h * .5], [r, -h], [r * .9, -h - .03]].map(p => new T.Vector2(...p)), 9), m.bronze, [0, -.3, 0]); add(g, new T.TorusGeometry(.09, .025, 4, 8), m.bronze, [0, -.24, 0]); add(g, cyl(.02, .02, .3, 4), m.rope, [0, -.1, 0]); add(g, ball(.08, 0), m.dark, [0, -.34 - h, 0]); }
+function bell(g, m, n = 3) { const r = .3 + n * .035, h = .5 + n * .05; add(g, new T.LatheGeometry([[.05, 0], [r * .55, -.06], [r * .66, -h * .5], [r, -h], [r * .9, -h - .03]].map(p => new T.Vector2(...p)), 9), m.bronze, [0, -.3, 0]); add(g, new T.TorusGeometry(.09, .025, 4, 8), m.bronze, [0, -.24, 0]); add(g, cyl(.02, .02, .3, 4), m.rope, [0, -.1, 0]); add(g, cyl(.014, .014, h + .08, 4), m.dark, [0, -.3 - h / 2, 0]); add(g, ball(.08, 0), m.dark, [0, -.34 - h, 0]); }
 const HOOK = { out: .62, up: 2.55 };        // where a bell hangs on its post
 function post(g, m) { add(g, loft([[-.6, .72, .72, .1], [.2, .6, .6, .08], [2.4, .42, .42, .08]]), m.stone, [0, 0, 0], [-PI / 2, 0, 0]); add(g, slab(.2, .16, 1, .03), m.cap, [0, 2.62, .3]); add(g, slab(.5, .8, .07, .03), m.cap, [0, 1.35, .27], [-.04, 0, 0]); add(g, slab(.09, .09, .5, .02), m.bronze, [.3, .95, .15]); add(g, ball(.09, 0), m.bronze, [.3, .95, .42]); }
 const tally = n => merge([...[...Array(n)].flatMap((_, i) => { const x = (i % 4 - Math.min(3, (n > 4 && i < 4 ? 4 : n > 4 ? n - 4 : n) - 1) / 2) * .11, y = n > 4 ? (i < 4 ? .13 : -.13) : 0; return line([[x, y - .09], [x, y + .09]], .035); })]);
@@ -28,13 +28,12 @@ const MODELS = {
   bellkelp(g) { for (const [geo, c, o] of BELLKELP) add(g, geo, mat(c, o)); }, tipplover,
   quietscale(g) { const m = M(), s = group(g); s.scale.setScalar(.62); frame(s, m); for (const x of [-1, 1]) { const p = group(s, [x * SCALE.arm, SCALE.high - .15, 0]); bell(p, m, 5); } add(s, slab(SCALE.arm * 2 + .5, .22, .26, .05), m.bronze, [0, SCALE.high, 0]); },
   weighbell(g) { const m = M(); post(g, m); bell(group(g, [0, HOOK.up, HOOK.out]), m, 4); },
-  covenote(g) { stele(g, 'cove'); add(g, merge(words(377, 5, .82)), mat('#c98a3a', { glow: .7, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
+  covenote(g) { stele(g, 'cove'); add(g, merge(words(377, 5, .82)), mat('#c98a3a', { glow: .7, double: true }), ...onStone(1.2)); },
 };
 function frame(g, m) { add(g, cyl(.75, 1.1, .7, 8), m.stone, [0, .1, 0]); add(g, cyl(.85, .85, .12, 8), m.cap, [0, .5, 0]); add(g, loft([[.4, .9, .9, .16], [5.2, .5, .5, .1], [6.3, .3, .3, .06]]), m.stone, [0, 0, 0], [-PI / 2, 0, 0]); for (const y of [1.6, 3, 4.4]) add(g, slab(.9 - y * .07, .1, .9 - y * .07, .02), m.cap, [0, y, 0]); }
 
 export const cove = {
   land: COVE, name: 'The cove no horn can reach', hello: 'It is quiet here. Not empty, just quiet. The flowers are wide open, and it looks as if they always were.', models: MODELS, far: 48,
-  places: { bellkelp: [2.85, 1.3, .4], tipplover: [1.7, .85, .9, { walk: .16 }], quietscale: [4.55, 1.35, .13], weighbell: [1.75, 1.45, .28], covenote: [3.1, 1.88, .28] },
   reach: { quietscale: 11, bellkelp: 6, tipplover: 6.5, weighbell: 4.5 }, size: { quietscale: [3, 4, 4], bellkelp: [.8, 2.2, 1.4], tipplover: [.35, .3, .4], weighbell: [.6, 1, 1.1], covenote: [.6, .7, .9] },
 
   build({ scene, saved }) {

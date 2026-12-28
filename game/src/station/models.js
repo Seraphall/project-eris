@@ -30,7 +30,7 @@ const BUILD = {
   greenhouse: buildGreenhouse,
   bay: buildBay,
   workshop(g) {
-    deck(g, 3, 1.6); add(g, box(2.7, .12, .8, .03), shell(), [0, .95, -.15]); for (const s of [-1, 1]) add(g, box(.5, .75, .7, .04), deep(), [s * 1.05, .52, -.15]); add(g, box(2.7, 1.3, .1, .03), dark(), [0, 1.65, -.62]); add(g, box(2.9, .1, .5, .03), shell(), [0, 2.33, -.45]); add(g, box(2.3, .04, .06, .01), amber(), [0, 2.26, -.3]);
+    deck(g, 3, 1.6); add(g, box(2.7, .12, .87, .03), shell(), [0, .95, -.185]); for (const s of [-1, 1]) add(g, box(.5, .75, .7, .04), deep(), [s * 1.05, .52, -.15]); add(g, box(2.7, 1.4, .1, .03), dark(), [0, 1.6, -.62]); add(g, box(2.9, .1, .5, .03), shell(), [0, 2.33, -.45]); add(g, box(2.3, .04, .06, .01), amber(), [0, 2.26, -.3]);
     // Tools on the wall, a vice and a gear on the bench
     for (const [x, h] of [[-1.05, .5], [-.8, .36], [-.55, .44]]) { add(g, box(.06, h, .05, .01), bronze(), [x, 1.75, -.54]); add(g, box(.18, .09, .07, .02), deep(), [x, 1.75 + h / 2, -.54]); } add(g, new T.TorusGeometry(.2, .055, 5, 10), bronze(), [1, 1.7, -.54]); for (let i = 0; i < 6; i++) add(g, box(.09, .09, .08, .01), bronze(), [1 + Math.cos(i * PI / 3) * .27, 1.7 + Math.sin(i * PI / 3) * .27, -.54], [0, 0, i * PI / 3]);
     add(g, box(.3, .2, .3, .03), deep(), [.95, 1.1, -.05]); add(g, box(.36, .03, .26, .005), glow(), [.1, 1.03, -.1]); bake(g);
@@ -121,7 +121,7 @@ export function wearGlider(eris) {
 export function wearDive(eris) {
   const chest = eris.root.getObjectByName('chest'), neck = chest.getObjectByName('neck'); if (chest.getObjectByName('dive')) return; const g = group(chest, [0, neck.position.y, 0], 'dive'), rubber = mat('#38473f', { rough: .8, rim: .35 }), rim = mat('#f2b8cc', { rough: .35, rim: .4 });
   add(g, new T.TorusGeometry(.082, .022, 6, 18), rubber, [0, -.01, neck.position.z], [PI / 2, 0, 0]); add(g, new T.TorusGeometry(.082, .007, 4, 18), rim, [0, .014, neck.position.z], [PI / 2, 0, 0]);
-  for (const s of [-1, 1]) { add(g, cyl(.034, .034, .11, 9), mat('#9fe0d8', { rough: .1, glow: .3, rim: .8 }), [s * .062, -.2, neck.position.z - .2]); for (const y of [-.262, -.138]) add(g, cyl(.039, .039, .02, 9), rubber, [s * .062, y, neck.position.z - .2]); }
+  for (const s of [-1, 1]) { add(g, cyl(.034, .034, .11, 9), mat('#9fe0d8', { rough: .1, glow: .3, rim: .8 }), [s * .062, -.2, neck.position.z - .2]); for (const y of [-.262, -.138]) add(g, cyl(.039, .039, .02, 9), rubber, [s * .062, y, neck.position.z - .2]); add(g, box(.03, .02, .16, .005), rubber, [s * .062, -.2, neck.position.z - .1]); }       // the last piece holds it to the back
 }
 export function wearHeat(eris) {
   const chest = eris.root.getObjectByName('chest'), neck = chest.getObjectByName('neck'); if (chest.getObjectByName('heat')) return; const g = group(chest, [0, neck.position.y - .13, neck.position.z - .125], 'heat'), coil = mat('#7fb2d8', { rough: .35, metal: .45, rim: .4 });

@@ -3,7 +3,7 @@
 import * as T from 'three';
 import ERIS from './eris.js';
 import { clamp, lerp, random, smooth } from './level.js';
-import { RAMP, podModel } from './waterworks.js';
+import { RAMP, podModel } from './pod.js';
 import { makeFlight } from './flight.js';
 import { condense } from './living.js';
 import { buildObservatory } from './observatory.js';

@@ -3,7 +3,7 @@ import { drawGust } from '../gustview.js';
 import { heightAt, open } from '../sky/level.js';
 import { PLANTS } from '../sky/flora.js';
 import { blade } from '../living.js';
-import { stele, words } from '../hollow/view.js';
+import { onStone, stele, words } from '../hollow/view.js';
 import { doorKey, lasts, postTune } from '../hearing.js';
 import { BLOWS, DIAL, FUNNEL, GUSTS, HOOPS, LIFT, NEST, NOTE, PERCH, PLACES, POSTS, RINGS, angle, makeRings, riseLift, turnSails } from './rings.js';
 import { T, add, bake, clamp, critter, cyl, group, loft, mat, merge, PI, random, shader, slab, smooth, sound, sower, spread, tint } from './view.js';
@@ -12,7 +12,7 @@ const M = () => ({ stone: mat('#7a7290', { rough: .9, rim: .25 }), cap: mat('#b3
 const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), fan = (n, f) => [...Array(n)].map((_, i) => f(i, i / n * PI * 2));
 const WHISTLE = [
   [merge(fan(7, (i, a) => [cyl(.022, .03, .5 + (i * 37 % 7) * .09, 5), [Math.sin(a) * .09, (.5 + (i * 37 % 7) * .09) / 2, Math.cos(a) * .09], [.12 * Math.cos(a), 0, -.12 * Math.sin(a)]])), '#c9d989', { sway: .1, rim: .35 }],
-  [merge(fan(7, (i, a) => { const h = .5 + (i * 37 % 7) * .09; return [new T.CylinderGeometry(.04, .022, .09, 6, 1, true), [Math.sin(a) * (.09 + h * .12), h, Math.cos(a) * (.09 + h * .12)], [.12 * Math.cos(a), 0, -.12 * Math.sin(a)]]; })), '#f08a9b', { sway: .1, double: true, rim: .3 }],
+  [merge(fan(7, (i, a) => { const h = .5 + (i * 37 % 7) * .09; return [new T.CylinderGeometry(.04, .022, .09, 6, 1, true), [Math.sin(a) * (.09 + h * .06), h, Math.cos(a) * (.09 + h * .06)], [.12 * Math.cos(a), 0, -.12 * Math.sin(a)]]; })), '#f08a9b', { sway: .1, double: true, rim: .3 }],
 ];
 // A curved sail between two poles, facing out
 function sail(w, h = 3.1) { const g = new T.PlaneGeometry(w * .94, h * .8, 5, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .26 * Math.cos(p.getX(i) / w * PI) * Math.cos(p.getY(i) / h * PI * .8) - .06); g.computeVertexNormals(); return g; }
@@ -20,7 +20,7 @@ const frame = (w, h = 3.2) => [...[-1, 1].map(s => [cyl(.05, .07, h, 5), [s * w 
 function hoopray(g) {
   const skin = mat('#6f86d8', { rough: .7, rim: .45, double: true }), pale = mat('#f6e6c8', { rough: .8, rim: .3, double: true }), body = group(g, [0, 0, 0]); add(body, loft([[-.22, .06, .04, .015], [-.02, .15, .08, .03], [.16, .11, .06, .025], [.24, .05, .03, .01]]), skin); add(body, slab(.13, .02, .24, .008), pale, [0, -.04, .02]);
   const wings = [-1, 1].map(s => { const w = group(body, [s * .06, 0, .02]), q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute([0, 0, .16, s * .42, .02, -.02, 0, 0, -.16, 0, 0, .16, s * .24, .01, .14, s * .42, .02, -.02], 3)); q.computeVertexNormals(); add(w, q, skin); return w; });
-  const tail = group(body, [0, 0, -.22]); add(tail, cyl(.008, .014, .4, 4), skin, [0, 0, -.2], [PI / 2, 0, 0]); add(tail, new T.TorusGeometry(.07, .014, 4, 10), pale, [0, 0, -.46]); for (const s of [-1, 1]) add(body, ball(.017, 0), mat('#2a2440', { rough: .3 }), [s * .06, .03, .18]);
+  const tail = group(body, [0, 0, -.22]); add(tail, cyl(.008, .014, .4, 4), skin, [0, 0, -.2], [PI / 2, 0, 0]); add(tail, new T.TorusGeometry(.07, .014, 4, 10), pale, [0, 0, -.46], [PI / 2, 0, 0]); for (const s of [-1, 1]) add(body, ball(.017, 0), mat('#2a2440', { rough: .3 }), [s * .046, .022, .18]);
   return (t, v, s) => { const beat = 1 - (s?.glide || 0); wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (Math.sin(t * 3.2) * .38 * beat + (1 - beat) * .1); }); tail.rotation.y = Math.sin(t * 2.1) * .35; };
 }
 function post(g, m, turns) { add(g, loft([[-.5, .6, .6, .1], [.2, .5, .5, .08], [1.5, .34, .34, .06]]), m.stone, [0, 0, 0], [-PI / 2, 0, 0]); const f = group(g, [0, 1.55, 0]); add(f, cyl(.46, .46, .1, 14), m.cap, [0, .3, 0], [PI / 2 - .5, 0, 0]); HOOPS.forEach((h, i) => add(f, new T.TorusGeometry(.13 + i * .12, turns.includes(i) ? .032 : .012, 4, 18), turns.includes(i) ? m.glyph : m.dark, [0, .33, .055], [-.5, 0, 0])); }
@@ -28,12 +28,11 @@ const MODELS = {
   whistlegrass(g) { for (const [geo, c, o] of WHISTLE) add(g, geo, mat(c, o)); }, hoopray,
   windring(g) { const m = M(), poles = [], cloth = []; for (let k = 1; k < PLACES; k++) { const a = k / PLACES * PI * 2, at = [Math.sin(a) * 2, 0, Math.cos(a) * 2]; for (const [geo, p, r = [0, 0, 0]] of frame(1.25, 1.8)) { const q = geo.clone().rotateZ(r[2]).translate(...p); poles.push([q, at, [0, a, 0]]); } cloth.push([sail(1.25, 1.8), [at[0], .95, at[2]], [0, a, 0]]); } add(g, merge(poles), m.brass); add(g, merge(cloth), m.cloth[0]); add(g, new T.TorusGeometry(2, .09, 4, 28), m.cap, [0, .05, 0], [PI / 2, 0, 0]); },
   ringpost(g) { post(g, M(), [0, 1]); },
-  nestnote(g) { stele(g, 'rings'); add(g, merge(words(951, 5, .82)), mat('#ffcf7a', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
+  nestnote(g) { stele(g, 'rings'); add(g, merge(words(951, 5, .82)), mat('#ffcf7a', { glow: .9, double: true }), ...onStone(1.2)); },
 };
 
 export const rings = {
   land: RINGS, name: 'The wind rings', hello: 'The wind blows straight at this island, and stops. Three rings of sails stand in its way, one inside the other.', models: MODELS, far: 78,
-  places: { whistlegrass: [1.35, 1.2, .75], hoopray: [2.2, .85, .7, { fly: 1.45 }], windring: [2.75, 1.42, .17], ringpost: [3.65, 1.42, .36], nestnote: [.55, 1.87, .28] },
   reach: { windring: 10, hoopray: 8, ringpost: 4 }, size: { windring: [2.4, 2, 2], whistlegrass: [.4, .5, .5], hoopray: [.45, .25, .25], ringpost: [.5, .8, 1], nestnote: [.6, .7, .9] },
 
   build({ scene, saved }) {

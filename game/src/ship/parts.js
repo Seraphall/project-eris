@@ -2,8 +2,8 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { bake } from '../living.js';
-import { podModel } from '../waterworks.js';
-import { CRATES, DOOR, DOORS, FLOOR, HATCH, ROOMS, SPOTS, TALL, WALLS, doorWide } from './rooms.js';
+import { podModel } from '../pod.js';
+import { CRATES, DOOR, DOORS, FITTINGS, FLOOR, HATCH, ROOMS, SPOTS, TALL, WALLS, doorWide, postsOf } from './rooms.js';
 import { buildHull, depth, hatchAt, steps } from './hull.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
@@ -77,7 +77,7 @@ export function buildRooms(root, body) {
       const p = Math.max(p0, w.from - .25), q = Math.min(q0, w.to + .25), a = Math.max(p, w.from), b = Math.min(q, w.to), inside = v => v && v[3] > p && v[4] < q, hole = wins.find(inside), shut = inside(niche) ? niche : null, holes = [shut && [shut[3], shut[4], 0, DOOR], hole && [hole[3], hole[4], LOW, HIGH]].filter(Boolean).sort((m, n) => m[0] - n[0]);
       let from = p; for (const [m, n, y0, y1] of holes) { S(from, m, lo, hi, 0, TALL, along, panel()); if (y0) S(m, n, lo, hi, 0, y0, along, panel()); S(m, n, lo, hi, y1, TALL, along, panel()); from = n; } S(from, q, lo, hi, 0, TALL, along, panel());
       for (const [m, n] of shut ? [[a, shut[3]], [shut[4], b]] : [[a, b]]) { W(m, n, ...face(0, .05), 0, .16, along, dark()); W(m, n, ...face(0, .035), .16, .82, along, deep()); W(m, n, ...face(0, .06), .82, .88, along, shell()); }
-      const n = Math.max(1, Math.round((b - a) / 1.75)), free = c => !holes.some(h => c > h[0] - .14 && c < h[1] + .14); for (let i = 0; i <= n; i++) { const c = a + (b - a) * i / n; if (free(c)) W(Math.max(a, c - .06), Math.min(b, c + .06), ...face(0, .08), 0, TALL - .19, along, shell()); }
+      const free = c => !holes.some(h => c > h[0] - .14 && c < h[1] + .14); for (const c of postsOf(a, b)) { if (free(c)) W(Math.max(a, c - .06), Math.min(b, c + .06), ...face(0, .08), 0, TALL - .19, along, shell()); }
       if (hole) { const [, , , m, n, own] = hole; for (const [p, q, y0, y1] of [[m - .08, n + .08, LOW - .07, LOW + .05], [m - .08, n + .08, HIGH - .05, HIGH + .07], [m - .08, m + .05, LOW + .05, HIGH - .05], [n - .05, n + .08, LOW + .05, HIGH - .05]]) W(p, q, Math.min(...face(.09, 0), lo - (out < 0 ? .02 : 0)), Math.max(...face(.09, 0), hi + (out > 0 ? .02 : 0)), y0, y1, along, shell()); const k = Math.round((n - m) / 1.6); for (const c of own || Array.from({ length: k - 1 }, (_, i) => m + (n - m) * (i + 1) / k)) { W(c - .035, c + .035, (lo + hi) / 2 - .05, (lo + hi) / 2 + .05, LOW, HIGH, along, deep()); } }
     }
     W(w.from, w.to, ...face(0, .09), TALL - .2, TALL, along, shell()); W(w.from + .06, w.to - .06, ...face(.02, .07), TALL - .26, TALL - .2, along, lamp).castShadow = false;       // runs on above the doorways
@@ -98,10 +98,8 @@ function fittings(g) {
   const vent = (x, z, turn, y = 1.9) => { const o = at(x, z, turn); add(o, box(.9, .5, .08, .03), deep(), [0, y, .03]); for (let i = 0; i < 5; i++) add(o, box(.76, .035, .05, .01), dark(), [0, y - .16 + i * .08, .065]); };
   const pipes = (x, z, turn, y1 = TALL - .2, n = 3) => { const o = at(x, z, turn); for (let i = 0; i < n; i++) add(o, new T.CylinderGeometry(.035, .035, y1 - .16, 6), i === 1 ? bronze() : panel(), [(i - (n - 1) / 2) * .11, (y1 + .16) / 2, .07]); for (const y of [.5, 1.7, 2.9]) add(o, box(n * .11 + .1, .07, .13, .02), dark(), [0, y, .05]); };
   const locker = (x, z, turn, n = 2) => { const o = at(x, z, turn); for (let i = 0; i < n; i++) { const c = (i - (n - 1) / 2) * .66; add(o, box(.62, 1.5, .14, .03), shell(), [c, 1.72, .06]); add(o, box(.5, 1.36, .03, .02), panel(), [c, 1.72, .135]); add(o, box(.05, .24, .04, .01), dark(), [c + .17, 1.7, .16]); add(o, box(.2, .03, .02, .005), glow(), [c, 2.26, .155]); } };
-  const { charge, hall, nav, archive, bay } = ROOMS, E = -PI / 2, B = PI / 2;
-  pipes(-3.12, charge.z0, 0); vent(-2.3, charge.z1, PI); vent(2.3, charge.z1, PI); pipes(hall.x0, -28.9, B, TALL - .2, 4); vent(hall.x0, -27.2, B);
-  locker(-3.1, nav.z0, 0); vent(3.1, nav.z0, 0); pipes(nav.x0, -23.2, B); pipes(nav.x1, -19.2, E); vent(archive.x1, -23.5, E); vent(archive.x1, -18.8, E); pipes(bay.x0, -23.6, B, TALL - .2, 4); locker(bay.x0, -18.7, B); vent(9.3, bay.z0, 0, 2.3); vent(13, bay.z0, 0, 2.3);
+  for (const { kind, room, along, out, c, n, y } of FITTINGS) { const r = ROOMS[room], edge = r[(along === 'x' ? 'z' : 'x') + (out > 0 ? 1 : 0)], p = along === 'x' ? [c, edge, out > 0 ? PI : 0] : [edge, c, -out * PI / 2]; if (kind === 'vent') vent(...p, y); else if (kind === 'pipes') pipes(...p, TALL - .2, n); else locker(...p, n); }
   { const o = at(SPOTS.droppod.x, SPOTS.droppod.z, 0); add(o, cyl(2.15, 2.25, .05, 28), dark(), [0, .02, 0]); add(o, new T.TorusGeometry(2.05, .03, 4, 36), glow(), [0, .06, 0], [PI / 2, 0, 0]); }       // the ring the drop pod stands on
-  for (const c of CRATES) { const o = at(c.x, c.z, c.turn); for (let i = 0; i < c.n; i++) { const k = i ? .74 : .9, o2 = group(o, [i * .06, i * .78, 0]); o2.rotation.y = i * .35; add(o2, box(k, .74, k, .05), i ? shell() : deep(), [0, .39, 0]); for (const y of [.08, .7]) add(o2, box(k + .05, .09, k + .05, .03), dark(), [0, y, 0]); add(o2, box(.22, .12, k + .04, .01), bronze(), [0, .42, 0]); } }
+  for (const c of CRATES) { const o = at(c.x, c.z, c.turn); for (let i = 0; i < c.n; i++) { const k = i ? .74 : .9, o2 = group(o, [i * .06, i * .78, 0]); o2.rotation.y = i * .35; add(o2, box(k, .78, k, .05), i ? shell() : deep(), [0, .39, 0]); for (const y of [.05, .73]) add(o2, box(k + .05, .09, k + .05, .03), dark(), [0, y, 0]); add(o2, box(.22, .12, k + .04, .01), bronze(), [0, .42, 0]); } }
 }
 export { sign, dark, deep, glow, shell };

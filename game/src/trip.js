@@ -8,7 +8,7 @@ import { makeFlight } from './flight.js';
 import { makeCues, sound } from './sound.js';
 import { goodbye } from './moves.js';
 import { unfold } from './pack.js';
-import { RAMP } from './waterworks.js';
+import { RAMP } from './pod.js';
 
 const { span } = ERIS, PI = Math.PI, FOLDS = 3.4;       // FOLDS: seconds for the whole base to fold or unfold
 const BACK = { DOWN: 1.3, TOUCH: 3.1, LID: 3.3, PEEK: 3.5, WALK: 4, OUT: 6.4, OPEN: 4.5, LIFT: 5.1, END: 8.2 };       // OPEN: the base starts to unfold. LIFT: the lid is shut, before the mast comes up through it

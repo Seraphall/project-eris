@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DOMES } from '../src/domes.js';
 import { LIKES } from '../src/station/climate.js';
 import { readFileSync } from 'node:fs';
 import { CITY, COAST, FOREST, ICEWORLD, MEADOW, SKY } from '../src/entries.js';
@@ -40,7 +41,7 @@ test('every animal that needs a kind of weather can be met on a planet that is w
   for (const id in WORLDS) for (const b of Object.values(WORLDS[id].beasts)) { if (b.kind) assert.ok(WORLDS[id].weather[b.kind].when(WELL) > 0); if (b.from) assert.ok(b.from < 1); }
 });
 test('all the animals have a log entry, a place in the ecodome and a reach', () => {
-  for (const id in WORLDS) { const w = WORLDS[id], ids = Object.keys(w.beasts).sort(); assert.deepEqual(NEW[id].map(e => e.id).sort(), ids); assert.deepEqual(Object.keys(w.dome).sort(), ids); for (const k of ids) assert.equal(LOGS[id].filter(e => e.id === k).length, 1); }
+  for (const id in WORLDS) { const w = WORLDS[id], ids = Object.keys(w.beasts).sort(); assert.deepEqual(NEW[id].map(e => e.id).sort(), ids); for (const k of ids) assert.ok(DOMES[id][k], k); for (const k of ids) assert.equal(LOGS[id].filter(e => e.id === k).length, 1); }
   const all = Object.values(LOGS).flat().map(e => e.id), once = new Set(all); for (const id in NEW) for (const e of NEW[id]) assert.equal(all.filter(x => x === e.id).length, 1, e.id); assert.ok(once.size > 90);
 });
 test('the patches lie on open, fairly level ground, away from the base and everything solid', () => {

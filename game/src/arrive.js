@@ -6,7 +6,7 @@ import { heightAt, land } from './land.js';
 import { makeFlight } from './flight.js';
 import { makeCues } from './sound.js';
 import { looking } from './moves.js';
-import { RAMP } from './waterworks.js';
+import { RAMP } from './pod.js';
 
 const { span } = ERIS, DOWN = 3.1, TOUCH = 6.1, LID = 6.7, PEEK = 7.3, WALK = 8.2, OUT = 11.1, END = 12.9;
 

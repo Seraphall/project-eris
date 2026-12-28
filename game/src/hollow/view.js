@@ -44,8 +44,10 @@ const WRITING = {
   kept: () => merge([...words(90, 5, .84), ...line(curve(14, k => { const a = .9 + k * PI * 1.55; return [.3 + Math.cos(a) * .15 - .3, .5 + Math.sin(a) * .15]; }), .03), [new T.CircleGeometry(.035, 6), [0, .5, 0]], [new T.CircleGeometry(.035, 6), [.093, .407, 0]]]),
 };
 export function stele(g, id) { const tall = id === 'kept' ? 1.9 : 1.75; add(g, loft([[-.6, 1.2, .5, .1], [.12, 1.12, .44, .08], [tall - .2, 1.02, .34, .1], [tall, .74, .24, .08]]), cap(), [0, 0, 0], [-PI / 2, 0, 0]); return tall; }
-const FRONT = [.96, -.03];        // where the writing lies on a stone: height, and how far it leans back
-const write = (g, id, keep) => { const m = add(g, WRITING[id](), ink(keep), [0, FRONT[0], .235], [FRONT[1] * 1.2, 0, 0]); m.castShadow = false; m.renderOrder = 2; return m; };
+// Lays flat writing on the front of a stone, which leans back a little, with its middle at height y
+export const onStone = (y, tall = 1.75) => { const back = .05 / (tall - .32); return [[0, y, .225 - back * (y - .12)], [-back, 0, 0]]; };
+const lying = id => onStone(.86, id === 'kept' ? 1.9 : 1.75);        // where the writing sits on the stones of the hollow
+const write = (g, id, keep) => { const m = add(g, WRITING[id](), ink(keep), ...lying(id)); m.castShadow = false; m.renderOrder = 2; return m; };
 
 // An open channel along z. Each step: [z, half the width inside, height of the floor, height of the rim]. A step whose floor is as high as its rim is solid.
 function gutter(steps, wall = .028) {
@@ -98,7 +100,7 @@ function cup(g) {
 }
 // Models for the log and the ecodome
 export const HIDDEN = {
-  ...Object.fromEntries([...STONES, KEPT].map(s => [s.id, g => { stele(g, s.id); add(g, WRITING[s.id](), mat('#c9b2ff', { glow: 1, double: true }), [0, FRONT[0], .245], [FRONT[1] * 1.2, 0, 0]); }])),
+  ...Object.fromEntries([...STONES, KEPT].map(s => [s.id, g => { stele(g, s.id); add(g, WRITING[s.id](), mat('#c9b2ff', { glow: 1, double: true }), ...lying(s.id)); }])),
   keeper(g) { cup(g)(TIP * .45); },
 };
 

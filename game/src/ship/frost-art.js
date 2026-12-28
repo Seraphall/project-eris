@@ -55,6 +55,19 @@ export function stepsOf(id) { if (!Object.hasOwn(ALL, id)) return []; queue = []
 // What comes up next. seen: ids in the logs
 export const poolOf = seen => [...Object.keys(FIRST), ...seen.filter(id => Object.hasOwn(DRAWN, id))];
 
+// --- Freezing over. When the ice gets to each spot of the pane, from 0 to 1, on a grid of w by h: needles that shoot up from the bottom edge first, then in from the sides and
+// the top, each with smaller ones on both sides, and in the end the gaps between them fill up.
+export function creep(w, h, seed = 5) {
+  let s = seed; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, needles = [], long = Math.min(w, h * 1.3);
+  const grow = (x, y, a, l, t, deep) => { needles.push([x, y, Math.cos(a), Math.sin(a), l, t]); if (deep) for (let i = 1, n = Math.round(4 + l / long * 9); i < n; i++) for (const k of [-1, 1]) if (rnd() < .8) { const u = i / n; grow(x + Math.cos(a) * l * u, y + Math.sin(a) * l * u, a + k * (.85 + rnd() * .3), l * (1 - u) * (.3 + rnd() * .3), t + l * u / long, deep - 1); } };
+  for (let i = 0, n = 11; i < n; i++) grow((i + .2 + rnd() * .6) / n * w, h, -PI / 2 + (rnd() - .5) * .9, long * (.35 + rnd() * .6), rnd() * .25, 1); for (let i = 0; i < 8; i++) { const left = i % 2; grow(left ? 0 : w, h * (.9 - i * .11), left ? -.35 + rnd() * .5 : PI + .35 - rnd() * .5, long * (.2 + rnd() * .3), .25 + i * .05, 1); } for (let i = 0; i < 6; i++) grow((i + rnd()) / 6 * w, 0, PI / 2 + (rnd() - .5) * .9, long * (.15 + rnd() * .2), .65 + rnd() * .2, 1);
+  const at = new Float32Array(w * h).fill(99); let most = 0;
+  for (const [X, Y, c, n, l, t] of needles) for (let y = 0, i = 0; y < h; y++) { const dy = y + .5 - Y; for (let x = 0; x < w; x++, i++) { if (at[i] <= t) continue; const dx = x + .5 - X, u = dx * c + dy * n, on = u < 0 ? 0 : u > l ? l : u, p = dx - c * on, q = dy - n * on, v = t + (on + Math.sqrt(p * p + q * q) * 7) / long; if (v < at[i]) at[i] = v; } }
+  // Evened out, so that as much freezes over every second and it never seems to stop
+  for (const v of at) most = Math.max(most, v); const N = 2000, many = new Float64Array(N + 2); for (const v of at) many[1 + (v / most * N | 0)]++; for (let i = 1; i < N + 2; i++) many[i] += many[i - 1]; for (let i = 0; i < at.length; i++) { const v = at[i] / most * N, k = v | 0; at[i] = (many[k] + (many[Math.min(N + 1, k + 1)] - many[k]) * (v - k)) / at.length; }
+  return at;
+}
+
 // --- What is on the glass: { w, h: the size of the pane it was drawn on, plant, lines: [{ w: how wide, t: how far the plant had grown, p: [x, y, x, y...] }] }
 const MOST = 24000, good = n => Number.isFinite(n) && Math.abs(n) < 1e5;       // MOST: numbers kept in the save
 export const blank = (w, h, plant = '') => ({ w: Math.round(w), h: Math.round(h), plant, lines: [] });

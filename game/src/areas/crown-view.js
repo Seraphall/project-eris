@@ -2,7 +2,7 @@
 import { heightAt } from '../night/level.js';
 import { PLANTS } from '../night/flora.js';
 import { POOLS, inPool } from '../finds.js';
-import { stele, words } from '../hollow/view.js';
+import { onStone, stele, words } from '../hollow/view.js';
 import { BOUGHS, CROWN, LANTERNS, NOTE, SAP, SHELVES, SPORES, STUMPS, TREE, VINES, crownSolids, makeLanterns, roots, sappy, spores } from './crown.js';
 import { T, add, bake, clamp, critter, cyl, group, loft, mat, merge, PI, plants, random, rock, slab, smooth, sound, sower, spread } from './view.js';
 const M = () => ({ bark: mat('#5b4f74', { rough: .95, rim: .3 }), deep: mat('#33304a', { rough: 1, rim: .1 }), wood: mat('#8d7f9e', { rough: .9, rim: .25 }), cut: mat('#1a2032', { rough: 1, rim: 0 }), sap: mat('#e0a24a', { rough: .25, glow: .28, rim: .3 }), brass: mat('#a98a56', { rough: .45, metal: .4, rim: .3 }), vine: mat('#6d6a3a', { rough: .8, rim: .25 }), rock: mat('#48586c', { rough: .95, rim: .3 }) });
@@ -22,7 +22,7 @@ function barkling(g) {
   const fur = mat('#8a6fb0', { rough: .85, rim: .4 }), pale = mat('#e6dcf2', { rough: .85, rim: .3 }), dark = mat('#1d1b2b', { rough: .4 }), body = group(g, [0, .11, 0]);       // flat on a surface: +z is forward, y is away from it
   add(body, ball(.11), fur).scale.set(1.05, .62, 1.7); const head = group(body, [0, .025, .2], 'head'); add(head, ball(.075), fur).scale.set(1.1, .8, 1); add(head, ball(.04), pale, [0, -.015, .055]); for (const s of [-1, 1]) { add(head, ball(.02, 0), mat('#8dfff0', { glow: 1 }), [s * .045, .04, .035]); add(head, new T.ConeGeometry(.028, .08, 4), fur, [s * .05, .055, -.03], [-.5, 0, s * -.4]); }
   add(body, ball(.03, 0), dark, [0, .005, .29]).scale.setScalar(.5); const tail = group(body, [0, 0, -.17]); add(tail, new T.ConeGeometry(.075, .36, 5), fur, [0, .02, -.16], [-PI / 2, 0, 0]); add(tail, ball(.055, 0), mat('#8dfff0', { glow: .7 }), [0, .03, -.32]);
-  const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, f]) => { const l = group(body, [s * .1, -.02, f * .11]); add(l, slab(.13, .035, .045, .01), fur, [s * .05, -.03, 0], [0, 0, s * -.5]); return l; });
+  const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, f]) => { const l = group(body, [s * .1, -.02, f * .11]); add(l, slab(.16, .035, .045, .01), fur, [s * .037, -.024, 0], [0, 0, s * -.5]); return l; });
   return (t, v) => { legs.forEach((l, i) => { l.rotation.y = v ? Math.sin(t * 22 + (i % 3 ? PI : 0)) * .6 : 0; }); tail.rotation.y = Math.sin(t * (v ? 9 : 2)) * .35; head.rotation.y = v ? 0 : Math.sin(t * 1.3) * .5; };
 }
 // It runs over a trunk: { x, z, r, from, to, skin }. skin(u, y): how far out the bark is there. free(u, y) is false where it won't go.
@@ -44,14 +44,13 @@ export const TRUNK = { ...bark(TREE), skin: barkAt(TREE.r, TREE.y - 1, 26) };
 export const clean = (u, y) => [-.14, 0, .14].every(a => [-.5, 0, .5, .9].every(h => !sappy(TREE.x + Math.sin(u + a), y + h, TREE.z + Math.cos(u + a)))) && SHELVES.every(s => Math.abs(y - TREE.y - s.y) > 1.1 || Math.abs(Math.atan2(Math.sin(u - s.a), Math.cos(u - s.a))) * TREE.r > 2.2);
 const CANOPY = [[0, 23.4, 0, 6.4, 3.2], [-5.4, 21.8, 2.2, 4.4, 2.3], [5, 22.4, 2.8, 4.6, 2.4], [1.2, 21.6, -5.6, 4.4, 2.3], [-2.4, 25.4, -1.4, 4, 2.2]];
 const MODELS = {
-  crowntree(g) { const m = M(); add(g, barkOf(.62, 0, 3.4, 10), m.bark); add(g, rootsOf(.62, 5, 3), m.bark).scale.set(.62, .5, .62); add(g, merge(CANOPY.map(([x, y, z, r, h]) => [cap(r * .27, h * .3), [x * .22, y * .19 - .6, z * .22]])), mat('#2c7f86', { double: true, rim: .4, glow: .12 })); },
+  crowntree(g) { const m = M(); add(g, barkOf(.62, 0, 4.3, 10), m.bark); add(g, rootsOf(.62, 5, 3), m.bark).scale.set(.62, .5, .62); add(g, merge(CANOPY.map(([x, y, z, r, h]) => [cap(r * .27, h * .3), [x * .22, y * .19 - .6, z * .22]])), mat('#2c7f86', { double: true, rim: .4, glow: .12 })); },
   stairfungus(g) { const h = group(g, [0, .35, 0]); shelf(h, .75); const k = group(g, [.35, .72, -.2]); shelf(k, .45); add(g, slab(.5, 1.1, .3, .06), M().bark, [.1, .55, -.55]); },
   barkling, tiedlamp(g) { lantern(g, M(), mat('#ffcf7a', { glow: 1, rough: .3 })); },
-  crownnote(g) { stele(g, 'crown'); add(g, merge(words(613, 5, .82)), mat('#9ff0e4', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
+  crownnote(g) { stele(g, 'crown'); add(g, merge(words(613, 5, .82)), mat('#9ff0e4', { glow: .9, double: true }), ...onStone(1.2)); },
 };
 export const crown = {
   land: CROWN, name: 'The last crown', hello: 'Trees this size held up the whole night once. Somebody has hung a lantern on every one that is left.', models: MODELS, far: 60,
-  places: { crowntree: [2.65, 1.3, .3], stairfungus: [4.35, 1.25, .4], barkling: [3.1, .8, .9, { walk: .3 }], tiedlamp: [1.95, 1.8, .35], crownnote: [5.75, 1.85, .28] },
   reach: { crowntree: 12, stairfungus: 5, barkling: 6, tiedlamp: 5 }, size: { crowntree: [3, 6, 5], stairfungus: [1.2, .5, .4], barkling: [.4, .4, .4], tiedlamp: [.6, 1, .9], crownnote: [.6, .7, .9] },
   build({ scene, world, saved, at }) {
     const state = makeLanterns(saved), m = M(), still = group(scene), rnd = random(77), leaf = mat('#1f5d6b', { double: true, rim: .4, glow: 1, id: 'crownleaf' }), bead = mat('#9ff0e4', { glow: 1, id: 'crownbead' }); leaf.emissive?.set('#2fb0b8');
@@ -71,7 +70,7 @@ export const crown = {
     // --- Leaves, hung with beads that only shine in the dark
     const tree = group(scene, [TREE.x, TREE.y, TREE.z]); add(tree, merge(CANOPY.map(([x, y, z, r, h]) => [cap(r, h), [x, y - 2.4, z], [0, x, 0]])), leaf); const hang = []; for (const [x, y, z, r] of CANOPY) for (let i = 0; i < 9; i++) { const a = i * 2.4 + x, d = r * (.55 + .4 * rnd()), l = .5 + rnd() * 1.3; hang.push([slab(.02, l, .02, .001), [x + Math.sin(a) * d, y - 2.3 - l / 2, z + Math.cos(a) * d]], [new T.OctahedronGeometry(.09, 0), [x + Math.sin(a) * d, y - 2.35 - l, z + Math.cos(a) * d]]); } add(tree, merge(hang), bead).castShadow = false;
     const lamps = LANTERNS.map((l, i) => { const glass = mat('#ffcf7a', { rough: .3, glow: 1, id: 'tiedlamp' + i }), g = group(scene, [l.x, l.y, l.z]); lantern(g, m, glass); return { glass, k: state.lit[i] ? 1 : 0, at: { id: 'tiedlamp', x: l.x, y: l.y + .9, z: l.z } }; }), warm = new T.Color('#ffcf7a'), cold = new T.Color('#3b5560');
-    const note = group(scene, [NOTE.x, NOTE.y, NOTE.z]), ink = mat('#9ff0e4', { glow: 1, double: true, id: 'crownnote' }); note.rotation.y = NOTE.yaw; stele(note, 'crown'); add(note, merge(words(613, 5, .82)), ink, [0, 1.2, .245], [-.03, 0, 0]);
+    const note = group(scene, [NOTE.x, NOTE.y, NOTE.z]), ink = mat('#9ff0e4', { glow: 1, double: true, id: 'crownnote' }); note.rotation.y = NOTE.yaw; stele(note, 'crown'); add(note, merge(words(613, 5, .82)), ink, ...onStone(1.2));
     // --- What grows on the floor once it is dark
     const clear = (x, z) => crownSolids.every(s => s.type !== 'cyl' || Math.hypot(x - s.x, z - s.z) > s.r + .5), round = (n, seed, k) => spread(n, seed, r => { const a = r() * 6.283, d = 3.8 + r() * 12.5, x = TREE.x + Math.sin(a) * d, z = TREE.z + Math.cos(a) * d; return clear(x, z) && !inPool(POOLS.forest, x, z) ? [x, heightAt(x, z) - .03, z, k * (.7 + r() * .7), r() * 6] : null; });
     const parts = id => PLANTS[id].map(([geo, c, o, d]) => [geo, c, d && d.power > .3 ? { ...o, glow: .55 } : o]); plants(scene, parts('fern'), round(46, 21, 1)); const sow = sower(scene, PLANTS), dark = [sow('hushcap', round(46, 22, 1.3), parts('hushcap')), sow('starmoss', round(40, 23, 1.2), parts('starmoss')), sow('nightbell', round(30, 24, 1), parts('nightbell'))]; dark.forEach(g => g.grow(state.done ? 1 : 0));

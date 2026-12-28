@@ -5,7 +5,7 @@ import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
 import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
-import { blade, condense, merge } from '../living.js';
+import { blade, condense, merge, onto } from '../living.js';
 import { COVES, SLAB, heightAt, shore, solids } from './level.js';
 import { PLANTS, quietAt } from './flora.js';
 import { leap, together } from './leap.js';
@@ -19,10 +19,10 @@ const BUILD = {
   // state.hush: 0 to 1, flippers over its ears. state.sing: 0 to 1, throat blown up
   lullseal(g) {
     const hide = mat('#7f8fa3', { rough: .45, rim: .5 }), pale = mat('#dfe3e2', { rough: .5, rim: .4 }), dark = mat('#222a35', { rough: .3 }), sac = mat('#c9a4e8', { rough: .4, glow: .15, rim: .4 });
-    const body = group(g, [0, .3, 0]); add(body, loft([[-.95, .16, .1, .04, -.17], [-.6, .4, .32, .12, -.1], [-.1, .74, .56, .2, 0], [.35, .7, .56, .2, .03], [.62, .46, .44, .15, .1]]), hide); add(body, loft([[-.5, .3, .14, .05, -.2], [.1, .6, .2, .07, -.21], [.5, .44, .2, .07, -.12]]), pale); for (let i = 0; i < 7; i++) add(body, ball(.045, 0), pale, [(i % 2 ? 1 : -1) * (.12 + (i % 3) * .06), .27 - Math.abs(i - 3) * .03, -.45 + i * .14]).scale.set(1, .35, 1);
+    const body = group(g, [0, .3, 0]); const back = loft([[-.95, .16, .1, .04, -.17], [-.6, .4, .32, .12, -.1], [-.1, .74, .56, .2, 0], [.35, .7, .56, .2, .03], [.62, .46, .44, .15, .1]]); add(body, back, hide); add(body, loft([[-.5, .3, .14, .05, -.2], [.1, .6, .2, .07, -.21], [.5, .44, .2, .07, -.12]]), pale); for (let i = 0; i < 7; i++) add(body, ball(.045, 0), pale, onto(back, (i % 2 ? 1 : -1) * (.12 + (i % 3) * .06), -.45 + i * .14)).scale.set(1, .35, 1);
     const tail = group(body, [0, -.17, -.92]); for (const s of [-1, 1]) add(tail, blade(.42, .13), hide, [s * .05, 0, 0], [-1.65, 0, s * -.35]);
     const neck = group(body, [0, .1, .5]); add(neck, loft([[0, .42, .4, .13], [.36, .31, .3, .1]]), hide, [0, 0, 0], [-.7, 0, 0]); const throat = add(neck, ball(.17), sac, [0, .02, .32]);
-    const head = group(neck, [0, .34, .3], 'head'); add(head, ball(.2), hide).scale.set(1, .92, 1.1); add(head, loft([[.1, .22, .18, .06, -.04], [.27, .13, .1, .04, -.05]]), pale); add(head, ball(.032, 0), dark, [0, -.01, .285]); for (const s of [-1, 1]) { add(head, ball(.038, 0), dark, [s * .11, .06, .155]); for (const y of [-.05, -.08]) add(head, box(.16, .008, .008, .002), dark, [s * .15, y, .2], [0, s * .35, 0]); }
+    const head = group(neck, [0, .34, .3], 'head'); add(head, ball(.2), hide).scale.set(1, .92, 1.1); add(head, loft([[.1, .22, .18, .06, -.04], [.27, .13, .1, .04, -.05]]), pale); add(head, ball(.032, 0), dark, [0, -.01, .285]); for (const s of [-1, 1]) { add(head, ball(.038, 0), dark, [s * .11, .06, .155]); for (const y of [-.05, -.08]) add(head, box(.16, .008, .008, .002), dark, [s * .13, y, .2], [0, s * .35, 0]); }
     const arms = [-1, 1].map(s => { const a = group(body, [s * .33, -.06, .3]); add(a, loft([[0, .17, .08, .03], [.3, .22, .06, .02], [.5, .1, .04, .015]]), hide); a.rotation.order = 'YXZ'; return { a, s }; }); condense(g);
     return (t, v, s) => {
       const h = s?.hush || 0, k = Math.min(1, v / .4), p = (s?.walked || 0) * 6, sing = s?.sing || 0; body.position.y = .3 + Math.abs(Math.sin(p)) * .09 * k; body.rotation.x = Math.sin(p) * .07 * k; tail.rotation.x = Math.sin(t * 1.3) * .12;
@@ -36,13 +36,13 @@ const BUILD = {
     const s0 = group(g, [0, .17, -.05]); for (let i = 0; i < 6; i++) { const a = i * 1.05, r = .17 * .8 ** i; add(s0, ball(r), i % 2 ? band : shell, [Math.cos(a) * .07 * .8 ** i, .03 + i * .055, -.02 - i * .05]).scale.set(1.1, .85, 1); } add(s0, blade(.12, .03), shell, [0, .33, -.3], [-.8, 0, 0]); add(s0, new T.TorusGeometry(.13, .035, 5, 11), band, [0, 0, .12], [.25, 0, 0]);
     const me = group(g, [0, .12, .1]); add(me, ball(.1), skin).scale.set(1.1, .7, 1); for (const s of [-1, 1]) { add(me, cyl(.012, .015, .13, 5), skin, [s * .04, .09, .07], [.3, 0, s * -.2]); add(me, ball(.025, 0), dark, [s * .055, .16, .09]); }
     const legs = [-1, 1].flatMap(s => [0, 1, 2].map(i => { const l = group(me, [s * .07, -.02, .02 - i * .05]); add(l, box(.15, .025, .03, .008), skin, [s * .07, .015, 0], [0, 0, s * .35]); add(l, box(.025, .11, .025, .006), skin, [s * .15, -.03, 0]); l.rotation.y = s * (i - .6) * .5; return { l, s, i }; }));
-    const claws = [-1, 1].map(s => { const c = group(me, [s * .1, .01, .08]); add(c, box(.05, .05, .11, .015), skin, [0, 0, .05]); add(c, ball(s > 0 ? .06 : .045, 0), skin, [0, .01, .13]).scale.set(.8, .9, 1.3); return { c, s }; }); condense(g);
+    const claws = [-1, 1].map(s => { const c = group(me, [s * .072, .01, .062]); add(c, box(.05, .05, .11, .015), skin, [0, 0, .05]); add(c, ball(s > 0 ? .06 : .045, 0), skin, [0, .01, .13]).scale.set(.8, .9, 1.3); return { c, s }; }); condense(g);
     return (t, v, s) => { const p = (s?.walked || 0) * 18, k = Math.min(1, v * 3), tuck = s?.tuck || 0; me.scale.setScalar(1 - tuck * .75); me.position.z = .1 - tuck * .1; s0.position.y = .17 - tuck * .04; s0.rotation.z = Math.sin(p * .5) * .06 * k; legs.forEach(({ l, s: d, i }) => { l.rotation.z = d * Math.max(0, Math.sin(p + i * 2.1 + d)) * .45 * k; }); const knock = s?.tap !== undefined && !s.treat ? s.tap : s?.treat ? Math.max(0, Math.sin(t * 9)) : Math.max(0, Math.sin(t * 9)) * (Math.sin(t * .8) > .8 ? 1 : 0); claws.forEach(({ c, s: d }) => { c.rotation.set(s?.treat === 'eat' ? -.6 + Math.sin(t * 10 + d) * .3 : -.2 - knock * 1.5 * (d > 0 ? 1 : .2), d * .3, 0); }); };
   },
   thrumble(g) {
     const fuzz = mat('#ffd98a', { rough: .95, rim: .5 }), band = mat('#8a4a63', { rough: .95, rim: .4 }), pale = mat('#fff4dc', { rough: .9, rim: .4 }), dark = mat('#2a2430', { rough: .3 }), wing = mat('#e6f6ff', { rough: .3, glow: .3, double: true });
     add(g, loft([[-.13, .06, .06, .02], [-.09, .13, .13, .04], [-.045, .155, .155, .05]]), pale); add(g, loft([[-.05, .155, .155, .05], [0, .165, .165, .05]]), band); add(g, loft([[-.004, .165, .165, .05], [.05, .15, .15, .045], [.09, .09, .1, .03]]), fuzz); add(g, ball(.055), band, [0, -.005, .105]); for (const s of [-1, 1]) { add(g, ball(.017, 0), dark, [s * .035, .012, .142]); add(g, blade(.075, .008), dark, [s * .02, .035, .13], [.7, 0, s * -.4]); add(g, ball(.026, 0), fuzz, [s * .055, -.075, -.02]); }
-    const wings = [-1, 1].map(s => { const h = group(g, [s * .045, .07, .01]); add(h, merge([[ball(.09, 0), [s * .1, .01, .0], [0, s * .3, 0], [1.15, .06, .6]], [ball(.06, 0), [s * .08, 0, -.07], [0, s * -.4, 0], [1.1, .06, .55]]]), wing); return { h, s }; }); condense(g);
+    const wings = [-1, 1].map(s => { const h = group(g, [s * .045, .07, .01]); add(h, merge([[ball(.09, 0), [s * .08, .004, 0], [0, s * .3, 0], [1.15, .06, .6]], [ball(.06, 0), [s * .055, 0, -.06], [0, s * -.4, 0], [1.1, .06, .55]]]), wing); return { h, s }; }); condense(g);
     return (t, v, s) => { const q = s?.rest ? .1 : 1; for (const { h, s: d } of wings) h.rotation.z = d * (s?.rest ? -.15 : .25 + Math.sin(t * 43) * .65); g.children[0].rotation.z = s?.treat ? Math.sin(t * 6) * .05 : 0; g.scale.y = g.scale.x * (1 + Math.sin(t * (s?.treat ? 9 : 4)) * .03 * q); };
   },
   tidestilt(g) {

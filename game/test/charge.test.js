@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chargeTimes, mount, opening, stride } from '../src/charge.js';
-import { RAMP } from '../src/waterworks.js';
+import { RAMP } from '../src/pod.js';
 
 const S = chargeTimes(3.08), each = f => { for (let t = 0; t <= S.END; t += 1 / 60) f(t); };
 const from = t => t < S.GO ? 1.2 + RAMP.foot - stride(t - S.WALK, 1.2 + RAMP.foot) : stride(t - S.GO, RAMP.foot + 3.08);       // metres from the middle of the pod

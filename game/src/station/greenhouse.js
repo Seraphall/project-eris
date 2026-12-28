@@ -3,7 +3,7 @@
 // round the soil for warmth. It faces +z and stays within 2.4 of its middle, the ground offStation() in places.js keeps clear.
 import * as T from 'three';
 import ERIS from '../eris.js';
-import { bake, blade, merge } from '../living.js';
+import { bake, blade, merge, tip } from '../living.js';
 import { DIALS } from './climate.js';
 
 export * from './climate.js';       // for the page in tools/greenhouse
@@ -52,7 +52,7 @@ function frame(g) {
   add(g, loft([[-1.22, 3.1, 1.8, .1], [-1.02, 3.24, 1.92, .12]]), shell(), [X[1], 1.13, 0]); add(g, box(3.3, .12, .3, .04), deep(), [X[1], 2.12, -1.06]);
   for (const x of X) {
     add(g, loft([[-.02, .8, .98, .06], [.02, .8, .98, .06]]), dark(), [x, 1.36, -1.01]); add(g, box(.5, .035, .02, .005), deep(), [x, 1.02, -.985]);
-    add(g, cyl(.028, .028, 1.1, 6), bronze(), [x + .36, 1.4, -.955]); add(g, cyl(.045, .045, .07, 8), deep(), [x + .36, 1.94, -.955]);          // the water pipe, up the back and out over the bed
+    add(g, cyl(.028, .028, 1.1, 6), bronze(), [x + .36, 1.4, -.968]); add(g, cyl(.045, .045, .07, 8), deep(), [x + .36, 1.94, -.968]);          // the water pipe, up the back and out over the bed
     add(g, box(.09, .1, .62, .025), deep(), [x, 1.93, -.7], [-.18, 0, 0]);                                                                         // the arm that holds the lamp
     // The trough: pale, with a slanted front for the marks
     add(g, loft([[-.92, WIDE, .44, .05], [.74, WIDE, .44, .05], [.96, WIDE, .3, .05, -.07]]), shell(), [x, .42, 0]); add(g, box(WIDE - .14, .06, 1.44, .01), soil(), [x, .63, -.14]);
@@ -83,14 +83,14 @@ export function buildGreenhouse(parent) {
   // Panes between the beds, which sink out of the way when two plants are crossed
   const panes = [X[0] + PITCH / 2, X[1] + PITCH / 2].map(x => add(g, sheet(x, [[-.96, .7], [-.96, 1.28], [.9, 1.28], [.9, .7]]), clear));
   // The carriage carries pollen from bed to bed
-  const cart = group(g, [X[0], 2.2, -.36], 'cart'); add(cart, box(.2, .1, .14, .03), shell()); add(cart, cyl(.055, .055, .02, 8), amber(), [0, 0, .075], [PI / 2, 0, 0]); const arm = group(cart, [0, -.05, 0]); add(arm, cyl(.014, .014, 1, 5), bronze(), [0, -.5, 0]); add(arm, merge([...Array(7)].map((_, i) => [new T.ConeGeometry(.018, .12, 4), [Math.cos(i * .9) * .03, -1.03, Math.sin(i * .9) * .03], [PI + Math.sin(i * .9) * .5, 0, Math.cos(i * .9) * .5]])), mat('#ffe9a8', { glow: .8 })); bakeLimbs(cart, arm);
+  const cart = group(g, [X[0], 2.2, -.36], 'cart'); add(cart, box(.2, .1, .14, .03), shell()); add(cart, cyl(.055, .055, .02, 8), amber(), [0, 0, .075], [PI / 2, 0, 0]); const arm = group(cart, [0, -.05, 0]); add(arm, cyl(.014, .014, 1, 5), bronze(), [0, -.5, 0]); add(arm, merge([...Array(7)].map((_, i) => [new T.ConeGeometry(.018, .12, 4), [Math.cos(i * .9) * .02, -1.02, Math.sin(i * .9) * .02], [PI + Math.sin(i * .9) * .5, 0, Math.cos(i * .9) * .5]])), mat('#ffe9a8', { glow: .8 })); bakeLimbs(cart, arm);
 
   const drops = [], beds = X.map((x, i) => {
     const hatch = group(g, [x, HINGE[1], HINGE[0]], 'hatch'), near = ARC.map(([z, y]) => [z - HINGE[0], y - HINGE[1]]), glass = smoked(), w = PITCH - .07;
-    add(hatch, merge([-w / 2 + .025, w / 2 - .025].flatMap(s => ribs(s, near)).concat(near.slice(1).map(([z, y]) => [box(w, .045, .05, .012), [0, y, z]]), [[box(.3, .035, .05, .01), [0, near[3][1] + .1, near[3][0] + .03]]])), shell()); add(hatch, curve(near, w - .06), glass);
+    add(hatch, merge([-w / 2 + .025, w / 2 - .025].flatMap(s => ribs(s, near)).concat(near.slice(1).map(([z, y]) => [box(w, .045, .05, .012), [0, y, z]]), [[box(.3, .035, .05, .01), [0, near[3][1] + .1, near[3][0]]]])), shell()); add(hatch, curve(near, w - .06), glass);
     // Lights: three marks for each dial on the slanted front, the lamp, and the coils along the trough
-    const marks = Object.keys(DIALS).flatMap((_, d) => [0, 1, 2].map(k => [box(.066, .05 + k * .022, .02, .006), [x + (d - 1) * .29 + (k - 1) * .082, .4 + k * .011, .985]]));
-    const set = signals(g, [...marks, [box(.56, .035, .3, .012), [x, 1.93, -.3]], ...[-1, 1].map(s => [box(.035, .035, 1.5, .01), [x + s * (WIDE / 2 - .065), TOP + .008, -.13]]), [box(WIDE - .1, .035, .035, .01), [x, TOP + .008, .62]], [box(.62, .03, .02, .006), [x, .29, .99]]]);
+    const marks = Object.keys(DIALS).flatMap((_, d) => [0, 1, 2].map(k => [box(.066, .05 + k * .022, .02, .006), [x + (d - 1) * .29 + (k - 1) * .082, .4 + k * .011, .968]]));
+    const set = signals(g, [...marks, [box(.56, .035, .3, .012), [x, 1.93, -.3]], ...[-1, 1].map(s => [box(.035, .035, 1.5, .01), [x + s * (WIDE / 2 - .065), TOP + .008, -.13]]), [box(WIDE - .1, .035, .035, .01), [x, TOP + .008, .62]], [box(.62, .03, .02, .006), [x, .29, .968]]]);
     add(still, box(.6, .05, .34, .015), deep(), [x, 1.965, -.3]);
     const ray = add(g, new T.CylinderGeometry(.3, .47, 1.22, 4, 1, true).rotateY(PI / 4), shader('varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', 'varying float h;uniform float k;void main(){gl_FragColor=vec4(1.,.92,.62,k*h*h*.42);\n#include <colorspace_fragment>\n}', { k: { value: 0 } }, { side: T.DoubleSide, blending: T.AdditiveBlending }), [x, 1.3, -.3]);
     for (let n = 0; n < 26; n++) drops.push(x + ((n * .618) % 1 - .5) * .74, n / 26, -.8 + ((n * .414) % 1) * 1.36, i);
@@ -114,6 +114,8 @@ export function buildGreenhouse(parent) {
     // Crosses the plants in beds a and b, next to each other. done() runs when the carriage has been to both.
     cross(a, b, done) { cross = { a, b, t: 0, done }; },
     get busy() { return !!cross; },
+    // Is the plant in this bed still waiting for the carriage? Both are gone from the rules at once, but stay to be seen until it has been there.
+    waits: i => !!cross && (i === cross.a && cross.t < 1.6 || i === cross.b && cross.t < 3.3),
     update(dt, pixels = 420) {
       scale.value = pixels; const near = (a, b, r) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), dt * r);
       beds.forEach((b, i) => {
@@ -136,11 +138,11 @@ function bakeLimbs(...groups) { for (const g of groups) { const held = g.childre
 const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4)), ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), out = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r], lean = (a, k) => [k * Math.cos(a), 0, -k * Math.sin(a)];
 // Each hybrid takes its shape from one parent and its habit from the other
 const SHAPES = {
-  springbulb: () => [[merge([[ball(.27), [0, .5, 0], [0, 0, 0], [1.15, .62, 1.15]], ...[0, 1, 2, 3].map(i => [new T.TorusGeometry(.12 - i * .008, .026, 4, 9), [0, .08 + i * .085, 0], [PI / 2 + .12, 0, i]])]), '#c0587a', { rough: .45, rim: .4 }], [merge([...fan(9, (i, a) => [blade(.5 + (i % 3) * .1, .028), out(a, .12, 0), lean(a, .55)])]), '#8fb84e', { rim: .2 }], [merge(fan(7, (i, a) => [new T.OctahedronGeometry(.036, 0), out(a, .2, .64), [0, a, 0], [1, 1.7, 1]])), '#ffb066', { glow: .6 }]],
+  springbulb: () => [[merge([[ball(.27), [0, .5, 0], [0, 0, 0], [1.15, .62, 1.15]], [new T.TubeGeometry(new T.CatmullRomCurve3([...Array(33)].map((_, i) => { const a = i / 8 * 2 * PI, r = .12 - i * .001; return new T.Vector3(Math.cos(a) * r, .02 + i * .0105, Math.sin(a) * r); })), 36, .026, 4)]]), '#c0587a', { rough: .45, rim: .4 }], [merge([...fan(9, (i, a) => [blade(.5 + (i % 3) * .1, .028), out(a, .12, 0), lean(a, .55)])]), '#8fb84e', { rim: .2 }], [merge(fan(7, (i, a) => [new T.OctahedronGeometry(.036, 0), out(a, .2, .64), [0, a, 0], [1, 1.7, 1]])), '#ffb066', { glow: .6 }]],
   moonbell: () => [[merge([[cyl(.02, .035, .85, 5), [0, .42, 0]], [cyl(.014, .02, .4, 5), [.12, .55, .03], [0, 0, -.75]], ...fan(5, (i, a) => [blade(.36, .06), out(a, .03, 0), lean(a, .9)])]), '#3b7480', { rim: .3 }], [merge([[new T.ConeGeometry(.22, .3, 7, 1, true), [0, .86, 0]], [new T.ConeGeometry(.13, .2, 7, 1, true), [.29, .66, .03]]]), '#8a7be8', { glow: .55, rim: .4, double: true }], [merge([[ball(.075), [0, .76, 0]], [ball(.045), [.29, .59, .03]]]), '#dffcff', { glow: 1.5 }]],
   humpillow: () => [[merge([[ball(.3), [0, .1, 0], [0, 0, 0], [1.05, .6, 1.05]], [ball(.2), [.27, .06, .12], [0, 1, 0], [1, .55, 1]]]), '#86c0a4', { rough: .7, rim: .3 }], [merge(fan(6, (i, a) => [cyl(.035, .026, .34 + (i % 3) * .14, 6), out(a, .06 + (i % 2) * .08, .34 + (i % 3) * .05), lean(a, .18)])), '#eadba0', { glow: .1, rim: .2 }], [merge(fan(7, (i, a) => [ball(.04, 0), out(a, .22, .2)])), '#f0756a', { glow: .35, rough: .3 }]],
-  thawlace: () => [[merge(fan(8, (i, a) => [blade(.62 - (i % 3) * .1, .06), out(a, .05, .05), lean(a, .35 + (i % 3) * .3)])), '#d6efff', { rough: .12, metal: .2, rim: .7, glow: .12 }], [merge([[ball(.12), [0, .3, 0], [0, 0, 0], [1, 1.3, 1]], ...fan(6, (i, a) => [ball(.034, 0), out(a, .3, .42 + (i % 3) * .08)])]), '#ff9044', { glow: 1.25, rough: .4 }]],
+  thawlace: () => [[merge(fan(8, (i, a) => [blade(.62 - (i % 3) * .1, .06), out(a, .05, .05), lean(a, .35 + (i % 3) * .3)])), '#d6efff', { rough: .12, metal: .2, rim: .7, glow: .12 }], [merge([[ball(.12), [0, .3, 0], [0, 0, 0], [1, 1.3, 1]], ...fan(6, (i, a) => [ball(.034, 0), tip(.6 - (i % 3) * .1, out(a, .05, .05), lean(a, .35 + (i % 3) * .3))])]), '#ff9044', { glow: 1.25, rough: .4 }]],
   liftbloom: () => [[merge([[cyl(.022, .035, .5, 5), [0, .25, 0]], ...fan(6, (i, a) => [blade(.34, .07), out(a, .03, 0), lean(a, 1)])]), '#5f9a70', { rim: .25 }], [merge(fan(9, (i, a) => [blade(.42, .07), out(a, .07, .46), lean(a, .75)])), '#fff1d6', { glow: .25, rim: .5 }], [merge(fan(8, (i, a) => [ball(.05 + (i % 2) * .015), out(a, .1 + (i % 3) * .06, .72 + i * .065)])), '#b678e6', { glow: .5, rough: .3 }]],
-  tidelamp: () => [[merge([...fan(7, (i, a) => [blade(.6 + (i % 3) * .14, .06), out(a, .06, 0), lean(a, .3 + (i % 2) * .25)]), [cyl(.02, .03, .7, 5), [0, .35, 0]]]), '#7f9c46', { rough: .5, rim: .35 }], [merge([[new T.ConeGeometry(.17, .2, 7, 1, true), [0, .86, 0], [PI, 0, 0]], [new T.ConeGeometry(.11, .14, 7, 1, true), [.17, .6, .06], [PI, 0, -.4]]]), '#fbd7e2', { glow: .25, rim: .3, double: true }], [merge([[ball(.095), [0, .93, 0]], [ball(.058), [.2, .65, .07]]]), '#ffd27a', { glow: 1.4, rough: .3 }]],
+  tidelamp: () => [[merge([...fan(7, (i, a) => [blade(.6 + (i % 3) * .14, .06), out(a, .06, 0), lean(a, .3 + (i % 2) * .25)]), [cyl(.02, .03, .78, 5), [0, .39, 0]], [cyl(.012, .016, .3, 5), [.0765, .42, .03], [.225, 0, -.498]]]), '#7f9c46', { rough: .5, rim: .35 }], [merge([[new T.ConeGeometry(.17, .2, 7, 1, true), [0, .86, 0], [PI, 0, 0]], [new T.ConeGeometry(.11, .14, 7, 1, true), [.17, .6, .06], [PI, 0, .4]]]), '#fbd7e2', { glow: .25, rim: .3, double: true }], [merge([[ball(.095), [0, .932, 0]], [ball(.058), [.1845, .635, .06]]]), '#ffd27a', { glow: 1.4, rough: .3 }]],
 };
 export function hybrid(id) { const g = new T.Group(); for (const [geo, colour, o] of SHAPES[id]()) add(g, geo, mat(colour, o)); return g; }
