@@ -79,6 +79,8 @@ export function makeRide({ store, calm }) {
     },
     // Puts it on the screen, and is done once it covers everything
     async show(to) { way = to; since = now(); ready = null; box.style.setProperty('--gone', '0ms'); box.style.setProperty('--long', `${time(to)}ms`); box.hidden = false; document.body.classList.add('riding'); await Promise.all([...box.querySelectorAll('img')].map(i => i.decode?.().catch(() => {}))); box.classList.add('on'); await new Promise(r => setTimeout(r, calm ? 60 : 320)); },
+    // What is on the screen now, for a page that has to cover the change to the next one
+    carried: () => way ? { html: box.outerHTML, since } : null,
     // For the page that comes after a reload
     pack(trip) { const save = () => sessionStorage.setItem(KEY, JSON.stringify({ html: box.outerHTML, since, way, trip })); try { save(); } catch { try { box.querySelectorAll('.f1, .f2').forEach(i => i.remove()); save(); } catch { /* no room: the new page draws it again */ } } },
     // Taken over from the page before. Returns the trip it was packed for, if any.

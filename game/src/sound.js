@@ -41,12 +41,12 @@ export function makeDesk(ctx) {
 
 const KEYS = { effects: 'eris.volume', music: 'eris.music' }, LOUD = { effects: .8, music: .7 };
 export const sound = (() => {
-  let ctx = null, desk = null, band = null, store = null, woken = -1e9, resting = 0, piece = '', mood = {}; const volume = { ...LOUD }, before = { ...LOUD }, watch = [];
+  let ctx = null, desk = null, band = null, store = null, woken = -1e9, resting = 0, closed = false, piece = '', mood = {}; const volume = { ...LOUD }, before = { ...LOUD }, watch = [];
   const any = () => volume.effects > 0 || volume.music > 0, live = () => !!desk && volume.effects > 0 && (ctx.state === 'running' || performance.now() - woken < 1000);
   // Called when the page opens, which is enough where the browser lets a game make sound by itself, as for an installed one.
   // Then on every press: elsewhere the first one is allowed to start the sound, and phones sometimes need another after a call or a locked screen
   function wake() {
-    if (!any() || document.hidden || ctx?.state === 'running') return;
+    if (closed || !any() || document.hidden || ctx?.state === 'running') return;
     try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); desk = makeDesk(ctx); desk.main.gain.value = volume.effects; desk.music.gain.value = volume.music; band = makeBand(ctx, desk.music); } woken = performance.now(); ctx.resume()?.catch?.(() => {}); } catch { ctx = desk = band = null; }
   }
   function rest() { clearTimeout(resting); if (!ctx) return wake(); if (document.hidden) ctx.suspend().catch(() => {}); else if (!any()) resting = setTimeout(() => ctx.suspend().catch(() => {}), 250); else wake(); }
@@ -73,6 +73,7 @@ export const sound = (() => {
     carry(loops) { wake(); if (desk) for (const n in loops) desk.loop(n, volume.effects ? loops[n] : 0); },
     loop(name, level, o) { if (desk && (ctx.state === 'running' || !level)) desk.loop(name, volume.effects ? level : 0, o); },
     chirp(mood, wait = 0) { this.play('chirp', { mood: mood || 'neutral', wait }); },
+    close() { closed = true; clearTimeout(resting); const old = ctx; ctx = desk = band = null; old?.close().catch(() => {}); },       // for good: another page takes over
     hush() { if (desk) for (const n of Object.keys(desk.loops)) desk.loop(n, 0); },
   };
 })();

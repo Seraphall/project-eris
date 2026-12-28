@@ -660,6 +660,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/sound.js`: volume, position, echo and starting on the first tap. Whatever plays once has to be taken off the desk when it ends, or the browser goes on mixing it
 - `src/music/`: the music. `scores.js` is every piece as notes and `notes.js` reads them (both without audio), `voices.js` makes the instruments and `band.js` plays
 - `src/soundscape.js`: wind, water, machines and animal calls in the meadow
+- `src/turn.js`: goes on in a new page on the way back to the ship. In fullscreen the page stays and holds the next one in a frame, because a reload would end fullscreen
 - `src/portraits.js`: pictures for the log, filled in over the frames after they are asked for
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu
 - `src/eyes.js`: looking through ERIS's eyes
