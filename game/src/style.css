@@ -108,6 +108,7 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
 @media (max-width: 340px) { .touch #acts #use { right: calc(118px + var(--r)); bottom: calc(142px + var(--b)); width: 60px; height: 60px; min-height: 0; } .touch #use svg { width: 25px; } }
 .touch #acts #scan { position: fixed; right: calc(42px + var(--r)); bottom: calc(166px + var(--b)); width: 72px; height: 72px; padding: 0; border-radius: 50%; justify-content: center; background: var(--eye); color: #0c0e11; }
 .touch #scan svg { display: block !important; width: 34px; } .touch #scan span { display: none; }
+#scan.barred { opacity: .45; }       /* in reach, but something is in the way */
 
 #mark { position: fixed; left: 0; top: 0; width: 72px; height: 72px; margin: -36px; pointer-events: none; will-change: transform; }
 #mark svg { width: 100%; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); }
