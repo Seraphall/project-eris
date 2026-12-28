@@ -70,11 +70,12 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 | Move along a ledge | Push sideways while hanging | Push sideways while hanging | Push sideways while hanging |
 | Glide, with the glider | Space again in the air; once more folds the wings | Jump again in the air; once more folds the wings | A again in the air; once more folds the wings |
 | Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go | Jump at it and keep pushing; pull back to let go |
-| Target | Click something, or R for the next one | Tap something | Right and left bumper go through the targets on screen |
+| Target | Click something, or R for the next one | Tap something | Right bumper picks the closest thing on screen, then the next one further out; left bumper goes back |
 | Auto-target on or off | T, or ERIS's menu | ERIS's menu | D-pad down, or ERIS's menu |
 | Scan | F | Scan button | Y |
 | Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears left of Jump | X |
-| Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick | Right stick |
+| Lock or free the mouse | X or the right button; clicking empty ground locks it too, and Escape frees it | | |
+| Look | Drag, or move the mouse while it is locked | Drag anywhere that isn't a button or the joystick | Right stick |
 | Call a far animal, with the sound emitter | Click it, then E | Tap it, then Call | Bumpers, then X |
 | Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu | Triggers, or ERIS's menu |
 | Through ERIS's eyes | V, or zoom in all the way and then once more | Pinch in all the way and then once more, or ERIS's menu | Right stick pressed, or zoom in all the way and then once more |
@@ -100,6 +101,14 @@ Through ERIS's eyes, the stick steps sideways and back instead of turning ERIS, 
 
 What stands in front of something keeps it from being targeted, by tapping, by the next-target button and by auto-target (`src/sight.js`). It works with the solids of a level, so scenery that should hide things needs a solid, and a tree's solid needs `crown`, which says where its leaves are. Things that have turned see-through can be looked through.
 
+Scanning asks for more than that: ERIS itself has to see the target, from where its eyes are (`clearTo`). Its middle, its top or one of its sides is enough, and nothing counts as see-through. What lies whole in more than a metre of water takes the dive seal (`tooDeep`), and faded writing takes the light scanner. When something close can't be scanned, its label says why, the scan button is dimmed, and pressing it explains. An animal that slips behind something during a scan ends it. Auto-target takes what can be scanned first. Interacting with things works as before.
+
+The order for the bumpers and R is in `src/pick.js`: everything comes up once, and after five seconds without a press it starts over with what is closest.
+
+With something in its arms (a hurt animal, an ember or the sun), ERIS can't scan, and can only do what that thing is for. A use that fits says so with `hands: true`, and the bumpers only go through those. Anything else says "Hands full".
+
+From 1000 by 600 pixels, unless it is played by touch, the menus are windows in the middle, with ERIS on the left. All of that is at the end of `src/style.css`; `--stage` is the share of a window that stays clear, and `ui.js` moves the view there. A menu frees a locked mouse and locks it again after. The mouse pointer is drawn in ERIS's colours by `src/cursor.js`.
+
 ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colours, everything in the satchel (`src/station/satchel.js`), and the tools and upgrades fitted so far, while the camera looks ERIS in the face. **Trip** has how far the planet has healed, "Return to ship" and "Save game"; aboard the ship it is **Star map**. **Settings** has sound, zoom, auto-target, fullscreen, the keys and "Start over". The title opens the same Settings page without the other tabs or "Start over"; `src/settings.js` runs it in both places, so a new setting belongs there and in `#page-settings`.
 
 The compass shows which way the view faces, on every world but not aboard the ship. On wide screens it is at the top in the middle, and on an upright phone under the battery. North is -z and east is +x everywhere, and place names go by that from the middle of the land, so a new planet has to keep to it (`src/compass.js`; `test/compass.test.js` checks the places whose names or descriptions give a direction).
@@ -117,7 +126,8 @@ Each planet's own code moves the middle of its animals. `src/berth.js` keeps the
 ERIS can walk onto the bay's deck. Friends rest there, each in a place that suits them. The rules are in `src/bay/rules.js` and the parts outside the bay in `src/bay/field.js`.
 
 - **Partners:** one friend can come along. Each planet has one animal for each skill (`SKILL`): a tracker leads ERIS to the nearest thing that is missing from the log, a digger opens small mounds of loose earth, a fetcher brings bundles down from high places, and shy animals stay put around a calmer. Mounds and bundles fill up again after four minutes of play.
-- **Studies:** standing still near an animal that is in the log, and watching it, writes up to three lines about it (`src/bay/studies.js`). What it is doing decides which line comes first, and twelve seconds of watching always give one. A partner is better at its skill once its study is finished.
+- **Studies:** there are three lines to find out about every animal (`src/bay/studies.js`), and each of them is a scene that really happens (`src/acts/`). Animals play their scenes by themselves near ERIS. While ERIS stands still near one that is in the log, it soon shows something that has not been written down yet. A line only counts when the player has seen it: on the screen, nothing in front of it, for at least 70% of the part that matters. A partner is better at its skill once its study is finished.
+- **Adding a scene:** `src/acts/cue.js` explains how a scene is written. It is a function of time that says where everybody and everything is, so it can be tried without a planet; `test/acts.test.js` does that for all of them. A new animal needs three lines and three scenes.
 - **Hurt animals:** see [below](#hurt-animals). Some need the bay's table and a remedy from the greenhouse.
 - Where mounds and hurt animals are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save. Bundles have fixed places in `src/bay/bundles.js`, which no jump or climb reaches; `test/bay.test.js` tries them.
 
@@ -132,6 +142,10 @@ They lie down until they are well: `src/bay/lying.js` finds the legs of any anim
 - **Remedy:** only for those in the bay. Each of a planet's two plants helps against other troubles, and a remedy from the rare plant helps against all of them. The animal is well after a minute of play.
 
 Who they are is in `src/bay/hurts.js`, the rules of the four moves in `src/bay/care.js`, the camera and the controls in `src/bay/care-view.js`, what is stuck to them in `src/bay/props.js`, and the animals out on the planet in `src/bay/nursed.js`. To add a trouble, add it to `TROUBLES` and, if something should be seen on the animal, to `BUILD` in `props.js`. `test/hurts.test.js` plays every one of them.
+
+How a treatment moves: ERIS walks around the animal to its place while the camera follows, and `src/bay/hands.js` moves both hands like something with weight, so they never jump. Where they go comes from the prop: `work()` in `props.js` returns the places for the hands, and `pieces` are what ERIS puts there itself. `on()` there sticks something to the animal's skin, on the part that moves. `src/bay/lying.js` softens every change of pose, and lets a healed animal get up over most of a second. Where ERIS stands beside the big animals is `BIGS` in `care-view.js`. `test/treating.test.js` checks the motion.
+
+With a patient in its arms ERIS walks to the front of the bay's table before it lays the animal down (`toTable` in `src/station/places.js`), and it only does so from the open side of the bay. The ring of light over the table is `src/station/holo.js`. It measures the animal that lies there, so it fits every patient without a size of its own.
 
 ### Gear for partners
 
@@ -151,7 +165,7 @@ The rules are in `src/bay/gear.js`. `src/bay/wear.js` fits each piece to the mod
 ## The greenhouse, hybrids and rings
 
 - **Climates:** each of the three beds has light, water and warmth, in three steps. The climate decides how fast a plant grows: with none of the three right it won't, with one it is slow (half speed), with two average, and with all three fast (double speed). The plant shows what is wrong. With all three right, a grown plant thrives: twice the harvest, and a remedy for the wildlife bay. Each plant gives its own, and a rare plant gives one that helps any animal of its planet. The answers are `LIKES` in `src/station/climate.js`.
-- **Crossing:** the planet's two crops, thriving next to each other with the third bed empty, make that planet's hybrid. It can only be lifted, for three seedlings.
+- **Crossing:** the planet's two crops, thriving next to each other with the third bed empty, make that planet's hybrid. It uses up both plants. The hybrid can only be lifted, for three seedlings.
 - **Rings:** each planet has three rings of pale stones, `SPOTS` in `src/garden/spots.js`. A hybrid planted in one does its job there: springbulbs bounce ERIS onto pillars, moonbells bring out a shy animal, humpillows open buds, thawlace melts a drift, liftblooms lift the glider and tidelamps throw ERIS out of the water. Each leads to a seed pod with a rare seed or remedies.
 - **Rare plants:** a rare seed grows into an uncommon form of one of the planet's crops, with its own log entry.
 - `node tools/greenhouse/build.mjs` builds a page for trying the building, in `tools/greenhouse/dist/`.
@@ -221,7 +235,7 @@ A glass-roofed room on the ship keeps an ecodome for every world. Walk in from t
 Three old fixtures aboard have each lost an ancient part. ERIS mends each with a spare one: a part that a tool still needs stays in the satchel. They are only for enjoyment, and no text says who used them before. All three and the planter can be scanned, broken or not, and count toward [the ship's 100%](#what-100-means). The bronze tongue, cold coil and old gasket can each be found three times, which is exactly enough for one tool, one [machine](#the-broken-machines) and one fixture. Nothing else may ever cost one; `test/toys.test.js` checks this.
 
 - **Listening horn** (archive, bronze tongue): plays the music of any world ERIS has been to, in its healed version once that world has recovered, and the call of any animal in the logs. The music keeps playing around the ship until it is switched off or the pod launches.
-- **Frost window** (pod bay, cold coil): a minigame on a page of its own, with the real view from that window behind the glass. The frost grows feathery white plants: four that always come up, and one for every plant in the logs. Rubbing the glass with a finger or the mouse leaves clear lines, and so does holding jump while moving with the keys or a stick. The button for the next target grows another plant. Whatever is on the glass stays there after stepping back, and in the save (`ship.frost`, kept as points).
+- **Frost window** (pod bay, cold coil): one pane of the bay's long window, which freezes over from the bottom up once the coil is in. Up close it is a minigame on a page of its own, with the real view from that window behind the glass. The frost grows feathery white plants: four that always come up, and one for every plant in the logs. Rubbing the glass with a finger or the mouse leaves clear lines, and so does holding jump while moving with the keys or a stick. The button for the next target grows another plant. Whatever is on the glass stays there after stepping back, and in the save (`ship.frost`, kept as points).
 - **Glass tank** (observatory, old gasket): fills with water, and the fish in the logs swim in it.
 - **Planter** (observatory, no part needed): one bed with the same three dials as a greenhouse, for any plant from any world. It has power once the first world has recovered. A rare plant grown here goes in the log of the world it comes from.
 
@@ -283,8 +297,9 @@ The battery is a health bar and nothing more: it never runs down by itself. It s
 
 | What hurts | How much |
 | --- | --- |
-| A fall that ends in the heavy landing, over 2.8 m | 10, and 7 more for each metre past that, but never more than 90 |
-| Deep water without the dive seal, after 0.6 seconds | 10 a second, and 3 more for each metre of depth |
+| Landing faster than 9.2 metres a second | 10, and more the faster it is, but never more than 90 |
+| Water without the dive seal, by the highest joint it reaches | Knees 0.5 a second, hips 1, waist 1.5, elbows 2, shoulders 4, neck 8 |
+| Being all the way under without the dive seal | 25 a second |
 | Being frozen or too hot on Hoarfell without the heat core | 6 a second |
 | A shove from a hostile animal | 16 to 28, by animal |
 | A stingbell | 8 |
@@ -292,6 +307,10 @@ The battery is a health bar and nothing more: it never runs down by itself. It s
 | Steam from a vent | 16 |
 | Lightning | 22 |
 | A torn cable | 14 |
+
+Falling builds up speed, and only the speed at which ERIS lands counts. At full gravity the heavy landing starts at a drop of 2.8 metres, and each metre past that costs 7 more. In Driftholm's light places the same drop is slow and costs nothing, and neither does landing with the glider open.
+
+Water that is in the joints stays there during a jump, so hopping costs the same as wading. The way to the market sluice in Fathomstead costs about 6, and nothing that heals a world without the seal needs a longer wade.
 
 On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried ember, or standing right by the ember well, builds up heat, and that heat carries ERIS through a draft for a while. About twelve seconds with a fresh ember is too hot. The heat core keeps ERIS level.
 
@@ -316,7 +335,7 @@ None of these is needed to heal a world, and each one gives a sign before it hur
 
 **Hostile animals** stand their ground where others run. The ridgeclaw puts its claws up and rattles when ERIS comes within 3.8 m, or runs within 8 m. After 1.7 seconds of that it lunges and shoves ERIS away, if ERIS is still in reach. It never leaves its place to follow. Offer it a treat from outside its circle, or call it with the sound emitter, and it comes over and becomes a friend like any other animal, which counts toward 100%. A partner that calms animals makes the circle smaller, the warning longer, and running harmless. The rules are in `src/danger/temper.js`, and `fierce` in `src/nature/wild.js` moves the animal. To add one: a kind in `KINDS`, and an animal with `way: 'fierce'` and its `homes` in `src/nature/worlds.js`. An animal with `hurt` set never turns hostile.
 
-**Thin ground** is dried mud over a hollow. A plate carries ERIS for about a second, cracks, and then breaks with the ones around it. Running gets across, standing still or landing from a jump doesn't. The fall takes less than a bar, and a slope leads back up. The mud dries over again once ERIS is far away. Rules and places are in `src/danger/thin.js`, the look in `src/danger/thin-view.js`.
+**Thin ground** is dried mud over a hollow. A plate carries ERIS for 0.7 seconds, cracks, and then breaks with the ones around it. Running gets across, standing still or landing from a jump doesn't. The fall takes less than a bar, and a slope leads back up. The mud dries over again once ERIS is far away. Rules and places are in `src/danger/thin.js`, the look in `src/danger/thin-view.js`.
 
 **The dry lake** in the east of Sedgemere is thin ground on a larger scale, with an old cistern under it. The grey plates are the heads of the cistern's pillars and never give way, the pale ones break in half the time, and some are gone already. Across it is a shelf with two finds, which can't be reached any other way. Whoever falls through lands in the cistern, with three more finds and a door that only opens from the inside and stays open; the goal line points to it until then. The walls are as thick as the ground around them, so nothing falls in behind. The rain gauge on the shelf really measures: rain fills it, dry weather empties it. Nothing down there is needed to heal the valley, but the five finds are part of the log. Places are in `src/danger/thin.js` (`LAKE`, `PILLARS`, `HOLES`) and `src/danger/cistern.js`, the look in `src/danger/cistern-view.js`.
 
@@ -373,7 +392,7 @@ The tools:
 - **Climbing grips** need four threadgrass fibre, two bulb resin, two bronze springs from still pumps, and two shed claws. All of those come from Sedgemere, and Gloamwold's glintmoles can also find springs.
 - They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens.
 - **Light scanner** needs that lens, one bronze spring, two bulb resin and four spores. It brings out faded writing, which opens a hidden corner of Sedgemere.
-- **Sound emitter** needs four hollow cane, two salt crystals, one bronze tongue from a quiet horn and two echo shells, all from Stillsound. It calls befriendable animals over from far away on every planet, and opens doors that listen for a note. There is one on Stillsound and one at the foot of Gloamwold's eastern hills, each with a log entry behind it.
+- **Sound emitter** needs four hollow cane, two salt crystals, one bronze tongue from a quiet horn and two echo shells, all from Stillsound. It plays back what ERIS has listened to. Get within 12 metres of an animal, target it and choose Listen, or meet it up close, and ERIS knows the call of its kind on every world. Played back, a call carries 20 metres: befriendable animals answer and come over, and the others only answer. Fish, cupsnails and emberflies have no call (`SILENT` in `src/hearing.js`). Doors that listen each have a tune on three notes, one for each ring around the middle: the outer ring is the lowest, the inner one the highest. The door hums the first three notes and ERIS plays them back one by one, then the same with the whole tune of four or five. A wrong note only makes it hum that part again, a little slower. The tunes are `DOORS` in `src/hearing.js`, from the outside (0) in: Stillsound 2 1 0 1, Gloamwold 0 2 1 2, Sedgemere 1 0 2 0 1, Fathomstead 1 2 0 1 2. There is one on Stillsound, one at the foot of Gloamwold's eastern hills, one at Sedgemere's old headwater and one at Fathomstead's great well. The posts of Driftholm's wind rings only need to be listened to once, and then ERIS plays the whole tune at the press of a button, with one note for each ring they turn. What ERIS knows is kept in the kit (`heard`).
 - The grips also open the notched stack on Stillsound, with a log entry on top, and the notched tower on Hoarfell.
 - **Heat core** needs four ember wax, two ice lace, one cold coil from a stopped chill stack and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
 - **Glider** needs four tether silk, two plumwood, two puffkit down and one lodestone from a steadied gravity engine, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
@@ -431,6 +450,8 @@ Solids in a planet's level say how they can be climbed. Boxes and round solids b
 - `climb: 'free'`: roots, vines and rungs, which nobody needs grips for.
 - `holds(x, y, z)`: optional, and returns false where the wall gives no hold right now, such as under running water. ERIS slips off.
 
+Walking or running off the top of a wall ERIS can climb, it turns round, swings down over the edge and hangs there. Keep the stick where it is and it goes on down. It takes a drop of more than about 1.5 metres and free hands, and a jump still leaps off (`wallBelow` in `src/physics.js`).
+
 A jump on a wall goes where the stick points: up reaches for a hold 1.3 metres higher, sideways leaps along the wall and over a gap of about 2 metres to the next one, and no direction leaps off. Nothing tires, so there is no meter to watch.
 
 The rules are in `src/physics.js` and the tests in `test/climb.test.js`.
@@ -484,6 +505,8 @@ A new planet gets music by adding a score under its id. Without one it stays qui
 
 *Spoilers.* A spring feeds one stone channel. At the start, the first gate sends all of the water to a turbine, and the turbine powers a pump at every pond.
 
+The water runs through under the deck of a gate. Its fin points where the water goes, and the sluice on that side is up while the other is down.
+
 1. Turn the first gate away from the turbine, and the pumps stop.
 2. A second gate sends the water to the east pond or to the tank by the south pond. A full pond keeps its water while the pumps are off.
 3. **West pond (glider):** it has a spring of its own, on a cliff, behind fallen rocks. ERIS glides there from the hill to the south and pushes the rocks away.
@@ -502,7 +525,7 @@ Progress is saved in the browser. Backup, on the title, puts the autosave and th
 1. Climb the stepped ruins and open the moonwell's shutter. It sends a beam to the first mirror.
 2. Turn the first mirror to the middle grove's eye. Lamplight drowns a beam, so the light only goes on through a grove that is already dark. The eye is clear, and the beam continues to the middle mirror.
 3. The middle mirror can send the beam west or east, but not both, until it holds a prism (step 4).
-   - **West (sound emitter):** a flock of veilswifts sleeps on the dawn eye. A note wakes them and they follow it. Another note at the bare tree north-west of the grove, out of the lamplight, makes them land there for good. If they are left alone for twelve seconds they go back to the eye.
+   - **West (sound emitter):** a flock of veilswifts sleeps on the dawn eye. A note wakes them and they follow it, and ERIS learns their call. Playing that at the bare tree north-west of the grove, out of the lamplight, makes them land there for good. If they are left alone for twelve seconds they go back to the eye.
    - **East (climbing grips):** the mirror stands on the roof of a notched tower, high over the beam. A lever on the roof makes the tower fold into itself, which sets the mirror down at the right height.
 4. As soon as the middle grove is dark, two glintmoles come out of a burrow there. Give one hushcap spores and it hands over a prism.
 5. Fit the prism in the middle mirror. It splits the beam, so the far groves can be done in either order and both stay dark. This works at any point after the middle grove. With all three groves dark at once the lamps shut down for good.
@@ -519,7 +542,7 @@ Every note can be seen as well as heard, so the puzzle works with the sound off:
 
 1. **Dunes:** three stones. Low, high, middle.
 2. **Flats:** four stones. This horn's lights are broken: it still sounds, but its bowls stay dark. The sand mirror on the stepped ruins draws each of its notes as a ring. Looking at the dark bowls, or asking for the way while near this horn, makes ERIS point at the mirror. High, low, middle, low.
-3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, low. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
+3. **Cliffs:** three stones, then a note lower than any stone can go. Middle, high, middle. The third stone stands on the sea floor and starts on a low note, so the cove takes the dive seal. Befriend a lullseal with saltpillow berries, and it sings the deep note from the flat rock.
 4. With all three coves quiet, answer the beacon at the end of the spit.
 
 Each quiet cove blooms by itself. The log has 20 entries: five plants, five animals and ten ancient machines. Four need upgrades: the listening ear on the notched stack, the barge tally behind a listening door, the catching ring on a rock out at sea, which takes the glider, and the sunken barge on the sea floor, which takes the dive seal. None of that is needed to heal the planet.
@@ -592,12 +615,12 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 `src/play.js` runs any planet. A planet is an object that says what is in it and what happens there; its shape is described at the top of that file. `src/meadow.js`, `src/night/forest.js`, `src/coast/coast.js`, `src/ice/ice.js`, `src/sky/sky.js` and `src/city/city.js` are the examples. To add one:
 
 - Name the treats its plants give in `treats`, and add `stationSolids(BASE)` to its solids
-- List its log entries in `src/entries.js` and fill in its line in `PLANETS`
+- List its log entries in `src/entries.js` and fill in its line in `PLANETS`, and give each a place in the ecodome in `src/domes.js`
 - Add its id to `PLANETS` in `src/save.js`, and how far it has recovered to `health`
 - For weather, animals that come with it and replanting: add it to `src/nature/worlds.js` and `src/nature/entries.js`, return `nature` from `build()`, and keep its own plants off the patches with `uncut`. A planet without `nature` just goes without
 - Write its music in `src/music/scores.js`, under its id
 - Add it to `GROUND` in `src/main.js`, and give its world in `src/space.js` a set of `lush` colours
-- In `src/ship/ship.js`, say what grows in its planter and which keepsake goes on the shelf, and write its records
+- In `src/ship/grows.js`, say which three plants grow in its planter, and in `src/ship/ship.js` which keepsake goes on the shelf, and write its records
 
 ## Files
 
@@ -633,6 +656,8 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/lens.js`: the violet mark on everything that reacts to the light scanner's light
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
+- `src/hearing.js`: how far calls carry, who has none, the tune of every door, and the rules for playing it back
+- `src/tune-view.js`: the camera and the controls for that
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet
 - `src/mend/`: the broken machines, see [above](#the-broken-machines)
 - `src/finds.js`, `src/finds-view.js`: three deep holes in quiet water for the dive seal, and Sedgemere's ring of seeds
@@ -646,6 +671,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/waterlook.js`: how all open water looks: ripples, reflected sky, glitter
 - `src/carpet.js`: the thick grass and small flowers around ERIS
 - `src/lively.js`: small movements every animal shares: slopes, turns, breathing, watching ERIS, starting and shaking
+- `src/acts/`: what animals can be seen doing. One file for the scenes of each planet, `cue.js` what a scene can ask for, `props.js` the small things in them, and `stage.js`, which finds a place, borrows the animals, plays the scene and gives them back
 - `src/world.js`: ground, ruins, plants and fireflies
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
@@ -653,14 +679,16 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings at a base stand (both without rendering), `models.js` the buildings and the workshop and `panel.js` their screens
 - `src/areas/`: one more area on every planet, see [Areas past the hills](#areas-past-the-hills)
 - `src/nature/`: weather, visiting animals and replanting on any planet. `worlds.js` and `entries.js` are the data, `weather.js` and `plots.js` the rules (all without rendering), `weatherview.js` rain, snow, mist and rainbows, `air.js` what weather does to the light, `beasts.js` the animals' models, `wild.js` how they behave, `plotview.js` the patches, and `nature.js` puts it together
-- `src/dome.js`: what lives in an ecodome, at a base or in the observatory
+- `src/pod.js`: the drop pod and the ecodome beside it, and how they open up into a base
+- `src/dome.js`: what lives in an ecodome, at a base or in the observatory. `domes.js` says where each thing stands, how big it is and how it moves. Everything in a log needs a place there, and `test/domes.test.js` checks that nothing overlaps or touches the glass
 - `src/observatory.js`: the room on the ship with every ecodome
 - `src/entries.js`: names and notes in the collection log and planet select
 - `src/sfx.js`: how each sound is made, and how loud it is
-- `src/sound.js`: volume, position, echo and starting on the first tap
+- `src/sound.js`: volume, position, echo and starting on the first tap. Whatever plays once has to be taken off the desk when it ends, or the browser goes on mixing it
 - `src/music/`: the music. `scores.js` is every piece as notes and `notes.js` reads them (both without audio), `voices.js` makes the instruments and `band.js` plays
 - `src/soundscape.js`: wind, water, machines and animal calls in the meadow
-- `src/portraits.js`: pictures for the log
+- `src/turn.js`: goes on in a new page on the way back to the ship. In fullscreen the page stays and holds the next one in a frame, because a reload would end fullscreen
+- `src/portraits.js`: pictures for the log, filled in over the frames after they are asked for
 - `src/camera.js`, `src/input.js`, `src/ui.js`: camera, controls and menu
 - `src/eyes.js`: looking through ERIS's eyes
 - `src/binds.js`: which key or controller button does what, and the rules for changing it, with no rendering. A new action needs a line in `ACTIONS` and an answer in `act()` in `src/input.js`

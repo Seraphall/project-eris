@@ -2,6 +2,7 @@
 // ../play.js runs it; this file says what is in it and what happens there.
 import { FOREST } from '../entries.js';
 import { WAITS, closest, stuck } from '../guide.js';
+import { gainOf } from '../hearing.js';
 import { listen } from '../listening.js';
 import { warmUp } from '../sleepers.js';
 import { sound } from '../sound.js';
@@ -17,6 +18,8 @@ import { makeVoices } from './voices.js';
 const GROVE = { near: 'middle', west: 'western', east: 'eastern' };
 const WOKE = { near: 'Nightbells are opening, the moonharts have noticed, and something is digging its way up near a burrow.', west: 'Something else is digging its way up near a burrow.', east: 'A hushowl has come back to hunt.' };
 
+// A plain note wakes the flock, and its own call works as soon as ERIS knows it
+const cry = kit => kit.knows('veilswift') ? sound.play('veilswift', { horns: true, gain: gainOf('veilswift') }) : sound.play('emit');
 const NEEDS = { near: '', west: 'emitter', east: 'grips' };       // the tool each grove takes
 
 export const forest = {
@@ -27,11 +30,7 @@ export const forest = {
   portraits: { Plant: '#1d3d4a', Animal: '#2c2f52', 'Ancient machine': '#39405c' },
   reach: { veilwood: 7, lamp: 8, eye: 6, mirror: 5.5, well: 5.5, skyglass: 6, moonhart: 7, duskwing: 7.5, hushowl: 9, emberfly: 6 },
   size: { veilwood: [1, 3.8, 1.5], lamp: [.7, 2.8, 2], eye: [.8, 1.2, 1.7], mirror: [.7, .9, 1.7], well: [1.1, .8, .9], lever: [.45, .5, .5], tower: [1.4, 1.4, 1.2], roost: [.9, .8, 1], skyglass: [.8, 1, 1.2], cradled: [.55, .5, .7], 'niche-door': [.9, 1.2, .9], 'niche-door-shut': [.9, 1.2, .9], moonhart: [.65, .8, .9], duskwing: [.4, .2, .2], hushowl: [.4, .3, .4], emberfly: [.5, .3, .3], nightbell: [.4, .3, .6] },
-  dome: { green: '#2f6a58', places: {
-    veilwood: [0, 0, .3], hushcap: [.5, .95, .75], nightbell: [2.2, .95, .68], starmoss: [3.5, 1, .9], glarevine: [5, 1.05, .6],
-    lamp: [1.3, 1.75, .17], eye: [2.6, 1.75, .24], mirror: [3.7, 1.75, .25], well: [4.7, 1.72, .22], plate: [6.05, 1.8, .42], skyglass: [.35, 1.75, .26], cradled: [5.4, 1.78, .3], firstlight: [1.25, 1.02, .85],
-    moonhart: [0, 1.42, .32, { walk: .22 }], glintmole: [0, .62, .55, { walk: .25 }], hushowl: [5.5, 1.35, .5], duskwing: [0, .7, .75, { fly: 1.25 }], emberfly: [2, .8, .8, { fly: .85 }],
-  } },
+  dome: { green: '#2f6a58' },
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. It should be dark here. Find out why it isn\'t.', complete: 'ERIS has met everything that lives in this forest.' },
 
   async build({ scene, saved, breathe }) {
@@ -45,18 +44,18 @@ export const forest = {
       onSkin(skin) { world.lantern.color.set(skin.Eyes).lerp(world.sun.color.clone().set('#fff6e4'), .6); },
       // The first glintmole to be won over hands ERIS the prism
       onFriend(a) { if (a.id !== 'glintmole' || light.have || light.prism) return ''; light.have = true; sound.play('prism', { wait: .5 }); return 'It pushed its favourite treasure over to ERIS: a glass prism.'; },
-      uses: ({ me, body, feel, ui, kit, store }) => [
+      uses: (game, { me, body, feel, ui, kit, store } = game) => [
         { text: 'Fit the prism', at: mirror('m2'), r: 3, on: () => !!me.deployed && light.have && !light.stuck('m2'), run() { light.have = false; light.prism = true; sound.play('prism'); feel('love', 3, .6); ui.tell('The prism fits', 'The light splits in two and leaves in both directions, toward the west and the east.', { sec: 9 }); } },
         ...Object.keys(MIRRORS).map(k => ({ text: 'Turn the mirror', at: mirror(k), r: 3, on: () => !!me.deployed && !light.stuck(k) && !(k === 'm2' && light.have), run() { light.click(k); sound.play('mirror', { at: MIRRORS[k] }); } })),
         { text: 'Look at the mirror', at: mirror('m2'), r: 3, on: () => !!me.deployed && !light.prism && light.stuck('m2'), run() { feel('speechless', 2.2, .3); ui.tell('Held fast', 'Glarevine has grown around the post and won\'t let the mirror turn. It lives on lamplight, so it should let go once this grove is dark.', { sec: 9 }); } },
         { text: 'Pull the lever', only: 'lever', at: works.lever, r: 2.4, on: () => !!me.deployed && !light.raised && body.y > FOLLY.y + FOLLY.tall - .5, run() { light.raised = true; sound.play('raise', { at: FOLLY }); feel('surprised', 2.6, .4); ui.tell('Going down', 'The tower folds into itself, floor by floor, and carries the mirror down into the path of the light.', { sec: 8 }); store(); } },
         { text: 'Look at the tower', only: 'tower', at: works.foot, r: 3.6, on: () => !!me.deployed && !light.raised && body.y < FOLLY.y + 2, run() { feel('confused', 2.2, .3); ui.tell('A tower in the light', `The mirror is on the roof, far above any beam. The walls are cut to slide into each other, and something up there must make them do it. ${kit.has('grips') ? 'The notches are just right for climbing grips.' : 'The notches are too smooth for bare hands.'}`, { sec: 10 }); } },
-        { text: 'Play a note', at: works.resting, r: 7, tall: 8, on: () => !!me.deployed && kit.has('emitter') && !flock.settled && !(flock.mode === 'aloft' && flock.close), run() { sound.play('emit'); const said = flock.note(); feel('happy', 2.4, .5); if (said === 'woken') ui.tell('The flock is awake', 'The veilswifts let go of the eye and follow the note. They need a new place to sleep, somewhere out of the lamplight. Another note keeps them close.', { sec: 10 }); } },
-        { text: 'Call the flock down', only: 'roost', at: works.branch, r: 4.5, on: () => !!me.deployed && kit.has('emitter') && flock.mode === 'aloft' && flock.close, run() { sound.play('emit'); flock.note(); feel('love', 3, .8); ui.tell('A better bed', 'One after another they land on the bare tree and fold their wings. The dawn eye is clear again.', { sec: 8 }); store(); } },
+        { get text() { return kit.knows('veilswift') ? 'Play their call' : 'Play a note'; }, at: works.resting, r: 7, tall: 8, on: () => !!me.deployed && kit.has('emitter') && !flock.settled && !(flock.mode === 'aloft' && flock.close), run() { cry(kit); const said = flock.note(); feel('happy', 2.4, .5); if (said === 'woken') { sound.play('veilswift', { at: works.resting, wait: 1.2, gain: 2 }); kit.learn('veilswift'); ui.tell('The flock is awake', 'The veilswifts let go of the eye and follow ERIS, calling. ERIS knows their call now, and playing it keeps them close. They need a new place to sleep, somewhere out of the lamplight.', { sec: 10 }); } } },
+        { text: 'Call the flock down', only: 'roost', at: works.branch, r: 4.5, on: () => !!me.deployed && kit.has('emitter') && flock.mode === 'aloft' && flock.close, run() { cry(kit); flock.note(); feel('love', 3, .8); ui.tell('A better bed', 'One after another they land on the bare tree and fold their wings. The dawn eye is clear again.', { sec: 8 }); store(); } },
         { text: 'Look at the flock', at: works.resting, r: 4.5, tall: 4, on: () => !!me.deployed && !kit.has('emitter') && flock.mode === 'asleep', run() { feel('confused', 2.4, .3); ui.tell('Fast asleep', 'Veilswifts cover the whole eye, so no light gets in. Footsteps don\'t wake them. They only stir for a clear note, held for a long time.', { sec: 9 }); } },
         { text: 'Open the shutter', at: targets.find(t => t.id === 'well'), r: 2.8, on: () => !!me.deployed && !light.open, run() { light.open = true; sound.play('shutter', { at: WELL }); feel('surprised', 2.6, .9); ui.tell('The moonwell is awake', 'It gathers the moonlight into one beam and sends it down to a mirror near the base.', { sec: 9 }); } },
         { text: 'Take the lens', part: 'lens', at: targets.find(t => t.id === 'skyglass'), r: 2.4, on: () => !!me.deployed && !lens, run() { lens = true; kit.gain('lens', 1); sound.play('prism', { at: SKYGLASS }); feel('love', 3, .6); ui.tell('A clear lens', 'It slides out of the sky glass without a scratch. The workbench on the ship can fit it to ERIS\'s scanner.', { sec: 8 }); } },
-        ...listen('niche-door', NICHE, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its note', 'It sinks into the ground without a sound. Whatever it kept safe was carried away long ago.', { sec: 8 }); } }, { kit, ui, feel, store }),
+        ...listen('niche-door', NICHE, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its tune', 'It sinks into the ground without a sound. Whatever it kept safe was carried away long ago.', { sec: 8 }); } }, game),
         ...warmUp(SEEDS, heightAt(SEEDS.x, SEEDS.z), { isAwake: () => works.awake, onWake: () => { works.awake = true; ui.tell('One warm day', 'The seeds take the heat core for a morning, the first they have ever felt. The whole ring is opening, from the middle outward.', { sec: 9 }); } }, { kit, ui, feel, store }),
       ],
       goal({ ui, kit, every, missing }) {

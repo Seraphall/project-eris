@@ -66,7 +66,7 @@ function engine(g, s) {
 function stern(g) {
   const along = [PI / 2, 0, 0]; add(g, loft([[-8.2, 7.9, 3.6, 1.1, 1.5], [-7.7, 7.75, 3.5, 1.1, 1.53]]), shell()); add(g, loft([[-5.5, 5.75, 2.85, .9, 1.7], [-4.9, 5.2, 2.6, .85, 1.75], [-4.5, 3.6, 2.1, .7, 1.75]]), shell()); add(g, loft([[-4.6, 3.1, 1.7, .6, 1.75], [-4.44, 3.1, 1.7, .6, 1.75]]), dark());
   for (const s of [-1, 1]) { const x = s * .82; add(g, cyl(.7, .48, 1.1, 12, true), mat('#23262b', { rough: .85, rim: .25, double: true }), [x, 1.75, -3.95], along); add(g, cyl(.5, .5, .06, 12), glow(), [x, 1.75, -4.3], along); add(g, new T.TorusGeometry(.7, .05, 5, 16), deep(), [x, 1.75, -3.4]); }
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = -14.6 + i * 1.5, w = [5.42, 5.04, 4.72, 4.36][i]; add(g, box(.12, .3, .7, .03), warm(), [s * w, 1.45, z], [0, s * -.2, 0]); }
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = -14.6 + i * 1.5, w = [5.55, 5.07, 4.62, 4.265][i]; add(g, box(.12, .3, .7, .03), warm(), [s * w, 1.45, z], [0, s * (i < 2 ? -.31 : -.235), 0]); }
 }
 
 // Each block of the ship: x0, x1, z0, z1. The last one is closed: the twin, on the other side of the hall, of what lies past the sealed door.
@@ -82,14 +82,14 @@ export function buildHull(root, lamp) {
   });
   // The body under the rooms, from the bow to the stern below the observatory, and a ridge along the roof
   add(g, loft([[-38.4, 8.2, 4.1, 1.2, 1.4], [-30, 9.4, 4.5, 1.3, 1.2], [-26, 12.6, 4.6, 1.3, 1.15], [-17, 12.6, 4.4, 1.3, 1.25], [-12, 9.4, 3.9, 1.1, 1.3], [-7.4, 7.2, 3.2, 1, 1.55], [-5, 5, 2.4, .8, 1.75]]), deep()); stern(g);
-  const top = FLOOR + TALL + .55; add(g, loft([[-39.2, 2.2, .5, .15, top - .1], [-36, 3.2, .9, .3, top], [-30, 3.2, .9, .3, top], [-26, 3.8, 1.2, .4, top + .1], [-19, 3.2, 1, .35, top], [-17, 2, .4, .15, top - .15]]), shell()); for (const z of [-34, -31, -28, -25, -22]) add(g, box(1.5, .1, 1.4, .03), dark(), [0, top + (z > -29 ? .68 : .46), z]);
+  const top = FLOOR + TALL + .55; add(g, loft([[-39.2, 2.2, .5, .15, top - .1], [-36, 3.2, .9, .3, top], [-30, 3.2, .9, .3, top], [-26, 3.8, 1.2, .4, top + .1], [-19, 3.2, 1, .35, top], [-17, 2, .4, .15, top - .15]]), shell()); for (const [z, y, lean] of [[-34, .46, 0], [-31, .46, 0], [-28, .595, -.062], [-25, .685, .029], [-22, .6, .029]]) add(g, box(1.5, .1, 1.4, .03), dark(), [0, top + y, z], [lean, 0, 0]);
   // Plates and small lights on the roof of the navigation room
   const flat = FLOOR + TALL + .62; for (const q of [-1, 1]) { for (const z of [-24.1, -22, -19.9, -18.3]) add(g, box(2.3, .012, .045, .003), dark(), [q * 3.95, flat, z]); add(g, box(.045, .012, 7.2, .003), dark(), [q * 4, flat, -21.1]); add(g, box(.7, .09, .5, .03), deep(), [q * 4.6, flat + .03, -20.9]); for (let i = 0; i < 3; i++) add(g, box(.56, .03, .06, .01), dark(), [q * 4.6, flat + .08, -21.05 + i * .15]); add(g, box(1.7, .03, .05, .01), glow(), [q * 3.95, flat, -17.42]); for (const z of [-19.1, -23]) add(g, cyl(.05, .07, .06, 8), warm(), [q * 3.05, flat + .02, z]); }
   // Wings: a long edge sweeping back from the bow, tips past the rooms, a fin on each, and the engines below
   for (const s of [-1, 1]) {
     const m = p => s < 0 ? p.map(([x, z]) => [-x, z]).reverse() : p; add(g, sheet(m([[3.6, -37.6], [5.2, -36.4], [15.4, -26.2], [15.4, -25.4], [3.6, -25.4]]), 1, true), shell(), [0, FLOOR - .72, 0]); add(g, sheet(m([[15.3, -26], [21.5, -18.2], [21.5, -15], [19.4, -15], [15.3, -17]]), .5, true), shell(), [0, FLOOR - .62, 0]);
     add(g, sheet(m([[17.4, -21.6], [20.6, -17.8], [20.6, -16.2], [17.4, -17]]), .56, true), deep(), [0, FLOOR - .62, 0]); add(g, box(.12, .12, 3, .03), glow(), [s * 21.55, FLOOR - .62, -16.6]);
-    add(g, sheet([[-24.6, 7.7], [-20.4, 11.6], [-17.6, 11.6], [-16.8, 7.7]], .36, false), shell(), [s * 13.6, 0, 0], [0, 0, 0]); add(g, sheet([[-19.6, 8.4], [-18.7, 11.1], [-17.8, 11.1], [-17.2, 8.4]], .44, false), deep(), [s * 13.6, 0, 0]); add(g, new T.IcosahedronGeometry(.1, 0), warm(), [s * 13.6, 11.8, -17.8]); engine(g, s);
+    add(g, sheet([[-24.6, 7.7], [-20.4, 11.6], [-17.6, 11.6], [-16.8, 7.7]], .36, false), shell(), [s * 13.6, 0, 0], [0, 0, 0]); add(g, sheet([[-19.6, 8.4], [-18.7, 11.1], [-17.8, 11.1], [-17.2, 8.4]], .44, false), deep(), [s * 13.6, 0, 0]); add(g, new T.IcosahedronGeometry(.1, 0), warm(), [s * 13.6, 11.7, -17.8]); engine(g, s);
     add(g, box(.08, .12, 7.4, .02), glow(), [s * 4.5, 1.7, -33.9]);
   }
   // Outer walls: bands along the top and bottom, posts at the corners. A band stops at the tunnel.

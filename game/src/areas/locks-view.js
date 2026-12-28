@@ -3,36 +3,35 @@ import { drawGust } from '../gustview.js';
 import { PLANTS } from '../ice/flora.js';
 import { heightAt } from '../ice/level.js';
 import { blade } from '../living.js';
-import { stele, words } from '../hollow/view.js';
+import { onStone, stele, words } from '../hollow/view.js';
 import { pondShader } from '../waterworks.js';
 import { CHASM, COLUMNS, GALLERY, GUSTS, LOCKS, NOTE, POOL, STEP, TAPS, VENT, columns, lockSolids, makeStair, stand } from './locks.js';
-import { T, add, bake, clamp, cyl, fallSheet, group, loft, mat, merge, PI, random, rock, slab, smooth, sound, sower, spread } from './view.js';
+import { T, add, bake, clamp, critter, cyl, fallSheet, group, loft, mat, merge, PI, random, rock, slab, smooth, sound, sower, spread } from './view.js';
 
 const M = () => ({ stone: mat('#5f6978', { rough: .9, rim: .25 }), cap: mat('#aab4c2', { rough: .9, rim: .25 }), dark: mat('#2b3342', { rough: 1, rim: 0 }), copper: mat('#a8745a', { rough: .45, metal: .4, rim: .3 }), ice: mat('#bfe4f7', { rough: .12, metal: .08, rim: .7, glow: .1 }), deep: mat('#7fbfe0', { rough: .15, metal: .08, rim: .5, glow: .12 }), rock: mat('#93a3b8', { rough: .9, rim: .3 }), glyph: mat('#ffb066', { glow: 1.1 }) });
 const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), fan = (n, f) => [...Array(n)].map((_, i) => f(i, i / n * PI * 2));
 const LENSLEAF = [
   [merge(fan(6, (i, a) => [blade(.36, .13), [Math.sin(a) * .05, 0, Math.cos(a) * .05], [.85 * Math.cos(a), 0, -.85 * Math.sin(a)]])), '#4d8f86', { double: true, rim: .4 }],
   [merge([[cyl(.014, .02, .34, 5), [0, .17, 0]], [new T.SphereGeometry(.13, 8, 3, 0, PI * 2, PI / 2, PI / 2), [0, .45, 0]]]), '#c96f8e', { double: true, rim: .35 }],
-  [ball(.095).translate(0, .46, 0), '#e6f8ff', { rough: .05, glow: .35, rim: .8 }],
+  [ball(.095).translate(0, .425, 0), '#e6f8ff', { rough: .05, glow: .35, rim: .8 }],
 ];
 function glassfin(g) {
   const skin = mat('#d4f0fb', { rough: .1, rim: .9, glow: .12 }), fin = mat('#a9dcf2', { rough: .2, rim: .6, double: true, glow: .1 }), body = group(g, [0, .1, 0]); add(body, loft([[-.24, .03, .05, .01], [-.05, .09, .15, .04], [.12, .08, .13, .035], [.23, .03, .04, .01]]), skin); add(body, ball(.032, 0), mat('#ff5a5a', { glow: 1.1 }), [0, .01, .1]).castShadow = false;
   const tail = group(body, [0, 0, -.22]); for (const s of [-1, 1]) add(tail, blade(.17, .07), fin, [0, 0, 0], [-PI / 2 + s * .6, 0, 0]); add(body, blade(.13, .08), fin, [0, .06, -.02], [-.7, 0, 0]); for (const s of [-1, 1]) { add(body, blade(.13, .05), fin, [s * .035, -.02, .06], [-1.2, 0, s * -1]); add(body, ball(.011, 0), mat('#22303f', { rough: .3 }), [s * .035, .025, .175]); }
-  return t => { tail.rotation.y = Math.sin(t * 7) * .5; body.rotation.y = Math.sin(t * 7 + 1) * .1; body.position.y = .1 + Math.sin(t * 1.7) * .015; };
+  return (t, v, s) => { const go = 1 - (s?.hang || 0) * .85; tail.rotation.y = Math.sin(t * 7) * .5 * go; body.rotation.y = Math.sin(t * 7 + 1) * .1 * go; body.position.y = .1 + Math.sin(t * 1.7) * .015; };
 }
 // tall: how high it stands
 function column(g, m, r, tall) { add(g, cyl(r * .96, r, tall, 9), m.ice, [0, tall / 2, 0]); add(g, cyl(r * .7, r * .75, tall + .02, 7), m.deep, [0, tall / 2, 0]); add(g, new T.TorusGeometry(r * .93, .07, 4, 9), m.deep, [0, tall - .03, 0], [PI / 2, 0, 0]); }
-function tap(g, m) { add(g, loft([[-.5, .5, .5, .1], [.75, .36, .36, .07]]), m.stone, [0, 0, 0], [-PI / 2, 0, 0]); add(g, cyl(.24, .28, .16, 8), m.copper, [0, .82, 0]); add(g, merge([[slab(.09, .05, .34, .01), [0, 0, -.06]], [slab(.09, .05, .22, .01), [.065, 0, .1], [0, -.75, 0]], [slab(.09, .05, .22, .01), [-.065, 0, .1], [0, .75, 0]]]), m.glyph, [0, .95, 0]); add(g, cyl(.03, .03, .4, 5), m.copper, [0, .5, .22], [PI / 2, 0, 0]); }
+function tap(g, m) { add(g, loft([[-.5, .5, .5, .1], [.75, .36, .36, .07]]), m.stone, [0, 0, 0], [-PI / 2, 0, 0]); add(g, cyl(.24, .28, .16, 8), m.copper, [0, .82, 0]); add(g, merge([[slab(.09, .05, .34, .01), [0, 0, -.06]], [slab(.09, .05, .22, .01), [.065, 0, .1], [0, -.75, 0]], [slab(.09, .05, .22, .01), [-.065, 0, .1], [0, .75, 0]]]), m.glyph, [0, .92, 0]); add(g, cyl(.03, .03, .4, 5), m.copper, [0, .5, .22], [PI / 2, 0, 0]); }
 const MODELS = {
   lensleaf(g) { for (const [geo, c, o] of LENSLEAF) add(g, geo, mat(c, o)); }, glassfin,
   icestair(g) { const m = M(); COLUMNS.forEach((c, i) => { const k = group(g, [(c.z) * .55, 0, -(c.x + 93.2) * .45]); column(k, m, .8, [3, 2, 1][i] * .8); add(k, cyl(1.05, 1.15, .25, 9), m.stone, [0, .05, 0]); }); },
   warmtap(g) { tap(g, M()); },
-  icenote(g) { stele(g, 'locks'); add(g, merge(words(818, 5, .82)), mat('#ffb066', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
+  icenote(g) { stele(g, 'locks'); add(g, merge(words(818, 5, .82)), mat('#ffb066', { glow: .9, double: true }), ...onStone(1.2)); },
 };
 
 export const locks = {
   land: LOCKS, name: 'The spring that never froze', hello: 'Something warm is still running under all this ice. Three columns stand at the far end, each one at its own height.', models: MODELS, far: 52,
-  places: { lensleaf: [2.85, 1.25, .9], glassfin: [2.9, .8, .7, { fly: .5 }], icestair: [3.05, 1.72, .17], warmtap: [1.6, 1.5, .4], icenote: [2.3, 1.88, .28] },
   reach: { icestair: 10, glassfin: 6, warmtap: 4 }, size: { icestair: [3, 3, 3], lensleaf: [.35, .3, .3], glassfin: [.3, .2, .2], warmtap: [.4, .6, .7], icenote: [.6, .7, .9], springvent: [.8, .7, 1] },
 
   build({ scene, world, saved, kit }) {
@@ -58,6 +57,7 @@ export const locks = {
     const fish = [...Array(7)].map((_, i) => { const g = group(scene, [0, 0, 0], 'glassfin'), pose = glassfin(g); g.scale.setScalar(1.3); return { g, pose, a: { id: 'glassfin', x: 0, y: 0, z: 0, on: true }, u: i * .9, r: 1 + (i % 4) * .6, s: (i % 2 ? 1 : -1) * (.35 + (i % 3) * .1), leap: 2 + i * 2.3, k: 1 }; });
     let k = state.open ? 1 : 0, told = false; const ends = { x: VENT.x, y: VENT.y + .7, z: VENT.z };
     return {
+      critters: fish.map(f => critter(f, f.a, f, { within: (x, z) => Math.hypot(x - POOL.x, z - POOL.z) < POOL.r })),
       state, save: () => state.save(), targets: [...TAPS.map(t => ({ id: 'warmtap', x: t.x, y: t.y + .95, z: t.z })), ...COLUMNS.map((c, i) => ({ id: 'icestair', get x() { return c.x + c.r * .8; }, get y() { return F + Math.min(1.6, cols[i].y); }, z: c.z })), { id: 'icenote', x: NOTE.x, y: NOTE.y + 1, z: NOTE.z }, ...sow.targets, ...fish.map(f => f.a)],
       waterAt: (x, z) => Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + .1 ? POOL.y : -99,
       uses: ({ me, ui, feel, store, kit }) => [
@@ -71,7 +71,7 @@ export const locks = {
       update(dt, { clock: t, wake }) {
         cols.forEach((q, i) => { const d = stand(state.at[i]) - q.y; if (Math.abs(d) > .001) { q.y += Math.sign(d) * Math.min(Math.abs(d), dt * 1.5); stock(q); } });
         k = clamp(k + (state.open ? dt / 6 : -1)); falls.update(dt, state.open); lid.position.y = .55 - smooth(0, .3, k) * .6; wide.visible = k > .1; wide.scale.setScalar(Math.max(.01, smooth(.1, 1, k))); late.forEach((g, i) => g.grow(smooth(.15 + i * .1, .75 + i * .1, k))); for (const q of [pool, wide]) q.material.uniforms.wake.value = wake;
-        for (const f of fish) { f.u += dt * f.s * (1 + .4 * Math.sin(t * .7 + f.r * 5)); if ((f.leap -= dt) < 0) { f.leap = 7 + Math.random() * 14; f.k = 0; sound.play('glassfin', { at: f.a, reach: 14 }); } f.k = Math.min(1, f.k + dt / 1.1); const up = Math.sin(f.k * PI), a = f.a; a.x = POOL.x + Math.sin(f.u) * f.r; a.z = POOL.z + Math.cos(f.u) * f.r; a.y = POOL.y - .42 + up * 1.25; f.g.position.set(a.x, a.y, a.z); f.g.rotation.set(f.k < 1 ? -Math.cos(f.k * PI) * .9 : 0, f.u + (f.s > 0 ? PI / 2 : -PI / 2), 0, 'YXZ'); f.pose(t + f.r * 9); }
+        for (const f of fish) { if (f.play) continue; f.u += dt * f.s * (1 + .4 * Math.sin(t * .7 + f.r * 5)); if ((f.leap -= dt) < 0) { f.leap = 7 + Math.random() * 14; f.k = 0; sound.play('glassfin', { at: f.a, reach: 14 }); } f.k = Math.min(1, f.k + dt / 1.1); const up = Math.sin(f.k * PI), a = f.a; a.x = POOL.x + Math.sin(f.u) * f.r; a.z = POOL.z + Math.cos(f.u) * f.r; a.y = POOL.y - .42 + up * 1.25; f.g.position.set(a.x, a.y, a.z); f.g.rotation.set(f.k < 1 ? -Math.cos(f.k * PI) * .9 : 0, f.u + (f.s > 0 ? PI / 2 : -PI / 2), 0, 'YXZ'); f.pose(t + f.r * 9); }
       },
     };
   },

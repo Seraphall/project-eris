@@ -4,7 +4,6 @@ import { land } from '../land.js';
 import { clamp, smooth } from '../level.js';
 import { sound } from '../sound.js';
 import { HYBRIDS, RARES } from '../station/climate.js';
-import { GROWN_PLACES } from '../station/entries.js';
 import { CROPS } from '../station/rules.js';
 import { plantOf } from '../station/tend.js';
 import { nest } from '../danger/beasts.js';
@@ -20,7 +19,7 @@ import { makeWild } from './wild.js';
 import { WORLDS } from './worlds.js';
 
 // A planet with its new animals, and what only grows in its greenhouse: how far the scanner reaches them, their tap areas, their places in the ecodome and their models
-export const enliven = p => { const w = WORLDS[p.id]; if (!w) return p; return { ...p, reach: { ...p.reach, ...w.reach }, size: { ...p.size, ...w.size }, dome: { ...p.dome, places: { ...p.dome.places, ...Object.fromEntries(Object.entries(w.dome).map(([id, [a, r, k, move]]) => [id, [a, r, k, ...(move ? [move] : [])]])), ...GROWN_PLACES[p.id] } }, modelOf: id => BEASTS[id] ? beastOf(id) : id === 'stingbell' ? { g: stingbell() } : HYBRIDS[id] || RARES[id] ? { g: plantOf(id) } : p.modelOf(id) }; };
+export const enliven = p => { const w = WORLDS[p.id]; if (!w) return p; return { ...p, reach: { ...p.reach, ...w.reach }, size: { ...p.size, ...w.size }, modelOf: id => BEASTS[id] ? beastOf(id) : id === 'stingbell' ? { g: stingbell() } : HYBRIDS[id] || RARES[id] ? { g: plantOf(id) } : p.modelOf(id) }; };
 // The danger of each world: what it says the first time, how near that is, and its sounds
 const DANGER = {
   forest: { id: 'stings', name: 'Stingbells', text: 'They felt ERIS running. The ones it walks past stay shut.', near: 4, sign: 'stingsign', goes: 'stinglash', far: 16 },

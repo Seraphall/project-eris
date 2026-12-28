@@ -29,11 +29,7 @@ export const city = {
   portraits: { Plant: '#bfe0d8', Animal: '#b9dcd9', 'Ancient machine': '#a5bfc0', 'Ancient writing': '#3f5660' },
   reach: { lanternkelp: 7, sluice: 5.5, skiff: 6.5, tidegauge: 6, waterlines: 6, worldgate: 7, seamouth: 6, welldoor: 8, shells: 5, asker: 5, rillotter: 6.5, gardenback: 7, lamplet: 6.5, threadfin: 8 },
   size: { lanternkelp: [.6, 2.6, .9], sluice: [.8, .7, 1.1], skiff: [2, .5, .6], tidegauge: [.6, 1.8, 1.6], waterlines: [1.6, 1.5, 1.4], worldgate: [2.2, 3.2, 2.2], seamouth: [2, .5, .8], welldoor: [1.8, 1.8, 1.7], lowstone: [.7, .8, 1], shells: [.7, 1, .9], asker: [.9, .9, 1.4], cleat: [.9, .4, .9], lightkey: [.5, .4, .6], vent: [.5, .4, .7], ear: [1, 1.3, 1.2], 'ear-shut': [1, 1.3, 1.2], 'old-ice': [1, 1.3, 1], 'old-ice-shut': [1, 1.3, 1], rillotter: [.45, .3, .3], tilecrab: [.35, .2, .2], gardenback: [1.2, .7, .9], lamplet: [.35, .25, .35], threadfin: [1, .5, .5] },
-  dome: { green: '#7fc4a8', places: {
-    lanternkelp: [0, 0, .32], sillbloom: [.5, .95, .7], tileweed: [2.2, .95, .8], cupcoral: [3.5, 1, .8], stairmoss: [5, 1.05, 1],
-    sluice: [1.2, 1.76, .28], skiff: [1.85, 1.74, .16], tidegauge: [2.5, 1.8, .2], waterlines: [3.1, 1.78, .19], worldgate: [3.7, 1.74, .12], seamouth: [4.3, 1.74, .17], welldoor: [4.85, 1.8, .16], lowstone: [5.35, 1.84, .4], shells: [5.8, 1.82, .34], asker: [.35, 1.78, .32],
-    gardenback: [0, 1.36, .28, { walk: .08 }], rillotter: [0, .62, .6, { walk: .22 }], tilecrab: [1.6, 1.3, .8], lamplet: [0, .7, 1, { fly: 1.3 }], threadfin: [.4, .95, .3, { fly: 1.6 }],
-  } },
+  dome: { green: '#7fc4a8' },
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. Most of this city is under water, for now.', complete: 'ERIS has met everything that lives in the city, and everything that was left on.', caught: 'Something in the water took hold of ERIS and set it down on dry ground.' },
 
   async build({ scene, saved, file, breathe }) {
@@ -94,7 +90,7 @@ export const city = {
             if (!ui.log.has('lowstone')) { sound.play('locked', { at: works.keyAt.light }); feel('confused', 2.6, .5); ui.tell('It turns, and turns back', kit.has('light') ? 'It wants to be turned a certain number of times. The stone beside it has the light of the scanner on it. Scan it.' : 'It wants to be turned a certain number of times. The stone beside it must have said how many, but nothing on it can be seen in this light.', { sec: 9 }); return; }
             sound.play('winddown', { at: works.keyAt.light, pitch: 1.6 }); unlocked('light', game);
           } },
-          ...listen('ear', EAR, { isOpen: () => well.has('sound'), onOpen() { unlocked('sound', game); } }, { kit, ui, feel, store }),
+          ...listen('ear', EAR, { isOpen: () => well.has('sound'), onOpen() { unlocked('sound', game); } }, game),
           { text: 'Melt the ice', only: 'old-ice', at: { x: ICE.x, y: ICE.y + 1.2, z: ICE.z }, r: 2.9, on: () => kit.has('heat') && !well.has('heat'), run() { sound.play('melt', { at: ICE }); unlocked('heat', game); } },
           { text: 'Try the ice', only: 'old-ice-shut', at: { x: ICE.x, y: ICE.y + 1.2, z: ICE.z }, r: 2.9, on: () => !kit.has('heat') && !well.has('heat'), run() { sound.play('knock', { at: ICE }); feel('confused', 2.6, .5); ui.tell('Old ice', 'It is the same blue ice as in Hoarfell, brought here on purpose and packed around a key. The sea has not melted it. It would take a steady heat, held close.', { sec: 9 }); } },
           { text: 'Open the vents', only: 'vent', at: works.ventAt, r: 2.2, on: () => !well.air && body.y > LEDGE.top - .5, run() { well.vent(); vents.on = true; sound.play('gust', { at: LEDGE }); sound.play('sluice', { at: LEDGE, pitch: 1.4 }); feel('happy', 2.6, .8); ui.tell('Rising air', 'The floor of the well breathes out. Open wings would ride it all the way to the pillar in the middle.', { sec: 8 }); } },

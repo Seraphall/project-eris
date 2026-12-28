@@ -2,8 +2,9 @@
 import { heightAt } from '../level.js';
 import { PLANTS, blade } from '../living.js';
 import { pondShader } from '../waterworks.js';
-import { listen } from '../listening.js';
-import { stele, words } from '../hollow/view.js';
+import { listen, shine } from '../listening.js';
+import { ringing } from '../hearing.js';
+import { onStone, stele, words } from '../hollow/view.js';
 import { DAM, GATE, GORGE, HEAD, LAKE, POOL, STONE, WALLS, WHEELS, door, gorgeSolids, makeFalls, panels } from './gorge.js';
 import { T, add, bake, clamp, cyl, fallSheet, flitter, group, loft, mat, merge, notched, PI, plants, rock, slab, smooth, sound, sower, spread, wheel } from './view.js';
 
@@ -27,12 +28,11 @@ const MODELS = {
   cliffcup(g) { for (const [geo, c, o] of CLIFFCUP) add(g, geo, mat(c, o)); }, wren,
   firstdam(g) { const m = M(); add(g, slab(5, 3, 1, .08), m.stone, [0, 1.5, 0]); add(g, slab(5.2, .3, 1.2, .05), m.cap, [0, 3, 0]); add(g, slab(1.5, 1.2, .7, .05), m.cap, [-1.5, .6, .7]); add(g, slab(1.5, 1.6, .7, .05), m.cap, [1.5, .8, .7]); falling(g, m, 1.1, 2.9, .75).position.x = 0; for (const x of [-1.6, 0, 1.6]) add(g, slab(.5, .3, 1.1, .04), m.stone, [x, 2.9, .4]); },
   fallwheel(g) { wheel(g, { x: 0, y: 0, z: 0 }, M(), PIPES()[0]); },
-  damnote(g) { stele(g, 'gorge'); add(g, merge(words(212, 5, .82)), mat('#ffe2a8', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
+  damnote(g) { stele(g, 'gorge'); add(g, merge(words(212, 5, .82)), mat('#ffe2a8', { glow: .9, double: true }), ...onStone(1.2)); },
 };
 
 export const gorge = {
   land: GORGE, name: 'The old headwater', hello: 'So this is where the river used to come from. The wall at the far end is older than anything in the valley.', models: MODELS,
-  places: { cliffcup: [4.15, 1.05, .8], wren: [1.1, .7, 1, { fly: 1.45 }], firstdam: [2.1, 1.35, .15], fallwheel: [3.05, 1.75, .3], damnote: [.95, 1.95, .3] },
   reach: { firstdam: 14, wren: 7, fallwheel: 5 }, size: { firstdam: [3, 4, 3], fallwheel: [.6, .5, .9], damnote: [.6, .7, .9], wren: [.3, .25, .2], cliffcup: [.4, .4, .3], headgate: [.7, .6, 1] },
 
   build({ scene, world, saved, at }) {
@@ -54,10 +54,10 @@ export const gorge = {
     const wheels = WHEELS.map((w, i) => { const { g, spin } = wheel(scene, { x: DX + w.x, y: DY + w.y, z: DZ + w.z }, m, pipes[i]); return { g, spin, a: falls.wheels[i] * 1.6, at: { id: 'fallwheel', x: DX + w.x, y: DY + w.y + 1.05, z: DZ + w.z } }; });
     // --- On top: the headgate and the writing
     const head = group(scene, P(HEAD.x, HEAD.y, HEAD.z)); add(head, cyl(.55, .75, 1, 8), m.stone, [0, .4, 0]); add(head, cyl(.62, .62, .12, 8), m.cap, [0, .95, 0]); const capstan = group(head, [0, 1.15, 0]); add(capstan, cyl(.2, .3, .5, 8), pipes[0]); for (let i = 0; i < 4; i++) add(capstan, slab(1.7, .09, .1, .02), pipes[0], [0, .1, 0], [0, i * PI / 4, 0]); let lift = falls.open ? 1 : 0;
-    const note = group(still, P(STONE.x, STONE.y, STONE.z)); stele(note, 'gorge'); add(note, merge(words(212, 5, .82)), mat('#ffe2a8', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]);
+    const note = group(still, P(STONE.x, STONE.y, STONE.z)); stele(note, 'gorge'); add(note, merge(words(212, 5, .82)), mat('#ffe2a8', { glow: .9, double: true }), ...onStone(1.2));
     // --- The door in the pass
     const frame = group(still, [GATE.x, GATE.y, GATE.z]); frame.rotation.y = GATE.yaw; for (const s of [-1, 1]) add(frame, slab(.7, GATE.tall + 1, 1.5, .08), m.stone, [s * (GATE.wide + .15), GATE.tall / 2 - .2, 0]); add(frame, slab(GATE.wide * 2 + 1.6, .6, 1.8, .08), m.cap, [0, GATE.tall + .3, 0]);
-    const gate = group(scene, [GATE.x, GATE.y, GATE.z]), rings = mat('#35d9b0', { glow: .7, id: 'gorgedoor' }); gate.rotation.y = GATE.yaw; add(gate, slab(GATE.wide * 2, GATE.tall + .3, .4, .05), m.cap, [0, GATE.tall / 2, .1]); for (const r of [.3, .6, .9]) add(gate, new T.TorusGeometry(r, .04, 4, 22), rings, [0, 1.75, .31]); add(gate, new T.OctahedronGeometry(.1, 0), rings, [0, 1.75, .32]); let ajar = falls.door ? 1 : 0; door.off = falls.door;
+    const gate = group(scene, [GATE.x, GATE.y, GATE.z]), rings = [0, 1, 2].map(i => mat('#35d9b0', { glow: .7, id: `gorgedoor${i}` })); gate.rotation.y = GATE.yaw; add(gate, slab(GATE.wide * 2, GATE.tall + .3, .4, .05), m.cap, [0, GATE.tall / 2, .1]); [.9, .6, .3].forEach((r, i) => add(gate, new T.TorusGeometry(r, .04, 4, 22), rings[i], [0, 1.75, .31])); add(gate, new T.OctahedronGeometry(.1, 0), rings[2], [0, 1.75, .32]); let ajar = falls.door ? 1 : 0; door.off = falls.door;
     bake(still);
     // --- Water: the lake behind the dam, always, and the pool in front of it once the headgate is open
     const lake = add(scene, new T.PlaneGeometry(24, 13).rotateX(-PI / 2), pondShader(), [0, LAKE.y, LAKE.z - 5.4]), pool = add(scene, new T.CircleGeometry(POOL.r + .4, 30).rotateX(-PI / 2), pondShader(), [POOL.x, POOL.y, POOL.z]), run = add(scene, new T.PlaneGeometry(2.6, 7.4).rotateX(-PI / 2), pondShader(), [0, GORGE.y + .05, -91.2]); let full = falls.open ? 1 : 0;
@@ -73,17 +73,17 @@ export const gorge = {
     const settle = () => { for (const s of spouts) s.fall.set(!falls.open && falls.wheels[s.i] === s.j); flood.set(falls.open); }; settle();
     const top = { x: DX + HEAD.x, y: DY + HEAD.y + 1.1, z: DZ + HEAD.z };
     return {
-      falls, targets, save: () => falls.save(),
+      critters: wrens.map(w => w.critter), falls, targets, save: () => falls.save(),
       waterAt: (x, z) => z < DZ - 2.6 && Math.abs(x) < 12 && z > -112 ? LAKE.y : full > .2 && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r ? pool.position.y : -99,
-      uses: ({ me, ui, feel, kit, store }) => [
-        ...listen('gorge-door', GATE, { out: .32, up: 1.75, isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its note', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, { kit, ui, feel, store }),
+      uses: (game, { me, ui, feel, store } = game) => [
+        ...listen('gorge-door', GATE, { out: .32, up: 1.75, wide: .9, isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its tune', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, game),
         ...wheels.map((w, i) => ({ text: 'Turn the wheel', at: w.at, r: 1.9, on: () => !!me.deployed && !falls.open, run() { falls.turn(i); sound.play('gate', { at: w.at }); sound.play('splash', { wait: .5, hard: .7 }); } })),
         { text: 'Open the headgate', only: 'headgate', at: top, r: 2.4, on: () => !!me.deployed && !falls.open, run() { falls.open = true; sound.play('raise', { at: top }); sound.play('healed', { wait: .8 }); feel('love', 6, 1.2); ui.tell('The river has its old bed back', 'All of the lake\'s spare water goes down the middle now, and the walls are dry. Down below, something green has been waiting for this.', { sec: 11 }); store(); } },
       ],
       goal: ({ ui, every }) => falls.open ? ui.log.has('damnote') ? '' : ['Look around on top of the first dam.', () => every('damnote')] : ['Climb the first dam. Water on a wall leaves nothing to hold.', () => [top]],
       update(dt, { clock: t, body, wake }) {
         for (const s of spouts) s.fall.update(dt, !falls.open && falls.wheels[s.i] === s.j); flood.update(dt, falls.open); wheels.forEach((w, i) => { w.a += (falls.wheels[i] * 1.6 - w.a) * (1 - Math.exp(-dt * 4)); w.spin.rotation.y = w.a * 2; });
-        ajar = clamp(ajar + (falls.door ? dt / 2.6 : -1)); door.off = ajar > .7; gate.position.y = GATE.y - smooth(.1, 1, ajar) * (GATE.tall + .5); gate.visible = ajar < 1; rings.emissiveIntensity = falls.door ? 2 : .55 + .25 * Math.sin(t * 1.7);
+        const ring = ringing(GATE, dt); if (ring === null || !falls.door) ajar = clamp(ajar + (falls.door ? dt / 2.6 : -1)); door.off = ajar > .7; gate.position.y = GATE.y - smooth(.1, 1, ajar) * (GATE.tall + .5); gate.visible = ajar < 1; shine(rings, ring, falls.door, t);
         lift = clamp(lift + (falls.open ? dt / 2.5 : -1)); capstan.rotation.y = smooth(0, 1, lift) * 7; full = clamp(full + (falls.open ? dt / 9 : -1)); pool.visible = full > 0; pool.position.y = POOL.y - (1 - smooth(0, 1, full)) * .8; run.visible = full > .12; for (const q of [lake, pool, run]) q.material.uniforms.wake.value = wake;
         for (const b of banks) b.on = full > .8; const k = smooth(.25, 1, full); green.forEach((g, i) => g.grow(smooth(i * .1, .7 + i * .1, k))); scrub.grow(1 - k * .75); for (const w of wrens) w.update(dt, t, body);
         const d = Math.hypot(body.x - DX, body.z - DZ); sound.loop('outflow', d < 40 ? 1 - smooth(6, 40, d) : 0);

@@ -9,15 +9,15 @@ import { inArea, joinRise, plain } from './area.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 
-// Adds an area to a planet. area: { land: from its rules, models: { id: g => pose }, places: for the ecodome, reach, size, build(env) }.
+// Adds an area to a planet. area: { land: from its rules, models: { id: g => pose }, reach, size, build(env) }.
 // build() gets what a planet's build() gets, and `at`, what that returned. It returns { targets, uses(game), step(dt, game), update(dt, game), goal(game), save(), waterAt(x, z), rise(body): air that lifts a glider }.
 // goal is only asked for while ERIS is inside, and update only runs while ERIS is close enough to see it.
 export const expand = (planet, area, rise = planet.land.rise) => ({
-  ...planet, reach: { ...planet.reach, ...area.reach }, size: { ...planet.size, ...area.size }, dome: { ...planet.dome, places: { ...planet.dome.places, ...area.places } }, modelOf: id => { if (!area.models[id]) return planet.modelOf(id); const g = new T.Group(); return { g, pose: area.models[id](g) || undefined }; },
+  ...planet, reach: { ...planet.reach, ...area.reach }, size: { ...planet.size, ...area.size }, modelOf: id => { if (!area.models[id]) return planet.modelOf(id); const g = new T.Group(); return { g, pose: area.models[id](g) || undefined }; },
   async build(env) {
     const at = await planet.build(env); await env.breathe(); const root = group(env.scene, [0, 0, 0], area.land.id), a = area.build({ ...env, scene: root, world: env.scene, at, saved: plain(env.saved.area) }), was = { uses: at.uses, save: at.save, goal: at.goal, step: at.step, scenery: at.scenery, waterAt: at.waterAt };
     if (a.rise) joinRise(planet.land, rise, a.rise);
-    at.targets.push(...a.targets); if (at.life && a.animals) at.life.all.push(...a.animals); let seen = !!plain(env.saved.area).seen;
+    at.targets.push(...a.targets); if (at.life && a.animals) at.life.all.push(...a.animals); at.critters = [...(at.critters || []), ...(a.critters || [])]; let seen = !!plain(env.saved.area).seen;
     return Object.assign(at, {
       area: a, uses: game => [...was.uses.call(at, game), ...a.uses(game)], save: () => ({ ...was.save.call(at), area: { ...a.save(), seen } }), goal: game => game.ui && inArea(area.land, game.body) && a.goal(game) || was.goal.call(at, game),
       step(dt, game) { was.step.call(at, dt, game); a.step?.(dt, game); if (!seen && inArea(area.land, game.body, -2)) { seen = true; game.ui.tell(area.name, area.hello, { kind: 'New area', sec: 9 }); game.feel('surprised', 3, .4); game.store(); } },
@@ -79,12 +79,15 @@ export function spread(n, seed, make) { const rnd = random(seed), out = []; for 
 // A small animal that keeps moving between places. perches: [x, y, z, yaw?]. It flies in an arc and leaves when ERIS comes too close.
 export function flitter(parent, id, build, perches, { size = 1, seed = 1, shy = 2.4, speed = 5, high = 1.2, rest = [3, 8] } = {}) {
   const rnd = random(seed * 31), g = group(parent, [0, 0, 0], id), pose = build(g), a = { id, x: 0, y: 0, z: 0, on: true }; g.scale.setScalar(size); let at = Math.floor(rnd() * perches.length), to = at, k = 1, wait = rnd() * 5, yaw = 0, len = 1; [a.x, a.y, a.z] = perches[at];
-  return { target: a, g, update(dt, t, body, up = true) {
+  const me = { target: a, g, update(dt, t, body, up = true) {
+    if (me.play) return;
     wait -= dt; const P = perches[at], close = Math.hypot(P[0] - body.x, P[2] - body.z) < shy && Math.abs(P[1] - body.y) < 2.5 && Math.hypot(body.vx, body.vz) > 1.8; if (k >= 1 && (wait < 0 || close)) { let next = at; for (let i = 0; i < 6 && (next === at || close && Math.hypot(perches[next][0] - body.x, perches[next][2] - body.z) < shy + 1); i++) next = Math.floor(rnd() * perches.length); to = next; k = to === at ? 1 : 0; wait = rest[0] + rnd() * (rest[1] - rest[0]); const Q = perches[to]; len = Math.hypot(Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]) || 1; if (k === 0 && rnd() < .5) sound.play(id, { at: a, reach: 14 }); }
     if (k < 1) { k = Math.min(1, k + dt * speed / len); const Q = perches[to], q = smooth(0, 1, k); a.x = P[0] + (Q[0] - P[0]) * q; a.z = P[2] + (Q[2] - P[2]) * q; a.y = P[1] + (Q[1] - P[1]) * q + Math.sin(k * PI) * high; yaw = Math.atan2(Q[0] - P[0], Q[2] - P[2]); if (k >= 1) at = to; } else { [a.x, a.y, a.z] = perches[at]; if (perches[at][3] != null) yaw = perches[at][3]; }
     g.visible = a.on = up; g.position.set(a.x, a.y, a.z); g.rotation.y += Math.atan2(Math.sin(yaw - g.rotation.y), Math.cos(yaw - g.rotation.y)) * Math.min(1, dt * 7); pose(t + seed * 3, k < 1 ? 1 : 0, { fly: k < 1 ? 1 : 0, walked: t });
-  } };
+  } }; me.critter = Object.defineProperty(critter(me, a, { g, pose }), 'on', { get: () => a.on && k >= 1 }); return me;
 }
+// What a scene of acts/stage.js needs to know to borrow one of these animals. mover: whatever its view moves, which stops while `play` is set. more: the ways it can be moved, such as ride(seconds) for the round it flies.
+export const critter = (mover, target, { g, pose } = mover, more = {}) => Object.defineProperty({ id: target.id, g, pose, target, critter: true, seed: 0, size: g.scale.x, ...more }, 'play', { get: () => mover.play, set: q => { mover.play = q; } });
 // Turns something slowly toward an angle
 export const ease = (from, to, dt, rate = 5) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * (1 - Math.exp(-dt * rate));
 export { T, ERIS, mat, shader, add, group, loft, cyl, PI, bake, merge, random, clamp, smooth, sound, tint };

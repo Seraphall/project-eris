@@ -18,7 +18,7 @@ import { FLOOR, roomAt } from './rooms.js';
 const { group } = ERIS, el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, logOf = (save, p) => Array.isArray(save[p.id]?.log) ? save[p.id].log : [];
 // Just outside the frost window, and which way the camera looks from there
-const LOOK = { from: new T.Vector3(PANE.x, FLOOR + (PANE.y0 + PANE.y1) / 2, PANE.z + .3), turn: new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI - .35, 0)) };
+const LOOK = { from: new T.Vector3(PANE.x, FLOOR + (PANE.y0 + PANE.y1) / 2, PANE.z + .05), turn: new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI - .35, 0)) };
 
 // One of them on its own, for the pictures in the log. id: its entry. Works or not, like the real one.
 const BARE = { beds: [null], dials: [{ light: 1, water: 1, warmth: 1 }], grown: () => 0 }, MODELS = { listenhorn: (g, on) => buildHorn(g).update(0, 0, on, false), frostwindow: buildWindow, glasstank: (g, on) => buildTank(g, [], () => null).update(0, 0, on, false), planter: g => buildPlanter(g, BARE).update(0, 0, true) };
@@ -30,7 +30,7 @@ export function makeToys({ root, file, saved, grounds, shot, power }) {
   const spot = id => ({ id: FIXTURES[id]?.entry || id, x: (FIXTURES[id] || PLANTER).x, y: FLOOR + (FIXTURES[id] || PLANTER).y, z: (FIXTURES[id] || PLANTER).z, room: { horn: 'archive', window: 'bay' }[id] || 'dome' }), at = { horn: spot('horn'), window: spot('window'), tank: spot('tank'), planter: spot('planter') };
   const stand = (id, yaw) => { const g = group(root, [at[id].x, FLOOR, at[id].z], id); g.rotation.y = yaw; return g; }, seen = PLANETS.flatMap(p => logOf(file, p).map(id => ({ p, id }))).filter(q => byId[q.id]), inward = id => Math.atan2(-at[id].x, -10.4 - at[id].z);
   const plants = seen.filter(q => byId[q.id].kind === 'Plant').map(q => q.id);
-  const horn = buildHorn(stand('horn', Math.PI / 2)), frost = buildFrost(root, { saved: saved.frost, seen: () => plants, still: calm, sound, onChange: () => game.store(), onLeave() { game.store(); document.querySelector('#view').focus({ preventScroll: true }); } }), tank = buildTank(stand('tank', inward('tank')), Object.keys(FISH).filter(id => seen.some(q => q.id === id)), id => grounds[FISH[id][0]].modelOf(id));
+  const horn = buildHorn(stand('horn', FIXTURES.horn.yaw)), frost = buildFrost(root, { saved: saved.frost, seen: () => plants, still: calm, sound, onChange: () => game.store(), onLeave() { game.store(); document.querySelector('#view').focus({ preventScroll: true }); } }), tank = buildTank(stand('tank', inward('tank')), Object.keys(FISH).filter(id => seen.some(q => q.id === id)), id => grounds[FISH[id][0]].modelOf(id));
   let game = null, fixed = null, planter = null, playing = '', near = 0;
 
   // --- The listening horn: the music of the worlds ERIS has been to, and the voices of the animals in the log

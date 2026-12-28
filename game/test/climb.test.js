@@ -94,3 +94,27 @@ test('with its hands full ERIS catches no edge and holds no wall, and says so', 
     field([box(0, -3, 2, 2, 2.2)]); const edge = Object.assign(body(0, -.6, false), { laden }); press(edge, IN); go(edge, IN, 1, b => b.grip); assert.equal(!!edge.grip, !laden); assert.equal(edge.refused, laden);
   }
 });
+
+// Walking off the top of a wall
+const top = (x, z, y, climber = true) => Object.assign(body(x, z, climber), { y });
+test('walking or running off the top of a climbing wall, ERIS swings down onto it and goes on down', () => {
+  for (const v of [.8, 1.5, 4.6]) {
+    field([box(0, -3, 2, 2, 6, { climb: true })]); const b = top(0, -3, 6), off = { x: 0, z: v }; let far = -9; go(b, off, 6, q => { far = Math.max(far, q.z); return q.grip; }); assert.ok(b.grip?.mount && b.grip.nz > .9, `at ${v}`); assert.ok(far < -.6 && b.y > 5.9, 'right at the edge');
+    let last = b.y; go(b, off, .8, q => { assert.ok(q.y <= last + 1e-6 && last - q.y < .12, 'smoothly'); last = q.y; }); assert.ok(b.grip?.wall && !b.grip.mount); assert.ok(b.y < 6 - HANG + .02); go(b, OUT, 5); assert.ok(b.grounded && b.y < .01 && b.landed < 1);
+  }
+});
+test('round trunks and yawed walls work the same, and letting go of the stick hangs there', () => {
+  field([trunk(0, -3, 1.2, 6, { climb: 'free' })]); const b = top(.3, -3, 6, false); go(b, { x: 2, z: 1 }, 3, q => q.grip); go(b, REST, 2); assert.ok(b.grip?.wall && Math.abs(b.y - 6 + HANG) < .02); assert.ok(Math.abs(Math.hypot(b.x, b.z + 3) - 1.44) < .02);
+  field([box(0, -3, 2, 2, 6, { climb: true, yaw: .7 })]); const c = top(0, -3, 6); go(c, { x: 2, z: 2 }, 4, q => q.grip); go(c, REST, 1); assert.ok(c.grip?.wall && c.grip.nx > .6);
+});
+test('it steps, jumps or falls off as before where there is nothing to swing onto', () => {
+  const off = (s, o = {}, wish = OUT, rest = []) => { field([s, ...rest]); const b = Object.assign(top(0, -2, s.y1), o); let held = false; go(b, wish, 1.4, q => { held ||= !!q.grip; }); return held; }, wall = (y1, o = {}) => box(0, -3, 2, 2, y1, { climb: true, ...o });
+  assert.ok(off(wall(6))); assert.ok(!off(wall(6), { climber: false }), 'no grips'); assert.ok(!off(wall(6), { laden: true }), 'hands full'); assert.ok(!off(wall(1.3)), 'a low step'); assert.ok(!off(wall(6, { climb: false })), 'no notches'); assert.ok(!off(wall(6, { holds: () => false })), 'under running water'); assert.ok(!off(wall(6), {}, OUT, [box(0, -.6, 2, .4, 5.8)]), 'a step right below');
+  field([wall(6)]); const b = top(0, -1.4, 6); press(b, OUT); let held = false; go(b, OUT, 1, q => { held ||= !!q.grip; }); assert.ok(!held && b.z > 0, 'a jump still leaps off');
+});
+test('seen through its eyes, a stick that is still held forward does not climb right back up', () => {
+  field([box(0, -3, 2, 2, 6, { climb: true })]); const b = top(0, -1.5, 6); go(b, OUT, 2, q => q.grip); b.grip.hush = true; go(b, IN, 2); assert.ok(b.grip?.wall && b.y < 6 - HANG + .02, 'waits'); go(b, REST, .1); go(b, IN, 1); assert.ok(b.grounded && Math.abs(b.y - 6) < .02);
+});
+test('while swinging down the hands stay on the edge', () => {
+  field([box(0, -3, 2, 2, 6, { climb: true })]); const b = top(0, -1.5, 6), l = makeLimbs(); go(b, OUT, 2, q => q.grip); go(b, REST, .6, q => { const [right, left] = l.step(q, q.y, DT).spots; if (q.grip.mount) for (const h of [right, left]) assert.ok(Math.abs(h.y - 6.045) < .01); });
+});

@@ -81,7 +81,7 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
           el('p', { className: wrong.length > 2 ? 'sign bad' : wrong.length ? 'sign' : 'sign well', textContent: c.hybrid ? 'It grows the same in any climate.' : wrong.length ? wrong.join(' ') : ripe ? 'It is thriving. This is the climate it likes best.' : 'This is the climate it likes best.' }), climate(i),
           ...(ripe ? [el('div', { className: 'pair' }, ...(w ? [button('Harvest', take(i, () => took(station.pick(i))))] : []), ...(c.rare ? [] : [button(`Lift ${LIFTED} seedlings`, take(i, () => { station.lift(i); sound.play('dig'); }))]))] : [bar(() => station.grown(i))])); return li;
       });
-      const p = station.pair, cross = p ? [button(`Cross the ${names(p.a)} and the ${names(p.b)}`, () => { if (station.cross()) onCross?.(p); }, !p.free), ...(p.free ? [] : [el('p', { className: 'note', textContent: `Bed ${p.room + 1} has to be empty for what grows from it.` })])] : []; if (p) cross[0].className = 'main';
+      const p = station.pair, cross = p ? [button(`Cross the ${names(p.a)} and the ${names(p.b)}`, () => { if (station.cross()) onCross?.(p); }, !p.free), el('p', { className: 'note', textContent: `This uses up both plants.${p.free ? '' : ` Bed ${p.room + 1} has to be empty for what grows from them.`}` })] : []; if (p) cross[0].className = 'main';
       return [...(one || !offered().length ? [el('p', { className: 'note', textContent: one ? 'One bed, for a plant from any world.' : 'Nothing to plant yet. Plants outside have seeds and juice.' })] : []), ...cross, el('ul', { className: 'rows' }, ...beds), ...carried([...TREATS, 'fibre', 'resin', 'cane', 'salt', 'silk', 'strut', 'wax', 'lace', 'rubber', 'lacquer', ...SEEDLINGS, ...FINDS])];
     },
     bay() {
@@ -98,7 +98,7 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   };
   VIEWS.planter = VIEWS.greenhouse;
   // The workbench's title and tabs stay where they are, so its page scrolls. On the other screens everything does.
-  const scroller = () => kind === 'workshop' ? body : box;
+  const scroller = () => kind === 'workshop' || getComputedStyle(body).overflowY === 'auto' ? body : box;       // on a big screen every page has a place of its own to scroll in
   function bench(on) {
     tabs.hidden = !on; box.classList.toggle('tabbed', on); body.classList.toggle('page', on); if (on) { body.setAttribute('role', 'tabpanel'); body.setAttribute('aria-labelledby', `tab-${tab}`); } else { body.removeAttribute('role'); body.removeAttribute('aria-labelledby'); }
   }

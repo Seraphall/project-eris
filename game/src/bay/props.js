@@ -9,36 +9,84 @@ const AMBER = () => mat('#f0a040', { rough: .15, glow: .35, rim: .6 }), BRONZE =
 export const STICKS = [.55, 1, 1.45], TILES = ['round', 'pointed', 'flat'];       // for the splint: how long the three are, next to the leg. For the crab: the shapes of the three tiles
 
 // P(x, y, z): a place on the animal, from -1 to 1 along each side of the box around it. s: half of its smallest side
+// on(o, x, y, z): puts o on the animal's skin where it is seen from that side, and on the part of it that moves there. sink: metres into it. Returns the way the skin faces there
+// Each returns { move(c, dt, t): what it looks like. c.share, c.at: how far all of it is, and in steps, both eased, work(c, w): what ERIS's hands do }
+//   work returns one or two places for the hands: { o: what they go to, up: the way that faces, in robot space, to: how far off its middle, in robot space, gap: metres over it, curl, pace, tool: always the right hand }.
+//   A hand that has nothing to do rests on the animal. w: { p: how far the button has taken it, kick: 1 when it was just pressed, and back to 0, turn: how the animal has turned, t }
+const OVER = [0, .85, -.5], DOWN = [0, .95, -.2], GRIP = [.6, .7, .35], FIST = [1, 1.1, .6], beat = k => Math.sin(Math.min(1, 1 - k) * PI);       // from above and from ERIS's side. How fingers close around something, and a push there and back again
+const grow = (m, on, dt, speed = 7) => { m.userData.k = lerp(m.userData.k ?? +on, +on, 1 - Math.exp(-(dt || 9) * speed)); m.scale.setScalar(Math.max(.001, m.userData.k * (m.userData.size || 1))); m.visible = m.userData.k > .01; };       // comes and goes without a jump
+const point = (g, p) => group(g, p, 'work'), pair = (a, b, more) => [{ o: a, ...more }, { o: b, ...more }];
+// A roll of something that goes round and round a leg. at: the middle of it, r: how wide
+const wrapped = ({ g, s, limb }) => {
+  const r = Math.max(s * .2, .028), q = group(g, limb(.72), 'wrap'); q.quaternion.copy(limb.turn); const cloth = add(q, cyl(r, r * .92, r * 2.4, 9), mat('#e8d3a0', { rough: .95, rim: .3 })), mark = add(q, ball(r * .5, 0), mat('#c4574a', { rough: .8 }), [-r * .8, 0, 0]), roll = point(q, [0, 0, 0]), holds = point(g, limb(.15));
+  return { move(c) { const k = c ? c.share : 0; cloth.scale.set(k > .01 ? 1 : .001, Math.max(.001, k), k > .01 ? 1 : .001); cloth.position.y = r * 1.2 * (1 - k); mark.scale.setScalar(Math.max(.001, 1 - k * 2.2)); const a = k * PI * 9; roll.position.set(Math.cos(a) * r * 1.5, r * (1.2 - 2.4 * k), Math.sin(a) * r * 1.5); }, work: (c, { p }) => [{ o: roll, up: [0, 1, -.2], gap: .012 + (1 - p) * .05, tool: true, pace: 14, curl: GRIP }, { o: holds, up: OVER, gap: .004 }] };
+};
+// A splint beside a leg: the stick first, then two bands around it. The pieces are put there by ERIS, see `pieces` in care-view.js
+const splint = ({ g, s, limb, long }) => { const q = group(g, limb(.5), 'splint'), r = Math.max(s * .07, .011); q.quaternion.copy(limb.turn); const stick = add(q, cyl(r, r, long * 1.05, 5), WOOD(), [-r * 3.4, 0, 0]), bands = [.24, -.24].map(y => add(q, ring(r * 3.6, r * .8, 9), mat('#e8674f', { rough: .9 }), [-r * .8, long * y, 0], [PI / 2, 0, 0])); return { pieces: [stick, ...bands], move() {}, work: () => [] }; };
 const BUILD = {
   // Lumps of ice along both wings, which let go one after another
-  thawgoose({ g, P, s }) { const lumps = [[-.5, .1], [-.2, .3], [.15, .2], [-.3, -.1], [0, .05]].flatMap(([z, y], i) => [-1, 1].map(q => ({ i, m: add(g, box(s * .2, s * .24, s * .32, s * .04), ICE(), P(q * .5, y - .3, z), [.4 * i, .3 * q, .5 * q]) }))); return c => { const k = c ? c.share * 5.5 : 0; for (const { i, m } of lumps) m.scale.setScalar(Math.min(1, Math.max(.001, i + 1 - k))); }; },
-  resin({ g, P, W }) {
-    const blobs = [-1, 1].map(q => { const b = group(g, P(q * .55, .1, .1)); for (const [x, y, z, r] of [[0, 0, 0, .05], [q * .05, -.01, .035, .035], [-q * .03, .01, -.04, .04], [q * .02, -.02, -.07, .025]]) add(b, ball(r, 0), AMBER(), [x, y, z]).scale.y = .7; add(b, cyl(.006, .012, .12, 5), AMBER(), [q * .04, -.05, 0], [0, 0, q * .7]); return b; });
-    return c => { const at = c ? c.step + c.fill * .7 : 0; blobs.forEach((b, i) => b.scale.setScalar(Math.max(.001, 1 - Math.max(0, Math.min(1, at - i))))); void W; };
+  thawgoose({ g, on, s, P }) {
+    const lumps = [[-.75, .2], [-.4, .5], [.1, .4], [-.55, .1], [-.1, .1]].flatMap(([z, y], i) => [-1, 1].map(q => { const m = box(s * .16, s * .19, s * .26, s * .03), o = add(g, m, ICE(), [0, 0, 0], [.4 * i, .3 * q, .5 * q]); on(o, q * .9, y, z, s * .03); return { i, m: o }; })), at = point(g, [0, 0, 0]); on(at, 0, .3, -.35);
+    return { move(c, dt) { const k = c ? c.share * 5.4 : 0; for (const { i, m } of lumps) grow(m, i + .5 > k, dt); }, work: (c, { p }) => [{ o: at, up: DOWN, to: [-.07, 0, 0], gap: .18 - p * .13, tool: true }] };
   },
-  grate({ g, P, L }) { const q = group(g, P(.42, -.93, .5)), w = L * .16; add(q, ring(w, w * .16, 8), BRONZE(), [0, 0, 0], [PI / 2, 0, PI / 8]); for (let i = -2; i <= 2; i++) add(q, box(w * .12, w * .12, w * 1.9 * Math.cos(i * .45), .005), BRONZE(), [i * w * .4, 0, 0]); const y = q.position.y; return c => { const k = c ? c.share : 0; q.position.y = y + k * w * .9; q.rotation.z = k * .5; }; },
-  cut({ g, P, s }) { const q = group(g, P(.35, -.72, .5)), w = s * .28; const cloth = add(q, cyl(w, w * .9, w * 1.3, 8), mat('#e8d3a0', { rough: .95, rim: .3 }), [0, 0, 0]), mark = add(q, ball(w * .5, 0), mat('#c4574a', { rough: .8 }), [0, 0, w * .7]); return c => { const k = c ? c.share : 0; cloth.scale.set(k ? 1 : .001, Math.max(.001, k), k ? 1 : .001); mark.scale.setScalar(k > .4 ? .001 : 1); }; },
-  paw(o) { return BUILD.cut(o); },
-  ring({ g, P, s }) { const q = group(g, P(0, -.12, .98)); add(q, ring(s * .36, s * .1, 10), BRONZE()); for (const a of [0, 2.1, 4.2]) add(q, box(s * .1, s * .22, s * .1, .005), BRONZE(), [Math.cos(a) * s * .45, Math.sin(a) * s * .45, 0], [0, 0, a - PI / 2]); const z = q.position.z; return c => { const k = c ? c.share : 0; q.rotation.z = k * 9; q.position.z = z + k * s * .5; }; },
-  dazzle() { return () => {}; },
-  tear({ g, P, W }) { const q = group(g, P(.1, .9, .42)), gap = add(q, new T.ConeGeometry(W * .22, W * .5, 3), mat('#1f2a3a', { rough: 1 }), [0, 0, 0], [-1.05, 0, 0]); gap.scale.z = .3; return c => { gap.scale.x = Math.max(.02, 1 - (c ? c.share : 0)); }; },
-  salt({ g, P, s }) { const bits = [[0, -.3, .95], [.4, -.1, .8], [-.4, 0, .8], [.1, .2, .75], [-.2, -.6, .85], [.3, -.65, .8]].map(([x, y, z], i) => add(g, ball(s * (.26 + (i % 3) * .06), 0), SALT(), P(x, y, z), [i, i * 2, 0])); return c => { const at = c ? c.step * 2 : 0; bits.forEach((b, i) => { b.visible = i >= at; }); }; },
-  crust({ g, P, s, head }) { const q = group(g, head || P(0, .5, .8)), bits = [-1, 1].map(k => add(q, ball(s * .13, 0), SALT(), [k * s * .3, s * .16, s * .42], [1, k, 0])); return c => { const at = c ? c.step + c.fill * .6 : 0; bits.forEach((b, i) => b.scale.setScalar(Math.max(.001, 1 - Math.max(0, Math.min(1, at - i))))); }; },
-  hum() { return () => {}; },
-  leg({ g, P, s, H }) { const q = group(g, P(.62, -.62, -.35)); q.rotation.z = -.12; const stick = add(q, cyl(s * .06, s * .06, H * .42, 5), WOOD()), bands = [-.1, .1].map(y => add(q, ring(s * .1, s * .035, 8), mat('#e8674f', { rough: .9 }), [0, H * y, 0], [PI / 2, 0, 0])); return c => { const n = c ? c.step : 0; stick.visible = n > 0; bands.forEach((b, i) => { b.visible = n > i + 1; }); }; },
-  fall(o) { return BUILD.leg({ ...o, P: (x, y, z) => o.P(x, y, -z + .1) }); },
-  cold({ g, P, W }) { const glow = add(g, ball(W * .1, 1), mat('#ffb04a', { glow: 2.2 }), P(0, .1, .1)); glow.castShadow = false; return (c, dt, t) => { glow.scale.setScalar(.15 + (c ? c.share : 0) * 1.1 + Math.sin(t * 5) * .04); }; },
-  paws({ g, P, s }) { const cubes = [[-.4, .55], [.4, .55], [-.4, -.5], [.4, -.5]].map(([x, z], i) => add(g, box(s * .34, s * .3, s * .4, .01), ICE(), P(x, -.88, z), [0, i, 0])); return c => { const k = c ? c.share * 4 : 0; cubes.forEach((b, i) => b.scale.setScalar(Math.max(.001, 1 - Math.max(0, Math.min(1, k - i))))); }; },
-  singe({ g, P, s }) { const spot = add(g, ball(s * .5, 1), mat('#2c2320', { rough: 1, rim: .1 }), P(0, .5, -.25)); spot.scale.set(1, .5, 1.2); const puffs = [0, 1, 2].map(() => { const m = add(g, ball(s * .1, 0), mat('#cfc8c4', { rough: 1 })); m.castShadow = false; return m; }), at = P(0, .75, -.25); return (c, dt, t) => { const k = c ? c.share : 0; spot.scale.set(1 - k * .75, .5 - k * .3, 1.2 - k * .9); puffs.forEach((p, i) => { const u = (t * .5 + i / 3) % 1; p.position.set(at[0] + Math.sin(u * 5 + i) * s * .15, at[1] + u * s * 1.2, at[2]); p.scale.setScalar(Math.max(.001, Math.sin(u * PI) * (1 - k))); }); }; },
-  // It floats: `lift` is how high, and the tether hangs from it to a peg in the ground
-  tether({ g, P, size }, prop) { prop.lift = .85; const at = P(0, -.7, -.5), line = add(g, cyl(.008, .008, 1, 4), mat('#e9dca0', { rough: .8, glow: .2 }), at), peg = add(g, cyl(.03, .05, .14, 6), BRONZE()); return (c, dt, t) => { const k = c ? c.share : 0; prop.lift = lerp(.85, 0, k) + (1 - k) * Math.sin(t * 1.6) * .05; const n = Math.max(.02, prop.lift / size); line.scale.y = n; line.position.y = at[1] - n / 2; peg.position.set(at[0], at[1] - n, at[2]); }; },
-  stones({ g, P, s }) { const set = [[.62, .5, 0], [-.62, .5, 0], [0, .62, -.6]].map(([x, y, z], i) => add(g, new T.DodecahedronGeometry(s * .3, 0), mat('#7f74a8', { rough: .7, rim: .4 }), P(x, y, z), [i, i, 0])), done = new Set(); return c => { if (c && c.step > (set.step || 0) && !c.sore) { done.add(set.want); set.step = c.step; } if (c) set.want = c.want; set.forEach((m, i) => { m.visible = c?.done || done.has(i); }); }; },
-  tile({ g, P, W, H, L }) {
-    const roof = []; g.traverse(o => { if (o.isMesh && o.material?.uniforms === undefined && /c4704e|e2a07a/i.test(o.material?.color?.getHexString?.() || '')) roof.push(o); }); const mine = [-.6, 0, .6].map((z, i) => add(g, new T.CylinderGeometry(W * .38, W * .42, L * .3, 7, 1, false, -PI / 2, PI), mat('#c4704e', { rough: .85, rim: .25 }), P(0, -.05, z), [PI / 2, 0, 0])); mine.forEach(m => m.scale.set(1, 1, .72)); void H;
-    return Object.assign(c => { const n = c ? c.step : 0; mine.forEach((m, i) => { m.visible = i < n; }); roof.forEach(m => { m.visible = false; }); }, { free() { roof.forEach(m => { m.visible = true; }); } });
+  // Lumps of resin on each wing. A press pulls a little of it off
+  resin({ g, on }) {
+    const lumps = [-1, 1].map(q => { const b = group(g, [0, 0, 0]); for (const [x, y, z, r] of [[0, 0, 0, .026], [q * .026, -.004, .018, .018], [-q * .018, .004, -.02, .02], [q * .01, -.008, -.036, .014]]) add(b, ball(r, 0), AMBER(), [x, y, z]).scale.y = .7; on(b, q * .62, .4, .1); return b; }), k = [1, 1];
+    return { move(c) { const at = c ? c.at : 0; lumps.forEach((b, i) => { k[i] = Math.min(1, Math.max(.001, 1 - (at - i))); b.scale.setScalar(k[i]); }); }, work: (c, { kick }) => { const i = Math.min(1, c.step); return [{ o: lumps[i], up: OVER, gap: (c.calm ? .008 : .07) + beat(kick) * .09, curl: c.calm ? [.7, .8, .5] : undefined }]; } };
   },
-  boom() { return () => {}; },
+  // A drain grate around one foot
+  grate({ g, P, L }) {
+    const q = group(g, P(-.45, -.93, .32)), w = L * .1; add(q, ring(w, w * .16, 8), BRONZE(), [0, 0, 0], [PI / 2, 0, PI / 8]); for (let i = -2; i <= 2; i++) add(q, box(w * .12, w * .12, w * 1.9 * Math.cos(i * .45), .005), BRONZE(), [i * w * .4, 0, 0]); const y = q.position.y, ends = [-1, 1].map(i => point(q, [i * w, 0, w * .35])); let up = 0;
+    return { focus: q, move(c, dt) { up = c ? c.share : 0; q.position.y = y + up * w * 1.2; q.rotation.x = up * .25; }, work: (c, { kick }) => pair(...ends, { up: OVER, to: [0, beat(kick) * .035, 0], gap: c.calm || kick > 0 ? 0 : .035, curl: GRIP }) };
+  },
+  cut: wrapped, paw: wrapped,
+  // A lamp's ring that is stuck on a nose. It is turned with both hands, which let go and take hold again
+  ring({ g, P, s }) {
+    const q = group(g, P(0, -.12, .94)), r = s * .36; add(q, ring(r, s * .1, 10), BRONZE()); for (const a of [0, 2.1, 4.2]) add(q, box(s * .1, s * .22, s * .1, .005), BRONZE(), [Math.cos(a) * s * .45, Math.sin(a) * s * .45, 0], [0, 0, a - PI / 2]); const z = q.position.z, hub = group(g, P(0, -.12, .94)), ends = [0, 1].map(() => point(hub, [0, 0, 0]));
+    return { focus: q, move(c) { const k = c ? c.share : 0, turn = k * 12; q.rotation.z = turn; hub.position.z = q.position.z = z + k * k * s * .7; const back = (turn / 1.2) % 1, a = (back < .75 ? back / .75 : (1 - back) / .25) * 1.2 - .6; ends.forEach((o, i) => o.position.set(Math.cos(a + i * PI) * r * 1.1, Math.sin(a + i * PI) * r * 1.1, 0)); }, work: (c, { p }) => pair(...ends, { up: [0, .6, -.6], gap: .035 - p * .03, curl: GRIP, pace: 15 }) };
+  },
+  dazzle() { return { move() {} }; },
+  // A tear in the cap. Both hands press its two sides together
+  tear({ g, on, W, P }) {
+    const gap = add(g, new T.ConeGeometry(W * .16, W * .55, 3), mat('#1f2a3a', { rough: 1 }), [0, 0, 0]); gap.scale.z = .25; on(gap, -.15, .8, .55, .004); const mid = group(g, P(-.05, .72, .3)), ends = [-1, 1].map(i => point(mid, [i * W * .2, 0, 0]));
+    return { focus: mid, move(c) { gap.scale.x = Math.max(.02, 1 - (c ? c.share : 0)); }, work: (c, { p }) => ends.map((o, i) => ({ o, up: [0, .8, -.4], to: [0, 0, 0], apart: .075 - p * .06, gap: .004 })) };
+  },
+  // Salt over the opening of a shell. Every round that is answered loosens two pieces, and they drop off
+  salt({ g, on, s }) {
+    const bits = [[0, -.35], [.42, -.1], [-.42, 0], [.15, .25], [-.28, -.65], [.3, -.6]].map(([x, y], i) => { const o = add(g, ball(s * (.2 + (i % 3) * .05), 0), SALT(), [0, 0, 0], [i, i * 2, 0]); on(o, x, y, 1, s * .05, true); return { o, y: o.position.y, z: o.position.z, k: 0 }; }), shell = point(g, [0, 0, 0]); on(shell, 0, .8, -.15);
+    return { move(c, dt) { const at = c ? c.step * 2 : 0; bits.forEach((b, i) => { if (i < at) b.k = Math.min(1, b.k + (dt || 0) * 1.7); b.o.position.set(b.o.position.x, b.y - b.k * b.k * s * 1.2, b.z + b.k * s * .5); b.o.scale.setScalar(Math.max(.001, 1 - b.k ** 3)); }); }, work: (c, { kick }) => [{ o: shell, up: OVER, gap: c.mine ? .075 - Math.min(1, beat(kick) * 1.4) * .072 : .12, curl: FIST, pace: kick ? 34 : 11, tool: true }] };
+  },
+  // Salt over both eyes. Every press wipes one of them a bit further
+  crust({ g, on, s, head }) {
+    const bits = [-1, 1].map(k => { const o = add(g, ball(s * .13, 0), SALT(), [0, 0, 0], [1, k, 0]); o.position.set(head[0] + k * s * .24, head[1] + s * .16, head[2] + s * .28); on.part(o, 'head'); return o; }); void on;
+    return { focus: bits[0], move(c) { const at = c ? c.at : 0; bits.forEach((b, i) => b.scale.setScalar(Math.max(.001, 1 - Math.max(0, Math.min(1, at - i))))); }, work: (c, { kick }) => [{ o: bits[Math.min(1, c.step)], up: OVER, to: [Math.sin((1 - kick) * PI * 4) * .04 * kick, 0, 0], gap: c.calm || kick > 0 ? 0 : .08, pace: kick ? 20 : 11 }] };
+  },
+  hum: ears,
+  leg: splint, fall: splint,
+  // Both hands around something that is nearly out
+  cold({ g, P, W }) { const glow = add(g, ball(W * .1, 1), mat('#ffb04a', { glow: 2.2 }), P(0, .1, .1)), mid = point(g, P(0, .05, .2)); glow.castShadow = false; return { focus: mid, move(c, dt, t) { glow.scale.setScalar(.15 + (c ? c.share : 0) * 1.1 + Math.sin((t || 0) * 5) * .04); }, work: (c, { p }) => [0, 1].map(() => ({ o: mid, up: [0, .5, 0], out: true, apart: .23 - p * .13, gap: 0, curl: [.35, .4, .2] })) }; },
+  paws({ g, s, feet, P }) { const cubes = feet.map((p, i) => { const o = add(g, box(s * .34, s * .3, s * .4, .01), ICE(), p, [0, i, 0]); o.userData.size = 1; return o; }), spots = cubes.map((_, i) => point(g, P([-.5, .5][i % 2], .2, i < 2 ? .35 : -.3))); return { move(c, dt) { const k = c ? c.share * 4 : 0; cubes.forEach((b, i) => { const left = 1 - Math.max(0, Math.min(1, k - i)); b.scale.setScalar(Math.max(.001, left)); }); }, work: (c, { p }) => [{ o: spots[Math.min(3, Math.floor(c.share * 4))], up: DOWN, gap: .17 - p * .14, tool: true }] }; },
+  singe({ g, on, s, P }) {
+    const spot = add(g, ball(s * .42, 1), mat('#2c2320', { rough: 1, rim: .1 })); on(spot, -.1, .9, -.35, s * .12); const at = spot.position.toArray(), puffs = [0, 1, 2].map(() => { const m = add(g, ball(s * .1, 0), mat('#cfc8c4', { rough: 1 })); m.castShadow = false; return m; }); void P;
+    return { focus: spot, move(c, dt, t = 0) { const k = c ? c.share : 0; spot.scale.set(1 - k * .75, .35 - k * .2, 1.2 - k * .9); puffs.forEach((p, i) => { const u = (t * .5 + i / 3) % 1; p.position.set(at[0] + Math.sin(u * 5 + i) * s * .15, at[1] + u * s * 1.2, at[2]); p.scale.setScalar(Math.max(.001, Math.sin(u * PI) * (1 - k))); }); }, work: (c, { p }) => [{ o: spot, up: DOWN, gap: .17 - p * .13, tool: true }] };
+  },
+  // It floats: `lift` is how high, and the tether hangs from it to a peg in the ground. ERIS takes it in hand over hand
+  tether({ g, P, size }, prop) {
+    prop.lift = .85; const at = P(0, -.7, -.5), line = add(g, cyl(.008, .008, 1, 4), mat('#e9dca0', { rough: .8, glow: .2 }), at), peg = add(g, cyl(.03, .05, .14, 6), BRONZE()), ends = [0, 1].map(() => point(g, at)); let run = 0;
+    return { focus: line, move(c, dt, t = 0) {
+      const k = c ? c.share : 0; prop.lift = lerp(.85, 0, k) + (1 - k) * Math.sin(t * 1.6) * .05; const n = Math.max(.02, prop.lift / size); line.scale.y = n; line.position.y = at[1] - n / 2; peg.position.set(at[0], at[1] - n, at[2]); run += (k * 7 - run) * Math.min(1, (dt || 9) * 8);
+      ends.forEach((o, i) => { const u = (run + i / 2) % 1, y = u < .5 ? lerp(.42, .2, u * 2) : lerp(.2, .42, u * 2 - 1), high = Math.max(.12, prop.lift * y * 1.6); o.position.y = at[1] - n + Math.min(high, prop.lift) / size; o.userData.off = u < .5 ? 0 : Math.sin((u - .5) * 2 * PI) * .05; });
+    }, work: (c, { p }) => ends.map(o => ({ o, up: [0, .25, -1], gap: o.userData.off || 0, to: [0, -p * .05, 0], curl: FIST, pace: 14 })) };
+  },
+  stones({ g, on, s }) { const pieces = [[-.62, .6, 0], [.62, .6, 0], [0, .7, -.6]].map(([x, y, z], i) => { const o = add(g, new T.DodecahedronGeometry(s * .3, 0), mat('#7f74a8', { rough: .7, rim: .4 }), [0, 0, 0], [i, i, 0]); on(o, -x, y, z, -s * .08); return o; }); return { pieces, pick: c => c.was, move() {}, work: () => [] }; },
+  tile({ g, P, W, L }) {
+    const roof = []; g.traverse(o => { if (o.isMesh && o.material?.uniforms === undefined && /c4704e|e2a07a/i.test(o.material?.color?.getHexString?.() || '')) roof.push(o); }); const pieces = [-.6, 0, .6].map(z => { const m = add(g, new T.CylinderGeometry(W * .38, W * .42, L * .3, 7, 1, false, -PI / 2, PI), mat('#c4704e', { rough: .85, rim: .25 }), P(0, -.05, z), [PI / 2, 0, 0]); m.userData.flat = .72; return m; });
+    return { pieces, move() { roof.forEach(m => { m.visible = false; }); }, work: () => [], free() { roof.forEach(m => { m.visible = true; }); } };
+  },
 };
+// Both hands over its ears, or where they would be
+function ears({ g, head, P, s }) { const mid = point(g, head || P(0, .3, .55)); return { focus: mid, move() {}, work: (c, { down }) => [0, 1].map(() => ({ o: mid, up: [0, .5, 0], out: true, apart: down ? s * .62 : s * .62 + .13, gap: 0, curl: [.25, .3, .2], pace: 16 })) }; }
+Object.assign(BUILD, { foamgull: ears });
 // What is on each spot that ERIS strokes. s: half the animal's height, in metres. shade: how much it stands out, 0 to 1
 const SPOTS = {
   dry: (g, s, shade) => { const c = new T.Color('#8a5a3c').lerp(new T.Color('#f6ead2'), shade); add(g, ball(s * .3, 0), mat('#' + c.getHexString(), { rough: 1, rim: .1 })).scale.set(1, .8, .35); },
@@ -56,10 +104,27 @@ const TOOLS = {
 };
 export function buildTool(scene, id) { const g = group(scene, [0, 0, 0], 'tool'); TOOLS[id]?.(g); g.traverse(o => { o.castShadow = false; }); return g; }
 
-// a: the animal, see nursed.js. Returns { set(care or null, dt, t), lift: metres it floats, free() }
+// a: the animal, see nursed.js. Returns { set(care or null, dt, t), lift: metres it floats, focus: what ERIS looks at, or null, work and pieces: see BUILD, free(): takes it off, fade(dt): the same a little at a time, returns whether it is gone }
 export function buildProp(a) {
-  const { g, size, trouble } = a, at = g.position.clone(), turn = g.rotation.clone(); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); a.lying.lean(false); a.lying.pose(.4); g.updateMatrixWorld(true); const { root } = a.lying, down = root.position.y;       // built while it lies there straight
-  const b = new T.Box3().setFromObject(g).translate(new T.Vector3(0, -down, 0)), c = b.getCenter(new T.Vector3()), h = b.getSize(new T.Vector3()).multiplyScalar(.5), P = (x, y, z) => [c.x + h.x * x, c.y + h.y * y, c.z + h.z * z], q = g.getObjectByName('head')?.getWorldPosition(new T.Vector3()); if (q) q.y -= down; a.lying.lean(true); g.updateMatrixWorld(true); const real = new T.Box3().setFromObject(g); a.half = real.getSize(new T.Vector3()).multiplyScalar(size / 2); a.mid = real.getCenter(new T.Vector3()).multiplyScalar(size);
-  const holder = group(root, [0, 0, 0], 'trouble'), prop = { lift: 0 }, make = BUILD[trouble.id], move = make?.({ g: holder, P, W: h.x * 2, H: h.y * 2, L: h.z * 2, s: Math.min(h.x, h.y, h.z), size, head: q && [q.x, q.y, q.z], model: g }, prop); g.position.copy(at); g.rotation.copy(turn); g.scale.setScalar(size); holder.traverse(o => { if (o.isMesh) o.castShadow = false; });
-  prop.set = (care, dt, t) => move?.(care, dt, t); prop.free = () => { move?.free?.(); holder.removeFromParent(); }; prop.set(null, 0, 0); return prop;
+  const { g, size, trouble } = a, at = g.position.clone(), turn = g.rotation.clone(); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); a.lying.lean(false); for (let i = 0; i < 90; i++) a.lying.pose(.4, { laid: 1 }); g.updateMatrixWorld(true); const { root, leg } = a.lying, down = root.position.y;       // built while it lies there straight
+  const b = new T.Box3().setFromObject(g).translate(new T.Vector3(0, -down, 0)), c = b.getCenter(new T.Vector3()), h = b.getSize(new T.Vector3()).multiplyScalar(.5), P = (x, y, z) => [c.x + h.x * x, c.y + h.y * y, c.z + h.z * z], q = g.getObjectByName('head')?.getWorldPosition(new T.Vector3()), skin = []; if (q) q.y -= down; g.traverse(o => { if (o.isMesh) skin.push(o); });
+  const holder = group(root, [0, 0, 0], 'trouble'), stuck = [holder], ray = new T.Raycaster(), out = new T.Vector3(), mid = new T.Vector3(); ray.layers.enableAll();
+  const cling = (o, part) => { if (!part) return; let k = part; for (; k !== root; k = k.parent) if (Math.abs(k.scale.x - k.scale.y) + Math.abs(k.scale.y - k.scale.z) > .01) return; part.attach(o); stuck.push(o); };       // what is stretched would stretch it too
+  const on = (o, x, y, z, sink = 0, loose = false) => {
+    // toward its middle, or lower down, because a long neck puts the middle of the box over the animal's back
+    let hit; holder.updateMatrixWorld(true); for (const drop of [0, .3, .5, .7, .85]) { mid.set(...P(0, y * .25 - drop, z * .7)); out.set(...P(x, y - drop, z)).sub(mid).normalize(); mid.y += down; ray.set(mid.clone().addScaledVector(out, 9), out.clone().negate()); hit = ray.intersectObjects(skin, false)[0]; if (hit) break; }
+    const up = hit?.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : out.clone(); if (up.dot(out) < 0) up.negate();
+    if (hit) o.position.copy(holder.worldToLocal(hit.point.clone())).addScaledVector(up, -sink); else o.position.set(...P(x * .6, y * .6, z * .6)); o.updateMatrixWorld(true); if (hit && !loose) cling(o, hit.object.parent); return up;
+  };
+  on.part = (o, name) => { holder.updateMatrixWorld(true); cling(o, g.getObjectByName(name)); };
+  // A leg that is held out: a place along it, from 0 at the body to 1 at the foot, and how it is turned
+  let limb = null, long = h.y; if (leg) { const own = new T.Box3(), inv = leg.matrixWorld.clone().invert(); leg.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); own.union(m.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, m.matrixWorld))); } }); const { x, z } = own.getCenter(new T.Vector3()); long = own.max.y - own.min.y; limb = k => holder.worldToLocal(leg.localToWorld(new T.Vector3(x, lerp(own.max.y, own.min.y, k), z))).toArray(); limb.turn = leg.getWorldQuaternion(new T.Quaternion()); }
+  const feet = [[-.4, .55], [.4, .55], [-.4, -.5], [.4, -.5]].map(([x, z], i) => { const l = a.lying.legs?.[i]; if (!l) return P(x, -.85, z); const p = new T.Box3().setFromObject(l.o).getCenter(new T.Vector3()); return [p.x, p.y - down, p.z]; });
+  a.lying.lean(true); g.updateMatrixWorld(true); const real = new T.Box3().setFromObject(g); a.half = real.getSize(new T.Vector3()).multiplyScalar(size / 2); a.mid = real.getCenter(new T.Vector3()).multiplyScalar(size); a.lying.lean(false); g.updateMatrixWorld(true);
+  const prop = { lift: 0, focus: null, work: null, pieces: null }, make = BUILD[trouble.id || trouble.animal], it = make?.({ g: holder, P, on, limb, long, feet, W: h.x * 2, H: h.y * 2, L: h.z * 2, s: Math.min(h.x, h.y, h.z), size, head: q && [q.x, q.y, q.z], model: g }, prop); if (it) for (const k of ['focus', 'work', 'pieces', 'pick']) if (it[k]) prop[k] = it[k];
+  a.lying.lean(true); g.position.copy(at); g.rotation.copy(turn); g.scale.setScalar(size); for (const o of stuck) o.traverse(m => { if (m.isMesh) m.castShadow = false; }); for (const m of prop.pieces || []) m.visible = false;
+  // What the hands have done is seen a little after it, also when a step starts again
+  let share = 0, step = 0, left = 1; const sizes = stuck.map(o => o.scale.x);
+  prop.set = (care, dt, t) => { const k = dt ? 1 - Math.exp(-dt * 7) : 1; if (care) { share += (care.share - share) * k; step += (care.step + (care.done ? 0 : care.fill) - step) * k; } else share = step = 0; it?.move(care && Object.assign(Object.create(care, { share: { value: share }, at: { value: step } })), dt, t); };
+  prop.free = () => { it?.free?.(); for (const o of stuck) o.removeFromParent(); }; prop.fade = dt => { left = Math.max(0, left - dt * 2); stuck.forEach((o, i) => { if (o !== holder) o.scale.setScalar(Math.max(.001, sizes[i] * left)); else for (const m of holder.children) { m.userData.full ??= m.scale.clone(); m.scale.copy(m.userData.full).multiplyScalar(Math.max(.001, left)); } }); if (!left) prop.free(); return !left; }; prop.set(null, 0, 0); return prop;
 }

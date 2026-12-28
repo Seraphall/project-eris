@@ -22,7 +22,7 @@ const BUILD = {
     const neck = group(body, [0, .14, .42]); add(neck, loft([[0, .2, .26, .07], [.6, .13, .15, .04]]), hide, [0, 0, 0], [-1.02, 0, 0]);
     const head = group(neck, [0, .52, .32], 'head'); add(head, loft([[-.12, .14, .15, .05, .02], [.04, .18, .19, .06, .01], [.3, .1, .1, .04, -.04]]), hide); add(head, loft([[.27, .105, .09, .03, -.04], [.34, .08, .06, .02, -.04]]), dark);
     for (const s of [-1, 1]) {
-      add(head, ball(.026, 0), dark, [s * .09, .05, .09]); add(head, blade(.2, .055), hide, [s * .09, .06, -.05], [-.4, 0, s * -1.25]);
+      add(head, ball(.026, 0), dark, [s * .09, .05, .09]); add(head, blade(.2, .055), hide, [s * .066, .055, -.05], [-.4, 0, s * -1.25]);
       const rod = (len, x, y, z, rx, rz) => [blade(len, .026), [x, y, z], [rx, 0, rz]]; add(head, merge([rod(.4, s * .05, .08, -.03, -.35, s * -.5), rod(.34, s * .22, .4, -.16, -.1, s * .25), rod(.24, s * .14, .27, -.1, .5, s * -.2), rod(.2, s * .2, .39, -.15, -.5, s * -1), rod(.17, s * .18, .55, -.18, .5, s * -.5)]), horn);
     }
     const legs = [[-.12, .33], [.12, .33], [-.12, -.36], [.12, -.36]].map(([x, z]) => { const l = group(g, [x, .88, z]); add(l, loft([[0, .13, .17, .05], [.4, .07, .08, .02], [.8, .055, .06, .02]]), hide, [0, 0, 0], [PI / 2, 0, 0]); add(l, cyl(.036, .046, .08, 5), dark, [0, -.84, 0]); return l; });
@@ -43,20 +43,21 @@ const BUILD = {
   duskwing(g) {
     const fuzz = mat('#d8cbe8', { rough: .9, rim: .5 }), wing = mat('#8f86c4', { rough: .6, glow: .25, double: true }), pale = mat('#cfe8ff', { rough: .5, glow: .6, double: true }), tri = (pts, m, h) => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); q.computeVertexNormals(); return add(h, q, m); };
     add(g, loft([[-.17, .02, .02, .006], [-.06, .062, .062, .018], [.05, .075, .07, .02], [.12, .05, .05, .015]]), fuzz); for (const s of [-1, 1]) add(g, blade(.13, .018), pale, [s * .02, .025, .1], [.9, 0, s * -.5]);
-    const wings = [-1, 1].map(s => { const h = group(g); tri([0, 0, .08, s * .33, .01, .17, s * .3, .01, -.03, 0, 0, .08, s * .3, .01, -.03, 0, 0, -.04], wing, h); tri([0, 0, 0, s * .27, .005, -.04, s * .16, 0, -.25, 0, 0, 0, s * .16, 0, -.25, 0, 0, -.09], wing, h); tri([s * .17, .014, .1, s * .235, .014, .055, s * .17, .014, .01, s * .17, .014, .1, s * .17, .014, .01, s * .11, .014, .055], pale, h); tri([s * .14, .01, -.07, s * .18, .01, -.12, s * .13, .01, -.16], pale, h); return { h, s }; });
-    return (t, v, q) => { for (const { h, s } of wings) h.rotation.z = s * (q?.treat ? .7 + Math.sin(t * 2.2) * .4 : .2 + Math.sin(t * (q?.busy ? 17 : 9)) * .75); };
+    const wings = [-1, 1].map(s => { const h = group(g); tri([0, 0, .08, s * .33, .01, .17, s * .3, .01, -.03, 0, 0, .08, s * .3, .01, -.03, 0, 0, -.04], wing, h); tri([0, 0, 0, s * .27, .005, -.04, s * .16, 0, -.25, 0, 0, 0, s * .16, 0, -.25, 0, 0, -.09], wing, h); tri([s * .17, .0085, .1, s * .235, .0105, .055, s * .17, .0085, .01, s * .17, .0085, .1, s * .17, .0085, .01, s * .11, .0065, .055], pale, h); tri([s * .14, .006, -.07, s * .18, .0065, -.12, s * .13, .005, -.16], pale, h); return { h, s }; });
+    return (t, v, q) => { for (const { h, s } of wings) h.rotation.z = s * (q?.laid ? (q.treat ? .42 : .28) + Math.sin(t * (q.treat ? 3 : 1.7)) * .13 : q?.fold ? .2 + q.fold * 1.25 : q?.treat ? .7 + Math.sin(t * 2.2) * .4 : .2 + Math.sin(t * (q?.busy ? 17 : 9)) * .75); };
   },
   hushowl(g) {
     const down = mat('#6d7694', { rough: .9, rim: .6 }), pale = mat('#dfe6f5', { rough: .85, rim: .4 }), eye = mat('#ffd98a', { glow: 1.1 }), dark = mat('#1b2033', { rough: .5 }), body = group(g, [0, .06, 0]);
     add(body, loft([[0, .22, .2, .07], [.2, .36, .32, .11], [.42, .32, .28, .1]]), down, [0, 0, 0], [-PI / 2, 0, 0]); add(body, loft([[.04, .16, .06, .02], [.2, .26, .08, .03], [.36, .2, .06, .02]]), pale, [0, 0, .13], [-PI / 2, 0, 0]);
     const head = group(body, [0, .5, 0], 'head'); add(head, ball(.2), down).scale.set(1.12, .85, .95); add(head, cyl(.11, .12, .05, 8), pale, [-.085, .01, .15], [PI / 2, 0, -.1]); add(head, cyl(.11, .12, .05, 8), pale, [.085, .01, .15], [PI / 2, 0, .1]); for (const s of [-1, 1]) { add(head, cyl(.055, .055, .03, 8), eye, [s * .085, .015, .18], [PI / 2, 0, 0]); add(head, ball(.026, 0), dark, [s * .085, .015, .2]); add(head, blade(.17, .05), down, [s * .12, .11, 0], [0, 0, s * -.45]); } add(head, blade(.07, .025), dark, [0, 0, .2], [2.7, 0, 0]);
+    const lid = group(head, [.085, .015, .186]); add(lid, cyl(.064, .064, .04, 8), down, [0, 0, 0], [PI / 2, 0, 0]);
     const wings = [-1, 1].map(s => { const w = group(body, [s * .16, .38, 0]); add(w, loft([[-.13, .5, .03, .01], [.13, .62, .05, .02]]), down, [s * .28, 0, 0]); add(w, merge([0, 1, 2, 3].map(i => [box(.12, .02, .24, .01), [s * (.12 + i * .13), -.005, -.22 - (i % 2) * .03]])), pale); return { w, s }; });
     for (const s of [-1, 1]) add(body, cyl(.02, .035, .07, 4), eye, [s * .07, -.02, .05]); condense(g);
-    return (t, v, s) => { const f = s?.air || 0; for (const { w, s: d } of wings) { w.rotation.z = f ? d * (Math.sin(t * 6.5) * .55 + .1) : d * -1.42; w.rotation.y = f ? 0 : d * .25; } body.rotation.x = f * .95; head.rotation.x = -f * .85; head.rotation.y = f ? 0 : Math.round(Math.sin(t * .55) * 2) * .55; body.position.y = .06 + (f ? 0 : Math.sin(t * 1.6) * .006); };
+    return (t, v, s) => { const f = s?.air || 0; lid.visible = s?.wink > .1; lid.scale.y = .2 + .8 * (s?.wink || 0); for (const { w, s: d } of wings) { w.rotation.z = f ? d * (Math.sin(t * 6.5) * .55 + .1) : d * -1.42; w.rotation.y = f ? 0 : d * .25; } body.rotation.x = f * .95; head.rotation.x = -f * .85; head.rotation.y = f ? 0 : Math.round(Math.sin(t * .55) * 2) * .55; body.position.y = .06 + (f ? 0 : Math.sin(t * 1.6) * .006); };
   },
   emberfly(g) {
-    const glow = mat('#ffcf6a', { glow: 1.8, id: 'ember' }), dark = mat('#2b2633', { rough: .6 }), wing = mat('#bfe0ff', { glow: .3, double: true }), rnd = random(4), flies = [...Array(7)].map((_, i) => { const f = group(g); add(f, ball(.024, 0), glow, [0, 0, -.03]).scale.set(1, 1, 1.4); add(f, ball(.016, 0), dark, [0, .004, .02]); add(f, merge([-1, 1].map(s => [blade(.07, .02), [0, .012, 0], [-.5, 0, s * -.95]])), wing); return { f, a: i * .9, r: .12 + rnd() * .3, y: rnd() * .5 - .25, s: .5 + rnd() * .7 }; });
-    return (t, v, s) => { flies.forEach(({ f, a, r, y, s: k }, i) => { const w = a + t * k; f.position.set(Math.cos(w) * r, y + Math.sin(t * 1.3 * k + a) * .12, Math.sin(w * 1.1) * r); f.rotation.y = -w; f.children[0].scale.setScalar(.35 + .9 * Math.max(0, Math.sin(t * 2.4 + (s?.seed || 0) + i * .22)) ** 2); }); };
+    const glow = mat('#ffcf6a', { glow: 1.8, id: 'ember' }), dark = mat('#2b2633', { rough: .6 }), wing = mat('#bfe0ff', { glow: .3, double: true }), rnd = random(4), flies = [...Array(7)].map((_, i) => { const f = group(g); add(f, ball(.024, 0), glow, [0, 0, -.008]).scale.set(1, 1, 1.4); add(f, ball(.016, 0), dark, [0, .004, .02]); add(f, merge([-1, 1].map(s => [blade(.07, .02), [0, .012, 0], [-.5, 0, s * -.95]])), wing); return { f, a: i * .9, r: .12 + rnd() * .3, y: rnd() * .5 - .25, s: .5 + rnd() * .7 }; });
+    return (t, v, s) => { flies.forEach(({ f, a, r, y, s: k }, i) => { const w = a + t * k; f.position.set(Math.cos(w) * r, y + Math.sin(t * 1.3 * k + a) * .12, Math.sin(w * 1.1) * r); f.rotation.y = -w; f.children[0].scale.setScalar(.5 + .75 * Math.max(0, Math.sin(t * 2.4 + (s?.seed || 0) + i * .22)) ** 2); }); };
   },
 };
 // A stand-alone model of any log entry, with an optional pose function
@@ -96,6 +97,7 @@ export function buildLife(scene, light, plants) {
     update(dt, t, body) {
       const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), dark = GROVES.filter(g => light.lit[g.id] < .2), isDark = id => light.lit[id] < .2;
       for (const a of all) {
+        if (a.play) continue;       // it is acting something out, see acts/stage.js
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false;
         const flee = (loud, quiet) => { if (!a.friend && d < (noise > 3.2 ? loud : quiet) && noise > .2) { a.scare = 1.6; a.tx = a.x + dx / d * 6; a.tz = a.z + dz / d * 6; if (!free(a.tx, a.tz, .6)) pick(a, a.x + dx / d * 4, a.z + dz / d * 4, 0, 4, .6); } a.scare = Math.max(0, (a.scare || 0) - dt); };
         if (a.id === 'moonhart') {

@@ -6,7 +6,8 @@ import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { buildDeep } from '../dive.js';
 import { WATER, waterUniforms } from '../waterlook.js';
-import { BEACON, COVES, RUIN, SEA, heightAt, nearSpit, open, shore, solids, terrain } from './level.js';
+import { BASE, BEACON, COVES, RUIN, SEA, heightAt, nearSpit, open, shore, solids, terrain } from './level.js';
+import { offBay } from '../station/places.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
@@ -71,7 +72,7 @@ export function buildWorld(scene) {
     const made = parts.map(([geo, color, o, d]) => scatter(scene, geo, hushed(color, o, { ...d, bend }), ms, shadow)); return { made, ms };
   }
   // where: how good a spot is, from its distance to the sea and its height
-  function spots(n, max, k0, k1, tilt, where, near) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 30) { const c = near ? near[guard % near.length] : { x: 0, z: 0, r: max }, a = rnd() * 6.283, r = 1 + (c.r - 1) * rnd() ** .6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = heightAt(x, z); if (Math.hypot(x, z) < 47 && where(shore(x, z), y, x, z) && open(x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => uncut('coast', q[0], q[2])); }
+  function spots(n, max, k0, k1, tilt, where, near) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 30) { const c = near ? near[guard % near.length] : { x: 0, z: 0, r: max }, a = rnd() * 6.283, r = 1 + (c.r - 1) * rnd() ** .6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = heightAt(x, z); if (Math.hypot(x, z) < 47 && where(shore(x, z), y, x, z) && open(x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offBay(BASE, q[0], q[2]) && uncut('coast', q[0], q[2])); }
   const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone.from)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.set(...gone.scale))); } } }) })); };
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.windbow, trees); for (const t of trees) found.push({ id: 'windbow', x: t[0], y: t[1] + 1.4, z: t[2] });
   const boulder = new T.DodecahedronGeometry(1, 0); boulder.applyQuaternion(Q.setFromUnitVectors(V.set(0, 1, 1.618034).normalize().clone(), new T.Vector3(0, 1, 0))); boulder.computeBoundingBox(); const flat = boulder.boundingBox.max.y;

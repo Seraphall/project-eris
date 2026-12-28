@@ -83,6 +83,11 @@ export const MOVES = {
     const y = clamp(h, .35, 1), k = smooth(.7, .3, y), s = sin(t * 38) * .004 * beat(t, .4, 1.4), hold = low(k, { ...flat, ...wide, look: [.04, 0, 0], ear: [0, .4], hand: pair(.1, y, .34).map(([a, b, c]) => [a + s, b, c]), foot: [[-.13, 0, -.12], [.13, 0, .08]] });
     return through(t, [0, STAND], [.32, hold], [1.05, { ...hold, tilt: [.14, 0, 0] }], [1.4, hold], [1.65, { ...flat, hand: pair(.12, .95, .2), look: [.3, 0, 0], curl: cup }], [2, STAND]);
   } },
+  // Listens closely, with a hand beside its ear: to the call of an animal, or the tune of a door
+  hear: { sec: 2.4, hit: .4, pose(t) {
+    const ear = { ...arms({ hand: [-.27, 1.15, .02], elbow: [-1, -.5, 0], dir: [.1, 1, .35], back: [-.8, .1, -.6], curl: [.15, .25, .3] }), bend: [.1, -.08, .05], look: [-.04, -.24, .2], ear: [0, -.25] };
+    return through(t, [0, STAND], [.4, ear], [1.2, { ...ear, look: [-.02, -.2, .26] }], [2, ear], [2.4, STAND]);
+  } },
   // The sound emitter is the collar of horns on ERIS's chest: a breath in, then the note
   note: { sec: 1.6, hit: .5, pose(t) {
     const breath = { hip: [0, .58, -.03], bend: [.12, 0, 0], look: [.2, 0, 0], ear: [0, .5], hand: pair(.2, .78, .16), elbow: pair(1, -.2, -.6), dir: pair(-.3, .2, .9), back: pair(.8, .3, 0), curl: fists }, sing = { hip: [0, .635, .01], bend: [-.2, 0, 0], look: [-.26, 0, 0], ear: [0, -.2], hand: pair(.36, .74, -.12), elbow: pair(.6, 0, -1), dir: pair(.7, -.6, -.2), back: pair(.3, .5, -.8), curl: flat.curl, foot: [[-.15, 0, -.03], [.15, 0, .03]] };
@@ -104,8 +109,8 @@ const SPREAD = { hip: [0, .62, -.04], tilt: [-.06, 0, 0], bend: [-.12, 0, 0], lo
 // Which move goes with what the interact button says: the whole text, or else its first word. A use can also name its own as `move`.
 const DO = {
   Ask: 'look', Say: 'look', Let: 'look', Pick: 'lift', Lay: 'place', Push: 'push', Tune: 'push', Send: 'push', Stand: 'push', Turn: 'turn', Close: 'turn', Take: 'pull', Pull: 'pull', Collect: 'pick', Gather: 'pick', Plant: 'plant', Fit: 'place', Tie: 'place', Place: 'place', Light: 'place', Lift: 'lift', Melt: 'heat', Warm: 'heat',
-  Sound: 'note', Play: 'note', Call: 'note', Answer: 'note', Ring: 'knock', Try: 'attempt', Look: 'look', Listen: 'look', Set: 'setup', Use: 'press', Read: 'press', Return: 'press', Recharge: 'press', Visit: 'press', Tend: 'press', Touch: 'press', Slow: 'press', Wake: 'press', Open: 'press', Climb: 'press', Lean: 'look',
-  'Call it back': 'push', 'Open the sluice': 'turn', 'Open the headgate': 'turn', 'Take an ember': 'lift', 'Take the lens': 'lift', 'Take its hand': 'shake', 'Look at the mirror': 'attempt',
+  Sound: 'note', Play: 'note', Call: 'note', Answer: 'note', Ring: 'knock', Try: 'attempt', Look: 'look', Listen: 'hear', Set: 'setup', Use: 'press', Read: 'press', Return: 'press', Recharge: 'press', Visit: 'press', Tend: 'press', Touch: 'press', Slow: 'press', Wake: 'press', Open: 'press', Climb: 'press', Lean: 'look',
+  'Call it back': 'push', 'Open the sluice': 'turn', 'Open the headgate': 'turn', 'Take an ember': 'lift', 'Take the lens': 'lift', 'Take its hand': 'shake', 'Look at the mirror': 'attempt', 'Listen to the horn': 'look', 'Listen to the machine': 'look',
 };
 export const moveOf = (text, own) => own || DO[text] || DO[text.split(' ')[0]] || 'press';
 
@@ -197,6 +202,10 @@ export const rising = t => { const push = { hip: [0, .4, -.1], tilt: [.34, 0, 0]
 // Bent over an ecodome with its hands on its knees, by a share k
 export const leaning = k => blend(STAND, { hip: [0, .56, -.13], tilt: [.4, 0, 0], bend: [.34, 0, 0], look: [-.38, 0, 0], ear: [0, 0], hand: pair(.17, .43, .14), elbow: pair(1, .3, -.3), dir: pair(-.1, -.7, .6), back: pair(.3, .5, .8), curl: cup, foot: pair(.13, 0, 0), knee: pair(.25, 0, 1) }, k);
 // Looking after a hurt animal, with both hands at it. h: how high it is. spots: where the hands go, [right, left]. gaps: how far each of them is from it. holds: the right hand has hold of something from above
-export const tending = (t, { h, spots, gaps, holds }) => { const [r, l] = spots.map((s, i) => laid(s, { gap: gaps[i] + sin(t * 1.7 + i) * .004, side: i ? 1 : -1, ahead: [i ? -.3 : .3, 0, 1], curl: holds && !i ? [.9, 1, .5] : undefined })); return { ...body(h, true), look: [lerp(-.3, .24, smooth(.15, .5, h)), sin(t * .8) * .05, sin(t * .6) * .04], ear: [0, .1], ...arms(r, l) }; };
+// curls: how the fingers of each are bent. lean: metres that ERIS bends further over it. turn: how far to its left the hands are at work
+export const tending = (t, { h, spots, gaps, holds, curls, lean = 0, turn = 0 }) => {
+  const [r, l] = spots.map((s, i) => laid(s, { gap: gaps[i] + sin(t * 1.7 + i) * .004, side: i ? 1 : -1, ahead: [i ? -.3 : .3, 0, 1], curl: curls?.[i] || (holds && !i ? [.9, 1, .5] : undefined) })), p = body(h, true), { hip, tilt, bend } = p;
+  return { ...p, hip: [hip[0] + clamp(turn, -.3, .3) * .15, hip[1], hip[2] + lean * .5], tilt: [tilt[0] + lean * .9, tilt[1], tilt[2]], bend: [bend[0] + lean * .7, bend[1] + clamp(turn, -.4, .4) * .3, bend[2]], look: [lerp(-.3, .24, smooth(.15, .5, h)), sin(t * .8) * .05 + clamp(turn, -.4, .4) * .8, sin(t * .6) * .04], ear: [0, .1], ...arms(r, l) };
+};
 // An animal lying across both arms. c: how it lies, from cradle() in touch.js
 export const carrying = c => { const z = clamp(.15 + min(c.deep, .22) - PALM, .19, .31), y = .85 - clamp(c.tall - .22, 0, .3) * .5; return { ...HELD, hand: [[-c.wide - .03, y + c.up[0], z], [c.wide + .03, y + c.up[1], z]], dir: pair(-.5, 0, .85), back: pair(0, -cos(c.lean), -sin(c.lean)), curl: [[.1, .12, .1], [.1, .12, .1]], bend: [-.05, 0, 0], look: [.16, 0, 0] }; };

@@ -4,7 +4,8 @@ import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, merge, scatter } from '../living.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
-import { COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, offDen, open, solids, terrain } from './level.js';
+import { BASE, COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, offDen, open, solids, terrain } from './level.js';
+import { offBay } from '../station/places.js';
 import { PLANTS, dusky, lampAt } from './flora.js';
 import { air, thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
@@ -54,7 +55,7 @@ export function buildWorld(scene) {
     return { made, ms };
   }
   function spots(n, max, k0, k1, tilt, { from = 2, path = 1, near } = {}) {       // near: only around these places
-    const out = []; let guard = 0; while (out.length < n && guard++ < n * 12) { const c = near ? near[guard % near.length] : { x: 0, z: 0 }, a = rnd() * 6.283, r = from + (max - from) * rnd() ** .7, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (Math.hypot(x, z) < 47 && open(x, z, .1, path)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => uncut('forest', q[0], q[2]) && offDen(q[0], q[2]));
+    const out = []; let guard = 0; while (out.length < n && guard++ < n * 12) { const c = near ? near[guard % near.length] : { x: 0, z: 0 }, a = rnd() * 6.283, r = from + (max - from) * rnd() ** .7, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (Math.hypot(x, z) < 47 && open(x, z, .1, path)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offBay(BASE, q[0], q[2]) && uncut('forest', q[0], q[2]) && offDen(q[0], q[2]));
   }
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.veilwood, trees); for (const t of trees) found.push({ id: 'veilwood', x: t[0], y: t[1] + 1.5, z: t[2] });
   const rock = new T.DodecahedronGeometry(1, 0); rock.applyQuaternion(Q.setFromUnitVectors(V.set(0, 1, 1.618034).normalize().clone(), new T.Vector3(0, 1, 0))); rock.computeBoundingBox();

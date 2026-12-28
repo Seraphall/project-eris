@@ -1,11 +1,11 @@
 // The channels, gates, pumps, turbine, ponds and the base: every machine in the valley and the water that moves through it.
 import * as T from 'three';
 import ERIS from './eris.js';
-import { BASE, CHANNELS, GATES, PONDS, SPRING, TURBINE, along, clamp, dome, heightAt, lerp, pondLevel, smooth } from './level.js';
+import { BASE, CHANNELS, DECK, GATES, PONDS, SPRING, TURBINE, along, clamp, dome, heightAt, lerp, pondLevel, smooth } from './level.js';
 import { PLANTS, col, bake, feet, merge } from './living.js';
 import { tint } from './daylight.js';
 import { WATER, waterUniforms } from './waterlook.js';
-import { domeSize } from './pack.js';
+import { podModel } from './pod.js';
 import { buildSprings } from './springs.js';
 
 const { mat, shader, add, group, loft, box, cyl, span } = ERIS;
@@ -75,17 +75,12 @@ export function buildWaterworks(scene, water) {
     for (const s of [-1, 1]) add(f, loft([[-1, 1.7, 1.9, .2], [H * .8, 1.4, 1.5, .2], [H + 1.1, .9, 1, .15]]), stone, [s * 1.65, 0, 0], [-Math.PI / 2, 0, 0]);
     add(f, box(5.4, .8, 1.9, .1), cap, [0, H + 1.1, 0]); add(f, box(2.4, H + 2, .5, .05), dark, [0, H / 2 - .3, -.75]); add(f, box(1.5, .16, .06, .01), glyph, [0, H + 1.1, .96]);
   }
-  // --- Gates: a stone disc whose fin and groove point where the water goes
+  // --- Gates: a stone deck over the water. Its fin points where the water goes, and the sluice on the other side is down
   const gates = {};
   for (const id in GATES) {
     const { x, y, z } = GATES[id], g = group(scene, [x, y, z], 'gate'), outs = CHANNELS.filter(c => c.from === id).sort((a, b) => a.side - b.side), inn = CHANNELS.find(c => c.to === id);
-    add(g, cyl(1.45, 1.6, .5, 12), stone, [0, -.13, 0]); add(g, cyl(1.28, 1.34, .1, 12), cap, [0, .16, 0]);
     const angle = c => Math.atan2(c.path[1][0] - x, c.path[1][1] - z), into = Math.atan2(inn.path.at(-2)[0] - x, inn.path.at(-2)[1] - z);
-    const wet = mat('#6fd0cc', { rough: .3, glow: .25 }), arm = r => { const h = group(g); h.rotation.y = r; add(h, box(.86, .07, 1.5, .01), dark, [0, .19, .72]); const w = add(h, box(.62, .05, 1.5, .01), wet, [0, .215, .72]); w.castShadow = false; return { h, w }; };
-    const feed = arm(into), out = arm(angle(outs[water.gates[id]]));
-    const fin = group(out.h, [0, .2, 0]); add(fin, cyl(.2, .34, .75, 8), stone, [0, .35, 0]); add(fin, cyl(.42, .42, .1, 10), bronze, [0, .74, 0]);
-    add(fin, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1.12, 0]); for (const s of [-1, 1]) add(fin, box(.02, .09, .7, .005), glyph, [s * .085, 1.1, .1]);
-    gates[id] = { g, feed, out, angles: outs.map(angle), a: angle(outs[water.gates[id]]) }; found.push({ id: 'gate', x, y: y + 1.1, z });
+    const angles = outs.map(angle), side = water.gates[id]; gates[id] = { ...gateModel(g, { stone, cap, dark, bronze, glyph }, into, angles), angles, a: angles[side], up: angles.map((_, i) => i === side ? 1 : 0) }; found.push({ id: 'gate', x, y: y + DECK + .9, z });
   }
   // --- Pumps, one at each pond, with a pipe down into the bed
   const pumps = PONDS.map(p => {
@@ -118,7 +113,7 @@ export function buildWaterworks(scene, water) {
     found, springs, pod, lid: 0, pondAt: (x, z) => { for (const q of ponds) if (Math.hypot(x - q.p.x, z - q.p.z) < q.p.r + 1.5 && q.level > .03) return q.m.position.y; return -99; },
     update(dt, clock, wake, deployed) {
       for (const id in streams) { const { u, c } = streams[id], r = water.run[id]; u.head.value = r.head * c.length; u.tail.value = r.tail * c.length; }
-      for (const id in gates) { const g = gates[id]; g.a += turnTo(g.a, g.angles[water.gates[id]]) * (1 - Math.exp(-dt * 4)); g.out.h.rotation.y = g.a; g.feed.w.visible = g.out.w.visible = water.fed(id); }
+      for (const id in gates) { const g = gates[id]; g.a += turnTo(g.a, g.angles[water.gates[id]]) * (1 - Math.exp(-dt * 4)); g.fin.rotation.y = g.a; g.sluices.forEach((s, i) => { g.up[i] += ((i === water.gates[id] ? 1 : 0) - g.up[i]) * (1 - Math.exp(-dt * 4)); s.position.y = g.up[i] * LIFT; }); }
       power.emissiveIntensity = .05 + water.power * (1 + .25 * Math.sin(clock * 5)); power.color.set('#ff8a4a').multiplyScalar(.25 + .75 * water.power);
       spin += dt * 1.7 * water.power; wheel.rotation.z = -spin; for (const m of pumps) { m.position.y = m.userData.y + Math.sin(spin * 2.4) * .35; }
       ponds.forEach(q => {
@@ -133,6 +128,19 @@ export function buildWaterworks(scene, water) {
   };
 }
 
+const LIFT = .5;       // how far a sluice goes up: its lower edge is then just under the deck, well clear of the water
+// A deck on a drum of stone. The drum is open toward `into`, where the water comes from, and toward each of `outs`, which have a sluice that can shut them. Returns what moves.
+function gateModel(g, { stone, cap, dark, bronze, glyph }, into, outs) {
+  const N = 30, wall = [], R = 1.4, open = [into, ...outs]; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; if (open.every(o => Math.abs(turnTo(o, a)) > .54)) wall.push([box(.32, 1.5, .3, .02), [Math.sin(a) * R, DECK - .16 - .75, Math.cos(a) * R], [0, a, 0]]); }
+  add(g, merge(wall), dark); add(g, cyl(1.62, 1.58, .16, 12), stone, [0, DECK - .1, 0]); add(g, cyl(1.42, 1.5, .06, 12), cap, [0, DECK - .01, 0]); add(g, cyl(.24, .28, DECK, 8), dark, [0, DECK / 2 - .1, 0]);
+  const sluices = outs.map(a => {
+    const h = group(g, [0, 0, 0], 'sluice'); h.rotation.y = a; add(h, merge([-1, 1].flatMap(s => [[box(.14, 1.5, .2, .02), [s * .62, .55, 1.72]], [box(.1, .12, .44, .01), [s * .62, DECK - .1, 1.55]]])), stone); add(h, box(1.42, .12, .24, .02), cap, [0, 1.33, 1.72]);
+    const p = group(h); add(p, box(1.12, .52, .07, .015), bronze, [0, .24, 1.72]); add(p, box(.6, .05, .02, .005), glyph, [0, .36, 1.765]); add(p, cyl(.03, .03, .55, 6), bronze, [0, .72, 1.72]); return p;
+  });
+  const fin = group(g, [0, DECK, 0]); add(fin, cyl(.2, .34, .75, 8), stone, [0, .35, 0]); add(fin, cyl(.42, .42, .1, 10), bronze, [0, .74, 0]);
+  add(fin, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1, 0]); for (const s of [-1, 1]) add(fin, box(.03, .09, .7, .005), glyph, [s * .078, .98, .1]);
+  return { fin, sluices };
+}
 function pumpModel(g, stone, cap, bronze, power) {
   add(g, cyl(.95, 1.15, 1.1, 8), stone, [0, .1, 0]); add(g, cyl(1.05, 1.05, .16, 8), cap, [0, .7, 0]);
   for (const s of [-1, 1]) add(g, loft([[0, .3, .42, .06], [2.4, .22, .3, .05]]), stone, [s * .68, .6, 0], [-Math.PI / 2, 0, 0]);
@@ -141,41 +149,17 @@ function pumpModel(g, stone, cap, bronze, power) {
   for (let i = 0; i < 3; i++) add(g, box(.34, .1, .05, .01), power, [0, .32 - i * .2, 1.03 + i * .035]); return m;
 }
 function turbineModel(g, stone, cap, bronze, power, glyph) {
-  for (const z of [-1.25, 1.25]) { for (const s of [-1, 1]) add(g, loft([[-1, .9, .5, .08], [5, .55, .45, .08]]), stone, [s * 1.9, 0, z], [-Math.PI / 2, 0, 0]); add(g, box(4.7, .5, .6, .08), cap, [0, 5.1, z]); }
+  for (const z of [-1.25, 1.25]) { for (const s of [-1, 1]) add(g, loft([[-1, .9, .5, .08], [5, .55, .45, .08]]), stone, [s * 1.9, 0, z], [-Math.PI / 2, 0, 0]); add(g, box(3.5, .34, .3, .05), stone, [0, 2.75, z]); add(g, cyl(.48, .48, .42, 8), cap, [0, 2.75, z], [Math.PI / 2, 0, 0]); add(g, box(4.7, .5, .6, .08), cap, [0, 5.1, z]); }
   add(g, box(4.9, .3, 3.2, .05), cap, [0, 0, 0]); add(g, box(4.7, .3, 3.1, .05), stone, [0, 5.4, 0]); for (let i = -1; i < 2; i++) add(g, box(.5, .12, .06, .01), glyph, [i * 1.2, 5.1, 1.57]);
   const w = group(g, [0, 2.75, 0], 'wheel'); add(w, cyl(.35, .35, 2.6, 8), bronze, [0, 0, 0], [Math.PI / 2, 0, 0]); add(w, cyl(.5, .5, .5, 8), power, [0, 0, 0], [Math.PI / 2, 0, 0]);
   add(w, new T.TorusGeometry(2.05, .13, 5, 16), bronze, [0, 0, .5]); add(w, new T.TorusGeometry(2.05, .13, 5, 16), bronze, [0, 0, -.5]);
   add(w, merge([...Array(8)].flatMap((_, i) => { const a = i / 8 * Math.PI * 2; return [[box(.9, .1, 1.15, .02), [Math.cos(a) * 1.85, Math.sin(a) * 1.85, 0], [0, 0, a]], [box(1.6, .1, .14, .02), [Math.cos(a) * 1, Math.sin(a) * 1, 0], [0, 0, a]]]; })), bronze); return w;
 }
-// The shell of an ecodome: a rim, a line of light and ribbed glass. R is the radius of the glass. Returns the glass.
-export function domeShell(g, R, light = mat('#80c0ff', { glow: 1.1 })) {
-  const shell = mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }); add(g, cyl(R + .13, R + .25, .4, 32), mat('#a3abb8', { rough: .35, metal: .25 }), [0, .12, 0]); add(g, cyl(R + .16, R + .16, .06, 32), light, [0, .3, 0]);
-  for (let i = 0; i < 3; i++) add(g, new T.TorusGeometry(R + .01, .045, 4, 24, Math.PI), shell, [0, .32, 0], [0, i * Math.PI / 3, 0]);
-  return add(g, new T.SphereGeometry(R, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), ERIS.glass('#bff3ee'), [0, .32, 0]);
-}
-// The landing pod. The function it returns poses it: k runs from 0 (just landed) to 1 (a working base), lid from 0 (shut) to 1 (open).
-// ramp, from 0 to 1, lets the panel on the +z side down to the ground, where a second length slides out of it. Behind that panel is a doorway. A planet doesn't pass it: the landing sets it as userData.ramp on the pod. RAMP has the way in. userData.mast, from 0 to 1, lets the mast down out of the way of the roof.
-export const RAMP = { foot: 2.95, top: .95, floor: 1 };
-export function podModel(g) {
-  const shell = mat('#e2e7f0', { rough: .3, metal: .1, rim: .2 }), deep = mat('#a3abb8', { rough: .35, metal: .25 }), dark = mat('#17181b', { rough: .85, rim: .3 }), glow = mat('#80c0ff', { glow: 1.1 });
-  add(g, cyl(.95, 1.1, .5, 10), deep, [0, .65, 0]); add(g, new T.CylinderGeometry(.86, .9, 1.1, 9, 1, true, Math.PI * .147, Math.PI * 1.706).toNonIndexed(), mat('#17181b', { rough: .85, rim: .3, double: true }), [0, 1.4, 0]); add(g, cyl(.88, .88, .04, 10), dark, [0, .98, 0]);       // hollow, with a floor for ERIS
-  const lid = group(g, [0, 1.92, -.9], 'lid'); add(lid, cyl(.5, .92, .4, 10), shell, [0, .18, .9]); add(g, cyl(.96, .96, .07, 10), glow, [0, .93, 0]);
-  const legs = [0, 1, 2, 3].map(i => { const l = group(g); l.rotation.y = i * Math.PI / 2 + .78; add(l, box(.16, .16, .95, .03), dark, [0, .42, 1.15], [.6, 0, 0]); add(l, cyl(.26, .32, .12, 8), deep, [0, .06, 1.6]); return l; });
-  const petals = [0, 1, 2, 3, 4].map(i => { const h = group(g); h.rotation.y = i * Math.PI * .4; const p = group(h, [0, .92, .93]); add(p, loft([[0, 1.05, .1, .03], [1, 1, .1, .03], [1.25, .7, .08, .03]]), shell, [0, 0, 0], [-Math.PI / 2, 0, 0]); add(p, box(.5, .06, .03, .01), glow, [0, .6, .06]); return p; });
-  const slide = group(petals[0]); add(slide, box(.8, 1.16, .05, .02), deep, [0, .62, -.075]); const treads = group(petals[0]); for (let i = 0; i < 5; i++) { add(slide, box(.6, .035, .02, .006), glow, [0, .24 + i * .2, -.102]); add(treads, box(.6, .035, .02, .006), glow, [0, .2 + i * .18, -.052]); } slide.visible = treads.visible = false;
-  const mast = group(g, [0, 2.2, 0]); add(mast, cyl(.05, .07, 1.5, 6), deep, [0, .75, 0]); const dish = group(mast, [0, 1.55, 0]); add(dish, cyl(.7, .16, .26, 10, true), mat('#e2e7f0', { rough: .3, double: true }), [0, .12, .14], [.8, 0, 0]); add(dish, new T.IcosahedronGeometry(.08, 0), glow, [0, .32, .34]);
-  const lab = group(g, [dome.x - BASE.x, 0, dome.z - BASE.z]), glass = domeShell(lab, dome.r - .13);
-  const tube = group(g, [(dome.x - BASE.x) * .4, .45, (dome.z - BASE.z) * .4]); add(tube, cyl(.42, .42, 1.7, 8), deep); tube.rotation.set(0, -Math.atan2(dome.z - BASE.z, dome.x - BASE.x), Math.PI / 2, 'YXZ');
-  return (k, t, open = 0, ramp = g.userData.ramp || 0) => {
-    lid.rotation.x = -open * 1.9; petals.forEach((p, i) => { p.rotation.x = span(k, i * .04, .35 + i * .04) * 1.95; }); if (ramp > 0) petals[0].rotation.x = Math.max(petals[0].rotation.x, smooth(0, .7, ramp) * 1.99); slide.visible = ramp > .35; treads.visible = ramp > .05; slide.position.y = smooth(.45, 1, ramp) * 1.0; const up = span(k, .25, .6) * (1 - (g.userData.mast || 0)); mast.scale.set(1, Math.max(.02, up), 1); mast.visible = up > 0; dish.rotation.y = t * .5;
-    const d = domeSize(k), l = d.wide;
-    lab.visible = tube.visible = l > 0; lab.scale.set(Math.max(.01, l), Math.max(.01, d.tall), Math.max(.01, l)); tube.scale.y = Math.max(.01, l); glass.visible = l > .1;
-  };
-}
 // Stand-alone models for the collection log
 export const MACHINES = {
-  gate(g) { const stone = mat('#5d6b69', { rough: .9 }), bronze = mat('#b98a4e', { rough: .45, metal: .35 }); add(g, cyl(1.45, 1.6, .5, 12), stone); add(g, cyl(1.28, 1.34, .1, 12), mat('#93a39c', { rough: .9 }), [0, .28, 0]); add(g, box(.7, .08, 1.5, .01), mat('#6fd0cc', { glow: .25 }), [0, .32, .72]); add(g, cyl(.2, .34, .75, 8), stone, [0, .6, 0]); add(g, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1.35, 0]); },
+  gate(g) { const wet = mat('#6fd0cc', { rough: .3, glow: .25 }), dark = mat('#3a4544', { rough: .95 }), stone = mat('#5d6b69', { rough: .9 }), cap = mat('#93a39c', { rough: .9 }), h = group(g, [0, .35, 0]), { sluices } = gateModel(h, { stone, cap, dark, bronze: mat('#b98a4e', { rough: .45, metal: .35 }), glyph: mat('#35d9b0', { glow: 1.1 }) }, Math.PI, [0, Math.PI / 2]); sluices[0].position.y = LIFT;
+    add(h, box(1.3, .3, 3.7, .02), dark, [0, -.2, 0]); add(h, box(1, .05, 3.7, .01), wet, [0, .1, 0]); for (const s of [-1, 1]) for (const z of [-1.6, 1.6]) add(h, box(.24, .5, .55, .03), cap, [s * .62, -.05, z]); },
   pump(g) { pumpModel(g, mat('#5d6b69', { rough: .9 }), mat('#93a39c', { rough: .9 }), mat('#b98a4e', { rough: .45, metal: .35 }), mat('#ff8a4a', { glow: 1.1 })); },
   turbine(g) { turbineModel(g, mat('#5d6b69', { rough: .9 }), mat('#93a39c', { rough: .9 }), mat('#b98a4e', { rough: .45, metal: .35 }), mat('#ff8a4a', { glow: 1.1 }), mat('#35d9b0', { glow: 1.1 })); },
-  tablet(g) { add(g, box(.9, 1.15, .16, .05), mat('#5d6b69', { rough: .9 }), [0, .75, 0], [-.25, 0, 0]); add(g, cyl(.5, .6, .3, 8), mat('#93a39c', { rough: .9 }), [0, .15, 0]); const q = mat('#35d9b0', { glow: 1.1 }), f = group(g, [0, .77, .1]); f.rotation.x = -.25; for (const [x, y, r] of [[0, .25, .08], [-.22, .02, .05], [.2, -.05, .06], [-.05, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); for (const [x, y, l, a] of [[-.11, .13, .28, .8], [.1, .1, .32, -1], [.07, -.16, .3, .75]]) add(f, box(l, .025, .02, .004), q, [x, y, 0], [0, 0, a]); },
+  tablet(g) { add(g, box(.9, 1.15, .16, .05), mat('#5d6b69', { rough: .9 }), [0, .75, 0], [-.25, 0, 0]); add(g, cyl(.5, .6, .3, 8), mat('#93a39c', { rough: .9 }), [0, .15, 0]); const q = mat('#35d9b0', { glow: 1.1 }), f = group(g, [0, .77, .085]); f.rotation.x = -.25; for (const [x, y, r] of [[0, .25, .08], [-.22, .02, .05], [.2, -.05, .06], [-.05, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); for (const [x, y, l, a] of [[-.11, .13, .28, .8], [.1, .1, .32, -1], [.07, -.16, .3, .75]]) add(f, box(l, .025, .02, .004), q, [x, y, 0], [0, 0, a]); },
 };

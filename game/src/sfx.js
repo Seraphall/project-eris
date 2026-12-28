@@ -1,17 +1,20 @@
 // Every sound in the game, made from oscillators and noise, so there are no audio files to load.
 // Each effect gets a small kit: tone() for pitched sounds, hiss() for noise, grains() for crackles and rnd() for variation.
 // Times are seconds, frequencies Hz. A frequency can be a list, which is glided through over the length of the sound.
+import { BEAT } from './hearing.js';
+
 export function makeKit(ctx, noise) {
   const glide = (param, f, t, len) => { const list = Array.isArray(f) ? f : [f]; param.setValueAtTime(list[0], t); for (let i = 1; i < list.length; i++) param.exponentialRampToValueAtTime(list[i], t + len * i / (list.length - 1)); };
   const filter = (type, f, q, t, len) => { const n = ctx.createBiquadFilter(); n.type = type; n.Q.value = q; glide(n.frequency, f, t, len); return n; };
   // One kit per effect played. t0 is when it starts, pitch shifts every frequency, out is where it goes, send is the way to the echo.
   return (t0, pitch, out, send) => {
-    const up = f => Array.isArray(f) ? f.map(x => x * pitch) : f * pitch;
+    const up = f => Array.isArray(f) ? f.map(x => x * pitch) : f * pitch; let last = null, until = 0; const ends = (n, t) => { n.stop(t); if (t > until) { until = t; last = n; } };
     function shape(src, { at = 0, len = .2, gain = .2, attack = .004, hold = 0, echo = 0 }) {
       const g = ctx.createGain(), t = t0 + at, end = t + Math.max(len, attack + hold + .01); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); if (hold) g.gain.setValueAtTime(gain, t + attack + hold); g.gain.exponentialRampToValueAtTime(.0001, end);
       src.connect(g).connect(out); if (echo) { const e = ctx.createGain(); e.gain.value = echo; g.connect(e).connect(send); } return end;
     }
     const kit = {
+      done(f) { if (last) last.onended = f; else f(); },       // calls f once everything played so far has ended
       rnd: (a, b) => a + Math.random() * (b - a),
       // fm: [ratio, depth] adds a metallic or buzzy edge. vib: [rate, depth in cents]. cut: low-pass, for softer edges
       tone(f, o = {}) {
@@ -19,11 +22,11 @@ export function makeKit(ctx, noise) {
         if (fm) { const m = ctx.createOscillator(), k = ctx.createGain(), f0 = up(Array.isArray(f) ? f[0] : f); m.frequency.value = f0 * fm[0]; k.gain.value = f0 * fm[1]; m.connect(k).connect(osc.frequency); extra.push(m); }
         if (vib) { const m = ctx.createOscillator(), k = ctx.createGain(); m.frequency.value = vib[0]; k.gain.value = vib[1]; m.connect(k).connect(osc.detune); extra.push(m); }
         if (cut) src = osc.connect(filter('lowpass', cut, .7, t, len));
-        const end = shape(src, o); for (const n of [osc, ...extra]) { n.start(t); n.stop(end + .02); }
+        const end = shape(src, o); for (const n of [osc, ...extra]) { n.start(t); ends(n, end + .02); }
       },
       hiss(f, o = {}) {
         const { at = 0, len = .2, type = 'bandpass', q = 1 } = o, t = t0 + at, src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
-        const end = shape(src.connect(filter(type, up(f), q, t, len)), o); src.start(t, Math.random() * 1.9); src.stop(end + .02);
+        const end = shape(src.connect(filter(type, up(f), q, t, len)), o); src.start(t, Math.random() * 1.9); ends(src, end + .02);
       },
       // n short crackles scattered over a stretch of time
       grains(n, span, f, o = {}) { for (let i = 0; i < n; i++) kit.hiss(Array.isArray(f) ? kit.rnd(f[0], f[1]) : f, { len: .03, q: 3, ...o, at: (o.at || 0) + (i + Math.random()) / n * span, gain: (o.gain ?? .1) * kit.rnd(.5, 1) }); },
@@ -161,7 +164,9 @@ export const EFFECTS = {
   reply(s) { [[760, 820], [700, 660], [980, 1040]].forEach((f, i) => s.tone(f.map(x => x / 4), { at: i * .42, len: .5, hold: .24, attack: .05, gain: .17, type: 'sawtooth', cut: 1100, echo: .7 })); s.tone([73, 60, 36], { at: 1.5, len: 2.2, hold: .5, attack: .2, gain: .16, type: 'sawtooth', cut: [400, 120], echo: .6 }); },
   emit(s) { s.tone([1175, 1175], { len: 1.1, hold: .5, attack: .03, gain: .1, vib: [6, 10], echo: .6 }); s.tone(2350, { len: .8, hold: .3, attack: .04, gain: .035, echo: .6 }); s.tone(587, { len: .9, hold: .4, attack: .04, gain: .05, type: 'triangle', echo: .4 }); },
   faraway(s) { s.tone([587, 587], { len: 1.6, hold: .6, attack: .4, gain: .05, cut: 900, echo: .9 }); s.tone([494, 440], { at: 1.7, len: 2, hold: .6, attack: .4, gain: .045, cut: 800, echo: .9 }); },
-  listen(s) { [294, 587, 1175].forEach((f, i) => s.tone(f, { at: i * .12, len: 1.4, hold: .5, attack: .06, gain: .06, type: 'triangle', cut: 2400, echo: .5 })); stoneGrind({ ...s, hiss: (f, o) => s.hiss(f, { ...o, at: (o.at || 0) + .5 }), tone: (f, o) => s.tone(f, { ...o, at: (o.at || 0) + .5 }), grains: (n, d, f, o) => s.grains(n, d, f, { ...o, at: (o.at || 0) + .5 }) }, 1.5, .26); s.tone([120, 50], { at: 2, len: .4, gain: .36 }); },
+  // A door that listens hums its tune, and the sound emitter plays it back. notes: in Hz, one for each ring that lights up. BEAT is in hearing.js
+  tune(s, { notes = [392], played = false, beat = BEAT }) { notes.forEach((f, i) => { const at = i * beat; if (played) { s.tone(f * 2, { at, len: .5, hold: .16, attack: .03, gain: .09, vib: [6, 10], echo: .6 }); s.tone(f * 4, { at, len: .36, hold: .1, attack: .04, gain: .025, echo: .6 }); s.tone(f, { at, len: .42, hold: .14, attack: .04, gain: .05, type: 'triangle', echo: .4 }); } else { s.tone(f, { at, len: .7, hold: .16, attack: .05, gain: .13, type: 'triangle', cut: 1800, echo: .55 }); s.tone(f * 2.76, { at, len: .25, gain: .02, echo: .4 }); } }); },
+  sink(s) { stoneGrind(s, 1.5, .26); s.tone([120, 50], { at: 1.5, len: .4, gain: .36 }); },       // a slab goes down into the ground
   knock(s) { for (const at of [0, .2]) { s.tone([190, 90], { at, len: .1, gain: .22 }); s.hiss(1300, { at, len: .03, gain: .12 }); } s.tone(1175, { at: .32, len: 1.2, attack: .12, gain: .035, echo: .6 }); },
   berries(s) { for (let i = 0; i < 3; i++) s.tone([420 + i * 90, 760 + i * 120], { at: i * .09, len: .07, gain: .1 }); s.bells([1047, 1397], .09, { at: .24, len: .3, gain: .07 }); },
   surf(s) { s.hiss([300, 1100, 500], { len: 3.4, hold: .5, attack: 1.2, gain: .11, q: .5 }); s.hiss([1800, 4200, 2600], { at: 1, len: 2.4, attack: .7, gain: .035, q: .6 }); },

@@ -7,11 +7,11 @@ import { random } from '../level.js';
 import { bake } from '../living.js';
 import { FLOOR } from './rooms.js';
 import { PANE } from './fixtures.js';
-import { blank, fit, keepArt, poolOf, readArt, stepsOf } from './frost-art.js';
+import { blank, creep, fit, keepArt, poolOf, readArt, stepsOf } from './frost-art.js';
 import { deep, dark, shell } from './parts.js';
 
 const { mat, add, group, box, cyl } = ERIS, el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const RUB = 18, EDGE = 26, SPEED = 1.05;       // how wide a finger rubs, with and without its soft edge, in pixels
+const RUB = 18, EDGE = 26, SPEED = 1.05, FREEZE = 2.4, FIRST = 6;       // RUB, EDGE: how wide a finger rubs, without and with its soft edge, in pixels. FREEZE: how long it takes to freeze over, in seconds, and FIRST the very first time
 
 // --- Painting. c: a canvas, W x H. S: how many of its pixels go in one of the drawing's
 function ice(c, W, H, S) {
@@ -31,6 +31,20 @@ export function paint(c, W, H, S, art, grown = 99) {
   for (const l of art.lines) { upto(Math.min(l.t, grown)); for (let i = 0; i < l.p.length; i += 2) { const j = Math.max(0, i - 2); if (i || l.p.length === 2) rub(c, l.w, l.p[j], l.p[j + 1], l.p[i], l.p[i + 1]); } } upto(grown); return { put, left };
 }
 
+// Freezing over, step by step. start(c) keeps what is on the canvas now, and step(c, k) shows the new ice having come as far as k, from 0 to 1.
+function makeFreezing() {
+  const w = 200, h = 150, canvas = () => { const c = el('canvas'); return [c, c.getContext('2d')]; }, [old, o] = canvas(), [cold, i] = canvas(), [mask, m] = canvas(), [rim, r] = canvas(); let when = null, a, b;
+  for (const c of [mask, rim]) { c.width = w; c.height = h; }
+  return {
+    start(c, S) { when ||= creep(w, h); a ||= m.createImageData(w, h); b ||= r.createImageData(w, h); const { width: W, height: H } = c.canvas; for (const q of [old, cold]) { q.width = W; q.height = H; } o.drawImage(c.canvas, 0, 0); ice(i, W, H, S); },
+    step(c, k) {
+      const { width: W, height: H } = c.canvas, soft = .035, to = k * (1 + soft); for (let n = 0; n < when.length; n++) { const v = Math.min(1, Math.max(0, (to - when[n]) / soft)); a.data[n * 4 + 3] = v * 255; b.data[n * 4] = b.data[n * 4 + 1] = b.data[n * 4 + 2] = 255; b.data[n * 4 + 3] = v * Math.max(0, 1 - (to - when[n]) / .1) * 215; } m.putImageData(a, 0, 0); r.putImageData(b, 0, 0);
+      // What was there, but not where the ice has come. Then the ice, and nothing else there. Its growing edge is white.
+      c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = 'copy'; c.drawImage(cold, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(mask, 0, 0, W, H); if (k < 1) { o.globalCompositeOperation = 'destination-out'; o.drawImage(mask, 0, 0, W, H); o.globalCompositeOperation = 'source-over'; c.globalCompositeOperation = 'lighter'; c.drawImage(old, 0, 0); } c.globalCompositeOperation = 'source-over'; c.drawImage(rim, 0, 0, W, H);
+    },
+  };
+}
+
 // The cooling unit under the pane, facing -z. Returns the coil, which is missing until ERIS fits one.
 function buildUnit(unit) {
   const casing = group(unit); add(casing, box(1.5, .3, .16, .04), deep(), [0, .58, 0]); add(casing, box(1.3, .16, .04, .015), dark(), [0, .58, -.08]); for (const s of [-1, 1]) add(casing, cyl(.05, .05, .1, 8), shell(), [s * .58, .58, -.1], [Math.PI / 2, 0, 0]); bake(casing);
@@ -46,21 +60,21 @@ export function buildWindow(g, done) {
 
 // saved: what the save has. seen(): ids of the plants in the logs. still(): is less movement asked for? onChange runs whenever there is something new to save, onLeave after stepping back
 export function buildFrost(root, { saved, seen, still, sound, onChange, onLeave }) {
-  const coil = buildUnit(group(root, [PANE.x, FLOOR, PANE.z - .1]));
+  const coil = buildUnit(group(root, [PANE.x, FLOOR, PANE.wall - .1]));
   // The pane aboard
   const far = el('canvas', { width: 1024, height: Math.round(1024 * (PANE.y1 - PANE.y0) / PANE.w) }), map = new T.CanvasTexture(far); map.colorSpace = T.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = T.LinearFilter; map.anisotropy = 4;
-  const pane = add(root, new T.PlaneGeometry(PANE.w, PANE.y1 - PANE.y0), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, color: '#dfe9f2' }), [PANE.x, FLOOR + (PANE.y0 + PANE.y1) / 2, PANE.z + .02], [0, Math.PI, 0]); pane.castShadow = pane.receiveShadow = false; pane.renderOrder = 4;
-  let art = readArt(saved), painted = false; const hang = () => { const c = far.getContext('2d'); paint(c, far.width, far.height, art ? 0 : 1.5, art); map.needsUpdate = true; painted = true; };
+  const pane = add(root, new T.PlaneGeometry(PANE.w, PANE.y1 - PANE.y0), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, color: '#dfe9f2' }), [PANE.x, FLOOR + (PANE.y0 + PANE.y1) / 2, PANE.z], [0, Math.PI, 0]); pane.castShadow = pane.receiveShadow = false; pane.renderOrder = 4;
+  let art = readArt(saved), painted = false, was = null, first = 0; const freezing = makeFreezing(), hang = () => { first = 0; const c = far.getContext('2d'); paint(c, far.width, far.height, art ? 0 : 1.5, art); map.needsUpdate = true; painted = true; };
 
   // The page: laid out like a window of its own. The glass is a hole, and behind it is what the camera sees from there.
   let page = null, glass, near, c, put, left = [], t = 99, W = 0, H = 0, K = 1, open = false, dot, spot = null; const held = new Map();
   const at = e => { const r = near.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, inside = ([x, y]) => [(x * K - put.x) / put.k, (y * K - put.y) / put.k];
-  function begin(p) { const [x, y] = inside(p), l = { w: Math.round(RUB * K / put.k * 10) / 10, t: left.length ? Math.round(t * 100) / 100 : 99, p: [Math.round(x), Math.round(y)] }; art.lines.push(l); rub(c, l.w, x, y, x, y); return { l, x, y }; }
+  function begin(p) { if (t < 0) { t = 0; draw(); if (!left.length) t = 99; } const [x, y] = inside(p), l = { w: Math.round(RUB * K / put.k * 10) / 10, t: left.length ? Math.round(t * 100) / 100 : 99, p: [Math.round(x), Math.round(y)] }; art.lines.push(l); rub(c, l.w, x, y, x, y); return { l, x, y }; }
   function move(h, p) { const [x, y] = inside(p); rub(c, h.l.w, h.x, h.y, x, y); h.x = x; h.y = y; const q = h.l.p, X = Math.round(x), Y = Math.round(y); if (Math.hypot(X - q.at(-2), Y - q.at(-1)) * put.k / K >= 2) q.push(X, Y); }
   function draw() { const r = paint(c, W, H, K, art, t); put = r.put; left = r.left; }
-  function fresh(plant) { held.clear(); art = blank(W / K, H / K, plant); t = plant && !still() ? 0 : 99; draw(); onChange(); }
+  function fresh(plant) { held.clear(); art = blank(W / K, H / K, plant); t = still() ? 99 : -FREEZE; if (t < 0) { freezing.start(c, K); left = stepsOf(plant); put = fit(art, W, H); freezing.step(c, 0); } else draw(); onChange(); }
   function another() { const pool = poolOf(seen()), i = art ? pool.indexOf(art.plant) : -1; fresh(pool[(i + 1) % pool.length]); sound.play('reveal', { gain: .5, pitch: 1.5 }); }
-  function size() { const r = near.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * k), h = Math.round(r.height * k); if (w < 10 || h < 10 || w === W && h === H) return; W = near.width = w; H = near.height = h; K = k; held.clear(); spot = null; if (art) draw(); else another(); }
+  function size() { const r = near.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * k), h = Math.round(r.height * k); if (w < 10 || h < 10 || w === W && h === H) return; W = near.width = w; H = near.height = h; K = k; held.clear(); spot = null; if (t < 0) t = 0; if (art) draw(); else another(); }
   function make() {
     const button = (id, text, run) => { const b = el('button', { id, textContent: text }); b.onclick = run; return b; }; near = el('canvas'); c = near.getContext('2d'); dot = el('i', { hidden: true }); glass = el('div', { className: 'glass', role: 'img', tabIndex: 0, ariaLabel: 'A frosted window. Drag across it to draw.' }, near, dot);
     page = el('section', { id: 'frost', ariaLabel: 'Frost window' }, el('header', {}, el('h1', { textContent: 'Frost window' }), el('p', { textContent: 'Rub the glass to draw. Or let the frost grow a plant.' })), glass, el('footer', {}, button('grow', 'Grow a plant', another), button('cover', 'Freeze over', () => { fresh(''); sound.play('tap'); }), button('back', 'Step back', leave)));
@@ -73,8 +87,10 @@ export function buildFrost(root, { saved, seen, still, sound, onChange, onLeave 
   return {
     enter, leave, another, get open() { return open; }, get art() { return art; }, save: () => keepArt(art), get glass() { return glass; },
     update(dt, done, hand) {
-      coil.visible = pane.visible = done; if (done && !painted) hang(); if (!open) return;
-      if (left.length) { t = still() ? 99 : t + dt * SPEED; while (left.length && left[0].t <= t) barb(c, art, left.shift()); }
+      coil.visible = pane.visible = done; if (done && !painted) { if (was === false && !still()) { first = 1e-6; painted = true; const f = far.getContext('2d'); f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, far.width, far.height); freezing.start(f, 1.5); } else hang(); } was = done;
+      if (first && !open) { first = Math.min(1, first + dt / FIRST); if (first < 1) { freezing.step(far.getContext('2d'), first); map.needsUpdate = true; } else hang(); }       // the coil has just been fitted
+      if (!open) return; if (t < 0) { t += dt; if (t < 0) freezing.step(c, 1 + t / FREEZE); else { t = 0; draw(); if (!left.length) t = 99; } }
+      if (left.length && t >= 0) { t = still() ? 99 : t + dt * SPEED; while (left.length && left[0].t <= t) barb(c, art, left.shift()); }
       // The arrow keys or a controller's stick move a spot over the glass, and holding jump rubs it
       if (!hand) return; const w = W / K, h = H / K; if (hand.power > .1) { spot ||= { p: [w / 2, h / 2], on: null }; spot.p = [Math.min(w, Math.max(0, spot.p[0] + hand.x * dt * 260)), Math.min(h, Math.max(0, spot.p[1] - hand.y * dt * 260))]; if (hand.hold) { if (spot.on) move(spot.on, spot.p); else spot.on = begin(spot.p); } }
       if (spot?.on && !hand.hold) { spot.on = null; onChange(); } dot.hidden = !spot; if (spot) dot.style.transform = `translate(${spot.p[0]}px, ${spot.p[1]}px)`;

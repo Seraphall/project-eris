@@ -19,13 +19,16 @@ export function makeDesk(ctx) {
     if (!at) return [1, 0]; const dx = at.x - ears.x, dz = at.z - ears.z, dist = Math.hypot(dx, dz), near = Math.max(0, 1 - dist / reach);
     return [near * near, (dx * Math.cos(ears.yaw) - dz * Math.sin(ears.yaw)) / Math.max(dist, 3) * .7];
   }
+  // Small horns: thin at the bottom, and loudest where a voice carries
+  function brass() { const thin = ctx.createBiquadFilter(), bell = ctx.createBiquadFilter(); thin.type = 'lowshelf'; thin.frequency.value = 240; thin.gain.value = -5; bell.type = 'peaking'; bell.frequency.value = 1150; bell.Q.value = .8; bell.gain.value = 7; thin.connect(bell); return { in: thin, out: bell }; }
   return {
     main, music, loops, under(k) { if (Math.abs(k - sunk) > .03 || k !== sunk && (k < .01 || k > .99)) damp.frequency.setTargetAtTime(20000 * .045 ** (sunk = k), ctx.currentTime, .06); }, listen(x, z, yaw) { ears.x = x; ears.z = z; ears.yaw = yaw; },
-    play(name, { at, reach = 22, gain = 1, pitch = 1, wait = 0, ...more } = {}) {
+    play(name, { at, reach = 22, gain = 1, pitch = 1, wait = 0, horns = false, ...more } = {}) {       // horns: played by the sound emitter
       if (!EFFECTS[name]) { console.warn(`There is no sound called ${name}`); return false; }       // a missing sound must never stop the game
       const [near, side] = hear(at, reach), level = near * gain * (MIX[name] ?? 1), t = ctx.currentTime + wait; if (level < .015 || Math.abs(t - (last[name] ?? -9)) < .03) return false; last[name] = t;
-      const out = ctx.createGain(), pan = ctx.createStereoPanner(), wet = ctx.createGain(); out.gain.value = wet.gain.value = level; pan.pan.value = side; out.connect(pan).connect(main); wet.connect(send);
-      EFFECTS[name](kit(t + .005, pitch, out, wet), more); return true;
+      const out = ctx.createGain(), pan = ctx.createStereoPanner(), wet = ctx.createGain(); out.gain.value = wet.gain.value = level; pan.pan.value = side; if (horns) { const b = brass(); out.connect(b.in); b.out.connect(pan); } else out.connect(pan); pan.connect(main); wet.connect(send);
+      // Take it off the desk once it has ended. Browsers go on mixing a finished sound until they next tidy their memory, which can take minutes: by then thousands of silent ones use up all the time there is for sound, which gets choppy and goes out.
+      const k = kit(t + .005, pitch, out, wet); EFFECTS[name](k, more); k.done(() => { pan.disconnect(); wet.disconnect(); }); return true;
     },
     loop(name, level, { at, reach = 22, tune } = {}) {
       const [near, side] = hear(at, reach); level *= near * (MIX[name] ?? 1); let l = loops[name]; if (level < .004) level = 0;
@@ -40,12 +43,12 @@ export function makeDesk(ctx) {
 
 const KEYS = { effects: 'eris.volume', music: 'eris.music' }, LOUD = { effects: .8, music: .7 };
 export const sound = (() => {
-  let ctx = null, desk = null, band = null, store = null, woken = -1e9, resting = 0, piece = '', mood = {}; const volume = { ...LOUD }, before = { ...LOUD }, watch = [];
+  let ctx = null, desk = null, band = null, store = null, woken = -1e9, resting = 0, closed = false, piece = '', mood = {}; const volume = { ...LOUD }, before = { ...LOUD }, watch = [];
   const any = () => volume.effects > 0 || volume.music > 0, live = () => !!desk && volume.effects > 0 && (ctx.state === 'running' || performance.now() - woken < 1000);
   // Called when the page opens, which is enough where the browser lets a game make sound by itself, as for an installed one.
   // Then on every press: elsewhere the first one is allowed to start the sound, and phones sometimes need another after a call or a locked screen
   function wake() {
-    if (!any() || document.hidden || ctx?.state === 'running') return;
+    if (closed || !any() || document.hidden || ctx?.state === 'running') return;
     try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); desk = makeDesk(ctx); desk.main.gain.value = volume.effects; desk.music.gain.value = volume.music; band = makeBand(ctx, desk.music); } woken = performance.now(); ctx.resume()?.catch?.(() => {}); } catch { ctx = desk = band = null; }
   }
   function rest() { clearTimeout(resting); if (!ctx) return wake(); if (document.hidden) ctx.suspend().catch(() => {}); else if (!any()) resting = setTimeout(() => ctx.suspend().catch(() => {}), 250); else wake(); }
@@ -72,6 +75,7 @@ export const sound = (() => {
     carry(loops) { wake(); if (desk) for (const n in loops) desk.loop(n, volume.effects ? loops[n] : 0); },
     loop(name, level, o) { if (desk && (ctx.state === 'running' || !level)) desk.loop(name, volume.effects ? level : 0, o); },
     chirp(mood, wait = 0) { this.play('chirp', { mood: mood || 'neutral', wait }); },
+    close() { closed = true; clearTimeout(resting); const old = ctx; ctx = desk = band = null; old?.close().catch(() => {}); },       // for good: another page takes over
     hush() { if (desk) for (const n of Object.keys(desk.loops)) desk.loop(n, 0); },
   };
 })();

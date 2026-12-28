@@ -8,7 +8,7 @@ import { health, landed } from '../save.js';
 import { makePortraits } from '../portraits.js';
 import { makeCues, sound } from '../sound.js';
 import { bake } from '../living.js';
-import { RAMP } from '../waterworks.js';
+import { RAMP } from '../pod.js';
 import { buildWorkshop, crop } from '../station/models.js';
 import { rising } from '../moves.js';
 import { mount } from '../charge.js';
@@ -19,11 +19,12 @@ import { RECORDS, found, recovered } from './records.js';
 import { UPGRADES } from '../station/rules.js';
 import { title } from '../ask.js';
 import { BED, BENCH, WALL, FLOOR, RACKS, ROOMS, SHIP_LAND, SPOTS, START, TUBS, domeAt, roomAt, seal, stuck } from './rooms.js';
+import { GROWS } from './grows.js';
 import { THINGS, dark, deep, glow, doorWriting, modelOf, shell, sign } from './parts.js';
 
 const { mat, add, group, box, cyl, span } = ERIS, PI = Math.PI, STANDBY = .22;
 const FACE = { cradle: 0, starmap: 0, archive: PI / 2, droppod: -PI / 2, sealed: -PI / 2, cockpit: 0 }, HIGH = { cradle: 1.3, starmap: 1.4, archive: 1, droppod: 1.5, sealed: 1.4, cockpit: 1.5 };
-const GROWS = { meadow: ['bellfern', 'threadgrass', 'thirstbulb'], forest: ['hushcap', 'nightbell', 'hushcap'], coast: ['tidebloom', 'saltpillow', 'tidebloom'], sky: ['tetherbloom', 'cloudmoss', 'skyplum'], city: ['sillbloom', 'cupcoral', 'sillbloom'], ice: ['wakebloom', 'emberbud', 'frostlace'] }, KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115], coast: ['horn', .15], sky: ['lifter', .16], city: ['tidegauge', .19], ice: ['hearth', .2] };       // what a recovered world adds to its planter and to the shelf in the pod bay
+const KEEPSAKE = { meadow: ['gate', .2], forest: ['lamp', .115], coast: ['horn', .15], sky: ['lifter', .16], city: ['tidegauge', .19], ice: ['hearth', .2] };       // what a recovered world adds to its planter and to the shelf in the pod bay
 const WOKEN = ['', 'The hall and the archive are running on full power.', 'The pod bay is running on full power. Every open room on the ship is lit.', 'There is another bed of plants growing in the navigation room.', 'There is another bed of plants growing in the navigation room.', 'There is another bed of plants growing in the navigation room.', 'All six beds in the navigation room are growing. The writing on the sealed door has started to glow.'];
 
 // grounds: the planets that can be landed on, by id. how: 'wake', 'pod', or 'dock' to see the pod come in first. onMap() opens the star map, onDome(i) leans in to an ecodome.
@@ -49,7 +50,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       PLANETS.forEach((p, i) => {
         const x = 8.65 + i * 1.02; add(still, cyl(.42, .46, .06, 16), dark(), [x, FLOOR + 1.16, -25.18]); const [tx, tz] = TUBS[i]; add(still, box(1, .5, 1, .06), shell(), [tx, FLOOR + .25, tz]); add(still, box(1.04, .05, 1.04, .01), healed[i] ? glow() : dark(), [tx, FLOOR + .42, tz]); add(still, box(.84, .06, .84, .01), mat(healed[i] ? '#4d3a2c' : '#80634a', { rough: 1 }), [tx, FLOOR + .5, tz]);
         if (!healed[i]) return; const [k, size] = KEEPSAKE[p.id], g = group(still, [x, FLOOR + 1.19, -25.18]); g.scale.setScalar(size); g.add(grounds[p.id].modelOf(k).g);
-        const bed = group(root, [tx, FLOOR + .53, tz]); GROWS[p.id].forEach((c, n) => { const m = crop(c); m.position.set([-.2, .2, 0][n], 0, [-.15, -.08, .22][n]); m.rotation.y = n * 2; m.scale.setScalar(.85); bed.add(m); }); bake(bed);       // on its own, because plants sway from the ground up
+        const bed = group(root, [tx, FLOOR + .53, tz]); if (tz > -21) bed.rotation.y = PI; GROWS[p.id].forEach((c, n) => { const m = crop(c); m.position.set([-.2, .2, 0][n], 0, [-.15, -.08, .22][n]); m.rotation.y = n * 2; m.scale.setScalar(.85); bed.add(m); }); bake(bed);       // on its own, because plants sway from the ground up
       });
       bake(still);
       const hatch = add(root, box(1.86, 2.8, .12, .04), deep(), [stuck.x, 0, stuck.z]), stripe = add(hatch, box(1.7, .08, .14, .01), mat('#ffcf6a', { glow: .5 }), [0, 1.24, 0]); stripe.castShadow = false;

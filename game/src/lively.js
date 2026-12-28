@@ -31,13 +31,19 @@ export function stir(a, q, dt, t, body, y = heightAt) {
 }
 export const notes = a => ({ yaw: a.yaw, v: 0, pitch: 0, roll: 0, kick: 0, fright: true, squash: 0, speed: 0, hop: 0, next: 4 + (a.seed || 0) % 9, shake: 0, wag: 0, see: 0, look: 0, breath: 0, turned: 0, tipped: 0 });
 
+// After a scene (acts/stage.js) an animal slips from where the scene left it back into what it does by itself
+function settle(a, dt) {
+  const e = a.ease, p = a.g.position; if (!e.sec) { Object.assign(e, { dx: e.x - p.x, dy: e.y - p.y, dz: e.z - p.z, dw: wrap(e.yaw - a.yaw) }); e.sec = Math.max(1, Math.hypot(e.dx, e.dy, e.dz) / 2.2); } e.t += dt; if (e.t >= e.sec) a.ease = null;
+}
 // Call this in place of a.pose(t, a.v, a), after the animal has been put where it is.
 export function pose(a, dt, t, body) {
+  if (a.ease) settle(a, dt);
   let q = a.life; if (!q) { q = a.life = notes(a); a.g.rotation.order = 'YXZ'; q.head = a.g.getObjectByName('head'); q.tall = a.g.scale.y / a.g.scale.x; }
   giveWay(a, dt); a.g.position.x = a.x; a.g.position.z = a.z; a.g.rotation.y = a.yaw;
   const h = q.head; if (h) { h.rotation.y -= q.turned; h.rotation.z -= q.tipped; }
   a.g.rotation.x = 0; a.pose(t, a.v, a); if (!a.g.visible && !a.on) { q.turned = q.tipped = 0; q.yaw = a.yaw; return; }
   stir(a, q, dt, t, body); a.g.rotation.x += q.pitch; a.g.rotation.z = (a.bank || 0) + q.roll + q.wag * .1;
+  if (a.ease) { const { dx, dy, dz, dw, t: s, sec } = a.ease, k = .5 + .5 * Math.cos(s / sec * Math.PI); a.g.position.x += dx * k; a.g.position.z += dz * k; a.g.rotation.y += dw * k; q.hop += dy * k; }
   a.g.scale.y = a.g.scale.x * q.tall * (1 + q.breath + q.squash); a.g.position.y += q.hop;
   if (h) { q.turned = (q.look - h.rotation.y) * q.see; q.tipped = q.wag * .3 + Math.sin(t * .6) * .12 * q.see; h.rotation.y += q.turned; h.rotation.z += q.tipped; }
 }

@@ -9,7 +9,6 @@ import { MENDS, mended } from './rules.js';
 
 const { group } = ERIS, SEC = 4.2, FAR = 58;       // seconds until a machine runs, and how close the camera has to be for it to be drawn
 const VIEW = { waterwheel: [2.1, 1.3, 1.1], mothclock: [1.1, 1.5, 1.5], fogcatcher: [1.8, 1.9, 1.5], snowbell: [1.5, 1.6, 1.3], kitewinch: [1.2, .7, .8], boatbasin: [2, .3, .6] };       // half its width, the height of its middle, and half its height
-const DOME = { waterwheel: [1.7, 1.95, .13], mothclock: [4.15, 1.95, .19], fogcatcher: [2.35, 1.95, .15], snowbell: [3.83, 2.02, .14], kitewinch: [.95, 1.95, .2], boatbasin: [.72, 1.95, .15] };
 // Which animals come to a machine that runs, and where they stand, seen from the machine. fly: they circle at that height
 const GUESTS = { waterwheel: { id: 'dewback', at: [[-3.1, .6], [1.9, -2.9]] }, snowbell: { id: 'pipfox', at: [[-1.2, 2], [.1, 2.5], [1.5, 2]] }, kitewinch: { id: 'ribbonray', at: [[0, 0], [0, 0]], fly: 3.4 }, boatbasin: { id: 'sillmarten', at: [[-1.7, 1.75], [.3, 2.45], [2.1, 1.3]] } };
 // What it sounds like when it runs: the sound, how many seconds in between, how loud and how high
@@ -18,7 +17,7 @@ const HUM = { waterwheel: ['paddle', 2.2, .5, 1.1], mothclock: ['tap', 1, .35, .
 export function repair(planet) {
   const m = MENDS[planet.id], { id } = m, word = WORDS[id], name = MACHINES[planet.id][0].name.toLowerCase(), [wide, mid, tall] = VIEW[id];
   return {
-    ...planet, reach: { ...planet.reach, [id]: m.r + 3.4 }, size: { ...planet.size, [id]: [wide, tall, wide * .6] }, dome: { ...planet.dome, places: { ...planet.dome.places, [id]: DOME[id] } },
+    ...planet, reach: { ...planet.reach, [id]: m.r + 3.4 }, size: { ...planet.size, [id]: [wide, tall, wide * .6] },
     modelOf: k => { if (k !== id) return planet.modelOf(k); const { g, pose } = buildBroken(id); let last = null; return { g, pose(t) { pose(t, mended.has(id) ? 1 : 0, last === null ? 0 : Math.min(.05, Math.max(0, t - last)), { low: true }); last = t; } }; },
     async build(env) {
       const at = await planet.build(env); await env.breathe(); const was = { uses: at.uses, save: at.save, scenery: at.scenery }; let done = env.saved.mend?.done === true, k = done ? 1 : 0, push = 0, loop = 0, ring = 0, hum = 0, told = false; if (done) mended.add(id); else mended.delete(id);

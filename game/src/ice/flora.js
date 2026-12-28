@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { smooth } from '../level.js';
-import { blade, feet, merge } from '../living.js';
+import { blade, feet, merge, tip } from '../living.js';
 import { EMBERS, VALLEYS } from './level.js';
 import { MAP, makeTrail } from './trail.js';
 
@@ -68,7 +68,7 @@ const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4)), ball = (r, d =
 const ring = (n, long, wide, y, open, r = .035) => [...Array(n)].map((_, i) => { const a = i / n * Math.PI * 2; return [blade(long, wide), [Math.cos(a) * r, y, Math.sin(a) * r], [Math.sin(a) * open, 0, -Math.cos(a) * open]]; });
 const TIERS = [[1.55, 1.5, 1.75, 0], [1.2, 1.35, 2.75, .5], [.85, 1.2, 3.7, .2], [.48, .95, 4.6, .7]];
 // A plant's frond of ice: a stem with shorter and shorter needles to both sides
-const frond = (a, lean, long) => fan(6, i => i).flatMap(i => { const k = i / 6, y = k * long * Math.cos(lean), r = k * long * Math.sin(lean), len = (1 - k * .8) * .2; return [-1, 1].map(s => [blade(len, .018), [Math.sin(a) * r, y + .04, Math.cos(a) * r], [Math.cos(a) * lean + s * .9 * Math.sin(a), 0, -Math.sin(a) * lean + s * .9 * Math.cos(a)]]); });
+const frond = (a, lean, long) => [[blade(long + .1, .013).translate(0, -.08, 0), [0, .04, 0], [Math.cos(a) * lean, 0, -Math.sin(a) * lean]]].concat(fan(6, i => i).flatMap(i => { const k = i / 6, p = tip(k * long, [0, .04, 0], [Math.cos(a) * lean, 0, -Math.sin(a) * lean]), len = (1 - k * .8) * .2; return [-1, 1].map(s => [blade(len, .018), p, [Math.cos(a) * lean + s * .9 * Math.sin(a), 0, -Math.sin(a) * lean + s * .9 * Math.cos(a)]]); }));
 const LOBES = [[0, 0, .2], [.24, .08, .15], [-.17, .16, .14], [.05, -.21, .13]];
 // Each plant is a list of [geometry, colour, options, options while it is frozen]
 export const PLANTS = {
@@ -81,7 +81,7 @@ export const PLANTS = {
     [merge([[ball(.105), [0, .4, 0], [0, 0, 0], [1, 1.25, 1]], [ball(.07), [.16, .25, .08], [0, 0, -.3], [1, 1.25, 1]], [cone(.05, .1, 5), [0, .54, 0]], [cone(.035, .07, 5), [.185, .34, .09]]]), '#ff8a3c', { glow: .95, rough: .4 }, { rime: false }]],
   frostlace: [
     [merge(fan(5, (i, a) => a).flatMap((a, i) => frond(a, .45 + (i % 2) * .25, .68 - (i % 3) * .08))), '#cfeaff', { rough: .12, metal: .2, rim: .7, glow: .1 }, { rime: false, grow: 1.5 }],
-    [merge(fan(5, (i, a) => { const l = .45 + (i % 2) * .25, d = .68 - (i % 3) * .08; return [new T.OctahedronGeometry(.034, 0), [Math.sin(a) * Math.sin(l) * d, Math.cos(l) * d + .07, Math.cos(a) * Math.sin(l) * d]]; })), '#7fd2ff', { glow: .7, rough: .1 }, { rime: false, grow: 1.5 }]],
+    [merge(fan(5, (i, a) => { const l = .45 + (i % 2) * .25, d = .68 - (i % 3) * .08; return [new T.OctahedronGeometry(.034, 0), tip(d + .02, [0, .04, 0], [Math.cos(a) * l, 0, -Math.sin(a) * l])]; })), '#7fd2ff', { glow: .7, rough: .1 }, { rime: false, grow: 1.5 }]],
   wakebloom: [
     [merge([[ball(.12), [0, .07, 0], [0, 0, 0], [1, .85, 1]], ...ring(5, .16, .05, .1, .25, .05)]), '#7a6250', { rough: .8, rim: .3 }],
     [merge([[cyl(.02, .03, .8, 5), [0, .45, 0]], ...fan(4, (i, a) => [blade(.42, .07), [Math.sin(a) * .04, .1, Math.cos(a) * .04], [.75 * Math.cos(a), 0, -.75 * Math.sin(a)]])]), '#5f9f5c', { sway: .08, rim: .2 }, { wake: .99 }],

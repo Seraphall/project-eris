@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { smooth } from '../level.js';
-import { blade, feet, merge } from '../living.js';
+import { blade, feet, merge, onto } from '../living.js';
 import { BEACON, COVES } from './level.js';
 
 const { mat, cyl } = ERIS, IDS = Object.keys(COVES);
@@ -49,12 +49,14 @@ export function hushed(color, o = {}, { shut = 0, shy = true, bend = false, grou
 
 const fan = (n, f) => [...Array(n)].map((_, i) => f(i, i * 2.4)), ball = (r, d = 1) => new T.IcosahedronGeometry(r, d);
 const petals = (n, long, wide, y, open, x = 0, z = 0) => [...Array(n)].map((_, i) => { const a = i / n * Math.PI * 2; return [blade(long, wide), [x + Math.cos(a) * .035, y, z + Math.sin(a) * .035], [Math.sin(a) * open, 0, -Math.cos(a) * open]]; });
+// The windbow's crown, and its blossoms on top of it
+const CROWN = merge([[ball(.95), [.1, 2.95, 1.35], [0, .4, 0], [1.05, .42, 1.35]], [ball(.7), [-.72, 2.72, 1.05], [0, 1, 0], [1, .45, 1.2]], [ball(.62), [.78, 2.6, .75], [0, 2, 0], [1, .45, 1.1]], [ball(.5), [.05, 3.28, 1.85], [0, .2, 0], [1.1, .45, 1.3]]]);
 // Each plant is a list of [geometry, colour, options, options while it is loud]
 export const PLANTS = {
   windbow: [      // bent inland, toward +z, by a lifetime of wind
     [merge([[cyl(.13, .24, 1.5, 6), [0, .7, .1], [.16, 0, 0]], [cyl(.1, .14, 1.35, 6), [0, 1.95, .58], [.62, 0, 0]], [cyl(.05, .09, 1.2, 5), [.1, 2.65, 1.3], [1.15, 0, -.1]], [cyl(.04, .07, .9, 5), [-.4, 2.45, .95], [.8, 0, .8]]]), '#7c6a66', { rough: .9, rim: .15 }, { shy: false }],
-    [merge([[ball(.95), [.1, 2.95, 1.35], [0, .4, 0], [1.05, .42, 1.35]], [ball(.7), [-.72, 2.72, 1.05], [0, 1, 0], [1, .45, 1.2]], [ball(.62), [.78, 2.6, .75], [0, 2, 0], [1, .45, 1.1]], [ball(.5), [.05, 3.28, 1.85], [0, .2, 0], [1.1, .45, 1.3]]]), '#4f9c86', { sway: .003, rim: .2 }],
-    [merge(fan(26, (i, a) => { const r = .35 + (i % 5) * .2; return [ball(.12, 0), [Math.cos(a) * r * 1.05 + .05, 3.12 + (i % 4) * .09 - r * .18, 1.4 + Math.sin(a) * r * 1.2]]; })), '#ffc4d6', { sway: .003, glow: .18, rim: .2 }, { shut: .75 }]],
+    [CROWN, '#4f9c86', { sway: .003, rim: .2 }],
+    [merge(fan(26, (i, a) => { const r = .35 + (i % 5) * .2; return [ball(.12, 0), onto(CROWN, Math.cos(a) * r * 1.05 + .05, 1.4 + Math.sin(a) * r * 1.2, [.1, 1.35])]; })), '#ffc4d6', { sway: .003, glow: .18, rim: .2 }, { shut: .75 }]],
   tidebloom: [
     [merge([[cyl(.014, .024, .7, 5), [0, .35, 0]], [cyl(.011, .018, .5, 5), [.13, .24, .07], [.12, 0, -.3]], ...fan(6, (i, a) => [blade(.4, .055), [Math.sin(a) * .04, 0, Math.cos(a) * .04], [.95 * Math.cos(a), 0, -.95 * Math.sin(a)]])]), '#5f9c74', { sway: .09, rim: .2 }],
     [merge([...petals(7, .27, .085, .68, 1.05), ...petals(6, .17, .06, .47, 1, .2, .1)]), '#ff86ac', { sway: .09, glow: .16, rim: .25 }, { shut: .62 }],

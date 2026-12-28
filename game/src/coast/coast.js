@@ -32,11 +32,7 @@ export const coast = {
   portraits: { Plant: '#cfe6dc', Animal: '#f6d9cf', 'Ancient machine': '#c9d3d8' },
   reach: { windbow: 7, horn: 7, stone: 4.5, sand: 5, beacon: 9, barge: 7, ear: 6, catchring: 6, sunk: 5.5, slate: 5, lullseal: 6.5, tidestilt: 12, thrumble: 6, silverskip: 16 },
   size: { windbow: [1, 3, 1.4], horn: [1, 2.3, 1.7], stone: [.5, .9, 1], sand: [.95, .3, .6], beacon: [2, 9, 1.4], barge: [2, .8, .9], ear: [1.1, 1, 1.3], slate: [.6, .5, .8], catchring: [1.1, 1, 1.2], sunk: [2, .8, .8], tally: [.8, 1, 1], 'tally-door': [.9, 1.2, .9], 'tally-door-shut': [.9, 1.2, .9], lullseal: [.75, .4, .5], tidestilt: [.4, .7, 1.1], thrumble: [.3, .2, .2], silverskip: [1.4, .7, .4], tidebloom: [.35, .3, .5], whisperreed: [.35, .6, .8] },
-  dome: { green: '#8fc08a', places: {
-    windbow: [0, 0, .42], tidebloom: [.5, .95, .7], saltpillow: [2.2, .95, .7], whisperreed: [3.5, 1, .5], seasilk: [5, 1.05, .7],
-    horn: [1.25, 1.75, .15], stone: [2, 1.8, .24], sand: [2.7, 1.78, .3], beacon: [3.5, 1.72, .065], slate: [4.2, 1.8, .4], barge: [4.95, 1.72, .12], ear: [5.45, 1.78, .22], tally: [.3, 1.8, .28], sunk: [.78, 1.84, .16], catchring: [5.93, 1.86, .22],
-    lullseal: [0, 1.42, .4, { walk: .1 }], knockshell: [0, .62, .8, { walk: .14 }], tidestilt: [0, 1.15, .34, { walk: .2 }], thrumble: [0, .7, .9, { fly: 1.2 }], silverskip: [6.05, 1.3, .35],
-  } },
+  dome: { green: '#8fc08a' },
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. Every flower here is shut. Find out what is keeping them that way.', complete: 'ERIS has met everything that lives on this coast.' },
 
   async build({ scene, saved, breathe }) {
@@ -52,7 +48,7 @@ export const coast = {
       onSkin(skin) { world.daylight.lamp.color.set(skin.Eyes).lerp(new T.Color('#fff6e4'), .6); },
       // The first lullseal to be won over gives the note that no stone can
       onFriend(a) { if (a.id !== 'lullseal' || calls.singer) return ''; calls.singer = a.key; return calls.quiet.cliffs ? '' : 'Off it goes, hauling itself to the flat rock by the horn, and humming very, very low.'; },
-      uses: ({ me, body, feel, kit, ui, store, pointAt }) => [
+      uses: (game, { me, body, feel, kit, ui, store, pointAt } = game) => [
         { text: 'Look at the dark bowls', at: works.horns.flats.target, r: 3, on: () => !!me.deployed && !calls.quiet.flats, run() {
           ui.tell('The lights are broken', ui.log.has('sand') ? 'The horn still sounds every note, but its bowls stay dark. The sand mirror over on the ruins draws the notes instead.' : 'The horn still sounds every note, but its bowls stay dark. Over on the stepped ruins, something moves each time it calls.', { sec: 9 }); feel('confused', 1.6, .3); pointAt(targets.find(t => t.id === 'sand'));
         } },
@@ -67,7 +63,7 @@ export const coast = {
         } })),
         ...IDS.map(id => ({ text: 'Take a bronze tongue', part: 'tongue', at: works.horns[id].target, r: 3, on: () => !!me.deployed && calls.quiet[id] && calls.loud[id] < .05 && !taken.has(id), run() { taken.add(id); kit.gain('tongue', 1); sound.play('raise', { at: COVES[id].horn }); ui.tell('A bronze tongue', `The part of the horn that did the shouting. ERIS has ${kit.bag.tongue}. The workbench on the ship can use ancient parts like this.`, { sec: 6 }); } })),
         { text: 'Answer the beacon', at: targets.find(t => t.id === 'beacon'), r: 4, on: () => !!me.deployed && calls.ready, run() { sound.chirp('neutral'); sound.play('reply', { at: BEACON, reach: 60, wait: 1 }); calls.answer(); spread = .01; blown = 0; feel('love', 7, 3.4); ui.tell('The beacon has its answer', 'ERIS gave it three small notes. The beacon gave the same three back, and stopped calling. Listen to the coast, then take another look around.', { sec: 14 }); sound.play('healed', { wait: 2.4, pitch: 1.12 }); store(); } },
-        ...listen('tally-door', TALLY, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its note', 'It sinks into the ground, slowly, the way it must have done many times before.', { sec: 7 }); } }, { kit, ui, feel, store }),
+        ...listen('tally-door', TALLY, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its tune', 'It sinks into the ground, slowly, the way it must have done many times before.', { sec: 7 }); } }, game),
         { text: 'Call into the dish', at: targets.find(t => t.id === 'ear'), r: 3, on: () => kit.has('emitter') && ui.log.has('ear') && body.y > EAR.y - .5, run() { sound.play('emit'); sound.play('faraway', { wait: 4.5 }); feel('alert', 3, 5.6); setTimeout(() => ui.tell('Something came back', 'ERIS\'s note returned from the fourth world, lower, and with one more note after it. An echo doesn\'t do that.', { sec: 11 }), 5200); } },
       ],
       goal({ ui, body, every, missing, kit }) {

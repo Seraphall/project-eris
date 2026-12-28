@@ -50,6 +50,7 @@ function shape(x, z) {
   flat(EMBERS, 3, 4); flat(RUIN, RUIN.r, 4); flat(ENGINE, ENGINE.r, 4); flat(TOWER, TOWER.r, 3); flat({ ...SLATE, y: 3.6 }, 1, 2); flat(CAVE, 3, 3); flat(BASE, 7.6, 4);
   for (const s of SPURS) h += 4.4 * smooth(3.2, .9, along(s, x, z) + rough * 2);
   flat(LANDING, 2.2, 3); for (const id in VALLEYS) flat(VALLEYS[id].stack, 1.6, 1);
+  { const s = VALLEYS.north.stack; h = lerp(h, s.y, smooth(6.6, 2.6, Math.hypot((x - s.x) * 1.15, z - s.z)) * smooth(-1.2, .6, z - s.z)); }       // the one by the high shelf stands on a rise, with a ramp of snow on the open side
   h += smooth(46, 56, r) * (9 + 9 * noise(x * .07 + 71, z * .07 + 13)) + smooth(66, 110, r) * 30 * noise(x * .05 + 19, z * .05 + 6);
   const [d, out] = round(x, z); if (d < GAP.inner + .5) h = lerp(VALLEYS.north.y, h, smooth(GAP.inner + .3, GAP.inner + .5, d)); h = lerp(h, GAP.y, smooth(GAP.inner - .1, GAP.inner + .8, d) * smooth(out + .1, out - .8, d));
   h = even(h, x, z, MENDS.ice); return shapeLocks(dig(h, x, z, POOLS.ice), x, z);

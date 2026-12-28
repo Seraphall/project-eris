@@ -113,3 +113,8 @@ test('no jump, hill or glide gets ERIS over the gap', () => {
   enter(ICE_LAND); gale.k = 1; const b = makeBody(LANDING.x, LANDING.z); Object.assign(b, { y: 14, grounded: false, glider: true, gliding: true, vx: FLY, coyote: 0 }); for (let t = 0; t < 6 && !b.grounded; t += DT) stepBody(b, { x: 4.6, z: 0, jump: false, hold: true }, DT); assert.ok(!onShelf(b.x, b.z), 'glided across');
 });
 test('nothing of what still stands high on Hoarfell can be used to fall onto the shelf', () => { for (const s of solids) if (s.grab && !risers.includes(s) && Math.hypot(s.x - GAP.x, s.z - GAP.z) < GAP.outer + 6) assert.fail(`${s.kind} at ${s.x},${s.z}`); assert.ok(SINK < 2); });
+
+test('ERIS can walk up to every stack and reach the cold coil from where it stands', () => {
+  enter(ICE_LAND); const source = readFileSync(new URL('../src/ice/ice.js', import.meta.url), 'utf8').match(/Take a cold coil'.*?r: ([\d.]+), tall: ([\d.]+)/), [r, tall] = source.slice(1).map(Number);
+  for (const [id, x, z] of [['west', -19, -28], ['east', 29, 14], ['north', 37, -18]]) { const s = VALLEYS[id].stack, b = still(makeBody(x, z)); let ok = 0; for (let t = 0; t < 6; t += DT) { const d = Math.hypot(s.x - b.x, s.z - b.z); stepBody(b, { x: (s.x - b.x) / d * 3, z: (s.z - b.z) / d * 3 }, DT); } for (let i = 0; i < 10; i++) { stepBody(b, { x: 0, z: 0 }, DT); if (b.grounded && Math.hypot(s.x - b.x, s.z - b.z) < r - .4 && Math.abs(s.y + 2.6 - b.y) < tall) ok++; } assert.equal(ok, 10, `${id}: ERIS stands at ${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)}`); if (id === 'north') assert.ok(b.y > s.y - .5, 'at the foot of it'); }
+});

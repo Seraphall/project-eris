@@ -3,7 +3,7 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
-import { podModel } from '../waterworks.js';
+import { podModel } from '../pod.js';
 import { ARM, BASE, BOWL, CAGE, CAVE, GAP, EMBERS, ENGINE, RISERS, RUIN, SLATE, SLED, VALLEYS, dome, frost, ridge, risers, seal } from './level.js';
 import { gust } from './heat.js';
 import { mark } from '../lens.js';
@@ -21,7 +21,7 @@ function wellModel(g, hot) {       // a ring of stones around a shaft that glows
   for (const a of [.5, 2.6, 4.7]) { add(g, box(.12, 1.5, .12, .02), copper(), [Math.sin(a) * 1.2, .7, Math.cos(a) * 1.2], [Math.cos(a) * -.22, 0, Math.sin(a) * .22]); add(g, new T.OctahedronGeometry(.1, 0), glyph(), [Math.sin(a) * 1.03, 1.52, Math.cos(a) * 1.03]); }
 }
 function hearthModel(g, coal) {       // a stone bowl between four copper fins that lean outward
-  add(g, cyl(1.1, 1.25, .3, 8), stone(), [0, .1, 0]); add(g, cyl(.55, .85, .55, 8), cap(), [0, .5, 0]); add(g, cyl(.92, .5, .45, 10, true), copperIn(), [0, .95, 0]); add(g, new T.TorusGeometry(.92, .055, 5, 20), copper(), [0, 1.17, 0], [PI / 2, 0, 0]); add(g, cyl(.7, .6, .08, 12), dark(), [0, .95, 0]); coals(g, .62, 1.03, coal);
+  add(g, cyl(1.1, 1.25, .3, 8), stone(), [0, .1, 0]); add(g, cyl(.55, .85, .55, 8), cap(), [0, .5, 0]); add(g, cyl(.92, .5, .45, 10, true), copperIn(), [0, .95, 0]); add(g, new T.TorusGeometry(.92, .055, 5, 20), copper(), [0, 1.17, 0], [PI / 2, 0, 0]); add(g, cyl(.742, .668, .08, 10), dark(), [0, .95, 0]); coals(g, .62, 1.03, coal);
   for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, f = group(g, [Math.sin(a) * 1.02, .2, Math.cos(a) * 1.02]); f.rotation.y = a; add(f, loft([[0, .34, .12, .03], [1, .26, .09, .025], [1.75, .08, .05, .015, .22]]), stone(), [0, 0, 0], [-PI / 2 + .1, 0, 0]); add(f, box(.05, .7, .03, .005), glyph(), [0, .7, .05], [.1, 0, 0]); }
 }
 function stackModel(g, light) {       // six metres tall. A wide mouth near the top blows toward +z. Returns the fan.
@@ -34,30 +34,30 @@ function sunModel(g, r, m) { add(g, ball(r, 1), m).castShadow = false; add(g, ne
 function engineModel(g, light) {       // a hall of ice and stone, open toward +z. Returns the needle and what turns.
   for (const s of [-1, 1]) { add(g, box(1.8, 5.2, 6, .1), stone(), [s * 2.6, 2.1, 0]); add(g, box(2.1, .3, 6.3, .06), cap(), [s * 2.6, 4.75, 0]); for (let i = 0; i < 4; i++) { add(g, box(.5, 4.4, .3, .05), cap(), [s * 3.55, 2.2, -2.2 + i * 1.45]); add(g, cyl(.16, .16, 5.6, 7), copper(), [s * 3.72, 3, -1.5 + i * 1.45]); } add(g, box(.4, 4.4, .3, .05), copper(), [s * 1.9, 2.1, 3.02]); }
   add(g, box(3.6, 5.2, 1.8, .1), stone(), [0, 2.1, -2.2]); add(g, box(5.4, .5, 5.2, .08), stone(), [0, 5, -.2]); add(g, box(3.7, 1, .9, .06), cap(), [0, 4.55, 2.55]);
-  for (let i = 0; i < 5; i++) { add(g, box(4.6 - i * .3, .9 + (i % 2) * .5, .22, .04), cap(), [0, 5.8, -2 + i * .95]); } add(g, spikes(16, 1.6, 0, 1.1, 5), rime(), [0, 4.1, 1.6]).scale.set(1, 1, .5); add(g, merge([-1, 1].map(s => [box(1.9, .2, 6, .08), [s * 2.6, 4.98, 0]])), white());
+  for (let i = 0; i < 5; i++) { add(g, box(4.6 - i * .3, .9 + (i % 2) * .5, .22, .04), cap(), [0, 5.65 + (i % 2) * .25, -2 + i * .95]); } add(g, spikes(16, 1.6, 0, 1.1, 5), rime(), [0, 4.78, 1.6]).scale.set(1, 1, .5); add(g, merge([-1, 1].map(s => [box(1.9, .2, 6, .08), [s * 2.6, 4.98, 0]])), white());
   // Coils along the walls, and the dial over the door: cold at the bottom left, hot at the bottom right
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) add(g, new T.TorusGeometry(.42, .07, 5, 12), copper(), [s * 1.62, .7 + i * .58, -.2], [0, PI / 2, 0]);
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) add(g, new T.TorusGeometry(.42, .07, 5, 12), copper(), [s * 1.645, .7 + i * .58, -.2], [0, PI / 2, 0]);
   const d = group(g, [0, 4.6, 3.02], 'dial'); add(d, cyl(.62, .66, .12, 20), copper(), [0, 0, 0], [PI / 2, 0, 0]); add(d, cyl(.54, .54, .04, 20), dark(), [0, 0, .06], [PI / 2, 0, 0]); for (let i = 0; i < 9; i++) { const a = -2.2 + i * .55; add(d, box(.03, .1, .02, .004), i < 2 ? glyph() : i > 6 ? mat(HOT, { glow: 1 }) : cap(), [Math.sin(a) * .44, Math.cos(a) * .44, .085], [0, 0, -a]); }
   const needle = group(d, [0, 0, .1], 'needle'); add(needle, pointer(.4), light); add(d, cyl(.07, .07, .06, 8), copper(), [0, 0, .1], [PI / 2, 0, 0]);
-  const cage = group(g, [0, 1.25, -.9], 'cage'); for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(cage, box(.06, 1.5, .06, .01), copper(), [Math.sin(a) * .52, 0, Math.cos(a) * .52]); } for (const y of [-.72, .72]) add(cage, new T.TorusGeometry(.52, .06, 5, 16), copper(), [0, y, 0], [PI / 2, 0, 0]); add(cage, cyl(.5, .8, .5, 8), stone(), [0, -1, 0]); add(cage, cyl(.05, .05, 2.4, 6), copper(), [0, 1.9, 0]);
+  const cage = group(g, [0, 1.25, -.9], 'cage'); for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(cage, box(.06, 1.5, .06, .01), copper(), [Math.sin(a) * .52, 0, Math.cos(a) * .52]); } for (const y of [-.72, .72]) add(cage, new T.TorusGeometry(.52, .06, 5, 16), copper(), [0, y, 0], [PI / 2, 0, 0]); add(cage, cyl(.5, .8, .5, 8), stone(), [0, -1, 0]); add(cage, cyl(.05, .05, 2.9, 6), copper(), [0, 2.15, 0]); for (const a of [0, PI / 2]) add(cage, box(1.06, .07, .07, .015), copper(), [0, .72, 0], [0, a, 0]); add(cage, cyl(.05, .09, .46, 6), copper(), [0, -.53, 0]); add(cage, cyl(.17, .06, .1, 8), copper(), [0, -.32, 0]);       // it hangs from the ceiling, over a stand for the sun
   return { needle, cage };
 }
 const pointer = h => { const q = new T.ConeGeometry(.045, h, 4); q.translate(0, h / 2 - .04, 0); return q; };
 function bowlModel(g) {       // a drum with a wide dish, and rays cut around it
   add(g, cyl(.95, 1.05, .45, 12), stone(), [0, .15, 0]); add(g, cyl(.95, .35, .4, 14, true), copperIn(), [0, .56, 0]); add(g, new T.TorusGeometry(.95, .055, 5, 24), copper(), [0, .76, 0], [PI / 2, 0, 0]); add(g, cyl(.4, .4, .08, 12), dark(), [0, .42, 0]);
-  for (let i = 0; i < 12; i++) { const a = i * PI / 6; add(g, box(.05, .04, i % 2 ? .22 : .34, .008), glyph(), [Math.sin(a) * 1.13, .3, Math.cos(a) * 1.13], [0, a, 0]); }
+  for (let i = 0; i < 12; i++) { const a = (i + .5) * PI / 6; add(g, box(.05, i % 2 ? .2 : .32, .04, .008), glyph(), [Math.sin(a) * .966, .15, Math.cos(a) * .966], [-.216, a, 0, 'YXZ']); }
 }
 function sledModel(g) {       // long runners and three round moulds. One has held a sun, the one marked with Gloamwold's closed eye; the other two still have their padding
-  for (const s of [-1, 1]) { add(g, loft([[-2.2, .12, .14, .03], [1.6, .12, .14, .03], [2.4, .1, .12, .03, .5]]), copper(), [s * .8, .1, 0]); for (const z of [-1.5, 0, 1.4]) add(g, box(.1, .42, .1, .02), copper(), [s * .78, .34, z]); } add(g, box(1.8, .14, 4, .04), stone(), [0, .58, -.1]);
+  for (const s of [-1, 1]) { add(g, loft([[-2.2, .12, .14, .03], [1.6, .12, .14, .03], [2.4, .1, .12, .03, .5]]), copper(), [s * .8, .08, 0]); for (const z of [-1.5, 0, 1.4]) add(g, box(.1, .42, .1, .02), copper(), [s * .78, .34, z]); } add(g, box(1.8, .14, 4, .04), stone(), [0, .58, -.1]);
   const felt = mat('#c9b48e', { rough: 1, rim: .1 }); for (const z of [-1.4, 0, 1.4]) {
     const gone = z > 1; add(g, cyl(.62, .42, .42, 12, true), gone ? mat('#2a211e', { rough: 1, rim: 0, double: true }) : copperIn(), [0, .84, z]); add(g, new T.TorusGeometry(.62, .06, 5, 16), copper(), [0, 1.05, z], [PI / 2, 0, 0]); add(g, cyl(.46, .44, .05, 12), gone ? mat('#1d1816', { rough: 1, rim: 0 }) : felt, [0, .7, z]);
     if (gone) { add(g, new T.CircleGeometry(.66, 9), mat('#1d1816', { rough: 1, rim: 0 }), [0, .656, 1.24], [-PI / 2, 0, .2]); } else for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(g, box(.24, .32, .07, .025), felt, [Math.sin(a) * .47, .88, z + Math.cos(a) * .47], [.44, a, 0]).rotation.order = 'YXZ'; }
     for (const s of [-1, 1]) { const p = group(g, [s * .91, .6, z]); p.rotation.y = s * PI / 2; add(p, box(.5, .3, .05, .02), copper()); if (gone) { add(p, new T.TorusGeometry(.12, .018, 4, 12, PI), glyph(), [0, .05, .035], [0, 0, PI]); for (const a of [-.6, 0, .6]) add(p, box(.018, .07, .02, .004), glyph(), [Math.sin(a) * .17, .05 - Math.cos(a) * .15, .035], [0, 0, a]); } }
   }
-  add(g, box(1.6, .06, .5, .025), white(), [.05, .67, -.72]); add(g, loft([[0, .1, .1, .03], [1.6, .08, .08, .02, .3]]), copper(), [0, .5, 2.1]);
+  add(g, box(1.6, .06, .5, .025), white(), [.05, .67, -.72]); add(g, loft([[-.35, .1, .1, .03], [0, .1, .1, .03], [1.6, .08, .08, .02, .3]]), copper(), [0, .5, 2.1]);
 }
 function slateModel(g) {       // four worlds and their lines, and a fifth mark that was cut later
-  add(g, box(1.05, 1.2, .16, .05), stone(), [0, .77, 0], [-.25, 0, 0]); add(g, cyl(.55, .65, .3, 8), cap(), [0, .15, 0]); const q = glyph(), f = group(g, [0, .79, .1]); f.rotation.x = -.25;
+  add(g, box(1.05, 1.2, .16, .05), stone(), [0, .77, 0], [-.25, 0, 0]); add(g, cyl(.55, .65, .3, 8), cap(), [0, .15, 0]); const q = glyph(), f = group(g, [0, .79, .085]); f.rotation.x = -.25;
   for (const [x, y, r] of [[-.1, .28, .045], [-.3, .05, .05], [.12, -.02, .055], [-.13, -.28, .045]]) add(f, new T.OctahedronGeometry(r, 0), q, [x, y, 0]); for (const [x, y, l, a] of [[-.2, .165, .22, .85], [-.09, .015, .32, -.16], [0, -.15, .27, .8]]) add(f, box(l, .022, .02, .004), q, [x, y, 0], [0, 0, a]);
   const late = mat(HOT, { glow: .8 }); add(f, new T.TorusGeometry(.06, .013, 4, 7), late, [.36, .3, 0]); for (let i = 0; i < 6; i++) { const a = i * 1.047 + .2; add(f, box(.05, .014, .02, .003), late, [.36 + Math.cos(a) * .115, .3 + Math.sin(a) * .115, 0], [0, 0, a + (i % 2) * .22]); }
 }
@@ -68,7 +68,7 @@ function armModel(g, reach = 1) {       // a crane arm that ends in a hand: two 
   const low = group(up, [-2.75 * reach, 0, 0]); low.rotation.z = .62; add(low, loft([[.18, .26, .26, .06], [.4, .34, .34, .08], [2.1 * reach, .24, .24, .05]]), shell, [0, 0, 0], [0, -PI / 2, 0]);
   const hand = group(low, [-2.3 * reach, 0, 0], 'palm'); hand.rotation.z = .5; add(hand, cyl(.24, .3, .3, 10), deep, [.05, 0, 0], [0, 0, PI / 2]); add(hand, ball(.27), shell, [-.2, 0, 0]).scale.set(1.15, .75, 1.1);
   const fingers = [[-.13, .1, 0], [.13, .1, 0], [0, -.2, PI]].map(([z, y, turn]) => { const f = group(hand, [-.38, y * .8, z]); f.rotation.set(turn, 0, .35); add(f, ball(.09, 0), deep); add(f, loft([[.02, .13, .13, .035], [.38, .1, .1, .03]]), shell, [0, 0, 0], [0, -PI / 2, 0]); const t = group(f, [-.42, 0, 0]); t.rotation.z = .75; add(t, ball(.07, 0), deep); add(t, loft([[.02, .11, .11, .03], [.3, .06, .06, .015], [.42, .02, .02, .004]]), shell, [0, 0, 0], [0, -PI / 2, 0]); return { f, t }; });
-  add(up, merge([.8, 1.5, 2.1].map((x, i) => [new T.ConeGeometry(.05, .5 - i * .1, 5), [-x * reach, -.38, 0], [PI, 0, 0]])), rime()); return { hand, fingers };
+  add(up, merge([.8, 1.5, 2.1].map((x, i) => [new T.ConeGeometry(.05, .5 - i * .1, 5), [-x * reach, -.38 + i * .05, 0], [PI, 0, 0]])), rime()); return { hand, fingers };
 }
 function thawedModel(g) {       // a wall with a sun, and rows of writing under it
   add(g, box(1.3, 2.1, .14, .03), cap(), [0, 1.1, -.18]); const cuts = [], rnd = random(77); for (let r = 0; r < 5; r++) for (let x = -.5; x < (r === 4 ? .15 : .5); x += .11) { if (rnd() < .14) continue; const a = rnd(); if (a < .8) cuts.push([new T.BoxGeometry(.018, .1, .03), [x, 1.12 - r * .17, -.1]]); if (a > .25) cuts.push([new T.BoxGeometry(.065, .018, .03), [x, 1.12 - r * .17 + (rnd() - .5) * .08, -.1], [0, 0, (rnd() - .5) * .8]]); } add(g, merge(cuts), dark());

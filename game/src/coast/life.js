@@ -5,10 +5,10 @@ import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
 import { HERDS } from '../herds.js';
 import { covers } from '../physics.js';
-import { blade, condense, merge } from '../living.js';
+import { blade, condense, merge, onto } from '../living.js';
 import { COVES, SLAB, heightAt, shore, solids } from './level.js';
 import { PLANTS, quietAt } from './flora.js';
-import { leap } from './leap.js';
+import { leap, together } from './leap.js';
 
 import { MACHINES } from './works.js';
 
@@ -19,10 +19,10 @@ const BUILD = {
   // state.hush: 0 to 1, flippers over its ears. state.sing: 0 to 1, throat blown up
   lullseal(g) {
     const hide = mat('#7f8fa3', { rough: .45, rim: .5 }), pale = mat('#dfe3e2', { rough: .5, rim: .4 }), dark = mat('#222a35', { rough: .3 }), sac = mat('#c9a4e8', { rough: .4, glow: .15, rim: .4 });
-    const body = group(g, [0, .3, 0]); add(body, loft([[-.95, .16, .1, .04, -.17], [-.6, .4, .32, .12, -.1], [-.1, .74, .56, .2, 0], [.35, .7, .56, .2, .03], [.62, .46, .44, .15, .1]]), hide); add(body, loft([[-.5, .3, .14, .05, -.2], [.1, .6, .2, .07, -.21], [.5, .44, .2, .07, -.12]]), pale); for (let i = 0; i < 7; i++) add(body, ball(.045, 0), pale, [(i % 2 ? 1 : -1) * (.12 + (i % 3) * .06), .27 - Math.abs(i - 3) * .03, -.45 + i * .14]).scale.set(1, .35, 1);
+    const body = group(g, [0, .3, 0]); const back = loft([[-.95, .16, .1, .04, -.17], [-.6, .4, .32, .12, -.1], [-.1, .74, .56, .2, 0], [.35, .7, .56, .2, .03], [.62, .46, .44, .15, .1]]); add(body, back, hide); add(body, loft([[-.5, .3, .14, .05, -.2], [.1, .6, .2, .07, -.21], [.5, .44, .2, .07, -.12]]), pale); for (let i = 0; i < 7; i++) add(body, ball(.045, 0), pale, onto(back, (i % 2 ? 1 : -1) * (.12 + (i % 3) * .06), -.45 + i * .14)).scale.set(1, .35, 1);
     const tail = group(body, [0, -.17, -.92]); for (const s of [-1, 1]) add(tail, blade(.42, .13), hide, [s * .05, 0, 0], [-1.65, 0, s * -.35]);
     const neck = group(body, [0, .1, .5]); add(neck, loft([[0, .42, .4, .13], [.36, .31, .3, .1]]), hide, [0, 0, 0], [-.7, 0, 0]); const throat = add(neck, ball(.17), sac, [0, .02, .32]);
-    const head = group(neck, [0, .34, .3], 'head'); add(head, ball(.2), hide).scale.set(1, .92, 1.1); add(head, loft([[.1, .22, .18, .06, -.04], [.27, .13, .1, .04, -.05]]), pale); add(head, ball(.032, 0), dark, [0, -.01, .285]); for (const s of [-1, 1]) { add(head, ball(.038, 0), dark, [s * .11, .06, .155]); for (const y of [-.05, -.08]) add(head, box(.16, .008, .008, .002), dark, [s * .15, y, .2], [0, s * .35, 0]); }
+    const head = group(neck, [0, .34, .3], 'head'); add(head, ball(.2), hide).scale.set(1, .92, 1.1); add(head, loft([[.1, .22, .18, .06, -.04], [.27, .13, .1, .04, -.05]]), pale); add(head, ball(.032, 0), dark, [0, -.01, .285]); for (const s of [-1, 1]) { add(head, ball(.038, 0), dark, [s * .11, .06, .155]); for (const y of [-.05, -.08]) add(head, box(.16, .008, .008, .002), dark, [s * .13, y, .2], [0, s * .35, 0]); }
     const arms = [-1, 1].map(s => { const a = group(body, [s * .33, -.06, .3]); add(a, loft([[0, .17, .08, .03], [.3, .22, .06, .02], [.5, .1, .04, .015]]), hide); a.rotation.order = 'YXZ'; return { a, s }; }); condense(g);
     return (t, v, s) => {
       const h = s?.hush || 0, k = Math.min(1, v / .4), p = (s?.walked || 0) * 6, sing = s?.sing || 0; body.position.y = .3 + Math.abs(Math.sin(p)) * .09 * k; body.rotation.x = Math.sin(p) * .07 * k; tail.rotation.x = Math.sin(t * 1.3) * .12;
@@ -36,13 +36,13 @@ const BUILD = {
     const s0 = group(g, [0, .17, -.05]); for (let i = 0; i < 6; i++) { const a = i * 1.05, r = .17 * .8 ** i; add(s0, ball(r), i % 2 ? band : shell, [Math.cos(a) * .07 * .8 ** i, .03 + i * .055, -.02 - i * .05]).scale.set(1.1, .85, 1); } add(s0, blade(.12, .03), shell, [0, .33, -.3], [-.8, 0, 0]); add(s0, new T.TorusGeometry(.13, .035, 5, 11), band, [0, 0, .12], [.25, 0, 0]);
     const me = group(g, [0, .12, .1]); add(me, ball(.1), skin).scale.set(1.1, .7, 1); for (const s of [-1, 1]) { add(me, cyl(.012, .015, .13, 5), skin, [s * .04, .09, .07], [.3, 0, s * -.2]); add(me, ball(.025, 0), dark, [s * .055, .16, .09]); }
     const legs = [-1, 1].flatMap(s => [0, 1, 2].map(i => { const l = group(me, [s * .07, -.02, .02 - i * .05]); add(l, box(.15, .025, .03, .008), skin, [s * .07, .015, 0], [0, 0, s * .35]); add(l, box(.025, .11, .025, .006), skin, [s * .15, -.03, 0]); l.rotation.y = s * (i - .6) * .5; return { l, s, i }; }));
-    const claws = [-1, 1].map(s => { const c = group(me, [s * .1, .01, .08]); add(c, box(.05, .05, .11, .015), skin, [0, 0, .05]); add(c, ball(s > 0 ? .06 : .045, 0), skin, [0, .01, .13]).scale.set(.8, .9, 1.3); return { c, s }; }); condense(g);
-    return (t, v, s) => { const p = (s?.walked || 0) * 18, k = Math.min(1, v * 3), tuck = s?.tuck || 0; me.scale.setScalar(1 - tuck * .75); me.position.z = .1 - tuck * .1; s0.position.y = .17 - tuck * .04; s0.rotation.z = Math.sin(p * .5) * .06 * k; legs.forEach(({ l, s: d, i }) => { l.rotation.z = d * Math.max(0, Math.sin(p + i * 2.1 + d)) * .45 * k; }); const knock = s?.treat ? Math.max(0, Math.sin(t * 9)) : Math.max(0, Math.sin(t * 9)) * (Math.sin(t * .8) > .8 ? 1 : 0); claws.forEach(({ c, s: d }) => { c.rotation.set(s?.treat === 'eat' ? -.6 + Math.sin(t * 10 + d) * .3 : -.2 - knock * 1.5 * (d > 0 ? 1 : .2), d * .3, 0); }); };
+    const claws = [-1, 1].map(s => { const c = group(me, [s * .072, .01, .062]); add(c, box(.05, .05, .11, .015), skin, [0, 0, .05]); add(c, ball(s > 0 ? .06 : .045, 0), skin, [0, .01, .13]).scale.set(.8, .9, 1.3); return { c, s }; }); condense(g);
+    return (t, v, s) => { const p = (s?.walked || 0) * 18, k = Math.min(1, v * 3), tuck = s?.tuck || 0; me.scale.setScalar(1 - tuck * .75); me.position.z = .1 - tuck * .1; s0.position.y = .17 - tuck * .04; s0.rotation.z = Math.sin(p * .5) * .06 * k; legs.forEach(({ l, s: d, i }) => { l.rotation.z = d * Math.max(0, Math.sin(p + i * 2.1 + d)) * .45 * k; }); const knock = s?.tap !== undefined && !s.treat ? s.tap : s?.treat ? Math.max(0, Math.sin(t * 9)) : Math.max(0, Math.sin(t * 9)) * (Math.sin(t * .8) > .8 ? 1 : 0); claws.forEach(({ c, s: d }) => { c.rotation.set(s?.treat === 'eat' ? -.6 + Math.sin(t * 10 + d) * .3 : -.2 - knock * 1.5 * (d > 0 ? 1 : .2), d * .3, 0); }); };
   },
   thrumble(g) {
     const fuzz = mat('#ffd98a', { rough: .95, rim: .5 }), band = mat('#8a4a63', { rough: .95, rim: .4 }), pale = mat('#fff4dc', { rough: .9, rim: .4 }), dark = mat('#2a2430', { rough: .3 }), wing = mat('#e6f6ff', { rough: .3, glow: .3, double: true });
     add(g, loft([[-.13, .06, .06, .02], [-.09, .13, .13, .04], [-.045, .155, .155, .05]]), pale); add(g, loft([[-.05, .155, .155, .05], [0, .165, .165, .05]]), band); add(g, loft([[-.004, .165, .165, .05], [.05, .15, .15, .045], [.09, .09, .1, .03]]), fuzz); add(g, ball(.055), band, [0, -.005, .105]); for (const s of [-1, 1]) { add(g, ball(.017, 0), dark, [s * .035, .012, .142]); add(g, blade(.075, .008), dark, [s * .02, .035, .13], [.7, 0, s * -.4]); add(g, ball(.026, 0), fuzz, [s * .055, -.075, -.02]); }
-    const wings = [-1, 1].map(s => { const h = group(g, [s * .045, .07, .01]); add(h, merge([[ball(.09, 0), [s * .1, .01, .0], [0, s * .3, 0], [1.15, .06, .6]], [ball(.06, 0), [s * .08, 0, -.07], [0, s * -.4, 0], [1.1, .06, .55]]]), wing); return { h, s }; }); condense(g);
+    const wings = [-1, 1].map(s => { const h = group(g, [s * .045, .07, .01]); add(h, merge([[ball(.09, 0), [s * .08, .004, 0], [0, s * .3, 0], [1.15, .06, .6]], [ball(.06, 0), [s * .055, 0, -.06], [0, s * -.4, 0], [1.1, .06, .55]]]), wing); return { h, s }; }); condense(g);
     return (t, v, s) => { const q = s?.rest ? .1 : 1; for (const { h, s: d } of wings) h.rotation.z = d * (s?.rest ? -.15 : .25 + Math.sin(t * 43) * .65); g.children[0].rotation.z = s?.treat ? Math.sin(t * 6) * .05 : 0; g.scale.y = g.scale.x * (1 + Math.sin(t * (s?.treat ? 9 : 4)) * .03 * q); };
   },
   tidestilt(g) {
@@ -51,12 +51,12 @@ const BUILD = {
     const neck = group(body, [0, .12, .22]); add(neck, loft([[0, .12, .13, .04], [.5, .07, .07, .02]]), down, [0, 0, 0], [-1.25, 0, 0]); const head = group(neck, [0, .5, .16], 'head'); add(head, ball(.095), down).scale.set(.9, .95, 1.15); add(head, merge([[blade(.24, .025), [0, 0, .09], [1.75, 0, 0]], [blade(.2, .02), [0, -.045, .3], [2.15, 0, 0]]]), leg); for (const s of [-1, 1]) add(head, ball(.016, 0), dark, [s * .075, .025, .05]);
     const plume = group(head, [0, .07, -.03]); for (let i = 0; i < 4; i++) add(plume, blade(.2 - i * .025, .025), crest, [0, 0, 0], [-.3 - i * .42, 0, 0]);
     const legs = [-1, 1].map(s => { const l = group(body, [s * .07, -.1, 0]), k = group(l, [0, -.48, 0]); add(l, cyl(.018, .024, .5, 5), leg, [0, -.24, 0]); add(k, cyl(.014, .018, .52, 5), leg, [0, -.26, 0]); add(k, merge([-1, 0, 1].map(i => [blade(.13, .014), [0, -.52, 0], [1.5, i * .5, 0]])), leg); return { l, k, s }; }); condense(g);
-    return (t, v, s) => { const p = (s?.walked || 0) * 3.4, k = Math.min(1, v / .5), down_ = s?.down ? 1 : 0; for (const { l, k: q, s: d } of legs) { const a = Math.sin(p + (d > 0 ? 0 : PI)); l.rotation.x = -a * .42 * k; q.rotation.x = Math.max(0, Math.cos(p + (d > 0 ? 0 : PI))) * .75 * k; } body.position.y = 1.12 + Math.abs(Math.cos(p)) * .03 * k; neck.rotation.x = lerp(neck.rotation.x, down_ ? 2.1 : s?.alert ? -.15 : Math.sin(t * .8) * .08 + k * Math.sin(p * 2) * .06, .07); head.rotation.x = down_ ? -.75 + Math.max(0, Math.sin(t * 5)) * .25 : 0; plume.rotation.x = s?.alert ? .5 : Math.sin(t * 1.2) * .08; };
+    return (t, v, s) => { const p = (s?.walked || 0) * 3.4, k = Math.min(1, v / .5), down_ = s?.down ? 1 : 0; for (const { l, k: q, s: d } of legs) { const a = Math.sin(p + (d > 0 ? 0 : PI)); l.rotation.x = -a * .42 * k; q.rotation.x = Math.max(0, Math.cos(p + (d > 0 ? 0 : PI))) * .75 * k; if (d > 0 && s?.lift) { l.rotation.x -= s.lift * .95; q.rotation.x += s.lift * 1.75; } } body.position.y = 1.12 + Math.abs(Math.cos(p)) * .03 * k; neck.rotation.x = lerp(neck.rotation.x, down_ ? 2.1 : s?.alert ? -.15 : Math.sin(t * .8) * .08 + k * Math.sin(p * 2) * .06, .07); head.rotation.x = down_ ? -.75 + Math.max(0, Math.sin(t * 5)) * .25 : 0; plume.rotation.x = s?.alert ? .5 : Math.sin(t * 1.2) * .08; };
   },
   silverskip(g) {       // a school that leaps in turn. Each is under water, and not drawn, until its next leap.
     const skin = mat('#bfe6f2', { rough: .15, metal: .5, rim: .7, glow: .12 }), fin = mat('#ff9fb8', { rough: .3, glow: .2, double: true }), rnd = random(9);
     const all = [...Array(6)].map((_, i) => { const f = group(g); add(f, loft([[-.2, .015, .05, .004], [-.08, .07, .12, .02], [.08, .08, .13, .025], [.2, .03, .05, .01]]), skin); add(f, merge([-1, 1].map(s => [blade(.24, .06), [s * .03, .02, .06], [-.6, 0, s * -1.15]])), fin); add(f, merge([-1, 1].map(s => [blade(.12, .035), [0, 0, -.18], [-1.57 + s * .5, 0, 0]])), fin); condense(f); return { f, x: rnd() * 1.6 - .8, z: rnd() * 1 - .5, a: i / 6 + rnd() * .08 }; });
-    return t => { for (const { f, x, z, a } of all) { const l = leap(t, a); f.visible = !!l; if (!l) continue; f.position.set(x + l.along, l.y, z); f.rotation.set(l.tilt, PI / 2, 0); f.rotation.order = 'YXZ'; } };
+    return (t, v, s) => { for (const { f, x, z, a } of all) { const l = s?.beat === undefined ? leap(t, a) : together(s, a, t); f.visible = !!l; if (!l) continue; f.position.set(x + l.along, l.y, z); f.rotation.set(l.tilt, PI / 2, 0); f.rotation.order = 'YXZ'; } };
   },
 };
 // A stand-alone model of any log entry, with an optional pose function
@@ -85,6 +85,13 @@ export function buildLife(scene, calls, plants) {
     if (d > .15) turn(a, Math.atan2(dx, dz) + (a.dodge ? a.side * 1.25 : 0), 1 - Math.exp(-dt * rate)); const X = a.x + Math.sin(a.yaw) * a.v * dt, Z = a.z + Math.cos(a.yaw) * a.v * dt;
     if (free(X, Z, .28) || a.stuck > .5 || !free(a.x, a.z, .28)) { a.x = X; a.z = Z; a.walked += a.v * dt; if (!a.call) a.stuck = 0; } else { if (!a.dodge) a.side = Math.random() < .5 ? -1 : 1; a.dodge = .8; a.stuck = (a.stuck || 0) + dt; turn(a, a.yaw + a.side, dt * 5); } return d;
   }
+  // Head for a place that is some way off. Whoever gets no closer for a while goes round what is in the way, first on one side and then on the other, further out each time.
+  function aim(a, p, dt) {
+    const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz); if (a.best === undefined || d < a.best - .15 || d > a.best + 6) { a.best = d; a.slow = 0; if (!a.round) a.tries = 0; } else a.slow += dt;
+    if (a.round && ((a.round.left -= dt) < 0 || Math.hypot(a.round.x - a.x, a.round.z - a.z) < .4)) { a.round = null; a.best = d; a.slow = 0; }
+    if (!a.round && a.slow > 1.2 && d > 1) { const n = a.tries = (a.tries || 0) + 1, far = 1.6 + n * .5, s = n % 2 ? 1 : -1; a.round = { x: a.x + (dz * s - dx * .35) / d * far, z: a.z + (-dx * s - dz * .35) / d * far, left: far * 1.6 }; }
+    a.tx = (a.round || p).x; a.tz = (a.round || p).z;
+  }
   function come(a, speed, dt) {      // called over by ERIS: go to the spot, then turn to face it
     a.tx = a.call.x; a.tz = a.call.z; a.scare = 0; a.down = false; const gap = Math.hypot(a.tx - a.x, a.tz - a.z), left = a.near ? gap : walk(a, Math.min(speed * (a.call.haste || 1), .35 + gap * 1.6), dt, 6); a.near = left < (a.near ? .4 : .18); if (a.near) { a.v *= Math.exp(-dt * 8); turn(a, a.call.yaw, 1 - Math.exp(-dt * 5)); }
   }
@@ -93,13 +100,14 @@ export function buildLife(scene, calls, plants) {
     update(dt, t, body, night) {
       const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), still = ids.filter(id => calls.loud[id] < .2), hushed = id => calls.healed || calls.loud[id] < .2;
       for (const a of all) {
+        if (a.play) continue;       // it is acting something out, see acts/stage.js
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false; const quiet = quietAt(a.x, a.z);
         if (a.id === 'lullseal') {
-          const mine = calls.singer === a.key, want = a.call || a.treat || mine || quiet > .5 ? 0 : 1; a.hush += (want - a.hush) * Math.min(1, dt * 3); let sing = 0;
+          const mine = calls.singer === a.key; a.onto = mine ? 'slab' : ''; const want = a.call || a.treat || mine || quiet > .5 ? 0 : 1; a.hush += (want - a.hush) * Math.min(1, dt * 3); let sing = 0;
           if (a.call) come(a, 1.1, dt);
           else if (mine) {       // the one that gives the deep note lies on the flat rock and listens to the horn
-            a.tx = SLAB.x; a.tz = SLAB.z; const left = walk(a, .95, dt); a.there = left < .5; if (a.there) { a.v = 0; turn(a, Math.atan2(COVES.cliffs.horn.x - a.x, COVES.cliffs.horn.z - a.z), Math.min(1, dt * 2)); const q = calls.now.cliffs; if (q.answer === 3) sing = Math.sin(clamp(q.k * 1.1) * PI); }
-          } else { if (!a.friend && d < 1.6 && noise > 3) { pick(a, a.x + dx / d * 3, a.z + dz / d * 3, 0, 2, .7); a.wait = 5; } if (a.wait < 0) { a.wait = 12 + Math.random() * 14; pick(a, a.home.x, a.home.z, 0, quiet > .5 ? 4 : 1.2, .7, (x, z) => { const y = heightAt(x, z); return y > -.3 && y < .8; }); } walk(a, .6, dt, 2); }
+            aim(a, SLAB, dt); const left = walk(a, .95, dt) + (a.round ? 9 : 0); a.there = left < .5; if (a.there) { a.v = 0; turn(a, Math.atan2(COVES.cliffs.horn.x - a.x, COVES.cliffs.horn.z - a.z), Math.min(1, dt * 2)); const q = calls.now.cliffs; if (q.answer === 3) sing = Math.sin(clamp(q.k * 1.1) * PI); }
+          } else { if (!a.friend && d < 1.6 && noise > 3) { pick(a, a.x + dx / d * 3, a.z + dz / d * 3, 0, 2, .7); a.wait = 5; } if (a.wait < 0) { a.wait = 12 + Math.random() * 14; pick(a, a.home.x, a.home.z, 0, quiet > .5 ? 4 : 1.2, .7, (x, z) => { const y = heightAt(x, z); return y > -.3 && y < .8 && Math.hypot(x - SLAB.x, z - SLAB.z) > SLAB.r + 1.4; }); } walk(a, .6, dt, 2); }
           if (hushed('cliffs') && !a.call && a.v < .1) sing = Math.max(sing, smooth(.86, 1, Math.sin(T0 * .33))); a.sing = (a.sing || 0) + (sing - (a.sing || 0)) * Math.min(1, dt * 9);
         } else if (a.id === 'knockshell') {
           if (a.call) { a.tuck = Math.max(0, (a.tuck || 0) - dt * 4); come(a, 1, dt); }
@@ -116,7 +124,7 @@ export function buildLife(scene, calls, plants) {
           const near = hushed('flats'), hx = near ? COVES.flats.x : a.home.x, hz = near ? COVES.flats.z - 1 : a.home.z; if (d < (noise > 3 ? 8 : 4.5) && noise > .2) { a.scare = 1.5; pick(a, a.x + dx / d * 6, a.z + dz / d * 6, 0, 3, .5, (x, z) => heightAt(x, z) > -.75); } a.scare = Math.max(0, (a.scare || 0) - dt);
           if (!a.scare && a.wait < 0) { a.wait = 5 + Math.random() * 7; pick(a, hx, hz, 1, near ? 9 : 3, .5, (x, z) => heightAt(x, z) > -.75 && shore(x, z) < 6); } const left = walk(a, a.scare ? 3.6 : .75, dt, a.scare ? 7 : 3); a.down = !a.scare && left < .4 && Math.sin(T0 * .5) > 0; a.alert = d < 7 || quiet < .5 && a.wait > 3;
         } else { const on = calls.healed || still.length > 1; a.show = clamp(a.show + (on ? dt : -dt)); a.on = a.show > .02; if (!a.on) continue; a.x = a.home.x + Math.sin(T0 * .06) * 2; a.z = a.home.z + Math.cos(T0 * .05) * 1.5; a.y = 0; }
-        if (a.id !== 'thrumble' && a.id !== 'silverskip') { const y = a.id === 'lullseal' && Math.hypot(a.x - SLAB.x, a.z - SLAB.z) < SLAB.r - .1 ? SLAB.y : a.id === 'lullseal' ? Math.max(-.22, heightAt(a.x, a.z)) : heightAt(a.x, a.z); a.y = !a.y || Math.abs(y - a.y) > 2 ? y : a.y + (y - a.y) * Math.min(1, dt * 9); }
+        if (a.id !== 'thrumble' && a.id !== 'silverskip') { const h = heightAt(a.x, a.z), y = a.id !== 'lullseal' ? h : lerp(Math.max(-.22, h), SLAB.y, a.onto ? smooth(SLAB.r + .7, SLAB.r - .3, Math.hypot(a.x - SLAB.x, a.z - SLAB.z)) : 0); a.y = !a.y || Math.abs(y - a.y) > 2 ? y : a.y + (y - a.y) * Math.min(1, dt * 9); }
         a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, (a.size || 1) * a.show)); pose(a, dt, T0, body);
       }
       for (const a of all) { a.g.visible = a.on; Object.assign(a.target, { x: a.x, z: a.z, on: a.on && a.show > .5, y: a.y + tall[a.id] * (a.size || 1) }); }
