@@ -4,7 +4,7 @@ import { PLANTS } from '../night/flora.js';
 import { POOLS, inPool } from '../finds.js';
 import { stele, words } from '../hollow/view.js';
 import { BOUGHS, CROWN, LANTERNS, NOTE, SAP, SHELVES, SPORES, STUMPS, TREE, VINES, crownSolids, makeLanterns, roots, sappy, spores } from './crown.js';
-import { T, add, bake, clamp, cyl, group, loft, mat, merge, PI, plants, random, rock, slab, smooth, sound, sower, spread } from './view.js';
+import { T, add, bake, clamp, critter, cyl, group, loft, mat, merge, PI, plants, random, rock, slab, smooth, sound, sower, spread } from './view.js';
 const M = () => ({ bark: mat('#5b4f74', { rough: .95, rim: .3 }), deep: mat('#33304a', { rough: 1, rim: .1 }), wood: mat('#8d7f9e', { rough: .9, rim: .25 }), cut: mat('#1a2032', { rough: 1, rim: 0 }), sap: mat('#e0a24a', { rough: .25, glow: .28, rim: .3 }), brass: mat('#a98a56', { rough: .45, metal: .4, rim: .3 }), vine: mat('#6d6a3a', { rough: .8, rim: .25 }), rock: mat('#48586c', { rough: .95, rim: .3 }) });
 const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), fan = (n, f) => [...Array(n)].map((_, i) => f(i, i / n * PI * 2)), cap = (r, h) => { const g = new T.SphereGeometry(r, 9, 4, 0, PI * 2, 0, PI / 2); g.scale(1, h / r, 1); return g; };
 // A trunk with ridges of bark: r wide, from y0 to y1, and a little wider at the foot
@@ -27,12 +27,14 @@ function barkling(g) {
 function runner(parent, trunk, seed, free = () => true) {
   const rnd = random(seed * 53), g = group(parent, [0, 0, 0], 'barkling'), tilt = group(g), pose = barkling(tilt), a = { id: 'barkling', x: 0, y: 0, z: 0, on: true }; let u = rnd() * 6.3, y = trunk.from + 1.5, to = [u, y], wait = rnd() * 3, dir = 0, run = 0; g.scale.setScalar(1.9);
   const at = (u, y) => [trunk.x + Math.sin(u) * trunk.r, y, trunk.z + Math.cos(u) * trunk.r];
-  return { target: a, update(dt, t, body, up = true) {
+  const put = (g, tilt) => (u, y, dir, swing = 0) => { g.position.set(...at(u, y)); g.rotation.set(0, u, 0); tilt.rotation.set(-PI / 2, 0, 0); tilt.rotation.order = 'ZXY'; tilt.rotation.z = -dir + swing; };
+  const me = { target: a, update(dt, t, body, up = true) {
+    if (me.play) return;
     g.visible = a.on = up; if (!up) return; const near = Math.hypot(a.x - body.x, a.y - body.y - .8, a.z - body.z) < 1.8; wait -= dt;
     if (!run && (wait < 0 || near)) { for (let i = 0; i < 8; i++) { const v = u + (rnd() - .5) * 2.4 + (near ? 1.6 : 0), h = clamp(y + (rnd() - .5) * 6, trunk.from, trunk.to); let ok = true; for (let k = 0; k <= 1; k += .1) ok &&= free(...at(u + (v - u) * k, y + (h - y) * k)); if (ok) { to = [v, h]; run = 1; if (rnd() < .35) sound.play('barkling', { at: a, reach: 14 }); break; } } wait = 2 + rnd() * 5; }
     if (run) { const du = (to[0] - u) * trunk.r, dy = to[1] - y, d = Math.hypot(du, dy), s = Math.min(d, dt * 2.6); if (d < .03) run = 0; else { u += du / d * s / trunk.r; y += dy / d * s; const want = Math.atan2(du, dy); dir += Math.atan2(Math.sin(want - dir), Math.cos(want - dir)) * Math.min(1, dt * 12); } }
-    [a.x, a.y, a.z] = at(u, y); g.position.set(a.x, a.y, a.z); g.rotation.set(0, u, 0); tilt.rotation.set(-PI / 2, 0, 0); tilt.rotation.order = 'ZXY'; tilt.rotation.z = -dir; pose(t + seed, run);
-  } };
+    [a.x, a.y, a.z] = at(u, y); put(g, tilt)(u, y, dir); pose(t + seed, run);
+  } }; me.critter = critter(me, a, { g, pose }, { put: put(g, tilt), trunk: { x: trunk.x, z: trunk.z, r: trunk.r, u: () => u, y: () => y, ok: (u, y) => y > trunk.from - .3 && y < trunk.to + .3 && free(...at(u, y)) }, twin() { const g = new T.Group(), tilt = group(g); return { g, pose: barkling(tilt), put: put(g, tilt) }; }, released(p) { u = p.u ?? u; y = p.y ?? y; dir = p.dir || 0; run = 0; wait = 2; } }); return me;
 }
 const CANOPY = [[0, 23.4, 0, 6.4, 3.2], [-5.4, 21.8, 2.2, 4.4, 2.3], [5, 22.4, 2.8, 4.6, 2.4], [1.2, 21.6, -5.6, 4.4, 2.3], [-2.4, 25.4, -1.4, 4, 2.2]];
 const MODELS = {
@@ -73,7 +75,7 @@ export const crown = {
     let k = state.done ? 1 : 0, tell = null; const writing = { id: 'crownnote', x: NOTE.x, y: NOTE.y + 1, z: NOTE.z, on: state.done };
     const targets = [...sow.targets, ...lamps.map(l => l.at), { id: 'crowntree', x: TREE.x, y: TREE.y + 2.2, z: TREE.z - 2.6 }, { id: 'crowntree', x: TREE.x, y: TREE.y + 2.2, z: TREE.z + 2.6 }, ...SHELVES.map(s => ({ id: 'stairfungus', x: TREE.x + Math.sin(s.a) * 3.9, y: TREE.y + s.y, z: TREE.z + Math.cos(s.a) * 3.9 })), ...folk.map(f => f.target), writing];
     return {
-      state, targets, save: () => state.save(), rise: b => spores(k > .5, b),
+      critters: folk.map(f => f.critter), state, targets, save: () => state.save(), rise: b => spores(k > .5, b),
       uses: ({ me, ui, feel, store }) => lamps.map((l, i) => ({ text: 'Touch the lantern', at: l.at, r: 1.9, on: () => !!me.deployed && !state.done, run() {
         const done = state.touch(i); sound.play(state.lit[i] ? 'prism' : 'shutter', { at: l.at }); if (done) { sound.play('healed', { wait: .9 }); feel('love', 6, 1.4); ui.tell('Dark enough to see', 'The last lantern goes out, and for a moment there is nothing at all. Then the whole crown lights up by itself. Warm spores are rising beside the tree.', { sec: 11 }); store(); }
         else if (!tell) { tell = true; ui.tell('They are tied together', 'The lanterns at the other ends of its vines changed too.', { sec: 7 }); }

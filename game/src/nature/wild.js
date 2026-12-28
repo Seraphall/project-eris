@@ -122,6 +122,7 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
     update(dt, now) {
       const { body, t } = now, noise = body.hush ? 0 : Math.hypot(body.vx, body.vz); for (const id in flocks) lead(flocks[id], dt, now);
       for (const a of all) {
+        if (a.play) continue;       // it is acting something out, see acts/stage.js
         const dx = a.x - body.x, dz = a.z - body.z, far = Math.hypot(dx, dz) || 1, c = { ...now, noise, d: Math.hypot(far, (a.y - body.y) * .5), far, dx: dx / far, dz: dz / far }; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } a.lift = a.way === 'flock' ? 0 : a.lift || 0;
         WAYS[a.way](a, dt, c); a.on = a.show > .5; const seen = a.show > .01 && far < SEEN; a.g.visible = seen; a.target.on = a.on && seen; if (a.show < .01) { a.target.x = a.x; a.target.z = a.z; continue; }
         if (a.way !== 'flock') { const y = height(a.x, a.z) + a.lift; a.y = Math.abs(y - a.y) > 2.5 ? y : a.y + (y - a.y) * Math.min(1, dt * 12); }

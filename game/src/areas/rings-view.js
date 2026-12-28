@@ -5,7 +5,7 @@ import { PLANTS } from '../sky/flora.js';
 import { blade } from '../living.js';
 import { stele, words } from '../hollow/view.js';
 import { BLOWS, DIAL, FUNNEL, GUSTS, HOOPS, LIFT, NEST, NOTE, PERCH, PLACES, POSTS, RINGS, angle, makeRings, riseLift, turnSails } from './rings.js';
-import { T, add, bake, clamp, cyl, group, loft, mat, merge, PI, random, shader, slab, smooth, sound, sower, spread, tint } from './view.js';
+import { T, add, bake, clamp, critter, cyl, group, loft, mat, merge, PI, random, shader, slab, smooth, sound, sower, spread, tint } from './view.js';
 
 const M = () => ({ stone: mat('#7a7290', { rough: .9, rim: .25 }), cap: mat('#b3abc4', { rough: .9, rim: .25 }), dark: mat('#3a3350', { rough: 1, rim: 0 }), brass: mat('#c49a58', { rough: .45, metal: .4, rim: .3 }), glyph: mat('#ffcf7a', { glow: 1.1 }), cloth: ['#e8896b', '#f0c26a', '#7fb7c9'].map(c => mat(c, { rough: .85, rim: .35, double: true })) });
 const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), fan = (n, f) => [...Array(n)].map((_, i) => f(i, i / n * PI * 2));
@@ -20,7 +20,7 @@ function hoopray(g) {
   const skin = mat('#6f86d8', { rough: .7, rim: .45, double: true }), pale = mat('#f6e6c8', { rough: .8, rim: .3, double: true }), body = group(g, [0, 0, 0]); add(body, loft([[-.22, .06, .04, .015], [-.02, .15, .08, .03], [.16, .11, .06, .025], [.24, .05, .03, .01]]), skin); add(body, slab(.13, .02, .24, .008), pale, [0, -.04, .02]);
   const wings = [-1, 1].map(s => { const w = group(body, [s * .06, 0, .02]), q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute([0, 0, .16, s * .42, .02, -.02, 0, 0, -.16, 0, 0, .16, s * .24, .01, .14, s * .42, .02, -.02], 3)); q.computeVertexNormals(); add(w, q, skin); return w; });
   const tail = group(body, [0, 0, -.22]); add(tail, cyl(.008, .014, .4, 4), skin, [0, 0, -.2], [PI / 2, 0, 0]); add(tail, new T.TorusGeometry(.07, .014, 4, 10), pale, [0, 0, -.46]); for (const s of [-1, 1]) add(body, ball(.017, 0), mat('#2a2440', { rough: .3 }), [s * .06, .03, .18]);
-  return t => { wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * Math.sin(t * 3.2) * .38; }); tail.rotation.y = Math.sin(t * 2.1) * .35; };
+  return (t, v, s) => { const beat = 1 - (s?.glide || 0); wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (Math.sin(t * 3.2) * .38 * beat + (1 - beat) * .1); }); tail.rotation.y = Math.sin(t * 2.1) * .35; };
 }
 function post(g, m, turns) { add(g, loft([[-.5, .6, .6, .1], [.2, .5, .5, .08], [1.5, .34, .34, .06]]), m.stone, [0, 0, 0], [-PI / 2, 0, 0]); const f = group(g, [0, 1.55, 0]); add(f, cyl(.46, .46, .1, 14), m.cap, [0, .3, 0], [PI / 2 - .5, 0, 0]); HOOPS.forEach((h, i) => add(f, new T.TorusGeometry(.13 + i * .12, turns.includes(i) ? .032 : .012, 4, 18), turns.includes(i) ? m.glyph : m.dark, [0, .33, .055], [-.5, 0, 0])); }
 const MODELS = {
@@ -54,7 +54,11 @@ export const rings = {
     // --- Hooprays ride round and round, and up the middle once the air rises there
     const rays = [...Array(5)].map((_, i) => { const g = group(scene, [0, 0, 0], 'hoopray'), pose = hoopray(g); g.scale.setScalar(1.7); return { g, pose, a: { id: 'hoopray', x: DIAL.x, y: F + 3, z: DIAL.z, on: true }, u: i * 1.3, call: 3 + i * 4 }; });
     let k = state.done ? 1 : 0, told = false; const spots = POSTS.map(p => ({ id: 'ringpost', x: p.x, y: F + 1.6, z: p.z }));
+    // Where one is on its round, so many seconds from now
+    let gone = 0; const at0 = (i, u) => { const R = 11.8 - i * .5 - gone * (i % 2 ? 0 : 8.6); return { x: DIAL.x + Math.sin(-u) * R, y: F + 3.7 + Math.sin(u * 1.7 + i) * .8 + (i % 2 ? 0 : gone * (4 + 4 * Math.sin(u * .5 + i))), z: DIAL.z + Math.cos(-u) * R }; };
+    const round = (i, sec = 0) => { const u = rays[i].u + sec * (.42 + i * .03), p = at0(i, u), q = at0(i, u - .01), far = Math.hypot(p.x - q.x, p.z - q.z) || 1; return { ...p, yaw: Math.atan2(p.x - q.x, p.z - q.z), pitch: -clamp((p.y - q.y) / far, -.6, .6), roll: .35 }; };
     return {
+      critters: rays.map((r, i) => critter(r, r.a, r, { ride: sec => round(i, sec), skip(sec) { r.u += sec * (.42 + i * .03); } })),
       state, save: () => state.save(), rise: b => k > .5 ? riseLift(b) : 0,
       targets: [...spots, ...[0, 2, 4, 6].map(q => ({ id: 'windring', x: DIAL.x + Math.sin(q * .785) * HOOPS[2].r, y: F + 1.8, z: DIAL.z + Math.cos(q * .785) * HOOPS[2].r })), { id: 'nestnote', x: NOTE.x, y: NOTE.y + 1, z: NOTE.z }, ...sow.targets, ...rays.map(r => r.a)],
       uses: ({ me, ui, feel, store, kit }) => spots.map((at, i) => ({ get text() { return kit.has('emitter') ? 'Sound the note' : 'Try the post'; }, only: 'ringpost', at, r: 2.2, on: () => !!me.deployed && !state.done && hoops.every((h, j) => Math.abs(h.at - state.at[j]) < .02 || Math.abs(Math.abs(h.at - state.at[j]) - PLACES) < .02), run() {
@@ -65,7 +69,7 @@ export const rings = {
       update(dt, { clock: t }) {
         hoops.forEach((h, i) => { let d = (state.at[i] - h.at) % PLACES; if (d < -PLACES / 2) d += PLACES; if (Math.abs(d) < .002) { if (h.at !== state.at[i]) { h.at = state.at[i]; lay(i); } } else { h.at = (h.at + Math.sign(d) * Math.min(Math.abs(d), dt * 1.1) + PLACES) % PLACES; lay(i); } });
         const far = [2.4, 5.1, 7.9, 12.6][state.through]; reach.value += (far - reach.value) * (1 - Math.exp(-dt * 2)); k = clamp(k + (state.done ? dt / 3 : -1)); lift.visible = k > .4; late.forEach((g, i) => g.grow(smooth(i * .2, .7 + i * .2, k)));
-        rays.forEach((r, i) => { r.u += dt * (.42 + i * .03); const up = smooth(.5, 1, k), R = 11.8 - i * .5 - up * (i % 2 ? 0 : 8.6), a = -r.u, A = r.a, px = A.x, pz = A.z, py = A.y; A.x = DIAL.x + Math.sin(a) * R; A.z = DIAL.z + Math.cos(a) * R; A.y = F + 3.7 + Math.sin(r.u * 1.7 + i) * .8 + (i % 2 ? 0 : up * (4 + 4 * Math.sin(r.u * .5 + i))); r.g.position.set(A.x, A.y, A.z); r.g.rotation.set(-clamp((A.y - py) / (Math.hypot(A.x - px, A.z - pz) || 1), -.6, .6), Math.atan2(A.x - px, A.z - pz), .35, 'YXZ'); r.pose(t + i * 2); if ((r.call -= dt) < 0) { r.call = 9 + Math.random() * 14; sound.play('hoopray', { at: A, reach: 18 }); } });
+        gone = smooth(.5, 1, k); rays.forEach((r, i) => { if (r.play) return; r.u += dt * (.42 + i * .03); const A = r.a, p = round(i); Object.assign(A, { x: p.x, y: p.y, z: p.z }); r.g.position.set(A.x, A.y, A.z); r.g.rotation.set(p.pitch, p.yaw, p.roll, 'YXZ'); r.pose(t + i * 2); if ((r.call -= dt) < 0) { r.call = 9 + Math.random() * 14; sound.play('hoopray', { at: A, reach: 18 }); } });
       },
     };
   },

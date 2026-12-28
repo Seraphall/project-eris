@@ -17,7 +17,7 @@ function brute(g, { coat, pale, body: rings, belly, tall, legs, wide, hoof, neck
   const feet = [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([s, h]) => { const l = group(body, [s * legs[h][0], legs[h][2] ?? -.08, legs[h][1]]); add(l, cyl(wide * .62, wide, tall * .92, 6), fur, [0, -tall * .4, 0]); add(l, cyl(wide * .66, wide * .8, tall * .16, 6), foot, [0, -tall * .86, 0]); return l; });
   const extra = dress({ body, head, fur, soft }); condense(g);
   return (t, v, s) => {
-    const m = mood(s), k = Math.min(1, v / .4), p = m.walked * 5 / tall * .8, { up, hot, lash, eat } = m, paw = up * (1 - lash) * Math.max(0, Math.sin(t * 7)), shiver = up * Math.sin(t * 31) * .012 * hot;
+    const m = mood(s), k = Math.min(1, v / .4), p = m.walked * 5 / tall * .8, { up, hot, lash, eat } = m, paw = Math.max(s?.paw || 0, up * (1 - lash) * Math.max(0, Math.sin(t * 7))), shiver = up * Math.sin(t * 31) * .012 * hot;
     feet.forEach((l, i) => { l.rotation.x = Math.sin(p + (i === 0 || i === 3 ? 0 : PI)) * .5 * k - (i === 1 ? paw * .7 : 0) + lash * (i < 2 ? -.9 : .8); }); body.position.y = tall + Math.abs(Math.sin(p)) * .03 * k + lash * .14 - eat * .05; body.rotation.x = up * .1 - lash * .22 + eat * .06; body.position.x = shiver; body.rotation.z = Math.sin(p) * .025 * k;
     head.rotation.x = up * .5 + eat * (.1 + Math.sin(t * 9) * .05) - lash * .55 + (up ? 0 : Math.sin(t * .8) * .06) + (s?.down ? .5 : 0); head.rotation.y = up ? 0 : Math.sin(t * .6) * .35 * (1 - k); head.position.z = neck[2] + lash * .1; extra?.(t, v, s, m);
   };
@@ -51,7 +51,7 @@ export const FIERCE = {
     const bolts = group(body), zig = merge([0, 1, 2, 3, 4].map(i => { const a = i * 1.257, x = Math.cos(a) * .27, z = Math.sin(a) * .32; return [[cone(.018, .2, 3), [x, .12, z], [Math.sin(a) * .9, 0, -Math.cos(a) * .9]], [cone(.014, .15, 3), [x * 1.3, .25, z * 1.3], [-Math.sin(a) * .8, 0, Math.cos(a) * .8]]]; }).flat()); add(bolts, zig, spark); condense(g);
     return (t, v, s) => {
       const { up, hot, lash, eat, walked } = mood(s), k = Math.min(1, v / .4), p = walked * 7, hop = Math.max(0, Math.sin(p)) * k, live = Math.sin(t * 43) > .1 - hot ? up : 0; body.position.y = .36 + hop * .14 + up * .1 + lash * .3 - eat * .03; body.rotation.x = -up * .55 + lash * .9 - hop * .15; head.rotation.x = up * .45 - lash * .4 + eat * (.3 + Math.sin(t * 11) * .08); head.rotation.y = up ? 0 : Math.sin(t * .9) * .5 * (1 - k);
-      for (const { e, s: q } of ears) e.rotation.set(-.35 + up * .3 - k * .5 - lash * .9, 0, -q * (.15 + up * .3 + (Math.sin(t * .8 + q * 2) > .9 ? .3 : 0)) + up * Math.sin(t * 37 + q) * .06); hind.forEach(l => { l.rotation.x = up * .5 - Math.sin(p) * .6 * k - lash * 1.5; }); fore.forEach((l, i) => { l.rotation.x = -up * 1.1 + Math.sin(p) * .6 * k - lash * .8 + (up ? Math.sin(t * 15 + i * PI) * .3 * up : 0); }); bolts.scale.setScalar(live > .3 ? .8 + hot * .5 + Math.sin(t * 61) * .15 : .001); bolts.rotation.y = Math.floor(t * 14) * 1.7;
+      for (const { e, s: q } of ears) e.rotation.set(-.35 + up * .3 - k * .5 - lash * .9 - (s?.ears || 0) * 1.45, 0, -q * (.15 + up * .3 + (Math.sin(t * .8 + q * 2) > .9 ? .3 : 0)) + up * Math.sin(t * 37 + q) * .06); hind.forEach(l => { l.rotation.x = up * .5 - Math.sin(p) * .6 * k - lash * 1.5; }); fore.forEach((l, i) => { l.rotation.x = -up * 1.1 + Math.sin(p) * .6 * k - lash * .8 + (up ? Math.sin(t * 15 + i * PI) * .3 * up : 0); }); bolts.scale.setScalar(live > .3 ? .8 + hot * .5 + Math.sin(t * 61) * .15 : .001); bolts.rotation.y = Math.floor(t * 14) * 1.7;
     };
   },
   galewarden(g) {
@@ -75,7 +75,8 @@ export const FIERCE = {
     const small = group(body, [.44, -.02, .28]); add(small, box(.09, .08, .24, .02), shell, [0, 0, .1]); add(small, cone(.06, .22, 5), pale, [-.02, 0, .32], [PI / 2, 0, 0]); add(small, cone(.04, .18, 5), pale, [.05, .02, .29], [PI / 2, .3, 0]); condense(g);
     return (t, v, s) => {
       const { up, hot, lash, eat, walked } = mood(s), wave = s?.treat === 'wave' && s.friend ? 1 : 0, p = walked * 7, k = Math.min(1, v / .35), grind = up * hot * Math.sin(t * 34) * .02; legs.forEach((l, i) => { l.rotation.y = Math.sin(p + i * 2.1) * .32 * k; l.rotation.z = Math.max(0, Math.cos(p + i * 2.1)) * .2 * k; }); body.position.y = .4 + up * .1 + Math.abs(Math.sin(p)) * .015 * k - eat * (1 - wave) * .08; body.rotation.x = -up * .2 + lash * .4; body.position.x = grind;
-      arm.rotation.x = -.05 - up * .95 + lash * 1.5 - wave * (.8 + Math.sin(t * 6) * .3) + Math.sin(t * 1.1) * .02; gate.rotation.x = up * .75 - lash * .9 + wave * .5; gate.position.x = .2 + grind * 2; small.rotation.set(-.2 - up * .5 + Math.sin(t * 2.3) * .08, -.2 - up * .3, 0); for (const { e, s: q } of stalks) e.rotation.set(up * .4, 0, -q * (.18 + Math.sin(t * .8 + q) * .12));
+      arm.rotation.x = -.05 - up * .95 + lash * 1.5 - wave * (.8 + Math.sin(t * 6) * .3) + Math.sin(t * 1.1) * .02; gate.rotation.x = up * .75 - lash * .9 + wave * .5; gate.position.x = .2 + grind * 2; const shut = s?.shut || 0; for (const l of legs) l.scale.setScalar(1 - shut * .75); body.position.y -= shut * .2; arm.position.x = -.4 + shut * .22; arm.position.z = .26 - shut * .1; small.scale.setScalar(1 - shut * .9); for (const { e } of stalks) e.scale.setScalar(1 - shut * .9);       // legs in, gate shut
+      small.rotation.set(-.2 - up * .5 + Math.sin(t * 2.3) * .08, -.2 - up * .3, 0); for (const { e, s: q } of stalks) e.rotation.set(up * .4, 0, -q * (.18 + Math.sin(t * .8 + q) * .12));
     };
   },
 };
