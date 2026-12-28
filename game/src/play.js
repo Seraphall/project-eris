@@ -204,7 +204,8 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   // One thing can have several uses, such as a fallen mirror that has to stand before it turns. The one that is possible now counts.
   // With something in its arms, ERIS can only do what that is for: a use that says so with `hands`. Everything else, scanning too, waits until they are free.
   const fits = u => !holding() || !!u.hands;
-  const useOf = t => t ? holding() && uses.find(u => u.at === t && u.hands && u.on()) || uses.find(u => u.at === t && u.on()) || uses.find(u => u.at === t) || pals.useOf(t) : null, canUse = u => !!u && u.on() && fits(u) && !(body.swimming && !body.diver) && near(u.at, u.r) && Math.abs(u.at.y - body.y) < (u.tall || 2.6);
+  // afloat: a use that hangs in deep water with nothing under it to stand on, so ERIS does it while swimming.
+  const useOf = t => t ? holding() && uses.find(u => u.at === t && u.hands && u.on()) || uses.find(u => u.at === t && u.on()) || uses.find(u => u.at === t) || pals.useOf(t) : null, afloat = () => body.swimming && body.diver && !body.grounded, canUse = u => !!u && u.on() && fits(u) && !(body.swimming && !body.diver) && (u.afloat || !afloat()) && near(u.at, u.r) && Math.abs(u.at.y - body.y) < (u.tall || 2.6);
   // Domes, station buildings and stones stand close together, so what is nearest and what ERIS faces comes first. Uses of the same thing keep their order.
   const closest = (quiet = false) => { const u = uses.filter(u => !!u.quiet === quiet && canUse(u)), off = ({ at: p }) => { const dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz); return d - (dx * Math.sin(me.yaw) + dz * Math.cos(me.yaw)) / (d || 1); }; return u.sort((a, b) => off(a) - off(b))[0]; };
   // What the interact button does here: the tapped thing first, then whatever is closest. With auto-target off, only the tapped thing.
@@ -354,6 +355,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     }
     if (grip) return { act: grip.climb > .78 ? 'rest' : grip.climb ? 'climb' : grip.wall ? 'wall' : 'hang' };
     if (body.gliding) return { act: 'glide', pose: gliding(clock, me.bank, body.vy < 0 && !planet.land.rise?.(body) ? smooth(1.5, .5, body.y - floorAt(body.x, body.z, body.y)) : 0) };
+    if (body.swimming && air && does?.kind === 'use') { const { foot, knee } = swim(me.stroke, 0); return { act: 'swim', pose: { ...does.move.pose(does.t, does.thing.at.y - body.y), foot, knee }, face: 'neutral' }; }       // the hands work, the feet go on paddling
     if (body.swimming && air) return { act: 'swim', pose: swim(me.stroke, Math.hypot(body.vx, body.vz)) };
     if (air) return { act: body.vy > 0 && !body.carry ? 'jump' : 'fall', pose: body.carry ? dangle(clock) : busyHands ? full : undefined };
     if (does?.kind === 'scan') return { act: 'scan' };
@@ -385,7 +387,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
     // Actions: using something holds ERIS still, and moving off cancels a scan
     if (me.ask > clock && i.power < .15 && !menu.open && body.grounded && free()) point(); else if (me.show && !(me.ask > clock)) me.show = null; if (me.act?.kind === 'point' && (i.power > .15 || i.jump || menu.open || me.act.t > SHOW)) me.act = null;
-    const thing = !free() || menu.open || !body.grounded ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60 * Math.min(2, view.glass)))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed && !holding() ? aimAt() : null); }
+    const thing = !free() || menu.open || !body.grounded && !afloat() ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60 * Math.min(2, view.glass)))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed && !holding() ? aimAt() : null); }
     const doing = me.act; if (thing && (i.use || me.poke && thing === offer(me.lock))) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing, move: MOVES[moveOf(thing.text, thing.move)], near: 0 }; if (me.act && me.act !== doing) sound.play('servo');
     else if (holding() && free() && !menu.open && me.lock && (i.scan || (i.use || me.poke) && !fits(offer(me.lock) || {}))) burdened();
     else if (me.target && i.scan && free() && body.grounded && inReach(me.target) && !holding()) { me.act = { kind: 'scan', t: 0 }; sound.play('aim'); }
@@ -393,7 +395,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (act0) {
       act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = (act0.yaw ?? Math.atan2(p.x - body.x, p.z - body.z)) - (act0.kind === 'scan' ? .48 : act0.kind === 'point' ? -.46 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left, and the pointing one to its right
       if (act0.kind === 'point') wish = { x: 0, z: 0 };
-      else if (act0.kind === 'use') { wish = { x: 0, z: 0 }; const { move } = act0; if (move.close && act0.near >= 0 && !act0.done) { const go = stepUp(act0, p, dt); if (go) { wish = go; act0.t = 0; } } if (act0.t > move.hit && !act0.done) { act0.done = true; if (!hub && own.includes(act0.thing)) me.puzzle = clock + 20; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (act0.t > move.sec) me.act = null; }
+      else if (act0.kind === 'use') { wish = { x: 0, z: 0, hover: true }; const { move } = act0; if (move.close && act0.near >= 0 && !act0.done) { const go = stepUp(act0, p, dt); if (go) { wish = go; act0.t = 0; } } if (act0.t > move.hit && !act0.done) { act0.done = true; if (!hub && own.includes(act0.thing)) me.puzzle = clock + 20; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (act0.t > move.sec) me.act = null; }
       else if (act0.kind === 'meet') { const was = act0.done; if (pals.step(act0, dt, body, i.power > .15 || i.jump || menu.open)) wish = { x: 0, z: 0 }; else me.act = null; if (act0.done && !was) store(); }
       else {
         busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1);
