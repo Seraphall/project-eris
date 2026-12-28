@@ -34,7 +34,7 @@ export function makeMenus({ front, controls, playing }) {
   function context() {
     const ask = $('#ask'), panel = $('.panel.on'), { screen } = front, title = !!screen && $(`#${screen}`);
     if (ask) return box(ask, () => (ask.querySelector('.later') || ask.querySelector('button'))?.click());
-    if (panel) return box(panel, () => { if (controls.shown) controls.close(); else panel.querySelector('.done').click(); }, { leave: () => panel.querySelector('.done').click(), turn(by) { const t = [...panel.querySelectorAll('[role=tab][aria-selected=true]')].find(e => e.offsetParent); if (t) tab(t, by); } }, panel.querySelector('.page:not([hidden])') || panel);
+    if (panel) return box(panel, () => { if (controls.shown) controls.close(); else panel.querySelector('.done').click(); }, { leave: () => panel.querySelector('.done').click(), turn(by) { const t = [...panel.querySelectorAll('[role=tab][aria-selected=true]')].find(e => e.offsetParent); if (t) tab(t, by); } }, panel.querySelector('.page:not([hidden])') || [...panel.querySelectorAll('.body')].find(e => getComputedStyle(e).overflowY === 'auto') || panel);
     if (!skip.hidden) return { root: null, back: () => skip.click() };       // only its own button skips, so that nobody does it by accident
     if (screen === 'planets' || screen === 'dome') return { root: title, fixed: true, move: (way, more) => front.steer(way, more), pick: () => { if (screen === 'planets') $('#launch').click(); }, back: () => front.back(), look: (x, y) => front.look3d?.(x, y), zoom: k => front.zoom3d?.(k) };
     // Picking on the title before anything has the highlight presses the main button, which stands out by itself

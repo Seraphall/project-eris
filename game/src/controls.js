@@ -15,7 +15,7 @@ export function makeControls({ pad }) {
   function draw() {
     if (!c.shown) return; const at = document.activeElement?.dataset?.bind;
     for (const k in tabs) { tabs[k].setAttribute('aria-selected', k === kind); tabs[k].tabIndex = k === kind ? 0 : -1; }
-    $('#binds-about').textContent = kind === 'keys' ? 'Drag to look around, or click empty ground to lock the mouse. Click something to target it. Escape closes messages and opens the menu, and that stays so.' : pad.connected ? 'In menus, the D-pad and the two buttons for picking and going back stay as they are.' : 'Connect a controller and press any button on it.';
+    $('#binds-about').textContent = kind === 'keys' ? `Drag to look around, or click empty ground to lock the mouse.${binds.of('keys', 'mouse').length ? ` ${binds.of('keys', 'mouse').map(keyName).join(' or ')} frees it again.` : ' Escape frees it again.'} Click something to target it. Escape closes messages and opens the menu, and that stays so.` : pad.connected ? 'In menus, the D-pad and the two buttons for picking and going back stay as they are.' : 'Connect a controller and press any button on it.';
     const fixed = (name, art, words) => el('li', {}, el('span', { textContent: name }), el('span', { className: 'how', innerHTML: `<kbd class="art">${art}</kbd>${words}` })), [l, r] = binds.feel.swap ? 'RL' : 'LR';
     list.replaceChildren(...(kind === 'pad' ? [fixed('Move', stickGlyph(l), 'further to run'), fixed('Look', stickGlyph(r), ''), fixed('Menus', dpadGlyph(), 'or the stick')] : []), ...Object.entries(ACTIONS).filter(([, a]) => kind === 'keys' ? !a.fixed : 'pad' in a).map(([a, { name }]) => {
       const have = binds.of(kind, a), n = kind === 'pad' ? 1 : SLOTS;

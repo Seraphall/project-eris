@@ -8,6 +8,7 @@ import { USUAL } from './camera.js';
 import { makeTitleSettings } from './settings.js';
 import { binds } from './binds.js';
 import { device, startDevice } from './device.js';
+import { dress } from './cursor.js';
 import { makePad } from './pad.js';
 import { makeControls } from './controls.js';
 import { makeMenus } from './menus.js';
@@ -43,7 +44,7 @@ function start() {
   thriftyLamps();
   const gl = new T.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, stencil: false, antialias: true, powerPreference: 'high-performance' }) || undefined }); { const c = gl.getContext(); ERIS.uniforms.uSoft.value = c.getParameter(c.SAMPLES) >= 4 ? 1 : 0; }       // the canvas itself is never see-through, whatever fades in it
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;       // draw says when
-  const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves); binds.load(saves);
+  const saves = makeSaves({ getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }); sound.start(saves); binds.load(saves); dress(ERIS.skins.silver);
   const pad = makePad(), controls = makeControls({ pad }); startDevice(); pad.onAny = () => { if (navigator.userActivation?.isActive !== false) sound.wake(); };       // some browsers don't let a controller start the sound
   const offer = () => { skip.hidden = false; skip.focus({ preventScroll: true }); };       // shows Skip, for a scene that has just started
   const ride = makeRide({ store: saves, calm }); const packed = ride.resume(); if (packed) sound.carry(RUMBLE.up); else sound.wake(); let trip = null, rushed = false, still = false, opening = false, seen = null, woke = '';       // trip: { id, film } on the way back from a planet. rushed: the player has skipped ahead. still: the world waits behind the loading screen. opening: a new game's film is on, or about to be. seen: ends the film. woke: the world on which the battery ran out, until that has been said
@@ -53,7 +54,7 @@ function start() {
     saves, onGo: go, onBoard: board, onScreen: name => { const mode = name === 'planets' || name === 'dome' ? name : 'title'; if (space.state.mode !== mode) space.go(mode, walking ? { from: hub.cam } : {}); walking = false; look('front'); }, onPick: (i, lap) => { space.state.pick = i; if (lap) space.lap(lap); },
     // The ecodomes: logs has what was scanned on each world. onLook(id) is about one thing in the dome that ERIS leans in to.
     onDomes: logs => space.rooms.fill(logs), onLook: id => { space.rooms.pick(id); if (id) { space.react(byId[id].kind === 'Animal' ? 'love' : 'happy', 2.2); sound.play(byId[id].kind === 'Animal' ? id : 'lock'); } },
-    onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', ok = PLANETS.filter(p => p.open); eris.setSkin(v); document.documentElement.style.setProperty('--eye', ERIS.skins[v].Eyes); for (const p of ok) { const k = health(s, p.id); if (k !== painted[p.id]) space.setHealth(PLANETS.indexOf(p), painted[p.id] = k); } },
+    onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', ok = PLANETS.filter(p => p.open); eris.setSkin(v); dress(ERIS.skins[v]); for (const p of ok) { const k = health(s, p.id); if (k !== painted[p.id]) space.setHealth(PLANETS.indexOf(p), painted[p.id] = k); } },
   });
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #settings, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });

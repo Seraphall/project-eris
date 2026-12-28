@@ -98,7 +98,7 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   };
   VIEWS.planter = VIEWS.greenhouse;
   // The workbench's title and tabs stay where they are, so its page scrolls. On the other screens everything does.
-  const scroller = () => kind === 'workshop' ? body : box;
+  const scroller = () => kind === 'workshop' || getComputedStyle(body).overflowY === 'auto' ? body : box;       // on a big screen every page has a place of its own to scroll in
   function bench(on) {
     tabs.hidden = !on; box.classList.toggle('tabbed', on); body.classList.toggle('page', on); if (on) { body.setAttribute('role', 'tabpanel'); body.setAttribute('aria-labelledby', `tab-${tab}`); } else { body.removeAttribute('role'); body.removeAttribute('aria-labelledby'); }
   }

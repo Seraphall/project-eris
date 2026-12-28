@@ -70,11 +70,12 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 | Move along a ledge | Push sideways while hanging | Push sideways while hanging | Push sideways while hanging |
 | Glide, with the glider | Space again in the air; once more folds the wings | Jump again in the air; once more folds the wings | A again in the air; once more folds the wings |
 | Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go | Jump at it and keep pushing; pull back to let go |
-| Target | Click something, or R for the next one | Tap something | Right and left bumper go through the targets on screen |
+| Target | Click something, or R for the next one | Tap something | Right bumper picks the closest thing on screen, then the next one further out; left bumper goes back |
 | Auto-target on or off | T, or ERIS's menu | ERIS's menu | D-pad down, or ERIS's menu |
 | Scan | F | Scan button | Y |
 | Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears left of Jump | X |
-| Look | Drag, or click empty ground to lock the mouse | Drag anywhere that isn't a button or the joystick | Right stick |
+| Lock or free the mouse | X or the right button; clicking empty ground locks it too, and Escape frees it | | |
+| Look | Drag, or move the mouse while it is locked | Drag anywhere that isn't a button or the joystick | Right stick |
 | Call a far animal, with the sound emitter | Click it, then E | Tap it, then Call | Bumpers, then X |
 | Zoom | Mouse wheel, + and −, or ERIS's menu | Pinch, or ERIS's menu | Triggers, or ERIS's menu |
 | Through ERIS's eyes | V, or zoom in all the way and then once more | Pinch in all the way and then once more, or ERIS's menu | Right stick pressed, or zoom in all the way and then once more |
@@ -99,6 +100,12 @@ The camera keeps the distance and angle you choose. Things between it and ERIS t
 Through ERIS's eyes, the stick steps sideways and back instead of turning ERIS, zooming in further magnifies up to five times, and nothing turns see-through. Auto-target only takes what is on the screen there, and also picks what is right ahead further away. The view stays there for climbing, gliding and swimming; only ERIS's menu, treating a hurt animal and the scenes show ERIS from outside. On a wall, up on the stick stays up while ERIS looks around. The camera follows the head slowly, and not at all while walking, so that it doesn't bob. `src/camera.js` has the way in and out, and `src/eyes.js` where the eyes are, what is hidden and the edge of the visor.
 
 What stands in front of something keeps it from being targeted, by tapping, by the next-target button and by auto-target (`src/sight.js`). It works with the solids of a level, so scenery that should hide things needs a solid, and a tree's solid needs `crown`, which says where its leaves are. Things that have turned see-through can be looked through.
+
+The order for the bumpers and R is in `src/pick.js`: everything comes up once, and after five seconds without a press it starts over with what is closest.
+
+With something in its arms (a hurt animal, an ember or the sun), ERIS can't scan, and can only do what that thing is for. A use that fits says so with `hands: true`, and the bumpers only go through those. Anything else says "Hands full".
+
+From 1000 by 600 pixels, unless it is played by touch, the menus are windows in the middle, with ERIS on the left. All of that is at the end of `src/style.css`; `--stage` is the share of a window that stays clear, and `ui.js` moves the view there. A menu frees a locked mouse and locks it again after. The mouse pointer is drawn in ERIS's colours by `src/cursor.js`.
 
 ERIS's menu has three tabs and opens on the one used last. **ERIS** has the colours, everything in the satchel (`src/station/satchel.js`), and the tools and upgrades fitted so far, while the camera looks ERIS in the face. **Trip** has how far the planet has healed, "Return to ship" and "Save game"; aboard the ship it is **Star map**. **Settings** has sound, zoom, auto-target, fullscreen, the keys and "Start over". The title opens the same Settings page without the other tabs or "Start over"; `src/settings.js` runs it in both places, so a new setting belongs there and in `#page-settings`.
 

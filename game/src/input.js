@@ -22,7 +22,7 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, on
   addEventListener('keyup', e => { keys.delete(e.code); });
   // What a key, a mouse button or a controller button starts. Moving, running and holding a jump are read from what is down.
   function act(a) {
-    if (a === 'jump') pressed = true; if (a === 'use') using = true; if (a === 'scan') scanning = true; if (a === 'auto') onAuto(); if (a === 'log') onLog(); if (a === 'point') onPoint(); if (a === 'eyes') onEyes();
+    if (a === 'jump') pressed = true; if (a === 'use') using = true; if (a === 'scan') scanning = true; if (a === 'auto') onAuto(); if (a === 'log') onLog(); if (a === 'point') onPoint(); if (a === 'eyes') onEyes(); if (a === 'mouse') { if (lock()) document.exitPointerLock(); else catchMouse(); }
     if (a === 'menu') onMenu(); if (a === 'close') onMenu(false, true); if (a === 'next') onNext(1); if (a === 'prev') onNext(-1);
   }
   function press(code, again) { const a = binds.actionOf('keys', code); if (!a) return false; keys.add(code); if (a === 'closer') zoom--; if (a === 'further') zoom++; if (!again) act(a); return true; }
@@ -32,7 +32,10 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, on
   addEventListener('mousedown', e => { if (off || !extra(e)) return; e.preventDefault(); press(`Mouse${e.button}`); }); addEventListener('mouseup', e => { if (!e.button) return; keys.delete(`Mouse${e.button}`); if (extra(e)) e.preventDefault(); });
   addEventListener('blur', reset); document.addEventListener('visibilitychange', () => document.hidden && reset());
 
-  const lock = () => document.pointerLockElement === canvas;
+  const lock = () => document.pointerLockElement === canvas; let again = false;       // again: the mouse was locked before a menu took it, and goes back to that after
+  function catchMouse() { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
+  // The page shows how to free the mouse for as long as it is locked
+  document.addEventListener('pointerlockchange', () => document.body.classList.toggle('locked', lock()));
   canvas.addEventListener('pointerdown', e => {
     if (off) return; canvas.focus({ preventScroll: true });
     if (e.pointerType === 'mouse') { if (e.button === 0 && lock()) onTap(innerWidth / 2, innerHeight / 2); else if (e.button === 0) { drag = e.pointerId; moved = 0; canvas.setPointerCapture(e.pointerId); } return; }
@@ -51,7 +54,7 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, on
     if (fingers.delete(e.pointerId) && fingers.size) { [[drag, last]] = fingers; return; }       // the finger that stays goes on turning the camera
     if (e.pointerId === drag) { drag = null; if (e.type !== 'pointerup') return;
       if (e.pointerType !== 'mouse') { if (moved < SLOP && e.timeStamp - began < 450) onTap(e.clientX, e.clientY); }
-      else if (moved < 4 && !onTap(e.clientX, e.clientY)) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
+      else if (moved < 4 && !onTap(e.clientX, e.clientY)) catchMouse(); }
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
   // The joystick stays put. Its centre is neutral, wherever the thumb lands on it.
@@ -73,8 +76,10 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, on
 
   return {
     // Stops listening while another screen has the controls, or for good once the next place takes over
-    rest(on) { off = on; pressed = using = scanning = false; look[0] = look[1] = zoom = 0; pad?.take(); if (lock()) document.exitPointerLock(); reset(); },
-    release() { if (lock()) document.exitPointerLock(); reset(); },
+    rest(on) { off = on; again = false; pressed = using = scanning = false; look[0] = look[1] = zoom = 0; pad?.take(); if (lock()) document.exitPointerLock(); reset(); },
+    release() { if (lock()) { document.exitPointerLock(); again = true; } reset(); },
+    // Done with what needed the pointer
+    resume() { if (again && !off) catchMouse(); again = false; },
     read() {
       let x = tilt[0], y = tilt[1], power = Math.hypot(x, y); const p = pad?.take(), { feel } = binds;
       if (stickId === null) {
