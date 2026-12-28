@@ -373,7 +373,7 @@ The tools:
 - **Climbing grips** need four threadgrass fibre, two bulb resin, two bronze springs from still pumps, and two shed claws. All of those come from Sedgemere, and Gloamwold's glintmoles can also find springs.
 - They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens.
 - **Light scanner** needs that lens, one bronze spring, two bulb resin and four spores. It brings out faded writing, which opens a hidden corner of Sedgemere.
-- **Sound emitter** needs four hollow cane, two salt crystals, one bronze tongue from a quiet horn and two echo shells, all from Stillsound. It calls befriendable animals over from far away on every planet, and opens doors that listen for a note. There is one on Stillsound and one at the foot of Gloamwold's eastern hills, each with a log entry behind it.
+- **Sound emitter** needs four hollow cane, two salt crystals, one bronze tongue from a quiet horn and two echo shells, all from Stillsound. It plays back what ERIS has listened to. Get within 12 metres of an animal, target it and choose Listen, or meet it up close, and ERIS knows the call of its kind on every world. Played back, a call carries 20 metres: befriendable animals answer and come over, and the others only answer. Fish, cupsnails and emberflies have no call (`SILENT` in `src/hearing.js`). Doors that listen each have a tune of three notes, one for each ring around the middle. ERIS listens at the door, and then plays it back. There is one on Stillsound, one at the foot of Gloamwold's eastern hills, one at Sedgemere's old headwater and one at Fathomstead's great well. The posts of Driftholm's wind rings work the same way, with one note for each ring they turn. What ERIS knows is kept in the kit (`heard`).
 - The grips also open the notched stack on Stillsound, with a log entry on top, and the notched tower on Hoarfell.
 - **Heat core** needs four ember wax, two ice lace, one cold coil from a stopped chill stack and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
 - **Glider** needs four tether silk, two plumwood, two puffkit down and one lodestone from a steadied gravity engine, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
@@ -502,7 +502,7 @@ Progress is saved in the browser. Backup, on the title, puts the autosave and th
 1. Climb the stepped ruins and open the moonwell's shutter. It sends a beam to the first mirror.
 2. Turn the first mirror to the middle grove's eye. Lamplight drowns a beam, so the light only goes on through a grove that is already dark. The eye is clear, and the beam continues to the middle mirror.
 3. The middle mirror can send the beam west or east, but not both, until it holds a prism (step 4).
-   - **West (sound emitter):** a flock of veilswifts sleeps on the dawn eye. A note wakes them and they follow it. Another note at the bare tree north-west of the grove, out of the lamplight, makes them land there for good. If they are left alone for twelve seconds they go back to the eye.
+   - **West (sound emitter):** a flock of veilswifts sleeps on the dawn eye. A note wakes them and they follow it, and ERIS learns their call. Playing that at the bare tree north-west of the grove, out of the lamplight, makes them land there for good. If they are left alone for twelve seconds they go back to the eye.
    - **East (climbing grips):** the mirror stands on the roof of a notched tower, high over the beam. A lever on the roof makes the tower fold into itself, which sets the mirror down at the right height.
 4. As soon as the middle grove is dark, two glintmoles come out of a burrow there. Give one hushcap spores and it hands over a prism.
 5. Fit the prism in the middle mirror. It splits the beam, so the far groves can be done in either order and both stay dark. This works at any point after the middle grove. With all three groves dark at once the lamps shut down for good.
@@ -633,6 +633,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/lens.js`: the violet mark on everything that reacts to the light scanner's light
 - `src/gusts.js`, `src/gustview.js`: rising air for the glider, for any planet. The first has no rendering
 - `src/listening.js`: doors that open for the sound emitter, for any planet
+- `src/hearing.js`: how far calls carry, who has none, and the tune of every door
 - `src/sleepers.js`: seeds that wake for the heat core, for any planet
 - `src/mend/`: the broken machines, see [above](#the-broken-machines)
 - `src/finds.js`, `src/finds-view.js`: three deep holes in quiet water for the dive seal, and Sedgemere's ring of seeds

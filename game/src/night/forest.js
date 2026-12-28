@@ -2,6 +2,7 @@
 // ../play.js runs it; this file says what is in it and what happens there.
 import { FOREST } from '../entries.js';
 import { WAITS, closest, stuck } from '../guide.js';
+import { gainOf } from '../hearing.js';
 import { listen } from '../listening.js';
 import { warmUp } from '../sleepers.js';
 import { sound } from '../sound.js';
@@ -17,6 +18,8 @@ import { makeVoices } from './voices.js';
 const GROVE = { near: 'middle', west: 'western', east: 'eastern' };
 const WOKE = { near: 'Nightbells are opening, the moonharts have noticed, and something is digging its way up near a burrow.', west: 'Something else is digging its way up near a burrow.', east: 'A hushowl has come back to hunt.' };
 
+// A plain note wakes the flock, and its own call works as soon as ERIS knows it
+const cry = kit => kit.knows('veilswift') ? sound.play('veilswift', { horns: true, gain: gainOf('veilswift') }) : sound.play('emit');
 const NEEDS = { near: '', west: 'emitter', east: 'grips' };       // the tool each grove takes
 
 export const forest = {
@@ -51,12 +54,12 @@ export const forest = {
         { text: 'Look at the mirror', at: mirror('m2'), r: 3, on: () => !!me.deployed && !light.prism && light.stuck('m2'), run() { feel('speechless', 2.2, .3); ui.tell('Held fast', 'Glarevine has grown around the post and won\'t let the mirror turn. It lives on lamplight, so it should let go once this grove is dark.', { sec: 9 }); } },
         { text: 'Pull the lever', only: 'lever', at: works.lever, r: 2.4, on: () => !!me.deployed && !light.raised && body.y > FOLLY.y + FOLLY.tall - .5, run() { light.raised = true; sound.play('raise', { at: FOLLY }); feel('surprised', 2.6, .4); ui.tell('Going down', 'The tower folds into itself, floor by floor, and carries the mirror down into the path of the light.', { sec: 8 }); store(); } },
         { text: 'Look at the tower', only: 'tower', at: works.foot, r: 3.6, on: () => !!me.deployed && !light.raised && body.y < FOLLY.y + 2, run() { feel('confused', 2.2, .3); ui.tell('A tower in the light', `The mirror is on the roof, far above any beam. The walls are cut to slide into each other, and something up there must make them do it. ${kit.has('grips') ? 'The notches are just right for climbing grips.' : 'The notches are too smooth for bare hands.'}`, { sec: 10 }); } },
-        { text: 'Play a note', at: works.resting, r: 7, tall: 8, on: () => !!me.deployed && kit.has('emitter') && !flock.settled && !(flock.mode === 'aloft' && flock.close), run() { sound.play('emit'); const said = flock.note(); feel('happy', 2.4, .5); if (said === 'woken') ui.tell('The flock is awake', 'The veilswifts let go of the eye and follow the note. They need a new place to sleep, somewhere out of the lamplight. Another note keeps them close.', { sec: 10 }); } },
-        { text: 'Call the flock down', only: 'roost', at: works.branch, r: 4.5, on: () => !!me.deployed && kit.has('emitter') && flock.mode === 'aloft' && flock.close, run() { sound.play('emit'); flock.note(); feel('love', 3, .8); ui.tell('A better bed', 'One after another they land on the bare tree and fold their wings. The dawn eye is clear again.', { sec: 8 }); store(); } },
+        { get text() { return kit.knows('veilswift') ? 'Play their call' : 'Play a note'; }, at: works.resting, r: 7, tall: 8, on: () => !!me.deployed && kit.has('emitter') && !flock.settled && !(flock.mode === 'aloft' && flock.close), run() { cry(kit); const said = flock.note(); feel('happy', 2.4, .5); if (said === 'woken') { sound.play('veilswift', { at: works.resting, wait: 1.2, gain: 2 }); kit.learn('veilswift'); ui.tell('The flock is awake', 'The veilswifts let go of the eye and follow ERIS, calling. ERIS knows their call now, and playing it keeps them close. They need a new place to sleep, somewhere out of the lamplight.', { sec: 10 }); } } },
+        { text: 'Call the flock down', only: 'roost', at: works.branch, r: 4.5, on: () => !!me.deployed && kit.has('emitter') && flock.mode === 'aloft' && flock.close, run() { cry(kit); flock.note(); feel('love', 3, .8); ui.tell('A better bed', 'One after another they land on the bare tree and fold their wings. The dawn eye is clear again.', { sec: 8 }); store(); } },
         { text: 'Look at the flock', at: works.resting, r: 4.5, tall: 4, on: () => !!me.deployed && !kit.has('emitter') && flock.mode === 'asleep', run() { feel('confused', 2.4, .3); ui.tell('Fast asleep', 'Veilswifts cover the whole eye, so no light gets in. Footsteps don\'t wake them. They only stir for a clear note, held for a long time.', { sec: 9 }); } },
         { text: 'Open the shutter', at: targets.find(t => t.id === 'well'), r: 2.8, on: () => !!me.deployed && !light.open, run() { light.open = true; sound.play('shutter', { at: WELL }); feel('surprised', 2.6, .9); ui.tell('The moonwell is awake', 'It gathers the moonlight into one beam and sends it down to a mirror near the base.', { sec: 9 }); } },
         { text: 'Take the lens', part: 'lens', at: targets.find(t => t.id === 'skyglass'), r: 2.4, on: () => !!me.deployed && !lens, run() { lens = true; kit.gain('lens', 1); sound.play('prism', { at: SKYGLASS }); feel('love', 3, .6); ui.tell('A clear lens', 'It slides out of the sky glass without a scratch. The workbench on the ship can fit it to ERIS\'s scanner.', { sec: 8 }); } },
-        ...listen('niche-door', NICHE, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its note', 'It sinks into the ground without a sound. Whatever it kept safe was carried away long ago.', { sec: 8 }); } }, { kit, ui, feel, store }),
+        ...listen('niche-door', NICHE, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its tune', 'It sinks into the ground without a sound. Whatever it kept safe was carried away long ago.', { sec: 8 }); } }, { kit, ui, feel, store }),
         ...warmUp(SEEDS, heightAt(SEEDS.x, SEEDS.z), { isAwake: () => works.awake, onWake: () => { works.awake = true; ui.tell('One warm day', 'The seeds take the heat core for a morning, the first they have ever felt. The whole ring is opening, from the middle outward.', { sec: 9 }); } }, { kit, ui, feel, store }),
       ],
       goal({ ui, kit, every, missing }) {

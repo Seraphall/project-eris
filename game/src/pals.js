@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import ERIS from './eris.js';
 import { byId } from './entries.js';
+import { CALL, LISTEN, calls, gainOf, reachOf } from './hearing.js';
 import { facing } from './berth.js';
 import { clamp, lerp, smooth } from './level.js';
 import { PERCH } from './moves.js';
@@ -10,7 +11,7 @@ import { sound } from './sound.js';
 import { ITEMS, TREATS } from './station/rules.js';
 import { placeOn, places } from './touch.js';
 
-const { mat, add, group } = ERIS, HEAR = 48, COME = 26, STAY = 7, MEET = 13;                        // how far the sound emitter carries, seconds an animal has to get here when it is called and how long it waits, and seconds before one that was offered something gives up
+const { mat, add, group } = ERIS, COME = 26, STAY = 7, MEET = 13;                        // seconds an animal has to get here when it is called and how long it waits, and seconds before one that was offered something gives up
 const PICK = {
   threadgrass: { item: 'seeds', n: 2, text: 'Collect seeds', title: 'Threadgrass seeds', note: 'Dewbacks love these. Stand near one and offer some.' },
   thirstbulb: { item: 'juice', n: 2, text: 'Collect juice', title: 'Thirstbulb juice', note: 'Mud skitters can smell it. Offer a drop to coax one over.' },
@@ -122,9 +123,17 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   // ERIS turns to where the whole animal has room, next to a tree for example. Those that land on the hand need none.
   const roomy = (a, body, yaw, gap, aside = 0) => kindOf(a).fly ? yaw : facing(a, yaw, w => ({ x: body.x + Math.sin(w) * gap - Math.cos(w) * aside, z: body.z + Math.cos(w) * gap + Math.sin(w) * aside }));
 
-  // The sound emitter calls an animal over from far away. It waits by ERIS for a moment, long enough to be offered something.
+  // ERIS learns the call of a kind by listening to one of them, or by meeting one
+  const place = t => t.a || t, voice = (t, o) => sound.play(t.id, { at: place(t), reach: reachOf(t.id, 20) * 2, pitch: 1 / (t.a?.size || 1) ** .8, gain: Math.max(1, gainOf(t.id) / 1.4), ...o }), comes = id => !!(PET[id] || RARE[id]); let said = null;
+  function hear(t) {
+    voice(t, { wait: .15 }); voice(t, { wait: 1.5 }); kit.learn(t.id); const first = kit.heard.size === 1, low = word(t.id);
+    said = { sec: 2.2, title: `The ${low}'s call`, text: `${first ? 'ERIS can play back what it has listened to. ' : ''}${comes(t.id) && (PET[t.id] || t.a?.nursed) ? `From now on it can call any ${low} that is close enough to hear it.` : `A ${low} won't come over for it, but it will answer.`}` };
+  }
+  // Those that stay wild only answer, and a few others of their kind join in
+  function askFor(t) { sound.play(t.id, { horns: true, gain: gainOf(t.id) }); voice(t, { wait: 1.3 }); life.all.filter(a => a.id === t.id && a !== t.a && a.on && Math.hypot(a.x - body.x, a.z - body.z) < CALL).slice(0, 2).forEach((a, i) => voice({ id: a.id, a }, { wait: 2 + i * .6, gain: .7 })); }
+  // The sound emitter plays an animal's own call. The animal answers and comes over, and waits by ERIS for a moment, long enough to be offered something.
   let called = null; const word = id => byId[id].name.toLowerCase(), release = () => { if (!called) return; if (called.a.call === called.spot) { called.a.call = null; called.a.wait = 2; } called = null; };
-  function callOver(a, body) { release(); called = { a, t: 0, stay: 0, spot: { haste: 2.2 } }; aside(body); a.call = called.spot; sound.play('emit'); }
+  function callOver(a, body) { release(); called = { a, t: 0, stay: 0, spot: { haste: 2.2 } }; aside(body); a.call = called.spot; sound.play(a.id, { horns: true, gain: gainOf(a.id) }); voice({ id: a.id, a }, { wait: 1.3 }); }
   function aside(body) { const { a, spot } = called, c = kindOf(a), gap = c.fly ? .9 : (c.gap || 1) + .5; if (called.stay || called.yaw !== undefined && Math.hypot(spot.x - body.x, spot.z - body.z) < gap + 1.2) return; const yaw = called.yaw = roomy(a, body, Math.atan2(a.x - body.x, a.z - body.z), gap); Object.assign(spot, { x: body.x + Math.sin(yaw) * gap, y: body.y + 1.35, z: body.z + Math.cos(yaw) * gap, yaw: yaw + Math.PI, drop: 0 }); }
 
   return {
@@ -141,7 +150,11 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
         t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); kit.gain(p.item, p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
-      if (c && kit.has('emitter') && t.on && !t.a.busy && called?.a !== t.a && Math.hypot(t.x - body.x, t.z - body.z) > c.far) return { text: `Call the ${word(t.id)}`, at: t, r: HEAR, tall: 30, on: () => t.on, run() { callOver(t.a, body); } };
+      if (t && kit.has('emitter') && calls(byId[t.id]) && !t.a?.hurt && t.on !== false && called?.a !== place(t)) {
+        const far = Math.hypot(t.x - body.x, t.z - body.z), ready = c && far <= c.far && (t.a.friend || !c.eats || bag[c.eats] > 0);       // ready: ERIS can meet it here, which comes first
+        if (!ready && !kit.knows(t.id)) return { text: `Listen to the ${word(t.id)}`, at: t, r: reachOf(t.id, LISTEN), tall: 30, on: () => t.on !== false, run() { hear(t); } };
+        if (!ready && !c || c && !t.a.busy && far > c.far) return { text: `Call the ${word(t.id)}`, at: t, r: reachOf(t.id, CALL), tall: 30, on: () => t.on !== false, run() { if (c) callOver(t.a, body); else askFor(t); } };
+      }
       if (c) return { text: t.a.friend ? c.again : c.offer, at: t, r: c.far, on: () => t.on && !t.a.busy && (t.a.friend || !c.eats || bag[c.eats] > 0), likes: !t.a.friend && c.eats && !bag[c.eats] ? c.likes : '', meet: true };
       return null;
     },
@@ -162,17 +175,17 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
         a.call = { x: at.x + off.x, y: at.y - sole * a.g.scale.y + off.y, z: at.z + off.z, yaw: m.yaw + 2.9 };       // facing ERIS, so that its wings stay out of ERIS's face
       }
       else { const s = Math.sin(m.yaw), k = Math.cos(m.yaw), x = body.x - k * SIDE, z = body.z + s * SIDE; if (m.touch) join(m, dt); a.call = { x: x + s * m.gap + m.off.x, z: z + k * m.gap + m.off.z, yaw: m.yaw + Math.PI, drop: a.y - body.y }; }
-      if (a.near && m.t > .7) { if (!m.stay) greet(m); m.stay += dt; a.treat = m.food ? 'eat' : m.thing.pet ? 'pet' : c.treat || 'pet'; }
+      if (a.near && m.t > .7) { if (!m.stay) { greet(m); m.taught = kit.has('emitter') && calls(byId[a.id]) && kit.learn(a.id); } m.stay += dt; a.treat = m.food ? 'eat' : m.thing.pet ? 'pet' : c.treat || 'pet'; }
       for (const n in held) held[n].visible = m.food === n && m.stay < c.hold * .7;
       if (m.stay > c.hold * .7 && !m.done) {
         m.done = true; love(a, 4); sound.play(a.friend ? 'heart' : 'friend'); if (m.food) bag[m.food]--;
-        if (!a.friend) { a.friend = true; friends.add(a.key); const [n, all] = tally(a.id), more = onFriend?.(a); ui.tell(n === 1 ? 'A new friend' : n === all ? `All ${all} are friends` : `Another friend, ${n} of ${all}`, more ? `${c.won} ${more}` : c.won, { kind: ui.log.has(a.id) ? byId[a.id].name : '', sec: more ? 11 : 7 }); }
+        if (!a.friend) { a.friend = true; friends.add(a.key); const [n, all] = tally(a.id), more = onFriend?.(a); const learned = m.taught ? ' ERIS knows its call now.' : ''; ui.tell(n === 1 ? 'A new friend' : n === all ? `All ${all} are friends` : `Another friend, ${n} of ${all}`, `${c.won}${more ? ` ${more}` : ''}${learned}`, { kind: ui.log.has(a.id) ? byId[a.id].name : '', sec: more ? 11 : 7 }); } else if (m.taught) ui.tell(`The ${word(a.id)}'s call`, 'It said hello from right beside ERIS. ERIS knows its call now, and can play it back.', { keep: false, sec: 6 });
       }
       return m.stay > c.hold ? end() : true;
     },
     // target: what ERIS is targeting
     update(dt, camera, body, target) {
-      mark(dt, camera, target);
+      mark(dt, camera, target); if (said && (said.sec -= dt) < 0) { ui.tell(said.title, said.text, { sec: 7 }); said = null; }
       if (called) { const { a } = called; called.t += dt; if (!a.on || a.call !== called.spot) called = null; else { aside(body); if (a.near && !called.stay) sound.play(a.id, { at: a, treat: true }); if (a.near || called.stay) called.stay += dt; if (called.stay > STAY || !called.stay && called.t > COME) release(); } }
       // Picked plants grow back once ERIS has moved on
       for (let i = bare.length; i--;) { const t = bare[i]; if ((t.bare -= dt) < 1) { t.bare = 1; if (Math.hypot(t.x - body.x, t.z - body.z) > 9) { t.bare = 0; t.pick(true); bare.splice(i, 1); } } }

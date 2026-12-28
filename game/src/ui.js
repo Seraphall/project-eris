@@ -6,6 +6,7 @@ import { saveInto } from './front.js';
 import { percent, progressOf, shipOf } from './complete.js';
 import { nursedAll } from './bay/hurts.js';
 import { MENDS } from './mend/rules.js';
+import { calls } from './hearing.js';
 import { landed, nameOf } from './save.js';
 import { device, rich } from './device.js';
 import { makeFold } from './guide.js';
@@ -30,7 +31,7 @@ const DEEDS = {
   Set: ['Set up', 'M3.5 11.5 12 4.5l8.5 7M6 10v9.5h12V10M10 19.5v-5h4v5'], Collect: ['Collect', 'M12 3.5v9M8.3 9 12 12.7 15.7 9M4 13.5v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4'],
   Recharge: ['Charge', 'M13 3 6 13.500h5L10.500 21 18 10.500h-5.500Z'],
   Return: ['Return', 'M12 3c3 2.500 4 5.500 4 9v3H8v-3c0-3.500 1-6.500 4-9ZM8 11.500 5 15v3l3-1.500M16 11.500l3 3.500v3l-3-1.500M12 18v3'], Turn: ['Turn', 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5'], Push: ['Push', 'M3 12h9.5M9 8l4 4-4 4M17 4.5h3.5v15H17Z'], Open: ['Open', 'M12 9.5V3M9 5.8 12 2.9l3 2.9M12 14.5V21M9 18.2l3 2.9 3-2.9M4 12h16'],
-  Tune: ['Tune', 'M4 7h16M4 12h16M4 17h16M8 4.500v5M15 9.500v5M10 14.500v5'], Answer: ['Answer', 'M4 5h16v11h-9l-4.500 4v-4H4ZM8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01'], Call: ['Call', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'], Sound: ['Play', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'], Knock: ['Knock', PALM],
+  Tune: ['Tune', 'M4 7h16M4 12h16M4 17h16M8 4.500v5M15 9.500v5M10 14.500v5'], Answer: ['Answer', 'M4 5h16v11h-9l-4.500 4v-4H4ZM8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01'], Call: ['Call', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'], Play: ['Play', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'], Sound: ['Play', 'M4 10v4h3.500L13 18V6L7.500 10ZM16 9.500a3.500 3.500 0 0 1 0 5M18.500 7a7 7 0 0 1 0 10'], Knock: ['Knock', PALM],
   Ring: ['Ring', 'M12 3.500v2M6.500 16.500c1.500-1.500 1.500-3.500 1.500-6a4 4 0 0 1 8 0c0 2.500 0 4.500 1.500 6ZM10.500 19.500h3'], Fit: ['Fit', 'M12 4 20 18.5H4ZM12 4v14.5'], Stand: ['Lift', 'M12 16V4.5M7.5 9 12 4.5 16.5 9M5 20h14'], Offer: ['Offer', GIFT], Pet: ['Pet', HEART], Wave: ['Wave', PALM], Say: ['Greet', PALM], Hold: ['Reach', PALM],
   Try: ['Try', 'M6 20.5v-17h12v17M3.500 20.500h17M14.500 11.500v2'], Climb: ['Board', 'M5 20.500h14M7 17V11a5 5 0 0 1 10 0v6ZM12 8.500v5M9.800 11.500 12 13.700l2.200-2.200'], Lean: ['Lean in', 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'], Read: ['Read', 'M12 6.500C10 5 7 4.500 3.500 4.700v13.600c3.500-.2 6.500.3 8.500 1.800 2-1.500 5-2 8.500-1.800V4.700C17 4.500 14 5 12 6.500Zm0 0v13.600'],
   Tend: ['Tend', 'M12 20.5V11M12 13C12 8.500 8.8 6.500 4 6.500 4 11 7 13 12 13ZM12 11c0-4.500 3-7 8-7 0 4.500-3 7-8 7ZM6.500 20.500h11'], Visit: ['Visit', 'M12 12.500c-2.600 0-4.800 2.300-4.800 4.600 0 1.800 1.300 2.700 2.700 2.400a10 10 0 0 1 4.200 0c1.400.3 2.700-.6 2.700-2.400 0-2.300-2.200-4.600-4.800-4.600ZM5 9.500v1.500M9.500 5v2M14.500 5v2M19 9.500v1.500'],
@@ -127,9 +128,12 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   const heart = on => { const s = el('i', { className: on ? 'heart on' : 'heart' }); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART}"/></svg>`; return s; };
   // One heart for each animal of a kind: filled for a friend, and only an outline while it is wild
   function bonds([n, all]) { const p = el('p', { className: 'friends' }, ...Array.from({ length: all }, (_, i) => heart(i < n)), el('span', { textContent: n === all ? all === 1 ? 'A friend' : `All ${all} are friends` : `${n} ${n === 1 ? 'friend' : 'friends'}, ${all - n} still wild` })); return p; }
+  // Does ERIS know the call of this animal? Only said once it has the sound emitter.
+  const callOf = e => !kit.has('emitter') || e.kind !== 'Animal' ? '' : !calls(e) ? 'It has no call.' : kit.knows(e.id) ? 'ERIS knows its call.' : 'ERIS hasn\'t learned its call yet. Stand close and listen.';
   function show(id) {
     const e = byId[id], known = log.has(id), box = $('#entry'); box.hidden = false;
     box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })); const f = known && friends(id); if (f) box.append(bonds(f)); else if (known && e.kind === 'Animal') box.append(el('p', { className: 'note', textContent: 'It stays wild. Scanning it is enough.' }));
+    if (known && callOf(e)) box.append(el('p', { className: 'note', textContent: callOf(e) }));
     const s = known && studies(id); if (s) box.append(el('dl', { className: 'study' }, ...s.flatMap(([topic, seen]) => [el('dt', { textContent: topic }), el('dd', { className: seen ? '' : 'none', textContent: seen || 'Not seen yet. Stand still nearby and watch.' })])));
     panels.log.scrollTo({ top: 0, behavior: 'smooth' });
   }

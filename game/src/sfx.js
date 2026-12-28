@@ -1,6 +1,8 @@
 // Every sound in the game, made from oscillators and noise, so there are no audio files to load.
 // Each effect gets a small kit: tone() for pitched sounds, hiss() for noise, grains() for crackles and rnd() for variation.
 // Times are seconds, frequencies Hz. A frequency can be a list, which is glided through over the length of the sound.
+import { BEAT } from './hearing.js';
+
 export function makeKit(ctx, noise) {
   const glide = (param, f, t, len) => { const list = Array.isArray(f) ? f : [f]; param.setValueAtTime(list[0], t); for (let i = 1; i < list.length; i++) param.exponentialRampToValueAtTime(list[i], t + len * i / (list.length - 1)); };
   const filter = (type, f, q, t, len) => { const n = ctx.createBiquadFilter(); n.type = type; n.Q.value = q; glide(n.frequency, f, t, len); return n; };
@@ -161,7 +163,9 @@ export const EFFECTS = {
   reply(s) { [[760, 820], [700, 660], [980, 1040]].forEach((f, i) => s.tone(f.map(x => x / 4), { at: i * .42, len: .5, hold: .24, attack: .05, gain: .17, type: 'sawtooth', cut: 1100, echo: .7 })); s.tone([73, 60, 36], { at: 1.5, len: 2.2, hold: .5, attack: .2, gain: .16, type: 'sawtooth', cut: [400, 120], echo: .6 }); },
   emit(s) { s.tone([1175, 1175], { len: 1.1, hold: .5, attack: .03, gain: .1, vib: [6, 10], echo: .6 }); s.tone(2350, { len: .8, hold: .3, attack: .04, gain: .035, echo: .6 }); s.tone(587, { len: .9, hold: .4, attack: .04, gain: .05, type: 'triangle', echo: .4 }); },
   faraway(s) { s.tone([587, 587], { len: 1.6, hold: .6, attack: .4, gain: .05, cut: 900, echo: .9 }); s.tone([494, 440], { at: 1.7, len: 2, hold: .6, attack: .4, gain: .045, cut: 800, echo: .9 }); },
-  listen(s) { [294, 587, 1175].forEach((f, i) => s.tone(f, { at: i * .12, len: 1.4, hold: .5, attack: .06, gain: .06, type: 'triangle', cut: 2400, echo: .5 })); stoneGrind({ ...s, hiss: (f, o) => s.hiss(f, { ...o, at: (o.at || 0) + .5 }), tone: (f, o) => s.tone(f, { ...o, at: (o.at || 0) + .5 }), grains: (n, d, f, o) => s.grains(n, d, f, { ...o, at: (o.at || 0) + .5 }) }, 1.5, .26); s.tone([120, 50], { at: 2, len: .4, gain: .36 }); },
+  // A door that listens hums its tune, and the sound emitter plays it back. notes: in Hz, one for each ring that lights up. BEAT is in hearing.js
+  tune(s, { notes = [392], played = false }) { notes.forEach((f, i) => { const at = i * BEAT; if (played) { s.tone(f * 2, { at, len: .5, hold: .16, attack: .03, gain: .09, vib: [6, 10], echo: .6 }); s.tone(f * 4, { at, len: .36, hold: .1, attack: .04, gain: .025, echo: .6 }); s.tone(f, { at, len: .42, hold: .14, attack: .04, gain: .05, type: 'triangle', echo: .4 }); } else { s.tone(f, { at, len: .7, hold: .16, attack: .05, gain: .13, type: 'triangle', cut: 1800, echo: .55 }); s.tone(f * 2.76, { at, len: .25, gain: .02, echo: .4 }); } }); },
+  sink(s) { stoneGrind(s, 1.5, .26); s.tone([120, 50], { at: 1.5, len: .4, gain: .36 }); },       // a slab goes down into the ground
   knock(s) { for (const at of [0, .2]) { s.tone([190, 90], { at, len: .1, gain: .22 }); s.hiss(1300, { at, len: .03, gain: .12 }); } s.tone(1175, { at: .32, len: 1.2, attack: .12, gain: .035, echo: .6 }); },
   berries(s) { for (let i = 0; i < 3; i++) s.tone([420 + i * 90, 760 + i * 120], { at: i * .09, len: .07, gain: .1 }); s.bells([1047, 1397], .09, { at: .24, len: .3, gain: .07 }); },
   surf(s) { s.hiss([300, 1100, 500], { len: 3.4, hold: .5, attack: 1.2, gain: .11, q: .5 }); s.hiss([1800, 4200, 2600], { at: 1, len: 2.4, attack: .7, gain: .035, q: .6 }); },

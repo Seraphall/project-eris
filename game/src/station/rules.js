@@ -91,7 +91,7 @@ export const HELPERS = {
 export const LIFTED = 3;
 export const UPGRADES = {
   grips: { name: 'Climbing grips', needs: { fibre: 4, resin: 2, spring: 2, claw: 2 }, text: 'Hooked bands for ERIS\'s hands. They hold on walls with rows of notches cut into them.', made: 'Push against a notched wall to climb it. Jump to leap off.' },
-  emitter: { name: 'Sound emitter', needs: { cane: 4, salt: 2, tongue: 1, shell: 2 }, text: 'A ring of small horns that plays one clear note. Animals can hear it from far away, and so can some doors.', made: 'Target an animal far away and call it over. It also opens doors that listen for a note, and more than one world has those.' },
+  emitter: { name: 'Sound emitter', needs: { cane: 4, salt: 2, tongue: 1, shell: 2 }, text: 'A ring of small horns that plays back what ERIS has listened to. Animals come to their own call, and some doors open to their own tune.', made: 'Target an animal close by and listen to its call. From then on ERIS can play it, and call others of that kind over. Doors that listen have a tune to learn too, and more than one world has those.' },
   glider: { name: 'Glider', needs: { silk: 4, strut: 2, down: 2, lodestone: 1 }, text: 'Two folding wings for ERIS\'s back. They carry it across gaps no jump can cross, and up on rising air.', made: 'Jump, then jump again in the air to open the wings. Once more folds them. Rising air lifts ERIS, and Stillsound has some of that too.' },
   light: { name: 'Light scanner', needs: { lens: 1, spring: 1, resin: 2, spores: 4 }, text: 'A second lens for ERIS\'s scanner, lit by hushcap spores. It brings out writing that has faded from sight.', made: 'Faded writing shows up when ERIS comes close, and can be scanned. Sedgemere has a few stones that look blank.' },
   heat: { name: 'Heat core', needs: { wax: 4, lace: 2, coil: 1, cinder: 2 }, text: 'A cinder that never goes out, held in wax and cold coil so that ERIS stays comfortable. It melts old ice and warms the ground.', made: 'Snow melts around ERIS, and an ember in its hand never goes cold. It also opens old ice, and wakes seeds that are waiting for a warm day. One such ring lies in Gloamwold.' },
@@ -109,13 +109,15 @@ export function makeKit(saved) {
   const bag = cleanBag(saved?.bag), upgrades = new Set((Array.isArray(saved?.upgrades) ? saved.upgrades : []).filter(u => Object.hasOwn(UPGRADES, u)));
   const gear = new Set((Array.isArray(saved?.gear) ? saved.gear : []).filter(k => Object.hasOwn(HELPERS, k)));       // partners that have their gear, see ../bay/gear.js
   const plain = new Set((Array.isArray(saved?.plain) ? saved.plain : []).filter(k => gear.has(k)));       // those whose gear is out of sight. It works all the same.
+  const heard = new Set((Array.isArray(saved?.heard) ? saved.heard : []).filter(k => typeof k === 'string'));       // the calls and tunes that the sound emitter can play, see ../hearing.js
   const battery = makeBattery(saved?.power);
   const ready = u => !upgrades.has(u) && Object.entries(UPGRADES[u].needs).every(([k, n]) => bag[k] >= n);
   return {
-    bag, upgrades, gear, plain, battery, wears: id => gear.has(id) && !plain.has(id), has: u => upgrades.has(u), save: () => ({ bag: { ...bag }, upgrades: [...upgrades], gear: [...gear], plain: [...plain], power: battery.save(), even: true }),
+    bag, upgrades, gear, plain, heard, battery, wears: id => gear.has(id) && !plain.has(id), has: u => upgrades.has(u), save: () => ({ bag: { ...bag }, upgrades: [...upgrades], gear: [...gear], plain: [...plain], heard: [...heard], power: battery.save(), even: true }),
     gain(item, n) { bag[item] = Math.min(MOST, bag[item] + n); },
     // How many of an item are left once every tool that is still to be made has had its share. Only these can go into something that isn't a tool.
     spare: item => Math.max(0, bag[item] - Object.keys(UPGRADES).reduce((n, u) => n + (upgrades.has(u) ? 0 : UPGRADES[u].needs[item] || 0), 0)),
+    knows: k => heard.has(k), learn(k) { const fresh = !heard.has(k); heard.add(k); return fresh; },       // learn: returns whether it is new
     ready, able: () => Object.keys(UPGRADES).filter(ready),       // able: everything the workbench can make now
     craft(u) { if (!ready(u)) return false; for (const [k, n] of Object.entries(UPGRADES[u].needs)) bag[k] -= n; upgrades.add(u); return true; },
   };

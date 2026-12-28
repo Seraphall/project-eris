@@ -238,6 +238,8 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (t.a && field?.watching && t === me.target) return 'Watching, keep still'; if (t !== me.lock) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
+  // What an animal is for is worked out anew each time it is asked, so two of those are compared by what they do
+  const same = (a, b) => a === b || !!a && !!b && a.at === b.at && a.text === b.text;
   // What was tapped on screen, if anything. Tapping targets it until something else, or empty ground, is tapped.
   // Tapping the target again interacts with it.
   const inReach = t => !t.only && Math.hypot(t.x - body.x, t.z - body.z) <= (REACH[t.id] || 4.8) && Math.abs(t.y - body.y) <= 5;
@@ -381,7 +383,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     // Actions: using something holds ERIS still, and moving off cancels a scan
     if (me.ask > clock && i.power < .15 && !menu.open && body.grounded && free()) point(); else if (me.show && !(me.ask > clock)) me.show = null; if (me.act?.kind === 'point' && (i.power > .15 || i.jump || menu.open || me.act.t > SHOW)) me.act = null;
     const thing = !free() || menu.open || !body.grounded ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60 * Math.min(2, view.glass)))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
-    const doing = me.act; if (thing && (i.use || me.poke && thing === offer(me.lock))) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing, move: MOVES[moveOf(thing.text, thing.move)], near: 0 }; if (me.act && me.act !== doing) sound.play('servo');
+    const doing = me.act; if (thing && (i.use || me.poke && same(thing, offer(me.lock)))) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing, move: MOVES[moveOf(thing.text, thing.move)], near: 0 }; if (me.act && me.act !== doing) sound.play('servo');
     else if (me.target && i.scan && free() && body.grounded && inReach(me.target)) { me.act = { kind: 'scan', t: 0 }; sound.play('aim'); }
     me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
