@@ -24,7 +24,7 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
   let carried = null, arms = null, clock = 0;       // arms: the pose that goes with what ERIS carries
   const grow = (a, k) => { const to = Math.min(a.trouble.size, GROWN[a.id] || 9); if (Math.abs(a.size - to) < .002) return; a.size = lerp(a.size, to, k); a.g.scale.setScalar(a.size); };
   function make(c, place) {
-    const { trouble } = c, id = trouble.animal, { g, pose } = modelOf(id), size = trouble.size, lying = makeLying(g, id, pose); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.scale.setScalar(size); g.visible = false; scene.add(g);
+    const { trouble } = c, id = trouble.animal, { g, pose } = modelOf(id), size = trouble.size, lying = makeLying(g, id, pose, trouble.limb); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.scale.setScalar(size); g.visible = false; scene.add(g);
     const a = { id, key: c.key, c, trouble, lying, nursed: true, get hurt() { return !a.well; }, g, pose, size, seed: 1, fly: FLIES.includes(id), side: SIDEWAYS.includes(id) ? PI / 2 : 0, walked: 0, yaw: 1, v: 0, x: place.x, y: place.y, z: place.z, place, on: false, wait: 3, tx: place.x, tz: place.z, treat: '', hop: 0, air: 0, lift: 0, rest: 0, get friend() { return a.well; }, get well() { return c.stage === 'free' || a.left > 0; }, call: null, near: false, stuck: 0, say: 5, where: () => null }; if (a.well) grow(a, 1);
     a.target = { id, a, x: a.x, y: a.y + .4, z: a.z, on: false, live: true }; targets.push(a.target); if (c.stage === 'free') a.prop = null; else { lying.lie(true); a.prop = buildProp(a); } a.mark = add(scene, glint, spark, [a.x, a.y + 1.5, a.z]); a.mark.castShadow = false; a.mark.visible = false; return a;
   }
@@ -69,8 +69,8 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
     a.up = Math.min(1, a.up + dt / .35); const k = a.up * a.up * (3 - 2 * a.up); a.g.position.lerpVectors(a.from.at, palm.set(...a.lap.at), k); a.g.quaternion.slerpQuaternions(a.from.turn, a.flat, k); a.g.scale.setScalar(a.size * lerp(1, .72, k)); held(a);
   }
   const drop = () => { if (carried) lift(carried, false); }, about = () => [...actors, ...(turn_ ? [turn_] : [])], patient = () => bay.case === sick.c ? sick : turn_;
-  // It is well: the prop goes, and it starts to walk about. `x, y, z` is where it is now.
-  function heal(a) { a.prop?.free(); a.prop = null; a.lying.lie(false); a.left = a.key === 'turn' ? .01 : 0; a.wait = 1.5; a.tx = a.x; a.tz = a.z; a.rest = 0; a.g.rotation.set(0, a.yaw, 0); }
+  // It is well: it gets up, what is left of the prop goes, and it starts to walk about. `x, y, z` is where it is now.
+  function heal(a) { a.left = a.key === 'turn' ? .01 : 0; a.wait = 1.5; a.tx = a.x; a.tz = a.z; a.rest = 0; a.g.rotation.set(0, a.yaw, 0); }
 
   const nursed = {
     actors, drop, holding: () => !!carried, get arms() { return arms; }, get patient() { return patient(); }, about,
@@ -79,6 +79,8 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
       const use = get => { const pick = () => { const a = get(); return a && !a.well ? a : null; }, at = { get a() { return pick(); } }; return { get at() { return pick()?.target || NONE; }, get text() { const a = pick(); return !a ? '' : a.trouble.bay ? `Pick up the ${name(a.id)}` : `Look after the ${name(a.id)}`; }, get move() { const a = pick(); return a?.trouble.bay ? 'lift' : 'look'; }, get low() { const a = pick(); return a?.trouble.bay ? a.y + .1 : undefined; }, r: 2.4, on: () => { const a = at.a; return !!a && shows() && a.on && a !== carried; }, run() { act(at.a, game, start); } }; };
       return [use(() => actors[0]), use(() => actors[1]), use(() => turn_)];
     },
+    // Where the animal in ERIS's arms is in the world, for whoever takes it over
+    inArms() { if (!carried) return null; carried.g.updateWorldMatrix(true, false); return carried.g.matrixWorld.clone(); },
     hand() { if (!carried || !bay.lay()) return false; drop(); sound.play('pop'); return true; },
     // Treated on the spot. Returns the case.
     nurse(a) { const c = bay.nurse(a.key); if (!c) return null; heal(a); if (a.key === 'turn') { turn_ = null; gone.push(a); } return c; },
@@ -96,7 +98,7 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
         if (wild) {
           if (wet(a.place.x, a.place.z) > a.place.y + .05 && a.key === 'turn') { bay.turns.move(); Object.assign(a.place, c.place); a.x = a.place.x; a.z = a.place.z; }
           Object.assign(a, { x: a.place.x, z: a.place.z }); a.y = a.place.y + (a.fly ? .06 : 0) + (a.prop?.lift || 0); a.mark.position.set(a.x, a.y + a.size * .3 + 1.1 + Math.sin(t * 2.4) * .07, a.z); a.mark.rotation.y = t * 1.6; if (!a.g.visible) continue;
-          a.g.position.set(a.x, a.y, a.z); a.g.rotation.set(0, 1, Math.sin(t * 1.3) * .02); a.lying.pose(t * .4); a.prop?.set(null, dt, t);
+          a.g.position.set(a.x, a.y, a.z); a.g.rotation.set(0, a.turn ?? 1, Math.sin(t * 1.3) * .02); a.lying.pose(t * .4, { laid: 1 }, dt); a.prop?.set(null, dt, t);
           if (!a.met && d < 9 && !ui.telling && !game.me.act) { a.met = true; sound.play(a.id, { at: a }); feel('surprised', 2.2, .2); }
         } else {
           grow(a, Math.min(1, dt * 2)); if (a.left) a.left += dt; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } if ((a.say -= dt) < 0) { a.say = 6 + Math.random() * 9; if (!a.treat) sound.play(a.id, { at: a, reach: 10 }); }
@@ -104,7 +106,7 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
             if (a.call) come(a, dt); else { if (a.wait < 0) { a.wait = 4 + Math.random() * 7; const w = Math.random() * 6.3, r = Math.random() * 3, x = a.place.x + Math.cos(w) * r, z = a.place.z + Math.sin(w) * r; if (!shut(x, z, land.heightAt(a.x, a.z)) && wet(x, z) < land.heightAt(x, z)) { a.tx = x; a.tz = z; } } wander(a, dt); }
             a.y = land.heightAt(a.x, a.z) + a.lift;
           }
-          a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; if (a.g.visible) pose(a, dt, t, body);
+          a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; if (a.g.visible) pose(a, dt, t, body); a.lying.rise(dt); if (a.prop?.fade(dt)) a.prop = null;
           if (a.key === 'turn' && d > GONE && !a.call) { free(a); gone.splice(gone.indexOf(a), 1); }
         }
         Object.assign(a.target, { x: a.x, y: a.y + (a.fly && a.well ? 0 : .4), z: a.z });

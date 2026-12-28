@@ -2,7 +2,7 @@
 // Also the grips on ERIS's hands. What the buildings do is in rules.js, and where they stand is in places.js.
 import * as T from 'three';
 import ERIS from '../eris.js';
-import { clamp, smooth } from '../level.js';
+import { clamp, lerp, smooth } from '../level.js';
 import { land } from '../land.js';
 import { PLANTS as MEADOW, bake, merge } from '../living.js';
 import { PLANTS as FOREST } from '../night/flora.js';
@@ -14,6 +14,7 @@ import { sound } from '../sound.js';
 import { wear } from '../bay/wear.js';
 import { partSize } from '../pack.js';
 import { FLOOR, buildBay } from './bay.js';
+import { outline } from './holo.js';
 import { makeLying } from '../bay/lying.js';
 import { FLIES, SIZE, seat } from './seats.js';
 import { buildGreenhouse } from './greenhouse.js';
@@ -42,14 +43,15 @@ const BUILD = {
 export function crop(id) { const g = new T.Group(); for (const [geo, colour, o, lit] of MEADOW[id] || FOREST[id] || COAST[id] || SKY[id] || ICE[id] || CITY[id]) if (!o?.snow)  add(g, geo, mat(lit && lit.power > .5 ? lit.glow : colour, lit && lit.power > .5 ? { ...o, glow: .5 } : { ...o })); return g; }
 export const TALL = { threadgrass: .75, thirstbulb: .95, hushcap: 1, nightbell: .85, whisperreed: .62, saltpillow: 1, tetherbloom: .8, skyplum: .8, emberbud: .95, frostlace: .9, lanternkelp: .3, sillbloom: .95 };
 
+const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3();
 // wears(id): does this partner have gear on that can be seen? den: the bay's own rules, see ../bay/rules.js. modelOf: models of this planet's animals. friends(): ids of the kinds ERIS has befriended here.
 export function buildStation(scene, { modelOf, wears = () => false, station, friends, planet, den, body }) {
   const { base } = land, marks = new T.OctahedronGeometry(.13, 0), parts = Object.entries(PLACES).map(([id, p]) => {
     const g = group(scene, [base.x + p.x, base.y, base.z + p.z], id); g.rotation.y = p.face; const it = BUILD[id](g, planet), mark = add(g, marks, amber(), [0, it.top, 0]); mark.castShadow = false; mark.scale.y = 1.5;
     return { id, g, mark, ...it, solids: land.solids.filter(s => s.kind === 'station' && s.id === id), at: { x: base.x + p.x, y: base.y + 1.1, z: base.z + p.z } };
-  }), [green, bay] = parts; let open = 0; const guests = {}, beds = tend(green, station, green.at, PLACES.greenhouse.face);
+  }), [green, bay] = parts; let open = 0, given = null; const guests = {}, beds = tend(green, station, green.at, PLACES.greenhouse.face);
   // Who is home sits in the bay, everyone in their own place. From a few steps away each of them is one still shape, which costs far less to draw.
-  const make = (id, size, seat) => { const g = group(bay.seats[seat], [0, 0, 0], id), live = modelOf(id), still = modelOf(id), flat = seat === 'table'; let ring = 0, turn = 0; if (flat) { const l = makeLying(live.g, id, live.pose), k = makeLying(still.g, id, still.pose); l.lie(true); k.lie(true); live.pose = t => l.pose(t); still.pose = t => k.pose(t); still.pose(1.2); still.g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(still.g).getSize(new T.Vector3()).multiplyScalar(size), long = b.z > b.x; turn = long ? Math.PI / 2 : 0; ring = Math.hypot((long ? b.x : b.z) / 2, b.y) + .05; } const dressed = wears(id); if (dressed) { wear(id, live); wear(id, still); } live.g.scale.setScalar(size); still.g.scale.setScalar(size); still.pose?.(1.2, 0, { walked: 0, treat: '' }); g.add(live.g, still.g); bake(still.g); for (const q of [live.g, still.g]) q.traverse(o => { o.castShadow = q === still.g; }); return { g, live, still, dressed, turn, ring, place: seat, fly: FLIES.includes(id) }; };
+  const make = (id, size, seat) => { const g = group(bay.seats[seat], [0, 0, 0], id), live = modelOf(id), still = modelOf(id), flat = seat === 'table'; let fit = null, turn = 0; if (flat) { const l = makeLying(live.g, id, live.pose), k = makeLying(still.g, id, still.pose); l.lie(true); k.lie(true); live.pose = (t, v, s) => l.pose(t, { laid: 1, ...(s?.treat && { treat: s.treat }) }); still.pose = t => k.pose(t, { laid: 1 }); still.pose(1.2); still.g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(still.g).getSize(new T.Vector3()).multiplyScalar(size), long = b.z > b.x; turn = long ? Math.PI / 2 : 0; const dots = [], p = new T.Vector3(); for (let i = 0; i < 6; i++) { still.pose(i * 1.1); still.g.updateMatrixWorld(true); still.g.traverse(o => { const q = o.isMesh && o.geometry.attributes.position; if (q) for (let n = 0; n < q.count; n++) { p.fromBufferAttribute(q, n).applyMatrix4(o.matrixWorld).multiplyScalar(size); dots.push(long ? [p.z, p.y, -p.x] : p.toArray()); } }); } fit = outline(dots); } const dressed = wears(id); if (dressed) { wear(id, live); wear(id, still); } live.g.scale.setScalar(size); still.g.scale.setScalar(size); still.pose?.(1.2, 0, { walked: 0, treat: '' }); g.add(live.g, still.g); bake(still.g); for (const q of [live.g, still.g]) q.traverse(o => { o.castShadow = q === still.g; }); return { g, live, still, dressed, turn, fit, place: seat, fly: FLIES.includes(id) }; };
   function settle(home, sick) {
     const want = seat(home); if (sick) want[sick.id] = 'table'; for (const id in guests) if (guests[id].place !== want[id]) { guests[id].g.removeFromParent(); delete guests[id]; }
     for (const id in want) if (guests[id] && guests[id].dressed !== wears(id)) { guests[id].g.removeFromParent(); delete guests[id]; }
@@ -59,16 +61,21 @@ export function buildStation(scene, { modelOf, wears = () => false, station, fri
     green, targets: beds.targets, caring: false,       // while a patient is treated, it is drawn by ../bay/care-view.js, and everyone else is out of the picture
     // Where a patient lies, and the floor that ERIS stands on behind the table
     table() { const s = bay.seats.table; bay.g.updateMatrixWorld(true); const at = s.getWorldPosition(new T.Vector3()); return { at: { x: at.x, y: at.y, z: at.z }, yaw: PLACES.bay.face, floor: bay.g.position.y + FLOOR }; }, at: Object.fromEntries(parts.map(p => [p.id, p.at])), settle() { open = 1; }, open: () => open >= 1,
+    // A patient that ERIS lays down goes the last bit from its hands to its place. from: where it was, as a matrix
+    lay(from) { given = { from, k: 0 }; },
     // folds: how far they have unfolded, 0 to 1, while the base is being packed or unpacked
     update(dt, t, up, folds = null) {
       const was = open; if (folds !== null) up = true; open = folds !== null ? Math.min(.999, folds) : clamp(open + (up ? dt / 1.9 : -9)); if (up && folds === null && was === 0 && open < 1) sound.play('unfold', { at: base, gain: .5 });
       parts.forEach((p, i) => { const k = partSize(i, open); p.g.visible = k > 0; p.g.scale.set(.4 + .6 * k, Math.max(.01, k), .4 + .6 * k); for (const s of p.solids) s.off = k < .5; const ready = open === 1 && (station.waiting(p.id) || p.id === 'bay' && den.well()); p.mark.visible = ready; if (ready) { p.mark.rotation.y = t * 1.6; p.mark.position.y = p.top + Math.sin(t * 2.4) * .07; } });
       if (!open) return;
       green.update(dt, innerHeight * 1.7); beds.update(dt, open === 1);
-      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && k !== den.partner && (station.away(k) ?? 1) === 1), sick = folds === null && den.aboard ? den.patient : null; settle(home, sick); bay.update(t, home.length, sick ? guests[sick.id].ring : 0, o.caring); let i = 0; const { x, z } = bay.at, d = Math.hypot(body.x - x, body.z - z), near = d < 7;
+      const home = folds !== null ? [] : friends().filter(k => HELPERS[k] && k !== den.partner && (station.away(k) ?? 1) === 1), sick = folds === null && den.aboard ? den.patient : null; settle(home, sick); bay.update(t, home.length, sick && !o.caring && !given ? guests[sick.id].fit : null, den.well()); if (!sick) given = null; let i = 0; const { x, z } = bay.at, d = Math.hypot(body.x - x, body.z - z), near = d < 7;
       for (const id in guests) {
         const q = guests[id], s = t + i++ * 2.7, ill = q.place === 'table' && !den.well(); q.g.visible = d < 45 && !o.caring; q.live.g.visible = near; q.still.g.visible = !near; if (!q.g.visible) continue;
-        q.g.position.y = q.fly && q.place !== 'table' ? .14 + Math.sin(s * 1.4) * .05 : 0; q.g.rotation.y = q.place === 'table' ? q.turn : Math.sin(s * .23) * .4; if (near) q.live.pose?.(ill ? s * .4 : s, 0, { walked: 0, treat: !ill && station.away(id) === 1 ? 'pet' : '' });
+        q.g.position.y = q.fly && q.place !== 'table' ? .14 + Math.sin(s * 1.4) * .05 : 0; q.g.rotation.set(0, q.place === 'table' ? q.turn : Math.sin(s * .23) * .4, 0); if (near) q.live.pose?.(ill ? s * .4 : s, 0, { walked: 0, treat: !ill && station.away(id) === 1 ? 'pet' : '' });
+        if (q.place === 'table') { q.g.position.set(0, 0, 0); q.g.scale.setScalar(1); if (given) {
+          const u = given.k = Math.min(1, given.k + dt / .5), e = u * u * (3 - 2 * u), was = M.copy(q.g.parent.matrixWorld).invert().multiply(given.from); was.decompose(P, Q, S); q.g.position.lerp(P, 1 - e); q.g.quaternion.slerp(Q, 1 - e); q.g.scale.setScalar(lerp(S.x / q.live.g.scale.x, 1, e)); if (u === 1) given = null;
+        } }
       }
     },
   }; return o;

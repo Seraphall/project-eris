@@ -41,3 +41,8 @@ test('there is a way to meet every animal that can be nursed', () => {
   for (const { animal } of [...Object.values(TROUBLES).flat(), ...Object.values(PATIENTS)]) { const c = kindOf({ id: animal, nursed: true, hurt: false }); assert.ok(c?.again && c.far && c.hold && c.gap !== undefined, animal); }
   assert.equal(kindOf({ id: 'hopper' }), undefined, 'the wild ones of a rare kind stay wild');
 });
+
+test('a treated animal gets up a little at a time, and what was stuck to it goes', () => {
+  const w = world({}); w.run(1); const a = w.nursed.about().find(q => q.key === 'first'), prop = a.prop, stuck = () => { let n = 0; a.g.traverse(o => { if (o.name === 'trouble') n++; }); return n; }; assert.ok(prop); assert.equal(stuck(), 1);
+  w.nursed.nurse(a); w.run(.1); assert.equal(stuck(), 1, 'not gone from one frame to the next'); w.run(1); assert.equal(stuck(), 0); assert.equal(a.prop, null);
+});

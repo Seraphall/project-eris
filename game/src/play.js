@@ -46,6 +46,7 @@ import { makePanel } from './station/panel.js';
 import { makeField } from './bay/field.js';
 import { SKILL, makeBay } from './bay/rules.js';
 import { GIFT } from './bay/hurts.js';
+import { toTable } from './station/places.js';
 import { makeCareView } from './bay/care-view.js';
 import { met, titleOf } from './bay/gear.js';
 import { STUDIES, TOPICS } from './bay/studies.js';
@@ -182,7 +183,14 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
       if (!RARES[plant] && !HYBRIDS[plant]) return; const e = byId[plant], fresh = hub ? jot(plant) : ui.learn(plant), kind = `${e.kind}${fresh ? ', new' : ''}`; if (fresh && !hub) news.add(here, plant);
       if (HYBRIDS[plant]) ui.tell(`${e.name} seedlings`, `${HYBRIDS[plant].job} One is enough for a ring of pale stones, and this planet has three of those.`, { kind, id: plant, sec: 10 }); else if (fresh) ui.tell(e.name, e.text, { kind, ...(!hub && { id: plant }), sec: 9 });
     } });
-  const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { if (id === 'bay') field.hand(); panel.show(id); ui.toggle('station', true); } });
+  const visit = (id, text) => ({ text, only: id, at: post.at[id], r: 3.2, on: () => post.open(), run() { panel.show(id); ui.toggle('station', true); } });
+  // The bay. With a patient in its arms ERIS goes up to the table, lays it down there, and only then turns to the panel
+  function visitBay() {
+    const plain = visit('bay', ''); let laid = false; return Object.defineProperties(plain, Object.getOwnPropertyDescriptors({
+      get text() { return field.holding() ? `Lay the ${bay.patient.name.toLowerCase()} on the table` : 'Visit the wildlife bay'; }, get low() { return field.holding() ? post.table().at.y : undefined; }, get walk() { return field.holding() ? p => toTable(BASE, p) : null; },
+      on: () => post.open() && (!field.holding() || toTable(BASE, body).open), run: () => { const from = field.nursed.inArms(); laid = field.hand(); if (laid) post.lay(from); else { panel.show('bay'); ui.toggle('station', true); } }, after() { if (laid) { panel.show('bay'); ui.toggle('station', true); } laid = false; },
+    }));
+  }
   const able = new Set(kit.able());       // upgrades ERIS already had everything for
   const game = { busy: () => !!at.holding?.(), pointAt(p) { me.show = p; me.ask = clock + 4; }, workshop() { panel.show('workshop'); ui.toggle('station', true); }, tend() { panel.show('planter'); ui.toggle('station', true); }, closePanel() { panel.close(); }, station: station || planter, hand: null, gl, ui, me, body, kit, news, near, feel, emote, store, view, targets, get clock() { return clock; }, wake: 0, film: false, harm: (n, o) => harm(n, o), taught: id => !notes.tip(id),
     // For goal(): the things with these ids, and what the log still misses, as far as it is out right now
@@ -193,7 +201,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     { text: 'Recharge in the pod', at: null, r: 2.7, on: () => !!me.deployed && !battery.full && clock > since + 5 && !gone, run: () => setTimeout(recharge) },
     // Not right after setting up, so a second press can't send ERIS straight home again
     { text: 'Return to ship', only: 'pod', at: null, r: 2.7, on: () => !!me.deployed && clock > since + 5 && !gone, run: () => setTimeout(leave) },
-    visit('greenhouse', 'Tend the greenhouse'), Object.defineProperty(visit('bay', ''), 'text', { get: () => field.holding() ? `Lay the ${bay.patient.name.toLowerCase()} on the table` : 'Visit the wildlife bay' }), ...field.uses(game, tend),
+    visit('greenhouse', 'Tend the greenhouse'), visitBay(), ...field.uses(game, tend),
     ...own, ...(nature ? nature.uses(game) : []), ...(rings ? rings.uses(game) : []),
   ];
   if (!hub) uses[1].at = uses[2].at = uses[0].at;       // the pod is set up first, and is the way back after that
@@ -328,10 +336,15 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (a.near > .65 || way !== a.way || way > 0 && (d < .5 || wall < ARM + .03) || a.near > .2 && Math.hypot(body.vx, body.vz) < .35 || Math.abs(floor - body.y) > .25 || at.waterAt(x, z) - floor > Math.max(.15, at.waterAt(body.x, body.z) - body.y + .05) || !canUse(a.thing)) { a.near = -1; body.vx *= .3; body.vz *= .3; return null; }
     const v = way > 0 ? 1.9 : -1.1; return { x: ux * v, z: uz * v };
   }
+  // The way to a thing that ERIS has to stand right in front of. Returns the same as stepUp, or false when it can't get there
+  function walkUp(a, to, dt) {
+    a.near += dt; const dx = to.x - body.x, dz = to.z - body.z, d = Math.hypot(dx, dz) || 1; if (to.left < .07 || a.near > .6 && to.left < .25 && Math.hypot(body.vx, body.vz) < .3) { a.near = -1; a.yaw = to.yaw; body.vx *= .3; body.vz *= .3; return null; }
+    if (a.near > 4 || !canUse(a.thing)) return false; a.yaw = to.left < .4 ? to.yaw : Math.atan2(dx, dz); const v = to.straight ? Math.min(1.9, .35 + to.left * 3) : 1.9; return { x: dx / d * v, z: dz / d * v };
+  }
   // What ERIS's body does this frame: { act, pose, ... } for eris.update(). What the poses look like is in moves.js.
   const beasts = hub ? [] : [...life.all, ...(nature?.animals || [])];
   function bodily(dt, { i, menu, kept, v, run, wet, deep }) {
-    if (care?.open) return { act: 'rest', pose: care.pose(clock), steady: .6 };
+    if (care?.open) return { act: care.go > .1 ? 'go' : 'rest', pose: care.pose(clock), steady: .6 };
     if (me.down) return body.grounded || body.swimming ? { act: 'sit', still: true } : { act: 'fall' };
     const { grip, act: does } = body.grip ? body : { act: me.act }, air = me.air > .05, busyHands = holding(), full = busyHands && (field?.nursed.arms || HELD);
     // Moments and idles give way to anything else
@@ -387,7 +400,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (act0) {
       act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = (act0.yaw ?? Math.atan2(p.x - body.x, p.z - body.z)) - (act0.kind === 'scan' ? .48 : act0.kind === 'point' ? -.46 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left, and the pointing one to its right
       if (act0.kind === 'point') wish = { x: 0, z: 0 };
-      else if (act0.kind === 'use') { wish = { x: 0, z: 0 }; const { move } = act0; if (move.close && act0.near >= 0 && !act0.done) { const go = stepUp(act0, p, dt); if (go) { wish = go; act0.t = 0; } } if (act0.t > move.hit && !act0.done) { act0.done = true; if (!hub && own.includes(act0.thing)) me.puzzle = clock + 20; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (act0.t > move.sec) me.act = null; }
+      else if (act0.kind === 'use') { wish = { x: 0, z: 0 }; const { move } = act0; if (move.close && act0.near >= 0 && !act0.done) { const way = act0.thing.walk?.(body), go = way ? walkUp(act0, way, dt) : stepUp(act0, p, dt); if (go === false) { me.act = null; sound.play('cancel'); } else if (go) { wish = go; act0.t = 0; } } if (me.act === act0 && act0.t > move.hit && !act0.done) { act0.done = true; if (!hub && own.includes(act0.thing)) me.puzzle = clock + 20; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (me.act === act0 && act0.t > move.sec) { me.act = null; act0.thing.after?.(); } }
       else if (act0.kind === 'meet') { const was = act0.done; if (pals.step(act0, dt, body, i.power > .15 || i.jump || menu.open)) wish = { x: 0, z: 0 }; else me.act = null; if (act0.done && !was) store(); }
       else {
         busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1);
@@ -453,7 +466,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.rotation.z = me.bank + Math.sin(clock * 1.3) * .05 * me.swim; if (care?.open) { const q = care.at; r.position.set(q.x, q.y, q.z); r.rotation.set(0, q.yaw, 0); } r.updateMatrixWorld();
     const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z, me.target.y - body.y - .95) - .5, .6, 5) : 1, aim = me.act?.kind === 'scan' ? Math.atan2(me.target.y - body.y - .95, Math.max(.3, Math.hypot(me.target.x - body.x, me.target.z - body.z) - .2)) : undefined;
-    eris.update(clock, { off: me.down > .5 || me.down > 0 && Math.sin(clock * 40) > 0 || hurt.blink && Math.sin(clock * 70) > 0, act, pose, steady, shut, tool, aim, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ground: care?.open ? undefined : ground, rate: grip || body.swimming ? 14 : me.act?.kind === 'use' || me.emote ? 18 : 9, swap: .55, beam, grip: grip && hold(grip, dt) });
+    eris.update(clock, { off: me.down > .5 || me.down > 0 && Math.sin(clock * 40) > 0 || hurt.blink && Math.sin(clock * 70) > 0, act, pose, steady, shut, tool, aim, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ...(care?.open && { go: care.go, run: 0, dist: care.dist }), ground: care?.open ? undefined : ground, rate: care?.open ? care.rate : grip || body.swimming ? 14 : me.act?.kind === 'use' || me.emote ? 18 : 9, swap: .55, beam, grip: grip && hold(grip, dt) });
     view.away = menu.open === 'menu'; eyes.climb(view, body.grip);
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v, eye: eyes.at(view, body, me, dt, snap, !!(body.gliding || body.swimming || body.carry || me.down || care?.open || me.act && ['use', 'meet'].includes(me.act.kind))) }, dt, menu.touch || device.kind === 'pad', menu, snap);       // the camera swings in behind ERIS, because one thumb has to do both looking and pressing
     if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.wide; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.wide - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
