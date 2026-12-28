@@ -7,6 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0e11">
 <link rel="icon" type="image/png" href="./icons/favicon.png?inline">
+<!-- Nothing is painted before the page has come to #tale, which is right after the loading screen carried over from the page before. Until then the browser keeps showing that page, instead of a black window. -->
+<link rel="expect" href="#tale" blocking="render">
 </head>
 <body class="front">
 <canvas id="view" tabindex="0" aria-label="Game view"></canvas>

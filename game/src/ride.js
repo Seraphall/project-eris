@@ -72,13 +72,15 @@ export function makeRide({ store, calm }) {
         root.visible = true; cabin.visible = false; for (const f of to === 'down' ? ['surprised', 'neutral', 'happy'] : [info.health >= 1 ? 'love' : 'neutral', info.health >= 1 ? 'happy' : 'speechless', 'happy']) { pose(f); gl.shadowMap.needsUpdate = true; pics.push(shoot(gl, scene, cam, W, H).toDataURL('image/webp', .86)); }
       } catch (e) { console.warn('The pod could not be drawn', e); }
       home?.add(root); if (!home) root.removeFromParent(); root.position.copy(at); root.rotation.copy(turn); root.visible = seen; rim.copy(was); ERIS.uniforms.uPulse.value = pulse; gl.shadowMap.autoUpdate = auto; key.shadow.map?.dispose(); scene.traverse(q => { if (q !== root && !root.getObjectById(q.id)) q.geometry?.dispose(); }); eris.update(1, { act: 'rest', go: 0, dist: 0, view: cam.position });
-      const img = (src, c) => { const i = el('img', c); i.src = src; i.alt = ''; i.draggable = false; return i; };
+      const img = (src, c) => { const i = el('img', c); i.setAttribute('decoding', 'sync'); i.src = src; i.alt = ''; i.draggable = false; return i; };
       const win = el('div', 'window', el('div', 'air'), el('div', 'ground'), el('div', 'space'), el('div', 'streaks', el('i')), el('div', 'glass')); win.style.cssText = `left:${hole.x}px;top:${hole.y}px;width:${hole.r * 2}px;height:${hole.r * 2}px`;
       const cabinEl = el('div', 'cabin', ...(pics[0] ? [img(pics[0], 'room')] : []), win, el('div', 'light'), el('div', 'eris', ...pics.slice(1).map((p, i) => img(p, `face f${i}`))));
       const fresh = el('div', `${to}${calm ? ' calm' : ''}`, cabinEl, el('div', 'shade'), text(info), gauge(to)); fresh.id = 'ride'; fresh.hidden = true; for (const [n, v] of [['--air', air], ['--far', land[2]], ['--near', land[4]], ['--x', `${hole.x}px`], ['--y', `${hole.y}px`]]) fresh.style.setProperty(n, v); box.replaceWith(fresh); box = fresh; way = '';
     },
     // Puts it on the screen, and is done once it covers everything
     async show(to) { way = to; since = now(); ready = null; box.style.setProperty('--gone', '0ms'); box.style.setProperty('--long', `${time(to)}ms`); box.hidden = false; document.body.classList.add('riding'); await Promise.all([...box.querySelectorAll('img')].map(i => i.decode?.().catch(() => {}))); box.classList.add('on'); await new Promise(r => setTimeout(r, calm ? 60 : 320)); },
+    // What is on the screen now, for a page that has to cover the change to the next one
+    carried: () => way ? { html: box.outerHTML, since } : null,
     // For the page that comes after a reload
     pack(trip) { const save = () => sessionStorage.setItem(KEY, JSON.stringify({ html: box.outerHTML, since, way, trip })); try { save(); } catch { try { box.querySelectorAll('.f1, .f2').forEach(i => i.remove()); save(); } catch { /* no room: the new page draws it again */ } } },
     // Taken over from the page before. Returns the trip it was packed for, if any.

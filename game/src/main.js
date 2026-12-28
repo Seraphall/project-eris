@@ -34,6 +34,7 @@ import { brief } from './brief.js';
 import { END as FILM, dark, lineAt } from './intro.js';
 import { MODES, makeFrames, makeShadowClock, rateOf, speed, thriftyLamps } from './thrift.js';
 import { makeBundle } from './bundle.js';
+import { arrived, host, nextPage } from './turn.js';
 
 const GROUND = Object.fromEntries(Object.entries({ meadow, forest, coast, sky, ice, city }).map(([id, p]) => [id, extend(enliven(p))]));       // the planets that can be landed on
 const RUMBLE = { up: { thrust: .3 }, down: { thrust: .15, heat: .5 } };       // how loud the engines and the hot air are inside the pod, on the way up and down
@@ -71,7 +72,7 @@ function start() {
     const came = trip; trip = null; busy = true; look('film'); flash.className = 'dark wait'; flash.style.opacity = 1; if (came && !ride.on) { prepare('up', came.id, brief(saves.read(AUTO), came.id, 'up'), { gl, eris }); await ride.show('up'); } await frame();
     try {
       saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = i => { hub.pause(); front.open(i); };
-      const made = await play(makeShip({ space, grounds: GROUND, how: came?.film && !calm ? 'dock' : how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, pad, saves, slot: AUTO, film: !calm && (how === 'wake' || !!came?.film), breathe: frame, onReady: ready, onFilm: offer, onLeave: () => location.reload(), onScene() {}, onMap: map });
+      const made = await play(makeShip({ space, grounds: GROUND, how: came?.film && !calm ? 'dock' : how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, pad, saves, slot: AUTO, film: !calm && (how === 'wake' || !!came?.film), breathe: frame, onReady: ready, onFilm: offer, onLeave: () => onward(), onScene() {}, onMap: map });
       hub = made; W = 0; size(); if (fresh) await film(); space.go('walk'); walking = true; step(1 / 60); await gl.compileAsync(space.scene, hub.cam); draw(); await frame(); await landing(!came?.film); last = performance.now(); busy = false;
       flash.className = 'dark clear'; flash.style.opacity = 0; if (document.body.classList.contains('film')) { offer(); }
     } catch (e) { fail(e); }
@@ -87,16 +88,18 @@ function start() {
 
   // What the loading screen sounds like. Nothing steps the game while it is up, so this has a timer of its own. The way up already has the ship's music.
   const rumble = way => { for (const n of ['thrust', 'heat']) sound.loop(n, RUMBLE[way]?.[n] || 0); };
-  setInterval(() => { if (!ride.on || document.hidden || $('#ride').hidden) return; rumble(ride.way); if (ride.way === 'up' && !game) score(30); }, 60);
+  const rumbling = setInterval(() => { if (!ride.on || document.hidden || $('#ride').hidden) return; rumble(ride.way); if (ride.way === 'up' && !game) score(30); }, 60);
   // Small parts are drawn together once a place is complete. ERIS is taken out of that while the loading screen's pictures are drawn.
   const packs = new Map(), prepare = (...a) => { for (const b of packs.values()) b.off(); ride.prepare(...a); for (const b of packs.values()) b.on(); };
   // The end of a loading screen, if there is one: everything is ready, but it stays up long enough to be read, or until Skip
   async function landing(quick) { if (!ride.on) return; still = true; const wait = ride.finish(quick); if (ride.done) { offer(); } await wait; skip.hidden = true; ride.hide(); if (quick) rumble(''); still = false; }       // quick: no scene follows that sets the engines' sound itself
+  // Goes on in a new page, see turn.js. In fullscreen this one stays around it, so it has to give everything back.
+  const onward = () => nextPage(() => { hold = true; clearInterval(rumbling); sound.close(); gl.dispose(); gl.forceContextLoss(); }, ride.carried());
   // --- The trip back. away(done) plays the way off the planet. The ship is a new page, because a planet can only be built once in each.
   async function home(away) {
     saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); rushed = false; look('film'); prepare('up', planet.id, brief(saves.read(AUTO), planet.id, 'up'), { gl, eris }); const from = { id: planet.id, film: true };
     if (away && !calm) { offer(); await new Promise(away); }
-    still = true; skip.hidden = true; sound.music(''); sound.hush(); rumble('up'); await ride.show('up'); from.film = !rushed; saves.next({ to: 'ship', trip: from }); ride.pack(from); location.reload();
+    still = true; skip.hidden = true; sound.music(''); sound.hush(); rumble('up'); await ride.show('up'); from.film = !rushed; saves.next({ to: 'ship', trip: from }); ride.pack(from); onward();
   }
 
   // --- The trip down
@@ -108,7 +111,7 @@ function start() {
   async function land(film) {       // the ground is built behind the white of the atmosphere
     if (space.state.mode === 'gone') return; space.state.mode = 'gone'; skip.hidden = true; sound.loop('ship', 0); if (!film) sound.hush(); rumble('down'); flash.style.opacity = 1; flash.className = ''; await ride.show('down'); await frame();
     try {
-      const old = space, made = await play(planet, { gl, eris, canvas, pad, saves, slot: AUTO, film, breathe: frame, onReady: ready, onFilm: offer, onDown: () => { saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship', down: planet.id }); location.reload(); }, onLeave: away => { if (away !== undefined) return home(away); saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship' }); location.reload(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
+      const old = space, made = await play(planet, { gl, eris, canvas, pad, saves, slot: AUTO, film, breathe: frame, onReady: ready, onFilm: offer, onDown: () => { saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship', down: planet.id }); onward(); }, onLeave: away => { if (away !== undefined) return home(away); saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); saves.next({ to: 'ship' }); onward(); }, onScene: scene => { old.dispose(); scene.add(eris.root); } });
       packs.set(made.scene, makeBundle(made.scene, made.sun)); await gl.compileAsync(made.scene, made.cam); still = true; W = 0; game = made; space = null; size(); game.step(1 / 60); draw(); await frame(); await landing(!film); last = performance.now();
       flash.classList.add('clear'); flash.style.opacity = 0; if (film && document.body.classList.contains('film')) { offer(); }
     } catch (e) { fail(e); }
@@ -140,7 +143,7 @@ function start() {
   Object.assign(front, { look3d: (x, y) => { if (front.screen === 'dome') space.rooms.drag(x * 900, y * 700); }, zoom3d: k => { if (front.screen === 'dome') space.rooms.zoomBy(Math.exp(k)); } });
   pad.context = makeMenus({ front, controls, playing: () => (!!game || walking && !busy) && !still && !document.body.classList.contains('film') });
   if (import.meta.env.MODE === 'pwa') makeInstall({ install: $('#install'), renew: $('#renew'), onHelp: () => front.show('getting'),
-    place: () => game || busy ? '' : front.screen === 'home' ? 'title' : walking && !front.screen ? 'ship' : '', onReload: () => { if (walking) { hub.close(); saves.next({ to: 'ship' }); } } });
+    place: () => game || busy ? '' : front.screen === 'home' ? 'title' : walking && !front.screen ? 'ship' : '', onReload: () => { if (walking) { hub.close(); saves.next({ to: 'ship' }); } onward(); } });
 
   // --- Drawing. If the device can't keep up, draw fewer pixels.
   let W = 0, H = 0, mode = '', pixels = 1, slow = 0, last = 0, hold = false, idle = false;
@@ -164,13 +167,13 @@ function start() {
     pace(dt); step(dt); if (game || space.state.mode !== 'gone') draw(shade(dt, speed.mode === 'cool' || idle && speed.mode !== 'smooth'));
   }
   const next = saves.next() || packed && { trip: packed }; if (next && saves.read(AUTO)) { trip = PLANETS.some(p => p.id === next.trip?.id) ? next.trip : null; if (!trip && ride.on) { ride.hide(); rumble(''); } front.show('home', true); woke = PLANETS.find(p => p.id === next.down)?.name || ''; front.board(woke ? 'wake' : undefined); } else { if (ride.on) { ride.hide(); rumble(''); } front.show('home', true); }
-  size(); step(1 / 60); draw(); requestAnimationFrame(loop);
+  size(); step(1 / 60); draw(); requestAnimationFrame(loop); arrived();
   // For automated tests: stop the clock and step by hand
   ERIS.app = { front, pad, binds, device, controls, saves, sound, space: () => space, hub: () => hub, ride, walking: () => walking, playing: () => !!game, hold: () => { hold = true; }, packs, step: (sec, dt = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += dt) step(dt); }, draw };
 }
 // Any error that stops the game ends here, so only blame WebGL when it really is missing
 function fail(e) { console.error(e); sound.hush(); document.body.className = ''; $('#ride').hidden = true; flash.className = ''; flash.style.opacity = 0; $('#front').hidden = true; const h = $('#hint'); h.className = ''; if (!canvas.getContext('webgl2')) { h.textContent = 'The game needs WebGL 2 to run. Try an up-to-date browser with hardware acceleration turned on.'; return; }
-  const again = document.createElement('button'); again.textContent = 'Reload'; again.className = 'reload'; again.onclick = () => location.reload(); h.replaceChildren(`Something went wrong, and the game had to stop. Your saves are still there. (${e?.message || e})`, again); }
+  const again = document.createElement('button'); again.textContent = 'Reload'; again.className = 'reload'; again.onclick = () => (host ? parent : window).location.reload(); h.replaceChildren(`Something went wrong, and the game had to stop. Your saves are still there. (${e?.message || e})`, again); }
 
 // Coming back from a planet, the loading screen is already there: let it appear before the page gets busy
 const go = () => { try { start(); } catch (e) { fail(e); } };
