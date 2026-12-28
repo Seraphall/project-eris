@@ -39,7 +39,7 @@ const run = (thin, body, wish, sec, each) => { const seen = []; for (let t = 0; 
 test('thin ground carries ERIS at a run, and breaks under it when it stands still', () => {
   for (const p of PANS.filter(p => !p.lake)) {
     const thin = makeThin(), b = makeBody(p.x - p.dz * 6.5, p.z + p.dx * 6.5); const seen = run(thin, b, { x: p.dz * 5, z: -p.dx * 5 }, 2.6); assert.ok(!seen.some(e => e.fall), 'it held'); assert.ok(b.y > p.y - 1.5);
-    thin.reset(); const c = makeBody(p.x, p.z); assert.ok(Math.abs(c.y - p.y) < .1); let speed = 0; const fell = run(thin, c, { x: 0, z: 0 }, HOLDS + 2, q => { speed = Math.max(speed, q.landed); }); assert.ok(fell.some(e => e.crack !== undefined) && fell.some(e => e.fall)); assert.ok(c.grounded && Math.abs(c.y - (p.y - DEPTH)) < .3, `at ${c.y - p.y}`); const harm = fallHarm(speed); assert.ok(harm > 10 && harm < 30);
+    thin.reset(); assert.ok(HOLDS < .8); const c = makeBody(p.x, p.z); assert.ok(Math.abs(c.y - p.y) < .1); let speed = 0; const fell = run(thin, c, { x: 0, z: 0 }, HOLDS + 2, q => { speed = Math.max(speed, q.landed); }); assert.ok(fell.some(e => e.crack !== undefined) && fell.some(e => e.fall)); assert.ok(c.grounded && Math.abs(c.y - (p.y - DEPTH)) < .3, `at ${c.y - p.y}`); const harm = fallHarm(speed); assert.ok(harm > 10 && harm < 30);
     // and there is a way out
     run(thin, c, { x: p.dx * 3, z: p.dz * 3 }, 6); assert.ok(c.y > heightAt(c.x, c.z) - .1); assert.ok(Math.hypot(c.x - p.x, c.z - p.z) > p.r + 6, 'walked up the slope');
     assert.ok(thin.step(dt, { x: p.x + BACK + 1, y: 0, z: p.z, grounded: true }).some(e => 'back' in e)); assert.ok(plates.every(q => !q.off)); makeThin();

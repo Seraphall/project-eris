@@ -85,6 +85,13 @@ export function buildLife(scene, calls, plants) {
     if (d > .15) turn(a, Math.atan2(dx, dz) + (a.dodge ? a.side * 1.25 : 0), 1 - Math.exp(-dt * rate)); const X = a.x + Math.sin(a.yaw) * a.v * dt, Z = a.z + Math.cos(a.yaw) * a.v * dt;
     if (free(X, Z, .28) || a.stuck > .5 || !free(a.x, a.z, .28)) { a.x = X; a.z = Z; a.walked += a.v * dt; if (!a.call) a.stuck = 0; } else { if (!a.dodge) a.side = Math.random() < .5 ? -1 : 1; a.dodge = .8; a.stuck = (a.stuck || 0) + dt; turn(a, a.yaw + a.side, dt * 5); } return d;
   }
+  // Head for a place that is some way off. Whoever gets no closer for a while goes round what is in the way, first on one side and then on the other, further out each time.
+  function aim(a, p, dt) {
+    const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz); if (a.best === undefined || d < a.best - .15 || d > a.best + 6) { a.best = d; a.slow = 0; if (!a.round) a.tries = 0; } else a.slow += dt;
+    if (a.round && ((a.round.left -= dt) < 0 || Math.hypot(a.round.x - a.x, a.round.z - a.z) < .4)) { a.round = null; a.best = d; a.slow = 0; }
+    if (!a.round && a.slow > 1.2 && d > 1) { const n = a.tries = (a.tries || 0) + 1, far = 1.6 + n * .5, s = n % 2 ? 1 : -1; a.round = { x: a.x + (dz * s - dx * .35) / d * far, z: a.z + (-dx * s - dz * .35) / d * far, left: far * 1.6 }; }
+    a.tx = (a.round || p).x; a.tz = (a.round || p).z;
+  }
   function come(a, speed, dt) {      // called over by ERIS: go to the spot, then turn to face it
     a.tx = a.call.x; a.tz = a.call.z; a.scare = 0; a.down = false; const gap = Math.hypot(a.tx - a.x, a.tz - a.z), left = a.near ? gap : walk(a, Math.min(speed * (a.call.haste || 1), .35 + gap * 1.6), dt, 6); a.near = left < (a.near ? .4 : .18); if (a.near) { a.v *= Math.exp(-dt * 8); turn(a, a.call.yaw, 1 - Math.exp(-dt * 5)); }
   }
@@ -95,11 +102,11 @@ export function buildLife(scene, calls, plants) {
       for (const a of all) {
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false; const quiet = quietAt(a.x, a.z);
         if (a.id === 'lullseal') {
-          const mine = calls.singer === a.key, want = a.call || a.treat || mine || quiet > .5 ? 0 : 1; a.hush += (want - a.hush) * Math.min(1, dt * 3); let sing = 0;
+          const mine = calls.singer === a.key; a.onto = mine ? 'slab' : ''; const want = a.call || a.treat || mine || quiet > .5 ? 0 : 1; a.hush += (want - a.hush) * Math.min(1, dt * 3); let sing = 0;
           if (a.call) come(a, 1.1, dt);
           else if (mine) {       // the one that gives the deep note lies on the flat rock and listens to the horn
-            a.tx = SLAB.x; a.tz = SLAB.z; const left = walk(a, .95, dt); a.there = left < .5; if (a.there) { a.v = 0; turn(a, Math.atan2(COVES.cliffs.horn.x - a.x, COVES.cliffs.horn.z - a.z), Math.min(1, dt * 2)); const q = calls.now.cliffs; if (q.answer === 3) sing = Math.sin(clamp(q.k * 1.1) * PI); }
-          } else { if (!a.friend && d < 1.6 && noise > 3) { pick(a, a.x + dx / d * 3, a.z + dz / d * 3, 0, 2, .7); a.wait = 5; } if (a.wait < 0) { a.wait = 12 + Math.random() * 14; pick(a, a.home.x, a.home.z, 0, quiet > .5 ? 4 : 1.2, .7, (x, z) => { const y = heightAt(x, z); return y > -.3 && y < .8; }); } walk(a, .6, dt, 2); }
+            aim(a, SLAB, dt); const left = walk(a, .95, dt) + (a.round ? 9 : 0); a.there = left < .5; if (a.there) { a.v = 0; turn(a, Math.atan2(COVES.cliffs.horn.x - a.x, COVES.cliffs.horn.z - a.z), Math.min(1, dt * 2)); const q = calls.now.cliffs; if (q.answer === 3) sing = Math.sin(clamp(q.k * 1.1) * PI); }
+          } else { if (!a.friend && d < 1.6 && noise > 3) { pick(a, a.x + dx / d * 3, a.z + dz / d * 3, 0, 2, .7); a.wait = 5; } if (a.wait < 0) { a.wait = 12 + Math.random() * 14; pick(a, a.home.x, a.home.z, 0, quiet > .5 ? 4 : 1.2, .7, (x, z) => { const y = heightAt(x, z); return y > -.3 && y < .8 && Math.hypot(x - SLAB.x, z - SLAB.z) > SLAB.r + 1.4; }); } walk(a, .6, dt, 2); }
           if (hushed('cliffs') && !a.call && a.v < .1) sing = Math.max(sing, smooth(.86, 1, Math.sin(T0 * .33))); a.sing = (a.sing || 0) + (sing - (a.sing || 0)) * Math.min(1, dt * 9);
         } else if (a.id === 'knockshell') {
           if (a.call) { a.tuck = Math.max(0, (a.tuck || 0) - dt * 4); come(a, 1, dt); }
@@ -116,7 +123,7 @@ export function buildLife(scene, calls, plants) {
           const near = hushed('flats'), hx = near ? COVES.flats.x : a.home.x, hz = near ? COVES.flats.z - 1 : a.home.z; if (d < (noise > 3 ? 8 : 4.5) && noise > .2) { a.scare = 1.5; pick(a, a.x + dx / d * 6, a.z + dz / d * 6, 0, 3, .5, (x, z) => heightAt(x, z) > -.75); } a.scare = Math.max(0, (a.scare || 0) - dt);
           if (!a.scare && a.wait < 0) { a.wait = 5 + Math.random() * 7; pick(a, hx, hz, 1, near ? 9 : 3, .5, (x, z) => heightAt(x, z) > -.75 && shore(x, z) < 6); } const left = walk(a, a.scare ? 3.6 : .75, dt, a.scare ? 7 : 3); a.down = !a.scare && left < .4 && Math.sin(T0 * .5) > 0; a.alert = d < 7 || quiet < .5 && a.wait > 3;
         } else { const on = calls.healed || still.length > 1; a.show = clamp(a.show + (on ? dt : -dt)); a.on = a.show > .02; if (!a.on) continue; a.x = a.home.x + Math.sin(T0 * .06) * 2; a.z = a.home.z + Math.cos(T0 * .05) * 1.5; a.y = 0; }
-        if (a.id !== 'thrumble' && a.id !== 'silverskip') { const y = a.id === 'lullseal' && Math.hypot(a.x - SLAB.x, a.z - SLAB.z) < SLAB.r - .1 ? SLAB.y : a.id === 'lullseal' ? Math.max(-.22, heightAt(a.x, a.z)) : heightAt(a.x, a.z); a.y = !a.y || Math.abs(y - a.y) > 2 ? y : a.y + (y - a.y) * Math.min(1, dt * 9); }
+        if (a.id !== 'thrumble' && a.id !== 'silverskip') { const h = heightAt(a.x, a.z), y = a.id !== 'lullseal' ? h : lerp(Math.max(-.22, h), SLAB.y, a.onto ? smooth(SLAB.r + .7, SLAB.r - .3, Math.hypot(a.x - SLAB.x, a.z - SLAB.z)) : 0); a.y = !a.y || Math.abs(y - a.y) > 2 ? y : a.y + (y - a.y) * Math.min(1, dt * 9); }
         a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.g.scale.setScalar(Math.max(.01, (a.size || 1) * a.show)); pose(a, dt, T0, body);
       }
       for (const a of all) { a.g.visible = a.on; Object.assign(a.target, { x: a.x, z: a.z, on: a.on && a.show > .5, y: a.y + tall[a.id] * (a.size || 1) }); }

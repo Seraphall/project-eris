@@ -8,6 +8,8 @@ import { FOREST_LAND, NICHE } from '../src/night/level.js';
 import { COAST, FOREST, PLANETS } from '../src/entries.js';
 import { enter } from '../src/land.js';
 import { covers, makeBody, stepBody } from '../src/physics.js';
+import * as T from 'three';
+import { buildLife } from '../src/coast/life.js';
 
 const DT = 1 / 60, IDS = Object.keys(COVES), fresh = () => makeCalls(COVES), wait = (w, sec = 24, hold = true) => { const out = []; for (let t = 0; t < sec; t += .05) { if (hold && w.heat.flats < BAND[0] + .1) w.warm('flats'); out.push(...w.step(.05)); } return out; };       // hold: keep the cold stone in its band
 const solve = (w, id) => COVES[id].stones.forEach((_, i) => { for (let n = 0; n < NOTES && w.notes[id][i] !== COVES[id].code[i]; n++) w.tune(id, i); });
@@ -90,4 +92,16 @@ test('only the glider gets ERIS to the rock out at sea, and back again', () => {
 test('a silverskip leaves the water, comes back to it and is gone until its next leap', () => {
   let was = null, leaps = 0, under = 0, high = -1; for (let t = 0; t < 12; t += 1 / 60) { const l = leap(t, .3); if (!l) under++; else { high = Math.max(high, l.y); if (!was && t) { leaps++; assert.ok(l.y < -.15 && l.tilt < -.8, 'comes up nose first, from under water'); } } if (was && !l) assert.ok(was.y < -.15 && was.tilt > .8, 'goes in nose first'); was = l; }
   assert.ok(leaps >= 4); assert.ok(under > 300); assert.ok(high > .6 && high < .8);
+});
+
+test('the stone on the sea floor has to be tuned, also in a save from when it started on the right note', () => {
+  const i = STONES.find(s => s.sunk).i, { code, start } = COVES.cliffs; assert.notEqual(start[i], code[i]);
+  for (const old of [null, { notes: { cliffs: [1, 2, 0] } }]) { const w = fresh(); w.load(old); COVES.cliffs.stones.forEach((_, k) => { while (k !== i && w.notes.cliffs[k] !== code[k]) w.tune('cliffs', k); }); w.singer = 'a'; w.here = true; wait(w); assert.ok(!w.quiet.cliffs); while (w.notes.cliffs[i] !== code[i]) w.tune('cliffs', i); wait(w); assert.ok(w.quiet.cliffs); }
+});
+test('a befriended lullseal gets up on its rock from wherever ERIS met it, and stays there', () => {
+  enter(COAST_LAND); const body = { x: 30, y: 2, z: 0, vx: 0, vz: 0 };
+  for (const n of [0, 1, 2]) for (const from of [null, [24, -16], [29.5, -10], [36, -15], [33, -4], [40, -19]]) {
+    const calls = fresh(), life = buildLife(new T.Scene(), calls, []), key = 'lullseal' + n, a = life.all.find(q => q.key === key); life.all.splice(0, 99, ...life.all.filter(q => q.id === 'lullseal')); let t = 0; const go = sec => { let there = 0; for (const end = t + sec; t < end; t += 1 / 30) { life.update(1 / 30, t, body, 0); if (life.singing()) there += 1 / 30; } return there; };
+    go(1); if (from) [a.x, a.z] = from; calls.singer = key; go(30); assert.ok(go(4) > 3.9, `${key} from ${from} is at ${a.x.toFixed(1)}, ${a.z.toFixed(1)}`); assert.ok(Math.abs(a.y - SLAB.y) < .05, `lies at ${a.y}`);
+  }
 });
