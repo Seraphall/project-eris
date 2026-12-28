@@ -78,7 +78,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   function carry() { held = JSON.stringify(kit.bag); $('#satchel').replaceChildren(...satchel(kit.bag)); }
   function tools() {
     const row = (name, text) => el('li', {}, el('div', {}, el('b', { textContent: name }), el('p', { textContent: text }))), all = Object.keys(UPGRADES), left = all.filter(u => !kit.has(u)).length;
-    $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), row('Battery', `${kit.battery.bars} bars. Hard landings, deep water, and too much cold or heat take from it. The pod at a base fills it up, and so does the cradle on the ship.`), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
+    $('#tools').replaceChildren(row('Scanner', 'Reads plants, animals and machines into the collection log.'), row('Battery', `${kit.battery.bars} bars. Hard landings, water above the knees, and too much cold or heat take from it. The pod at a base fills it up, and so does the cradle on the ship.`), ...all.filter(kit.has).map(u => row(UPGRADES[u].name, UPGRADES[u].made)));
     if (left) $('#tools').append(el('li', { className: 'more', textContent: `${left}${left < all.length ? ' more' : ''} ${left === 1 ? 'upgrade' : 'upgrades'} can be made at the workbench on the ship.` }));
   }
   // How far a planet has come: a bar, and with it what is repaired, scanned and befriended

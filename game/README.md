@@ -283,8 +283,9 @@ The battery is a health bar and nothing more: it never runs down by itself. It s
 
 | What hurts | How much |
 | --- | --- |
-| A fall that ends in the heavy landing, over 2.8 m | 10, and 7 more for each metre past that, but never more than 90 |
-| Deep water without the dive seal, after 0.6 seconds | 10 a second, and 3 more for each metre of depth |
+| Landing faster than 9.2 metres a second | 10, and more the faster it is, but never more than 90 |
+| Water without the dive seal, by the highest joint it reaches | Knees 0.5 a second, hips 1, waist 1.5, elbows 2, shoulders 4, neck 8 |
+| Being all the way under without the dive seal | 25 a second |
 | Being frozen or too hot on Hoarfell without the heat core | 6 a second |
 | A shove from a hostile animal | 16 to 28, by animal |
 | A stingbell | 8 |
@@ -292,6 +293,10 @@ The battery is a health bar and nothing more: it never runs down by itself. It s
 | Steam from a vent | 16 |
 | Lightning | 22 |
 | A torn cable | 14 |
+
+Falling builds up speed, and only the speed at which ERIS lands counts. At full gravity the heavy landing starts at a drop of 2.8 metres, and each metre past that costs 7 more. In Driftholm's light places the same drop is slow and costs nothing, and neither does landing with the glider open.
+
+Water that is in the joints stays there during a jump, so hopping costs the same as wading. The way to the market sluice in Fathomstead costs about 6, and nothing that heals a world without the seal needs a longer wade.
 
 On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried ember, or standing right by the ember well, builds up heat, and that heat carries ERIS through a draft for a while. About twelve seconds with a fresh ember is too hot. The heat core keeps ERIS level.
 
@@ -430,6 +435,8 @@ Solids in a planet's level say how they can be climbed. Boxes and round solids b
 - `climb: true`: the sides are notched, and with the grips ERIS can hold on anywhere. Push toward the wall to go up, pull back to go down and push sideways to follow it, also round corners and all the way round a trunk. Keep the stick where it is and ERIS keeps going the same way round. Let go to hang on.
 - `climb: 'free'`: roots, vines and rungs, which nobody needs grips for.
 - `holds(x, y, z)`: optional, and returns false where the wall gives no hold right now, such as under running water. ERIS slips off.
+
+Walking or running off the top of a wall ERIS can climb, it turns round, swings down over the edge and hangs there. Keep the stick where it is and it goes on down. It takes a drop of more than about 1.5 metres and free hands, and a jump still leaps off (`wallBelow` in `src/physics.js`).
 
 A jump on a wall goes where the stick points: up reaches for a hold 1.3 metres higher, sideways leaps along the wall and over a gap of about 2 metres to the next one, and no direction leaps off. Nothing tires, so there is no meter to watch.
 
