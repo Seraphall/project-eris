@@ -43,7 +43,6 @@ const MODELS = {
 };
 export const crown = {
   land: CROWN, name: 'The last crown', hello: 'Trees this size held up the whole night once. Somebody has hung a lantern on every one that is left.', models: MODELS, far: 60,
-  places: { crowntree: [2.65, 1.3, .3], stairfungus: [4.35, 1.25, .4], barkling: [3.1, .8, .9, { walk: .3 }], tiedlamp: [1.95, 1.8, .35], crownnote: [5.75, 1.85, .28] },
   reach: { crowntree: 12, stairfungus: 5, barkling: 6, tiedlamp: 5 }, size: { crowntree: [3, 6, 5], stairfungus: [1.2, .5, .4], barkling: [.4, .4, .4], tiedlamp: [.6, 1, .9], crownnote: [.6, .7, .9] },
   build({ scene, world, saved, at }) {
     const state = makeLanterns(saved), m = M(), still = group(scene), rnd = random(77), leaf = mat('#1f5d6b', { double: true, rim: .4, glow: 1, id: 'crownleaf' }), bead = mat('#9ff0e4', { glow: 1, id: 'crownbead' }); leaf.emissive?.set('#2fb0b8');

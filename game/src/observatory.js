@@ -5,7 +5,7 @@ import ERIS from './eris.js';
 import { byId } from './entries.js';
 import { clamp, lerp, smooth } from './level.js';
 import { FLOOR, makeGarden } from './dome.js';
-import { domeShell, podModel } from './waterworks.js';
+import { domeShell, podModel } from './pod.js';
 import { TUNNEL, domeAt, leanAt, roofAt } from './ship/rooms.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI, V = () => new T.Vector3(), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));

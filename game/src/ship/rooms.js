@@ -58,6 +58,16 @@ for (const id in ROOMS) {
     WALLS.push({ room: id, along, at, out, parts, gaps, from: a, to: b });
   }
 }
+// The posts on a part of a wall that runs from a to b
+export const postsOf = (a, b) => { const n = Math.max(1, Math.round((b - a) / 1.75)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
+// What hangs on the walls: which wall, like in WALLS, and where along it. n: how many pipes or lockers side by side. y: how high a vent is. Everything fits between two posts.
+const B = 'vent', P = 'pipes', L = 'locker', on = (kind, room, along, out, c, o = {}) => ({ kind, room, along, out, c, ...o });
+export const FITTINGS = [
+  on(P, 'charge', 'x', -1, -3.12), on(B, 'charge', 'x', 1, -2.3), on(B, 'charge', 'x', 1, 2.3), on(P, 'hall', 'z', -1, -28.9, { n: 4 }), on(B, 'hall', 'z', -1, -27.2),
+  on(L, 'nav', 'x', -1, -3.225), on(B, 'nav', 'x', -1, 3.2), on(P, 'nav', 'z', -1, -23.2), on(P, 'nav', 'z', 1, -19.2), on(B, 'archive', 'z', 1, -23.02), on(B, 'archive', 'z', 1, -19.48),
+  on(P, 'bay', 'z', -1, -23.02, { n: 4 }), on(L, 'bay', 'z', -1, -17.83), on(B, 'bay', 'x', -1, 8.7, { y: 2.3 }), on(B, 'bay', 'x', -1, 14.1, { y: 2.3 }),
+];
+export const wideOf = ({ kind, n }) => kind === B ? .9 : kind === P ? (n || 3) * .11 + .1 : (n || 2) * .66 - .04;
 // The observatory's low rim, in short straight pieces, open toward the neck
 const N = 28; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * Math.PI; if (Math.abs(a - Math.PI) < .24) continue; solids.push({ type: 'box', kind: 'rim', shell: true, x: DOME.x + Math.sin(a) * 5.12, z: DOME.z + Math.cos(a) * 5.12, yaw: a, hx: .62, hz: .22, y0: FLOOR - .5, y1: FLOOR + 3 }); }
 for (let i = 0; i < WORLDS; i++) { const p = domeAt(i); cyl('dome', p.x, p.z, 1.13, 1.7); }

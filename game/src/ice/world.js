@@ -5,7 +5,8 @@ import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { WATER, waterUniforms } from '../waterlook.js';
-import { EMBERS, ENGINE, ICE, LAKE, RUIN, VALLEYS, heightAt, open, solids, terrain, windOf } from './level.js';
+import { BASE, EMBERS, ENGINE, ICE, LAKE, RUIN, VALLEYS, heightAt, open, solids, terrain, windOf } from './level.js';
+import { offBay } from '../station/places.js';
 import { offLocks } from '../areas/locks.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
@@ -78,7 +79,7 @@ export function buildWorld(scene) {
     const made = parts.map(([geo, color, o, d]) => scatter(scene, geo, frosted(color, o, { ...d, bend }), ms, shadow)); return { made, ms };
   }
   // near: circles to pick from, or anywhere on the map
-  function spots(n, k0, k1, tilt, where, near) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 30) { const c = near ? near[guard % near.length] : { x: 0, z: 0, r: 46 }, a = rnd() * 6.283, r = 1 + (c.r - 1) * rnd() ** .6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = heightAt(x, z); if (Math.hypot(x, z) < 47 && where(x, z, y) && open(x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => uncut('ice', q[0], q[2])); }
+  function spots(n, k0, k1, tilt, where, near) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 30) { const c = near ? near[guard % near.length] : { x: 0, z: 0, r: 46 }, a = rnd() * 6.283, r = 1 + (c.r - 1) * rnd() ** .6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = heightAt(x, z); if (Math.hypot(x, z) < 47 && where(x, z, y) && open(x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offBay(BASE, q[0], q[2]) && uncut('ice', q[0], q[2])); }
   const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone.from)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.setScalar(.01))); } } }) })); };
   const dry = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r + .8, valleys = IDS.map(id => VALLEYS[id]), warm = [{ ...EMBERS, r: EMBERS.warm }];
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.rimepine, trees); for (const t of trees) found.push({ id: 'rimepine', x: t[0], y: t[1] + 1.4, z: t[2] });

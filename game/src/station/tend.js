@@ -20,8 +20,10 @@ export function tend(green, station, at, face) {
   const targets = green.beds.map(b => ({ id: '', x: at.x + b.g.position.x * c + .1 * s, y: at.y + .1, z: at.z - b.g.position.x * s + .1 * c, on: false }));
   return { targets, update(dt, up) {
     green.beds.forEach((b, i) => {
-      const id = station.beds[i]?.crop || '', q = shown[i], t = targets[i], dials = station.dials[i]; green.climate(i, dials, station.thriving(i)); t.on = up && !!(HYBRIDS[id] || RARES[id]) && station.grown(i) >= 1; t.id = id;
-      if (q.id !== id) { b.g.clear(); q.id = id; q.k = 0; if (id) for (const [x, z] of [[-.17, -.42], [.17, -.02], [-.13, .4]]) { const p = plantOf(id); p.position.set(x, 0, z); p.rotation.y = x * 20 + z * 9; b.g.add(p); } }
+      const q = shown[i], id = station.beds[i]?.crop || '', t = targets[i], dials = station.dials[i]; green.climate(i, dials, station.thriving(i)); t.on = up && !!(HYBRIDS[id] || RARES[id]) && station.grown(i) >= 1; t.id = id;
+      // A plant that was crossed stays until the carriage has been there, and then withers away
+      if (!id && q.id && green.waits(i)) { q.spent = true; return; } if (!id && q.spent && q.k > .03) { q.k *= Math.exp(-dt * 3); for (const p of b.g.children) p.scale.setScalar(tallOf(q.id) * q.k); return; }
+      if (q.id !== id) { b.g.clear(); q.id = id; q.k = 0; q.spent = false; if (id) for (const [x, z] of [[-.17, -.42], [.17, -.02], [-.13, .4]]) { const p = plantOf(id); p.position.set(x, 0, z); p.rotation.y = x * 20 + z * 9; b.g.add(p); } }
       if (!id) return; const n = right(id, dials).length, want = (.14 + .56 * station.grown(i)) * (thrives(id, dials) ? 1.12 : .82 + n * .06), ease = q.k ? 1 - Math.exp(-dt * 2) : 1; q.k += (want - q.k) * ease;
       for (const p of b.g.children) { p.scale.setScalar(tallOf(id) * q.k); p.rotation.x += ((3 - n) * .08 - p.rotation.x) * ease; }
     });

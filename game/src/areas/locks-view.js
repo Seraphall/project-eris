@@ -32,7 +32,6 @@ const MODELS = {
 
 export const locks = {
   land: LOCKS, name: 'The spring that never froze', hello: 'Something warm is still running under all this ice. Three columns stand at the far end, each one at its own height.', models: MODELS, far: 52,
-  places: { lensleaf: [2.85, 1.25, .9], glassfin: [2.9, .8, .7, { fly: .5 }], icestair: [3.05, 1.72, .17], warmtap: [1.6, 1.5, .4], icenote: [2.3, 1.88, .28] },
   reach: { icestair: 10, glassfin: 6, warmtap: 4 }, size: { icestair: [3, 3, 3], lensleaf: [.35, .3, .3], glassfin: [.3, .2, .2], warmtap: [.4, .6, .7], icenote: [.6, .7, .9], springvent: [.8, .7, 1] },
 
   build({ scene, world, saved, kit }) {

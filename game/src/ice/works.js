@@ -3,7 +3,7 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, lerp, random, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
-import { podModel } from '../waterworks.js';
+import { podModel } from '../pod.js';
 import { ARM, BASE, BOWL, CAGE, CAVE, GAP, EMBERS, ENGINE, RISERS, RUIN, SLATE, SLED, VALLEYS, dome, frost, ridge, risers, seal } from './level.js';
 import { gust } from './heat.js';
 import { mark } from '../lens.js';

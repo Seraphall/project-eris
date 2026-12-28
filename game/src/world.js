@@ -5,7 +5,7 @@ import { BASE, COURT, PONDS, TURBINE, dome, hash, heightAt, nearChannel, noise, 
 import { PLANTS, WET, bake, feet, living, reach, scatter, wetness } from './living.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from './carpet.js';
 import { buildDaylight, dark } from './daylight.js';
-import { offStation } from './station/places.js';
+import { offBay, offStation } from './station/places.js';
 import { offHollow } from './hollow/rules.js';
 import { thicken } from './nature/air.js';
 import { BULBS } from './danger/thin.js';
@@ -75,7 +75,7 @@ export function buildWorld(scene) {
   }
   const open = (x, z) => nearChannel(x, z)[0] > 1 && PONDS.every(p => Math.hypot(x - p.x, z - p.z) > p.r + .4) && Math.hypot(x - COURT.x, z - COURT.z) > COURT.r - .5 && Math.hypot(x - TURBINE.x, z - TURBINE.z) > 4 && Math.hypot(x - BASE.x, z - BASE.z) > 2.2
     && Math.hypot(x - dome.x, z - dome.z) > 2.9 && offStation(BASE, x, z) && solids.every(s => s.type === 'box' || Math.hypot(x - s.x, z - s.z) > s.r + .1);
-  function spots(n, max, k0, k1, tilt, from = 1.2) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 9) { const a = rnd() * 6.283, r = from + (max - from) * rnd() ** .75, x = Math.cos(a) * r, z = Math.sin(a) * r; if (open(x, z)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offHollow(q[0], q[2]) && uncut('meadow', q[0], q[2])); }
+  function spots(n, max, k0, k1, tilt, from = 1.2) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 9) { const a = rnd() * 6.283, r = from + (max - from) * rnd() ** .75, x = Math.cos(a) * r, z = Math.sin(a) * r; if (open(x, z)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offBay(BASE, q[0], q[2]) && offHollow(q[0], q[2]) && uncut('meadow', q[0], q[2])); }
 
   const found = [];        // everything here that can be scanned: { id, x, y, z }
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]);

@@ -1,6 +1,6 @@
 // Who sits where in the wildlife bay. No rendering, so the tests can use it. The model is in bay.js.
 // Where guests go: x, height over the floor, z, and the way they face
-export const SEATS = { nest: [-1.02, .2, -.5, .5], pool: [1.25, .02, -.42, -.55], perch: [.78, 1.36, -1.28, -.2], mat: [-1.3, .1, 1.02, .75], mat2: [-.42, .1, 1.35, .25], table: [.16, .6, -1.12, .1], pad: [1.2, .09, 1.12, -.35] };
+export const SEATS = { nest: [-1.02, .2, -.5, .5], pool: [1.25, .02, -.42, -.55], perch: [.78, 1.36, -1.28, -.2], mat: [-1.3, .1, 1.02, .75], mat2: [-.42, .1, 1.35, .25], table: [.16, .6, -1.12, .1] };
 const SWIMS = ['lullseal', 'rillotter', 'tilecrab', 'skitter'];
 export const BIG = ['dewback', 'moonhart', 'anchorback', 'mufflox', 'gardenback'];
 export const FLIES = ['duskwing', 'petalwing', 'thrumble', 'ribbonray', 'cinderwing', 'lamplet'];

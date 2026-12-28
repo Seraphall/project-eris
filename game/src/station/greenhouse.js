@@ -114,6 +114,8 @@ export function buildGreenhouse(parent) {
     // Crosses the plants in beds a and b, next to each other. done() runs when the carriage has been to both.
     cross(a, b, done) { cross = { a, b, t: 0, done }; },
     get busy() { return !!cross; },
+    // Is the plant in this bed still waiting for the carriage? Both are gone from the rules at once, but stay to be seen until it has been there.
+    waits: i => !!cross && (i === cross.a && cross.t < 1.6 || i === cross.b && cross.t < 3.3),
     update(dt, pixels = 420) {
       scale.value = pixels; const near = (a, b, r) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), dt * r);
       beds.forEach((b, i) => {

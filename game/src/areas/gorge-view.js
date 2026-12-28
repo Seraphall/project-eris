@@ -32,7 +32,6 @@ const MODELS = {
 
 export const gorge = {
   land: GORGE, name: 'The old headwater', hello: 'So this is where the river used to come from. The wall at the far end is older than anything in the valley.', models: MODELS,
-  places: { cliffcup: [4.15, 1.05, .8], wren: [1.1, .7, 1, { fly: 1.45 }], firstdam: [2.1, 1.35, .15], fallwheel: [3.05, 1.75, .3], damnote: [.95, 1.95, .3] },
   reach: { firstdam: 14, wren: 7, fallwheel: 5 }, size: { firstdam: [3, 4, 3], fallwheel: [.6, .5, .9], damnote: [.6, .7, .9], wren: [.3, .25, .2], cliffcup: [.4, .4, .3], headgate: [.7, .6, 1] },
 
   build({ scene, world, saved, at }) {

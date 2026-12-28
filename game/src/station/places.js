@@ -4,17 +4,20 @@ export const PLACES = {
   greenhouse: { x: -5, z: -1.3, face: .75, hx: 1.78, hz: 1.2, tall: 2.35 },
   bay: { x: -.8, z: -5.9, face: .5, r: 2.3 },
 };
+export const FEEDER = { x: 1.24, z: 1.22, yaw: -.35 };       // the box of feed on the bay's deck, beside the ramp
 // Solids for a planet's level. They stay off until the base has unfolded.
 const DECK = .17;       // ERIS can step up onto the bay's deck and walk between the animals
 export function stationSolids(base) {
   const one = (id, p, o) => { const c = Math.cos(p.face), n = Math.sin(p.face), { x = 0, z = 0, yaw = 0, tall, ...rest } = o; return { kind: 'station', id, x: base.x + p.x + x * c + z * n, z: base.z + p.z - x * n + z * c, yaw: p.face + yaw, y0: base.y - 1, y1: base.y + tall, off: true, ...rest }; };
   const { greenhouse: g, bay: b } = PLACES, wall = i => { const a = i * .64; return one('bay', b, { type: 'box', x: -Math.sin(a) * 2.14, z: -Math.cos(a) * 2.14, yaw: a, hx: .66, hz: .08, tall: DECK + [1.85, 1.35, .72][Math.abs(i)] }); };
   return [one('greenhouse', g, { type: 'box', hx: g.hx, hz: g.hz, tall: g.tall }), one('bay', b, { type: 'cyl', r: b.r, tall: DECK }), ...[-2, -1, 0, 1, 2].map(wall),
-    one('bay', b, { type: 'cyl', x: -1.02, z: -.5, r: .9, tall: DECK + .9 }), one('bay', b, { type: 'cyl', x: 1.25, z: -.42, r: .74, tall: DECK + .5 }), one('bay', b, { type: 'box', x: .16, z: -1.12, hx: .5, hz: .3, tall: DECK + .7 }), one('bay', b, { type: 'cyl', x: 1.86, z: .78, r: .12, tall: DECK + 1.4 })];
+    one('bay', b, { type: 'cyl', x: -1.02, z: -.5, r: .9, tall: DECK + .9 }), one('bay', b, { type: 'cyl', x: 1.25, z: -.42, r: .74, tall: DECK + .5 }), one('bay', b, { type: 'box', x: .16, z: -1.12, hx: .5, hz: .3, tall: DECK + .7 }), one('bay', b, { type: 'cyl', x: 1.86, z: .78, r: .12, tall: DECK + 1.4 }), one('bay', b, { type: 'box', x: FEEDER.x, z: FEEDER.z, yaw: FEEDER.yaw, hx: .4, hz: .25, tall: DECK + .42 })];
 }
 // Is a spot clear of the buildings and the ground in front of them? For keeping plants out. The bay used to stand on the second spot, and the workbench on the third.
 // Those stay as they were, because plants are strewn by chance in a fixed order, and moving a spot would move everything else on every planet.
 const CLEAR = [PLACES.greenhouse, { x: -2.9, z: -5.7 }, { x: 2, z: -5.5 }];
 export const offStation = (base, x, z) => CLEAR.every(p => Math.hypot(x - base.x - p.x, z - base.z - p.z) > 2.4);
+// The bay stands across the gap between the last two, so whatever is strewn there is taken out again afterward: off the deck, and out of the way of the ramp
+export function offBay(base, x, z) { const { bay: b } = PLACES, dx = x - base.x - b.x, dz = z - base.z - b.z, c = Math.cos(b.face), n = Math.sin(b.face), side = dx * c - dz * n, front = dx * n + dz * c; return Math.hypot(dx, dz) > b.r + .5 && !(Math.abs(side - .36) < 1.4 && front > 0 && front < 4.8); }
 // The stone around a door that listens, see ../listening.js. at: { x, z, y, yaw }
 export const nicheSolid = at => ({ type: 'box', kind: 'niche', x: at.x, z: at.z, yaw: at.yaw, hx: 1.7, hz: 1, y0: at.y - .8, y1: at.y + 3.1 });

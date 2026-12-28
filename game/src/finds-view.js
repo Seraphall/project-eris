@@ -32,13 +32,13 @@ const MODELS = {
     add(g, merge(fan(8, (i, a) => [blade(.36, .12), [Math.sin(a) * .07, 1.1, Math.cos(a) * .07], out(.2 + i % 2 * .3, a)])), mat('#f3d7ec', { double: true, glow: .35, rim: .4 })); add(g, ball(.075), mat('#ffe9b0', { glow: 1 }), [0, 1.2, 0]);
   },
 };
-const FOG = { meadow: ['#2f7f86', 8], forest: ['#0f3b4a', 8], ice: ['#3d8da3', 8.5] }, PLACE = { yearstones: [.95, 1.86, .3], latebloom: [1.72, 1.12, .7], drinkroot: [3.05, 1.72, .3], bottomlily: [4.45, 1.2, .6] };
+const FOG = { meadow: ['#2f7f86', 8], forest: ['#0f3b4a', 8], ice: ['#3d8da3', 8.5] };
 const idsOf = id => [...(POOLS[id] ? [POOLS[id].id] : []), ...(id === 'meadow' ? ['latebloom'] : [])];
 
 export function hide(planet) {
   const { id } = planet, pool = POOLS[id], ids = idsOf(id); if (!pool) return planet; const size = { 'seed-ring': [2.1, .5, 1.2], 'seed-ring-cold': [2.1, .5, 1.2] };
   return {
-    ...planet, reach: { ...planet.reach, [pool.id]: 6 }, size: { ...(id === 'meadow' ? size : {}), ...planet.size, yearstones: [1.1, .8, .9], drinkroot: [.8, .9, 1.2], bottomlily: [.5, .7, .7], latebloom: [.4, .4, .5] }, dome: { ...planet.dome, places: { ...planet.dome.places, ...Object.fromEntries(ids.map(k => [k, PLACE[k]])) } },
+    ...planet, reach: { ...planet.reach, [pool.id]: 6 }, size: { ...(id === 'meadow' ? size : {}), ...planet.size, yearstones: [1.1, .8, .9], drinkroot: [.8, .9, 1.2], bottomlily: [.5, .7, .7], latebloom: [.4, .4, .5] },
     modelOf: k => { if (!ids.includes(k)) return planet.modelOf(k); const g = new T.Group(); MODELS[k](g); return { g }; },
     async build(env) {
       const at = await planet.build(env), { heightAt } = planet.land, was = { uses: at.uses, save: at.save, step: at.step, scenery: at.scenery, waterAt: at.waterAt }, floor = pool.top - pool.deep, saved = env.saved.finds && typeof env.saved.finds === 'object' ? env.saved.finds : {};

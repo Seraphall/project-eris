@@ -30,7 +30,6 @@ const MODELS = {
 
 export const deep = {
   land: DEEP, name: 'The deep gardens', hello: 'Something is growing down here in rows. The water moves on its own, in through one door and out through the next.', models: MODELS, far: 46,
-  places: { tidelace: [2.85, 1.25, .5], drifteel: [2.8, .75, .6, { fly: .9 }], currentgate: [.93, 1.38, .14], stillheart: [1.6, 1.42, .24], deepnote: [2.15, 1.86, .28] },
   reach: { currentgate: 8, drifteel: 6.5, stillheart: 5, tidelace: 5 }, size: { currentgate: [2, 2.4, 2], stillheart: [1.1, 1.2, 1.3], tidelace: [.8, .7, .7], drifteel: [.6, .25, .25], deepnote: [.6, .7, .9], 'deep-ice': [1.8, 1.8, 2], 'deep-ice-shut': [1.8, 1.8, 2] },
 
   build({ scene, saved }) {

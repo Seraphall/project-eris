@@ -32,7 +32,6 @@ const MODELS = {
 
 export const rings = {
   land: RINGS, name: 'The wind rings', hello: 'The wind blows straight at this island, and stops. Three rings of sails stand in its way, one inside the other.', models: MODELS, far: 78,
-  places: { whistlegrass: [1.35, 1.2, .75], hoopray: [2.2, .85, .7, { fly: 1.45 }], windring: [2.75, 1.42, .17], ringpost: [3.65, 1.42, .36], nestnote: [.55, 1.87, .28] },
   reach: { windring: 10, hoopray: 8, ringpost: 4 }, size: { windring: [2.4, 2, 2], whistlegrass: [.4, .5, .5], hoopray: [.45, .25, .25], ringpost: [.5, .8, 1], nestnote: [.6, .7, .9] },
 
   build({ scene, saved }) {

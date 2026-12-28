@@ -3,7 +3,7 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, hash, lerp, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
-import { podModel } from '../waterworks.js';
+import { podModel } from '../pod.js';
 import { curve, ink, line, lit, stele, words } from '../hollow/view.js';
 import { BASE, BOARDS, CHART, DOCK, CRANE, ENGINES, LEDGER, LOOSE, MOORING, POND, POSTS, QUAY, WHEEL, bridges, cellAt, dome, heightAt, solids, stones } from './level.js';
 import { CELL } from './ballast.js';

@@ -28,11 +28,7 @@ export const ice = {
   portraits: { Plant: '#cfe2ef', Animal: '#c6d8ea', 'Ancient machine': '#aebfd0', 'Ancient writing': '#46506a' },
   reach: { rimepine: 7, emberwell: 5, hearth: 5.5, chillstack: 9, engine: 8, sunbowl: 5, sunsled: 6, fifth: 5, liftarm: 6, mufflox: 6.5, cinderwing: 6, bellyskid: 8, slumberback: 7 },
   size: { rimepine: [1, 3.8, 1.4], emberwell: [1, .5, .8], hearth: [.95, 1, 1.1], chillstack: [1.4, 3.2, 2.5], engine: [2.8, 2.8, 2], sunbowl: [.9, .5, .7], sunsled: [1.3, .5, .7], fifth: [.6, .5, .8], liftarm: [1.1, 1.6, 1.3], thawed: [.8, 1, 1], 'old-ice': [.9, 1.2, .9], 'old-ice-shut': [.9, 1.2, .9], mufflox: [.85, .5, .9], pipfox: [.4, .25, .3], cinderwing: [.35, .2, .2], bellyskid: [.35, .3, .3], slumberback: [1.2, .5, .7], wakebloom: [.35, .5, .3], drift: [1.6, 1, 1.1], 'drift-shut': [1.6, 1, 1.1], risers: [1.4, .8, 1] },
-  dome: { green: '#dbe8f0', places: {
-    rimepine: [0, 0, .33], emberbud: [.5, .95, .95], frostlace: [2.2, .95, .85], wakebloom: [3.5, 1, .62], hearthmoss: [5, 1.05, .9],
-    emberwell: [1.25, 1.72, .3], hearth: [1.95, 1.78, .27], chillstack: [2.65, 1.75, .13], engine: [3.4, 1.66, .125], sunbowl: [4.1, 1.8, .33], sunsled: [4.75, 1.74, .19], fifth: [5.35, 1.82, .4], liftarm: [5.95, 1.74, .17], thawed: [.35, 1.82, .28],
-    mufflox: [0, 1.4, .34, { walk: .13 }], pipfox: [0, .62, .75, { walk: .3 }], bellyskid: [1.6, 1.32, .62], slumberback: [4.4, 1.28, .26], cinderwing: [0, .7, 1, { fly: 1.2 }],
-  } },
+  dome: { green: '#dbe8f0' },
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. It is cold here, and the only warm spot is just up ahead.', complete: 'ERIS has met everything that lives in the snow, and everything that waited under it.' },
 
   async build({ scene, eris, saved, breathe }) {

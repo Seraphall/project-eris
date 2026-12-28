@@ -146,7 +146,7 @@ export function makeStation(kit, now, saved, crops = Object.keys(CROPS), planet 
     lift(i) { if (s.grown(i) < 1 || GROWS[beds[i].crop].rare) return null; const { crop } = beds[i]; s.did.empty = true; beds[i] = null; kit.gain(`start_${crop}`, LIFTED); return crop; },       // the same bed, dug up young for planting somewhere else
     // Two different crops that thrive next to each other, and the third bed: { a, b, room, makes, free: is that bed empty }
     get pair() { for (const [a, b, room] of [[0, 1, 2], [1, 2, 0]]) { const makes = hybridOf(planet), from = HYBRIDS[makes]?.from; if (from && s.thriving(a) && s.thriving(b) && beds[a].crop !== beds[b].crop && from.includes(beds[a].crop) && from.includes(beds[b].crop)) return { a, b, room, makes, free: !beds[room] }; } return null; },
-    cross() { const p = s.pair; if (!p?.free) return null; beds[p.room] = { crop: p.makes, k: 0, at: now() }; return p; },       // both parents stay where they are
+    cross() { const p = s.pair; if (!p?.free) return null; beds[p.a] = beds[p.b] = null; beds[p.room] = { crop: p.makes, k: 0, at: now() }; return p; },       // uses up both parents
     away: k => Object.hasOwn(out, k) ? share(out[k], HELPERS[k].sec) : null,        // null: at home. 1: back, with something to hand over
     canSend: k => s.away(k) === null && afford(HELPERS[k]),
     send(k) { if (!s.canSend(k)) return false; pay(HELPERS[k]); out[k] = now(); return true; },

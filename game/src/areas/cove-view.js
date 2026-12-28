@@ -34,7 +34,6 @@ function frame(g, m) { add(g, cyl(.75, 1.1, .7, 8), m.stone, [0, .1, 0]); add(g,
 
 export const cove = {
   land: COVE, name: 'The cove no horn can reach', hello: 'It is quiet here. Not empty, just quiet. The flowers are wide open, and it looks as if they always were.', models: MODELS, far: 48,
-  places: { bellkelp: [2.85, 1.3, .4], tipplover: [1.7, .85, .9, { walk: .16 }], quietscale: [4.55, 1.35, .13], weighbell: [1.75, 1.45, .28], covenote: [3.1, 1.88, .28] },
   reach: { quietscale: 11, bellkelp: 6, tipplover: 6.5, weighbell: 4.5 }, size: { quietscale: [3, 4, 4], bellkelp: [.8, 2.2, 1.4], tipplover: [.35, .3, .4], weighbell: [.6, 1, 1.1], covenote: [.6, .7, .9] },
 
   build({ scene, saved }) {

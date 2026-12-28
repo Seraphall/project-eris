@@ -28,11 +28,7 @@ export const sky = {
   portraits: { Plant: '#d8ead6', Animal: '#f3dfd9', 'Ancient machine': '#d4cfe2' },
   reach: { driftpine: 7, lifter: 8, ballast: 4.8, callpost: 4.5, slingwheel: 7, loadchart: 5, loadtally: 4.5, quaynote: 4.5, mooring: 8, anchorback: 6.5, puffkit: 5, ribbonray: 9, cloudwhale: 46, dripnewt: 7 },
   size: { driftpine: [1, 3, 1.4], lifter: [1.1, 2, 2], ballast: [.7, .5, .6], callpost: [.4, .4, 1], slingwheel: [1.4, 1, 1.3], loadchart: [1.2, .3, .5], loadtally: [.4, .5, .7], quaynote: [.6, .7, .9], mooring: [2.4, 1.6, .7], anchorback: [1, .5, .8], puffkit: [.35, .35, .25], ribbonray: [.5, .3, .3], cloudwhale: [4, 2, 2], dripnewt: [.4, .3, .3], raincup: [.35, .3, .5], tetherbloom: [.35, .4, .8], skyplum: [.6, .5, .5], clasp: [.8, .5, .6], hanging: [2, 1.6, 1.4], burner: [.5, .4, .6], 'burner-cold': [1.2, .8, 1], cord: [.3, .3, .4] },
-  dome: { green: '#93cf88', places: {
-    driftpine: [0, 0, .36], tetherbloom: [.55, .95, .6], skyplum: [2.1, .95, .5], cloudmoss: [3.4, .95, .7], raincup: [4.9, 1, .62],
-    lifter: [1.3, 1.75, .17], ballast: [2, 1.78, .3], callpost: [2.65, 1.78, .3], slingwheel: [3.3, 1.75, .19], loadchart: [4, 1.75, .28], quaynote: [4.65, 1.8, .26], loadtally: [5.25, 1.82, .4], mooring: [5.95, 1.7, .1],
-    anchorback: [0, 1.38, .26, { walk: .06 }], puffkit: [0, .62, .75, { walk: .14 }], ribbonray: [0, .7, .8, { fly: 1.25 }], cloudwhale: [.4, .95, .1, { fly: 1.7 }], dripnewt: [4.9, .72, .7],
-  } },
+  dome: { green: '#93cf88' },
   words: { base: 'Everything ERIS scans goes in the log and gets a place in the ecodome. The other islands can be reached with a good jump. If ERIS falls, it is carried back up.', complete: 'ERIS has met everything that lives on these islands.' },
 
   async build({ scene, saved, breathe }) {

@@ -7,7 +7,7 @@ import { buildSleepers } from '../sleepers.js';
 import { buildNiche } from '../listening.js';
 import { notched } from '../areas/view.js';
 import { beastOf } from '../nature/beasts.js';
-import { podModel } from '../waterworks.js';
+import { podModel } from '../pod.js';
 import { BASE, COURT, DEN, EYES, FOLLY, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, ROOST, SKYGLASS, TOP, WELL, atLever, dome, heightAt, plate, setFolly, SEEDS } from './level.js';
 import { MOON } from './world.js';
 

@@ -40,12 +40,11 @@ const MODELS = {
   cistern(g) { const m = M(); for (const [x, z, k] of [[-.95, -.5, 0], [.95, -.5, 1], [0, .75, 0]]) pillar(group(g, [x, 0, z]), m, 3.2, k); add(g, cyl(2, 2.1, .12, 14), m.stone, [0, -.02, 0]); add(g, cyl(1.2, 1.2, .02, 16), mat('#5cc3c0', { rough: .15, glow: .2 }), [0, .06, .1]); },
   lakenote(g) { stele(g, 'gorge'); add(g, merge(words(377, 5, .82)), mat('#ffe2a8', { glow: .9, double: true }), [0, 1.2, .245], [-.03, 0, 0]); },
 };
-const PLACES = { cistern: [3.75, 1.88, .2], dripstar: [2.45, 1.28, .8], wellnewt: [5, 1.32, .9], raingauge: [1.72, 1.92, .4], lakenote: [5.72, 1.95, .3] };
 
 export function cellar(planet) {
   if (planet.id !== 'meadow') return planet; const ids = Object.keys(MODELS);
   return {
-    ...planet, reach: { ...planet.reach, cistern: 7, wellnewt: 5.5 }, size: { ...planet.size, cistern: [.8, 1.5, 1.6], dripstar: [.35, .3, .3], wellnewt: [.4, .25, .3], raingauge: [.6, .8, .7], lakenote: [.6, .7, .9], cisterndoor: [1.2, 1, 1.5] }, dome: { ...planet.dome, places: { ...planet.dome.places, ...PLACES } },
+    ...planet, reach: { ...planet.reach, cistern: 7, wellnewt: 5.5 }, size: { ...planet.size, cistern: [.8, 1.5, 1.6], dripstar: [.35, .3, .3], wellnewt: [.4, .25, .3], raingauge: [.6, .8, .7], lakenote: [.6, .7, .9], cisterndoor: [1.2, 1, 1.5] },
     modelOf: id => { if (!ids.includes(id)) return planet.modelOf(id); const g = new T.Group(); return { g, pose: MODELS[id](g) || undefined }; },
     async build(env) {
       const at = await planet.build(env), s = makeCistern(plain(env.saved.cistern)), root = group(env.scene, [0, 0, 0], 'cistern'), still = group(root), m = M(), was = { goal: at.goal, uses: at.uses, save: at.save, step: at.step, scenery: at.scenery, waterAt: at.waterAt }, rnd = random(41);

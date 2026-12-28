@@ -3,7 +3,7 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, lerp, smooth } from '../level.js';
 import { bake, condense, merge } from '../living.js';
-import { podModel } from '../waterworks.js';
+import { podModel } from '../pod.js';
 import { buildNiche } from '../listening.js';
 import { curve, ink, line, lit, stele, words } from '../hollow/view.js';
 import { BARGE, BASE, BRIDGE, CHAIN, CRADLES, DOOR, EAR, GATE, GAUGE, ICE, LEDGE, LINES, MOUTH, PILLAR, RING, STELE, TOWER, WALL, WEIGHT, WELL, WHEELS, barge, by, dome, door, heightAt, lump, sea, setBarge, setWeight } from './level.js';

@@ -46,7 +46,7 @@ test('changing the climate keeps what has grown, also when saved, and a grown pl
 test('two thriving neighbours cross into the empty third bed, on every planet', () => {
   for (const id of IDS) for (const [a, b, room] of [[0, 1, 2], [1, 2, 0]]) {
     const c = clock(), kit = makeKit({ bag: full }), s = makeStation(kit, c.now, null, cropsOf(LOGS[id]), id), [p, q] = HYBRIDS[hybridOf(id)].from; s.plant(a, p); s.plant(b, q); for (const [i, k] of [[a, p], [b, q]]) for (const d in DIALS) s.set(i, d, LIKES[k][d]);
-    assert.equal(s.cross(), null); c.t += 61; assert.equal(s.cross()?.room, room); assert.equal(s.beds[room].crop, hybridOf(id)); assert.equal(s.cross(), null, 'no room'); assert.ok(s.beds[a] && s.beds[b]); assert.equal(s.lift(room), null); c.t += 61; assert.equal(s.pick(room), null); assert.equal(s.lift(room), hybridOf(id)); assert.equal(kit.bag[`start_${hybridOf(id)}`], 50 + LIFTED);
+    assert.equal(s.cross(), null); c.t += 61; assert.equal(s.cross()?.room, room); assert.equal(s.beds[room].crop, hybridOf(id)); assert.equal(s.cross(), null, 'nothing left to cross'); assert.ok(!s.beds[a] && !s.beds[b], 'both parents are used up'); assert.equal(s.lift(room), null); c.t += 61; assert.equal(s.pick(room), null); assert.equal(s.lift(room), hybridOf(id)); assert.equal(kit.bag[`start_${hybridOf(id)}`], 50 + LIFTED);
   }
 });
 test('beds at either end, and two of the same crop, do not cross', () => {

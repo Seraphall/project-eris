@@ -9,11 +9,11 @@ import { inArea, joinRise, plain } from './area.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 
-// Adds an area to a planet. area: { land: from its rules, models: { id: g => pose }, places: for the ecodome, reach, size, build(env) }.
+// Adds an area to a planet. area: { land: from its rules, models: { id: g => pose }, reach, size, build(env) }.
 // build() gets what a planet's build() gets, and `at`, what that returned. It returns { targets, uses(game), step(dt, game), update(dt, game), goal(game), save(), waterAt(x, z), rise(body): air that lifts a glider }.
 // goal is only asked for while ERIS is inside, and update only runs while ERIS is close enough to see it.
 export const expand = (planet, area, rise = planet.land.rise) => ({
-  ...planet, reach: { ...planet.reach, ...area.reach }, size: { ...planet.size, ...area.size }, dome: { ...planet.dome, places: { ...planet.dome.places, ...area.places } }, modelOf: id => { if (!area.models[id]) return planet.modelOf(id); const g = new T.Group(); return { g, pose: area.models[id](g) || undefined }; },
+  ...planet, reach: { ...planet.reach, ...area.reach }, size: { ...planet.size, ...area.size }, modelOf: id => { if (!area.models[id]) return planet.modelOf(id); const g = new T.Group(); return { g, pose: area.models[id](g) || undefined }; },
   async build(env) {
     const at = await planet.build(env); await env.breathe(); const root = group(env.scene, [0, 0, 0], area.land.id), a = area.build({ ...env, scene: root, world: env.scene, at, saved: plain(env.saved.area) }), was = { uses: at.uses, save: at.save, goal: at.goal, step: at.step, scenery: at.scenery, waterAt: at.waterAt };
     if (a.rise) joinRise(planet.land, rise, a.rise);

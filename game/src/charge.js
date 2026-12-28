@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from './level.js';
 import { heightAt, land } from './land.js';
 import { makeCues } from './sound.js';
 import { rising } from './moves.js';
-import { RAMP } from './waterworks.js';
+import { RAMP } from './pod.js';
 
 const { span } = ERIS, PI = Math.PI, NEAR = 1.2, SPEED = 2.5, EASE = .3, STEP = .27;       // NEAR: how far from the ramp ERIS starts. SPEED: metres a second. EASE: seconds to get up to speed, and to stop
 const walkSec = long => long / SPEED + EASE;
