@@ -143,6 +143,10 @@ They lie down until they are well: `src/bay/lying.js` finds the legs of any anim
 
 Who they are is in `src/bay/hurts.js`, the rules of the four moves in `src/bay/care.js`, the camera and the controls in `src/bay/care-view.js`, what is stuck to them in `src/bay/props.js`, and the animals out on the planet in `src/bay/nursed.js`. To add a trouble, add it to `TROUBLES` and, if something should be seen on the animal, to `BUILD` in `props.js`. `test/hurts.test.js` plays every one of them.
 
+How a treatment moves: ERIS walks around the animal to its place while the camera follows, and `src/bay/hands.js` moves both hands like something with weight, so they never jump. Where they go comes from the prop: `work()` in `props.js` returns the places for the hands, and `pieces` are what ERIS puts there itself. `on()` there sticks something to the animal's skin, on the part that moves. `src/bay/lying.js` softens every change of pose, and lets a healed animal get up over most of a second. Where ERIS stands beside the big animals is `BIGS` in `care-view.js`. `test/treating.test.js` checks the motion.
+
+With a patient in its arms ERIS walks to the front of the bay's table before it lays the animal down (`toTable` in `src/station/places.js`), and it only does so from the open side of the bay. The ring of light over the table is `src/station/holo.js`. It measures the animal that lies there, so it fits every patient without a size of its own.
+
 ### Gear for partners
 
 The workbench on the ship makes one piece of gear for each of the 24 partners, once ERIS has befriended that animal. It takes a bronze spring or a lodestone and two of something that grows on the animal's own world, and never uses up what a tool still needs. The animal wears it, in the bay and when it comes along. Gear doesn't count toward 100%.

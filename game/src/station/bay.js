@@ -5,6 +5,7 @@ import * as T from 'three';
 import ERIS from '../eris.js';
 import { bake } from '../living.js';
 import { FEEDER } from './places.js';
+import { makeHolo } from './holo.js';
 import { SEATS } from './seats.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
@@ -43,8 +44,8 @@ export function buildBay(g, planet = 'meadow') {
   for (const [x, z, r] of [[.72, .1, .1], [.86, .24, .07], [1.78, .16, .11]]) add(g, new T.DodecahedronGeometry(r, 0), wood, [x, FLOOR + .06, z]);
   // The perch is a real branch, held by two clamps on the wall
   for (const [x, y, z, l, rz, ry] of [[.78, 1.42, -1.42, 1.5, 1.5, -.35], [1.2, 1.6, -1.2, .5, .7, .5], [.42, 1.58, -1.52, .4, -.6, 0]]) add(g, cyl(.028, .045, l, 5), wood, [x, y, z], [0, ry, rz]); add(g, box(.1, .14, .6, .02), deep, [.2, 1.4, -1.83]); add(g, box(.1, .14, .56, .02), deep, [1.27, 1.4, -1.46], [0, -.6, 0]);
-  // The care table: a soft top and a scanning ring that travels along it
-  const [tx, , tz] = SEATS.table; add(g, cyl(.17, .25, .46, 8), deep, [tx, FLOOR + .22, tz]); add(g, box(1.02, .1, .62, .04), shell, [tx, FLOOR + .48, tz]); add(g, box(.9, .06, .5, .025), mat('#6fa8b8', { rough: 1 }), [tx, FLOOR + .55, tz]);
+  // The care table: a soft top, and a bar of light at each end for the ring that travels along it, see holo.js
+  const [tx, , tz] = SEATS.table; add(g, cyl(.17, .25, .46, 8), deep, [tx, FLOOR + .22, tz]); add(g, box(1.02, .1, .62, .04), shell, [tx, FLOOR + .48, tz]); add(g, box(.9, .06, .5, .025), mat('#6fa8b8', { rough: 1 }), [tx, FLOOR + .55, tz]); for (const s of [-1, 1]) { add(g, box(.05, .05, .5, .015), deep, [tx + s * .485, FLOOR + .545, tz]); add(g, box(.02, .02, .42, .006), glow, [tx + s * .485, FLOOR + .575, tz]); }
   // A box of feed from the greenhouse on the deck beside the ramp, and a post with the partner's scarf and a light for each friend that is home
   const f = group(g, [FEEDER.x, FLOOR, FEEDER.z]); f.rotation.y = FEEDER.yaw; add(f, box(.8, .34, .5, .04), shell, [0, .17, 0]); add(f, box(.84, .05, .54, .02), deep, [0, .025, 0]); add(f, box(.84, .05, .54, .02), deep, [0, .34, 0]); add(f, box(.7, .02, .4, .008), dark, [0, .362, 0]); add(f, box(.34, .05, .03, .008), amber, [0, .2, .25]); for (const s of [-1, 1]) add(f, box(.03, .06, .22, .01), bronze, [s * .41, .22, 0]);
   [[-.24, -.07, '#f0a45c'], [-.04, .08, '#c98ae0'], [.2, -.06, '#8fc46a'], [-.24, .11, '#8fc46a'], [.01, -.1, '#f0a45c'], [.22, .11, '#c98ae0']].forEach(([x, z, c], i) => { const y = .41 + (i % 2) * .015; add(f, new T.IcosahedronGeometry(.075, 0), mat(c, { rough: .6 }), [x, y, z], [0, i, 0]); add(f, new T.ConeGeometry(.02, .1, 4), mat('#4f9150', { rough: .8 }), [x, y + .09, z]); });
@@ -54,11 +55,11 @@ export function buildBay(g, planet = 'meadow') {
   // What moves, lights up or is see-through stays out of the joined mesh
   const pane = ERIS.glass('#bff3ee'); for (const [q, at, r] of places) { const m = add(g, q, pane, at.toArray()); m.rotation.copy(r); m.castShadow = false; }
   const lamps = spots.map(p => { const l = group(g, p.toArray()); l.rotation.y = yaw; return add(l, cyl(.035, .035, .025, 6), dark, [0, 0, 0], [PI / 2, 0, 0]); });
-  const ring = group(g, [tx, FLOOR + .5, tz], 'ring'); add(ring, new T.TorusGeometry(.4, .03, 5, 14, PI), shell, [0, 0, 0], [0, PI / 2, 0]); add(ring, new T.TorusGeometry(.365, .01, 4, 14, PI), glow, [0, 0, 0], [0, PI / 2, 0]); for (const o of [ring, ...lamps]) o.traverse(m => { m.castShadow = false; });
-  const seats = Object.fromEntries(Object.entries(SEATS).map(([k, [x, y, z, a]]) => { const s = group(g, [x, FLOOR + y, z], k); s.rotation.y = a; return [k, s]; }));
+  for (const o of lamps) o.traverse(m => { m.castShadow = false; });
+  const seats = Object.fromEntries(Object.entries(SEATS).map(([k, [x, y, z, a]]) => { const s = group(g, [x, FLOOR + y, z], k); s.rotation.y = a; return [k, s]; })), holo = makeHolo(seats.table);
   return {
     seats, top: 3.25,
-    // home: how many friends rest here. patient: how far the one on the table reaches from its middle line, or 0. The ring opens wide enough to pass over it.
-    update(t, home, patient, caring) { ring.visible = !caring; lamps.forEach((l, i) => { l.material = i < home ? amber : dark; }); const wide = Math.max(1, patient / .33); ring.scale.set(1, wide, wide); ring.position.x = tx + (patient ? Math.sin(t * .8) * .34 : -.44); },
+    // home: how many friends rest here. fit: the outline of the one on the table, or null, see holo.js. well: is it ready to go?
+    update(t, home, fit, well) { lamps.forEach((l, i) => { l.material = i < home ? amber : dark; }); holo.update(t, fit, well); },
   };
 }
