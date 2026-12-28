@@ -117,7 +117,8 @@ Each planet's own code moves the middle of its animals. `src/berth.js` keeps the
 ERIS can walk onto the bay's deck. Friends rest there, each in a place that suits them. The rules are in `src/bay/rules.js` and the parts outside the bay in `src/bay/field.js`.
 
 - **Partners:** one friend can come along. Each planet has one animal for each skill (`SKILL`): a tracker leads ERIS to the nearest thing that is missing from the log, a digger opens small mounds of loose earth, a fetcher brings bundles down from high places, and shy animals stay put around a calmer. Mounds and bundles fill up again after four minutes of play.
-- **Studies:** standing still near an animal that is in the log, and watching it, writes up to three lines about it (`src/bay/studies.js`). What it is doing decides which line comes first, and twelve seconds of watching always give one. A partner is better at its skill once its study is finished.
+- **Studies:** there are three lines to find out about every animal (`src/bay/studies.js`), and each of them is a scene that really happens (`src/acts/`). Animals play their scenes by themselves near ERIS. While ERIS stands still near one that is in the log, it soon shows something that has not been written down yet. A line only counts when the player has seen it: on the screen, nothing in front of it, for at least 70% of the part that matters. A partner is better at its skill once its study is finished.
+- **Adding a scene:** `src/acts/cue.js` explains how a scene is written. It is a function of time that says where everybody and everything is, so it can be tried without a planet; `test/acts.test.js` does that for all of them. A new animal needs three lines and three scenes.
 - **Hurt animals:** see [below](#hurt-animals). Some need the bay's table and a remedy from the greenhouse.
 - Where mounds and hurt animals are is worked out from the land by `src/bay/layout.js`, the same way every time, and then kept in the save. Bundles have fixed places in `src/bay/bundles.js`, which no jump or climb reaches; `test/bay.test.js` tries them.
 
@@ -657,6 +658,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/waterlook.js`: how all open water looks: ripples, reflected sky, glitter
 - `src/carpet.js`: the thick grass and small flowers around ERIS
 - `src/lively.js`: small movements every animal shares: slopes, turns, breathing, watching ERIS, starting and shaking
+- `src/acts/`: what animals can be seen doing. One file for the scenes of each planet, `cue.js` what a scene can ask for, `props.js` the small things in them, and `stage.js`, which finds a place, borrows the animals, plays the scene and gives them back
 - `src/world.js`: ground, ruins, plants and fireflies
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base

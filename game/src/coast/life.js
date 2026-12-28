@@ -8,7 +8,7 @@ import { covers } from '../physics.js';
 import { blade, condense, merge } from '../living.js';
 import { COVES, SLAB, heightAt, shore, solids } from './level.js';
 import { PLANTS, quietAt } from './flora.js';
-import { leap } from './leap.js';
+import { leap, together } from './leap.js';
 
 import { MACHINES } from './works.js';
 
@@ -37,7 +37,7 @@ const BUILD = {
     const me = group(g, [0, .12, .1]); add(me, ball(.1), skin).scale.set(1.1, .7, 1); for (const s of [-1, 1]) { add(me, cyl(.012, .015, .13, 5), skin, [s * .04, .09, .07], [.3, 0, s * -.2]); add(me, ball(.025, 0), dark, [s * .055, .16, .09]); }
     const legs = [-1, 1].flatMap(s => [0, 1, 2].map(i => { const l = group(me, [s * .07, -.02, .02 - i * .05]); add(l, box(.15, .025, .03, .008), skin, [s * .07, .015, 0], [0, 0, s * .35]); add(l, box(.025, .11, .025, .006), skin, [s * .15, -.03, 0]); l.rotation.y = s * (i - .6) * .5; return { l, s, i }; }));
     const claws = [-1, 1].map(s => { const c = group(me, [s * .1, .01, .08]); add(c, box(.05, .05, .11, .015), skin, [0, 0, .05]); add(c, ball(s > 0 ? .06 : .045, 0), skin, [0, .01, .13]).scale.set(.8, .9, 1.3); return { c, s }; }); condense(g);
-    return (t, v, s) => { const p = (s?.walked || 0) * 18, k = Math.min(1, v * 3), tuck = s?.tuck || 0; me.scale.setScalar(1 - tuck * .75); me.position.z = .1 - tuck * .1; s0.position.y = .17 - tuck * .04; s0.rotation.z = Math.sin(p * .5) * .06 * k; legs.forEach(({ l, s: d, i }) => { l.rotation.z = d * Math.max(0, Math.sin(p + i * 2.1 + d)) * .45 * k; }); const knock = s?.treat ? Math.max(0, Math.sin(t * 9)) : Math.max(0, Math.sin(t * 9)) * (Math.sin(t * .8) > .8 ? 1 : 0); claws.forEach(({ c, s: d }) => { c.rotation.set(s?.treat === 'eat' ? -.6 + Math.sin(t * 10 + d) * .3 : -.2 - knock * 1.5 * (d > 0 ? 1 : .2), d * .3, 0); }); };
+    return (t, v, s) => { const p = (s?.walked || 0) * 18, k = Math.min(1, v * 3), tuck = s?.tuck || 0; me.scale.setScalar(1 - tuck * .75); me.position.z = .1 - tuck * .1; s0.position.y = .17 - tuck * .04; s0.rotation.z = Math.sin(p * .5) * .06 * k; legs.forEach(({ l, s: d, i }) => { l.rotation.z = d * Math.max(0, Math.sin(p + i * 2.1 + d)) * .45 * k; }); const knock = s?.tap !== undefined && !s.treat ? s.tap : s?.treat ? Math.max(0, Math.sin(t * 9)) : Math.max(0, Math.sin(t * 9)) * (Math.sin(t * .8) > .8 ? 1 : 0); claws.forEach(({ c, s: d }) => { c.rotation.set(s?.treat === 'eat' ? -.6 + Math.sin(t * 10 + d) * .3 : -.2 - knock * 1.5 * (d > 0 ? 1 : .2), d * .3, 0); }); };
   },
   thrumble(g) {
     const fuzz = mat('#ffd98a', { rough: .95, rim: .5 }), band = mat('#8a4a63', { rough: .95, rim: .4 }), pale = mat('#fff4dc', { rough: .9, rim: .4 }), dark = mat('#2a2430', { rough: .3 }), wing = mat('#e6f6ff', { rough: .3, glow: .3, double: true });
@@ -51,12 +51,12 @@ const BUILD = {
     const neck = group(body, [0, .12, .22]); add(neck, loft([[0, .12, .13, .04], [.5, .07, .07, .02]]), down, [0, 0, 0], [-1.25, 0, 0]); const head = group(neck, [0, .5, .16], 'head'); add(head, ball(.095), down).scale.set(.9, .95, 1.15); add(head, merge([[blade(.24, .025), [0, 0, .09], [1.75, 0, 0]], [blade(.2, .02), [0, -.045, .3], [2.15, 0, 0]]]), leg); for (const s of [-1, 1]) add(head, ball(.016, 0), dark, [s * .075, .025, .05]);
     const plume = group(head, [0, .07, -.03]); for (let i = 0; i < 4; i++) add(plume, blade(.2 - i * .025, .025), crest, [0, 0, 0], [-.3 - i * .42, 0, 0]);
     const legs = [-1, 1].map(s => { const l = group(body, [s * .07, -.1, 0]), k = group(l, [0, -.48, 0]); add(l, cyl(.018, .024, .5, 5), leg, [0, -.24, 0]); add(k, cyl(.014, .018, .52, 5), leg, [0, -.26, 0]); add(k, merge([-1, 0, 1].map(i => [blade(.13, .014), [0, -.52, 0], [1.5, i * .5, 0]])), leg); return { l, k, s }; }); condense(g);
-    return (t, v, s) => { const p = (s?.walked || 0) * 3.4, k = Math.min(1, v / .5), down_ = s?.down ? 1 : 0; for (const { l, k: q, s: d } of legs) { const a = Math.sin(p + (d > 0 ? 0 : PI)); l.rotation.x = -a * .42 * k; q.rotation.x = Math.max(0, Math.cos(p + (d > 0 ? 0 : PI))) * .75 * k; } body.position.y = 1.12 + Math.abs(Math.cos(p)) * .03 * k; neck.rotation.x = lerp(neck.rotation.x, down_ ? 2.1 : s?.alert ? -.15 : Math.sin(t * .8) * .08 + k * Math.sin(p * 2) * .06, .07); head.rotation.x = down_ ? -.75 + Math.max(0, Math.sin(t * 5)) * .25 : 0; plume.rotation.x = s?.alert ? .5 : Math.sin(t * 1.2) * .08; };
+    return (t, v, s) => { const p = (s?.walked || 0) * 3.4, k = Math.min(1, v / .5), down_ = s?.down ? 1 : 0; for (const { l, k: q, s: d } of legs) { const a = Math.sin(p + (d > 0 ? 0 : PI)); l.rotation.x = -a * .42 * k; q.rotation.x = Math.max(0, Math.cos(p + (d > 0 ? 0 : PI))) * .75 * k; if (d > 0 && s?.lift) { l.rotation.x -= s.lift * .95; q.rotation.x += s.lift * 1.75; } } body.position.y = 1.12 + Math.abs(Math.cos(p)) * .03 * k; neck.rotation.x = lerp(neck.rotation.x, down_ ? 2.1 : s?.alert ? -.15 : Math.sin(t * .8) * .08 + k * Math.sin(p * 2) * .06, .07); head.rotation.x = down_ ? -.75 + Math.max(0, Math.sin(t * 5)) * .25 : 0; plume.rotation.x = s?.alert ? .5 : Math.sin(t * 1.2) * .08; };
   },
   silverskip(g) {       // a school that leaps in turn. Each is under water, and not drawn, until its next leap.
     const skin = mat('#bfe6f2', { rough: .15, metal: .5, rim: .7, glow: .12 }), fin = mat('#ff9fb8', { rough: .3, glow: .2, double: true }), rnd = random(9);
     const all = [...Array(6)].map((_, i) => { const f = group(g); add(f, loft([[-.2, .015, .05, .004], [-.08, .07, .12, .02], [.08, .08, .13, .025], [.2, .03, .05, .01]]), skin); add(f, merge([-1, 1].map(s => [blade(.24, .06), [s * .03, .02, .06], [-.6, 0, s * -1.15]])), fin); add(f, merge([-1, 1].map(s => [blade(.12, .035), [0, 0, -.18], [-1.57 + s * .5, 0, 0]])), fin); condense(f); return { f, x: rnd() * 1.6 - .8, z: rnd() * 1 - .5, a: i / 6 + rnd() * .08 }; });
-    return t => { for (const { f, x, z, a } of all) { const l = leap(t, a); f.visible = !!l; if (!l) continue; f.position.set(x + l.along, l.y, z); f.rotation.set(l.tilt, PI / 2, 0); f.rotation.order = 'YXZ'; } };
+    return (t, v, s) => { for (const { f, x, z, a } of all) { const l = s?.beat === undefined ? leap(t, a) : together(s, a, t); f.visible = !!l; if (!l) continue; f.position.set(x + l.along, l.y, z); f.rotation.set(l.tilt, PI / 2, 0); f.rotation.order = 'YXZ'; } };
   },
 };
 // A stand-alone model of any log entry, with an optional pose function
@@ -100,6 +100,7 @@ export function buildLife(scene, calls, plants) {
     update(dt, t, body, night) {
       const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), still = ids.filter(id => calls.loud[id] < .2), hushed = id => calls.healed || calls.loud[id] < .2;
       for (const a of all) {
+        if (a.play) continue;       // it is acting something out, see acts/stage.js
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false; const quiet = quietAt(a.x, a.z);
         if (a.id === 'lullseal') {
           const mine = calls.singer === a.key; a.onto = mine ? 'slab' : ''; const want = a.call || a.treat || mine || quiet > .5 ? 0 : 1; a.hush += (want - a.hush) * Math.min(1, dt * 3); let sing = 0;

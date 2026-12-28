@@ -41,7 +41,7 @@ const BUILD = {
     for (const s of [-1, 1]) { add(body, ball(.055), gold, [s * .085, .12, .09]); add(body, ball(.032, 0), dark, [s * .105, .13, .125]); add(body, blade(.16, .035), skin, [s * .07, .1, -.08], [-.9, 0, s * -.4]); }
     const back = [-1, 1].map(s => { const l = group(body, [s * .13, -.02, -.08]); add(l, ball(.085), skin, [s * .02, 0, 0]).scale.set(.7, .8, 1.3); add(l, box(.07, .03, .19, .01), skin, [s * .05, -.11, .06]); return l; });
     for (const s of [-1, 1]) add(body, box(.035, .13, .04, .01), skin, [s * .1, -.09, .12], [.2, 0, s * .2]);
-    return (t, v, s) => { const h = s.hop || 0, up = Math.sin(h * PI); body.position.y = .15 + up * .42; body.rotation.x = h > 0 ? Math.cos(h * PI) * -.5 : 0; back.forEach(l => { l.rotation.x = up * 1.2; }); throat.scale.setScalar(1 + (h ? 0 : Math.max(0, Math.sin(t * 2.2)) ** 3 * .45)); };
+    return (t, v, s) => { const h = s.hop || 0, up = Math.sin(h * PI); body.position.y = .15 + up * .42; body.rotation.x = h > 0 ? Math.cos(h * PI) * -.5 : 0; back.forEach(l => { l.rotation.x = up * 1.2; }); throat.scale.setScalar(1 + (h ? 0 : (s.sing ?? Math.max(0, Math.sin(t * 2.2)) ** 3) * .45)); };
   },
   petalwing(g) {
     const wing = mat('#f7a8c4', { rough: .5, glow: .35, double: true }), tip = mat('#ffe9a8', { rough: .5, glow: .4, double: true }), dark = mat('#4b3350', { rough: .6 }), W = (pts, m, h) => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); q.computeVertexNormals(); return add(h, q, m); };
@@ -89,6 +89,7 @@ export function buildLife(scene, water) {
     update(dt, t, body, waterAt, night = 0) {
       const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz), best = PONDS.filter(p => water.ponds[p.id] > .55).sort((a, b) => water.ponds[b.id] - water.ponds[a.id])[0]; if (!herd || !(water.ponds[herd.id] > .4)) herd = best;
       for (const a of all) {
+        if (a.play) continue;       // it is acting something out, see acts/stage.js
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz), T0 = t + a.seed; a.wait -= dt; if (!a.call) { a.near = false; a.stuck = 0; } if (a.id === 'dewback') { const z = night > .6 && !a.call && !a.scare && !(d < 2.6 && noise > .2) && a.v < .1 ? 1 : 0; a.sleep = clamp((a.sleep || 0) + Math.sign(z - (a.sleep || 0)) * dt * (z ? .5 : 2)); }       // a called animal squeezes past whatever holds it up for half a second
         if (a.call && a.id === 'dewback') { a.alert = false; come(a, 1.5, dt); }
         else if (a.call && a.id === 'skitter') come(a, 1.5, dt, PI / 2);

@@ -74,7 +74,7 @@ export const gorge = {
     const settle = () => { for (const s of spouts) s.fall.set(!falls.open && falls.wheels[s.i] === s.j); flood.set(falls.open); }; settle();
     const top = { x: DX + HEAD.x, y: DY + HEAD.y + 1.1, z: DZ + HEAD.z };
     return {
-      falls, targets, save: () => falls.save(),
+      critters: wrens.map(w => w.critter), falls, targets, save: () => falls.save(),
       waterAt: (x, z) => z < DZ - 2.6 && Math.abs(x) < 12 && z > -112 ? LAKE.y : full > .2 && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r ? pool.position.y : -99,
       uses: (game, { me, ui, feel, store } = game) => [
         ...listen('gorge-door', GATE, { out: .32, up: 1.75, wide: .9, isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its tune', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, game),

@@ -33,7 +33,7 @@ const BUILD = {
     const tail = group(body, [0, .02, -.24]); add(tail, loft([[-.42, .05, .05, .015, .07], [-.28, .15, .14, .04, .04], [-.1, .13, .12, .04, 0], [.02, .05, .05, .015]]), fur); add(tail, loft([[-.52, .015, .015, .004, .09], [-.41, .09, .09, .03, .07], [-.34, .135, .13, .04, .055]]), tip); const legs = [[-.06, .13], [.06, .13], [-.06, -.16], [.06, -.16]].map(([x, z]) => { const l = group(body, [x, -.06, z]); add(l, cyl(.028, .022, .2, 5), fur, [0, -.1, 0]); add(l, cyl(.024, .028, .04, 5), tip, [0, -.19, .005]); return l; }); condense(g);
     return (t, v, s) => {
       const k = Math.min(1, v / .5), p = (s?.walked || 0) * 7, d = s?.dive || 0, hop = Math.sin(d * PI); legs.forEach((l, i) => { l.rotation.x = d ? (i < 2 ? -.9 : .9) * hop : Math.sin(p + (i === 0 || i === 3 ? 0 : PI)) * .75 * k; }); body.position.y = .27 + Math.abs(Math.sin(p)) * .03 * k + hop * .75; body.rotation.x = d ? lerp(-.9, 1.5, d) * Math.min(1, hop * 2.5) : s?.treat ? -.18 : 0;
-      head.rotation.x = s?.treat === 'eat' ? .3 + Math.sin(t * 10) * .1 : s?.down ? .45 + Math.sin(t * 7) * .06 : Math.sin(t * .8) * .08; head.rotation.y = s?.treat ? 0 : Math.sin(t * .9) * .4 * (1 - k); head.rotation.z = s?.treat ? Math.sin(t * 3) * .18 : Math.sin(t * .43) > .7 ? .25 : 0; tail.rotation.y = Math.sin(t * (s?.treat ? 12 : 2.6)) * (s?.treat ? .6 : .25); tail.rotation.x = .1 + Math.sin(t * 1.3) * .08;
+      head.rotation.x = s?.treat === 'eat' ? .3 + Math.sin(t * 10) * .1 : s?.down ? .45 + Math.sin(t * 7) * .06 : Math.sin(t * .8) * .08; head.rotation.y = s?.treat ? 0 : Math.sin(t * .9) * .4 * (1 - k); head.rotation.z = s?.treat ? Math.sin(t * 3) * .18 : Math.sin(t * .43) > .7 ? .25 : 0; tail.rotation.y = Math.sin(t * (s?.treat ? 12 : 2.6)) * (s?.treat ? .6 : .25); tail.rotation.x = .1 + Math.sin(t * 1.3) * .08; if (s?.curl) { tail.rotation.y = lerp(tail.rotation.y, 2.45, s.curl); tail.rotation.x *= 1 - s.curl; }
     };
   },
   cinderwing(g) {       // a moth the colour of a coal
@@ -102,6 +102,7 @@ export function buildLife(scene, heat, plants) {
       // The closest mufflox that is a friend walks along with whatever is warm
       if (!warmHands()) guard = null; else if (!guard) guard = all.filter(a => a.id === 'mufflox' && a.friend).sort((a, b) => Math.hypot(a.x - body.x, a.z - body.z) - Math.hypot(b.x - body.x, b.z - body.z))[0] || null;
       for (const a of all) {
+        if (a.play) continue;       // it is acting something out, see acts/stage.js
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed; a.wait -= dt; if (!a.call) a.near = false;
         if (a.id === 'mufflox') {
           if (a.call) come(a, 1.4, dt);

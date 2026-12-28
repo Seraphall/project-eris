@@ -2,7 +2,7 @@
 import { blade } from '../living.js';
 import { pondShader } from '../waterworks.js';
 import { stele, words } from '../hollow/view.js';
-import { T, add, bake, cyl, group, loft, mat, merge, random, slab, smooth, sound, sower, spread, PI } from '../areas/view.js';
+import { T, add, bake, critter, cyl, group, loft, mat, merge, random, slab, smooth, sound, sower, spread, PI } from '../areas/view.js';
 import { plain } from '../areas/area.js';
 import { DEPTH, LAKE, PILLARS, spot } from './thin.js';
 import { DOOR, FLOOR, GAUGE, JAMBS, MARK, NOTE, POOL, PROPS, RIM, WALL, atDoor, below, door, makeCistern } from './cistern.js';
@@ -70,7 +70,7 @@ for (const p of PROPS) { const g = group(still, [p.x, FLOOR, p.z]), h = p.y1 - F
       const stars = spread(17, 23, r => { const a = r() * 2 * PI, d = POOL.r + .1 + r() * .8, x = POOL.x + Math.cos(a) * d, z = POOL.z + Math.sin(a) * d; return PILLARS.every(p => Math.hypot(p.x - x, p.z - z) > .75) ? [x, FLOOR + .05, z, .8 + r() * .6, r() * 6] : null; }); const sow = sower(root); sow('dripstar', stars, DRIPSTAR);
       const newts = [0, 1].map(i => { const g = group(root, [0, 0, 0], 'wellnewt'), pose = newt(g); g.scale.setScalar(1.5); return { g, pose, a: i * 3, to: i * 3, r: 1.7 + i * .4, wait: 2 + i * 2, call: 4 + i * 5, target: { id: 'wellnewt', x: POOL.x, y: FLOOR, z: POOL.z } }; });
       const drops = [0, 1, 2].map(i => ({ m: add(root, ball(.035, 0), mat('#d8f6f4', { glow: .5 }), [0, 0, 0]), x: POOL.x + Math.cos(i * 2.2) * 1.2, z: POOL.z + Math.sin(i * 2.2) * 1.2, t: i * 1.7 }));
-      const targets = [{ id: 'cistern', x: MARK.x, y: FLOOR + 1.6, z: MARK.z }, ...sow.targets, ...newts.map(n => n.target), { id: 'raingauge', x: GAUGE.x, y: LAKE.y + 1.1, z: GAUGE.z }, { id: 'lakenote', x: NOTE.x, y: LAKE.y + 1, z: NOTE.z }]; at.targets.push(...targets);
+      const targets = [{ id: 'cistern', x: MARK.x, y: FLOOR + 1.6, z: MARK.z }, ...sow.targets, ...newts.map(n => n.target), { id: 'raingauge', x: GAUGE.x, y: LAKE.y + 1.1, z: GAUGE.z }, { id: 'lakenote', x: NOTE.x, y: LAKE.y + 1, z: NOTE.z }]; at.targets.push(...targets); at.critters = [...(at.critters || []), ...newts.map(n => critter(n, n.target, n, { pool: { x: POOL.x, z: POOL.z, radius: n.r, start: () => -n.a }, released(p) { n.a = n.to = -Math.atan2(p.s, p.f); n.wait = 3; } }))];
       return Object.assign(at, {
         cistern: s, save: () => ({ ...was.save.call(at), cistern: s.save() }), waterAt: (x, z) => Math.max(was.waterAt.call(at, x, z), Math.hypot(x - POOL.x, z - POOL.z) < POOL.r ? POOL.y : -99),
         uses: game => [...was.uses.call(at, game), { get text() { return below(game.body) ? 'Push the bar aside' : 'Push the door'; }, only: 'cisterndoor', at: { x: DOOR.x, y: FLOOR + 1, z: DOOR.z }, r: 3.3, on: () => !!game.me.deployed && !s.open && atDoor(game.body), run() {
@@ -84,6 +84,7 @@ for (const p of PROPS) { const g = group(still, [p.x, FLOOR, p.z]), h = p.y1 - F
           was.scenery.call(at, dt, game); const c = game.view.cam.position, { body, clock: t } = game; root.visible = Math.hypot(c.x - LAKE.x, c.z - LAKE.z) < 75; if (!root.visible) return; const close = Math.hypot(body.x - LAKE.x, body.z - LAKE.z) < 22;
           ajar = Math.min(1, ajar + (s.open ? dt / 1.3 : 0)); panel.position.y = -smooth(.35, 1, ajar) * (DOOR.tall + .1); panel.visible = ajar < 1; bar.position.x = smooth(0, .4, ajar) * 1.6; bar.visible = ajar < .45; mark.visible = !s.open; level(s.level); if (water.material.uniforms.wake) water.material.uniforms.wake.value = game.wake;
           for (const n of newts) {       // they walk along the edge of the pool, stop, and slip away from ERIS
+            if (n.play) continue;
             n.wait -= dt; const near = below(body) && Math.hypot(n.target.x - body.x, n.target.z - body.z) < 1.3 && Math.hypot(body.vx, body.vz) > 1.6; if (n.wait < 0 || near && Math.abs(n.to - n.a) < .1) { n.to = n.a + (rnd() < .5 ? -1 : 1) * (.5 + rnd() * (near ? 1.8 : 1)); n.wait = 3 + rnd() * 6; }
             const go = n.to - n.a, v = Math.abs(go) > .01; n.a += Math.sign(go) * Math.min(Math.abs(go), dt * .32); const x = POOL.x + Math.cos(n.a) * n.r, z = POOL.z + Math.sin(n.a) * n.r; n.g.position.set(x, FLOOR + .06, z); if (v) n.g.rotation.y = Math.atan2(-Math.sin(n.a) * Math.sign(go), Math.cos(n.a) * Math.sign(go)); n.pose(t + n.r * 9, v); Object.assign(n.target, { x, y: FLOOR + .2, z }); if ((n.call -= dt) < 0) { n.call = 7 + rnd() * 12; if (close && below(body)) sound.play('wellnewt', { at: n.target, reach: 14 }); }
           }

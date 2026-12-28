@@ -51,7 +51,7 @@ const BUILD = {
   threadfin(g) {       // a school that turns as one
     const side = mat('#cfeaf0', { rough: .2, metal: .3, rim: .6, glow: .12 }), fin = mat('#ff9e6b', { rough: .5, glow: .3, double: true }), rnd = random(8);
     const fish = [...Array(fishes)].map((_, i) => { const f = group(g, [0, 0, 0]); add(f, loft([[-.14, .01, .03, .003], [-.05, .035, .085, .012], [.05, .045, .1, .014], [.12, .02, .04, .006]]), side); add(f, blade(.11, .03), fin, [0, 0, -.13], [-PI / 2, 0, PI / 2]); add(f, blade(.16, .01), fin, [0, .04, .02], [-1.1, 0, 0]); const a = i * 2.4, r = .22 + Math.sqrt(i) * .2; return { f, a, r, h: (rnd() - .5) * .5, k: rnd() * 6 }; }); condense(g);
-    return (t, v, s) => { const tight = s?.scare ? .55 : 1; for (const { f, a, r, h, k } of fish) { f.position.set(Math.sin(a) * r * tight + Math.sin(t * 1.1 + k) * .07, h * tight + Math.sin(t * .9 + k * 2) * .06, Math.cos(a) * r * tight + Math.cos(t * .8 + k) * .09); f.rotation.y = Math.sin(t * 9 + k) * .22; } };
+    return (t, v, s) => { const wide = s?.open || 0, tight = (s?.scare ? .55 : 1) * (1 + wide * .5); for (const { f, a, r: r0, h, k } of fish) { const r = r0 + wide * .75; f.position.set(Math.sin(a) * r * tight + Math.sin(t * 1.1 + k) * .07, h * tight + Math.sin(t * .9 + k * 2) * .06, Math.cos(a) * r * tight + Math.cos(t * .8 + k) * .09); f.rotation.y = Math.sin(t * 9 + k) * .22; } };
   },
 };
 // A stand-alone model of any log entry, with an optional pose function
@@ -88,6 +88,7 @@ export function buildLife(scene, tide) {
     update(dt, t, body, night) {
       const noise = body.hush ? 0 : Math.hypot(body.vx, body.vz);
       for (const a of all) {
+        if (a.play) continue;       // it is acting something out, see acts/stage.js
         const dx = a.x - body.x, dz = a.z - body.z, d = Math.hypot(dx, dz) || 1, T0 = t + a.seed, ground = heightAt(a.x, a.z), top = seaAt(a.x, a.z); a.wait -= dt; if (!a.call) a.near = false; if (a.id !== 'threadfin') a.scare = Math.max(0, (a.scare || 0) - dt);
         if (a.id === 'rillotter') {
           if (a.call) come(a, 1.7, dt);

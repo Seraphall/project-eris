@@ -5,7 +5,7 @@ import { PLANTS, sendRing } from '../coast/flora.js';
 import { blade } from '../living.js';
 import { ink, line, lit, stele, words } from '../hollow/view.js';
 import { ARCH, BELLS, COVE, NOTE, SCALE, coveSolids, makeBells } from './cove.js';
-import { T, add, bake, block, clamp, cyl, group, loft, mat, merge, PI, random, rock, slab, smooth, sound, sower, spread } from './view.js';
+import { T, add, bake, block, clamp, critter, cyl, group, loft, mat, merge, PI, random, rock, slab, smooth, sound, sower, spread } from './view.js';
 
 const M = () => ({ stone: mat('#6d767f', { rough: .9, rim: .2 }), cap: mat('#a5adb0', { rough: .9, rim: .2 }), dark: mat('#30363d', { rough: 1, rim: 0 }), rock: mat('#8b8f96', { rough: .95, rim: .15 }), bronze: mat('#b98a4e', { rough: .4, metal: .4, rim: .35 }), rope: mat('#6b5a44', { rough: 1 }), glyph: mat('#ffd08a', { glow: 1.1 }) });
 const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), fan = (n, f) => [...Array(n)].map((_, i) => f(i, i / n * PI * 2));
@@ -22,7 +22,7 @@ function tipplover(g) {
   const back = mat('#d9c3a0', { rough: .8, rim: .35 }), pale = mat('#fff6e6', { rough: .85, rim: .3 }), dark = mat('#4a3a34', { rough: .6 }), leg = mat('#ff8f5a', { rough: .6 }), tip = group(g, [0, .17, 0]);
   add(tip, ball(.12), back, [0, .06, 0]).scale.set(.95, .95, 1.2); add(tip, ball(.1), pale, [0, .035, .05]).scale.set(.9, .9, 1.05); const head = group(tip, [0, .2, .1], 'head'); add(head, ball(.075), back); add(head, slab(.13, .02, .13, .01), dark, [0, .05, -.01]); add(head, new T.ConeGeometry(.02, .13, 5), leg, [0, -.01, .12], [PI / 2, 0, 0]); for (const s of [-1, 1]) add(head, ball(.013, 0), dark, [s * .045, .015, .055]);
   for (const s of [-1, 1]) add(tip, blade(.2, .07), back, [s * .1, .1, .02], [-1.6, 0, s * -.25]); const legs = [-1, 1].map(s => { const l = group(g, [s * .045, .18, 0]); add(l, cyl(.009, .009, .18, 4), leg, [0, -.09, 0]); add(l, slab(.045, .012, .07, .004), leg, [0, -.175, .015]); return l; });
-  return (t, v, s) => { const u = (t % 5.5) / 5.5, f = v ? 0 : smooth(.45, .62, u) * smooth(.95, .86, u); tip.rotation.x = f * 1.45; tip.position.y = .17 - f * .06; head.rotation.y = f > .1 ? 0 : Math.sin(t * 1.1) * .5; legs.forEach((l, i) => { l.rotation.x = v ? Math.sin(t * 17 + i * PI) * .7 : -f * .3; }); };
+  return (t, v, s) => { const u = (t % 5.5) / 5.5, f = s?.tip ?? (v ? 0 : smooth(.45, .62, u) * smooth(.95, .86, u)); tip.rotation.x = f * 1.45; tip.position.y = .17 - f * .06; head.rotation.y = f > .1 ? 0 : Math.sin(t * 1.1) * .5; legs.forEach((l, i) => { l.rotation.x = v ? Math.sin(t * 17 + i * PI) * .7 : -f * .3; }); };
 }
 const MODELS = {
   bellkelp(g) { for (const [geo, c, o] of BELLKELP) add(g, geo, mat(c, o)); }, tipplover,
@@ -63,6 +63,7 @@ export const cove = {
     // --- Tipplovers walk about on the beach
     const folk = [...Array(5)].map((_, i) => { const g = group(scene, [0, 0, 0], 'tipplover'), pose = tipplover(g), [x, , z] = bed(1, 90 + i, 3.5, 11, 1)[0]; g.scale.setScalar(1.35); return { g, pose, a: { id: 'tipplover', x, y: 0, z, on: true }, to: null, wait: i * 1.7, yaw: i * 2 }; });
     function stroll(f, dt, t, body) {
+      if (f.play) return;
       const a = f.a, dx = a.x - body.x, dz = a.z - body.z, near = Math.hypot(dx, dz) < 1.7 && Math.hypot(body.vx, body.vz) > 2; f.wait -= dt; let v = 0;
       if (!f.to && (f.wait < 0 || near)) { for (let i = 0; i < 6 && !f.to; i++) { const q = near ? Math.atan2(dx, dz) + (Math.random() - .5) * 1.6 : Math.random() * 6.3, d = 1.5 + Math.random() * 3, x = a.x + Math.sin(q) * d, z = a.z + Math.cos(q) * d; if (z > CZ + 2.8 && Math.hypot(x - CX, z - CZ) < 12.6 && clear(x, z, .4)) f.to = [x, z]; } f.wait = 4 + Math.random() * 7; if (Math.random() < .3) sound.play('tipplover', { at: a, reach: 13 }); }
       if (f.to) { const x = f.to[0] - a.x, z = f.to[1] - a.z, d = Math.hypot(x, z); if (d < .1) f.to = null; else { v = 1.1; const s = Math.min(d, v * dt); a.x += x / d * s; a.z += z / d * s; f.yaw = Math.atan2(x, z); } }
@@ -71,6 +72,7 @@ export const cove = {
     const place = (q, dt) => { hang(q, V); if (q.k < 1) { q.k = Math.min(1, q.k + dt / 1.3); const e = smooth(0, 1, q.k); q.g.position.lerpVectors(q.from, V, e); q.g.position.y += Math.sin(e * PI) * 1.6; q.swing = 1; } else { q.g.position.copy(V); q.swing *= Math.exp(-dt * .9); } }; bells.forEach(q => place(q, 1));
     let k = state.done ? 1 : 0, met = false;
     return {
+      critters: folk.map(f => critter(f, f.a, f, { released(p) { Object.assign(f, { to: null, wait: 2, yaw: f.g.rotation.y }); f.a.x = p.x; f.a.z = p.z; } })),
       state, save: () => state.save(), targets: [...bells.map(q => q.at), { id: 'quietscale', x: SCALE.x, y: SCALE.y + 2.6, z: SCALE.z }, ...sow.targets, ...folk.map(f => f.a), writing],
       uses: ({ me, ui, feel, store, kit }) => bells.map(q => ({ get text() { return ['Send it left', 'Send it right', 'Call it back'][state.at[q.i]]; }, only: 'weighbell', at: q.at, r: 2, on: () => !!me.deployed && !state.done && q.k === 1, run() {
         q.from.copy(q.g.position); q.k = 0; const done = state.move(q.i); sound.play('stone', { note: q.b.n > 4 ? 0 : q.b.n > 2 ? 1 : 2, at: q.at }); if (!met) { met = true; ui.tell('The bell goes to the scale', kit.has('light') ? 'Its weight is written on the post, and only shows in the scanner\'s light.' : 'The post is smooth. The scanner gets a faint echo from it, as if something was written there. The scale itself still shows which side is heavier.', { sec: 9 }); }

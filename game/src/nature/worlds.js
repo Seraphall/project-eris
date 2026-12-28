@@ -42,7 +42,7 @@ export const WORLDS = {
       petals: { when: w => w.health > .7 ? .9 : 0, layers: ['petals'], tone: '#f3d6dc', loops: { bluster: .25 }, name: 'Petal wind', text: 'Half the coast is in the air, looking for the other half.' },
     },
     wide: 3.1, plots: [[-9.5, -5.5, 'saltpillow'], [-41, 8.5, 'whisperreed'], [20, -1, 'saltpillow'], [12.5, 29.5, 'whisperreed']], mix: 'tidebloom', grass: '#8fbf7c', soil: ['#8d8068', '#8fb87a'], cut: CUT, sick: 'The sand jumps with every call of the horns. Roots can\'t keep hold of ground that never lies still.',
-    beasts: { sailback: { n: 3, way: 'dash', kind: 'squall', tall: .25 }, dunepip: { n: HERDS.coast.dunepip, way: 'nest', tall: .25, gait: 'hop' }, galewarden: { n: HERDS.coast.galewarden, way: 'fierce', tall: .7, roam: 1, homes: [[-27.5, 14.5], [19, 14]] }, foamgull: { n: 5, way: 'flock', from: .2, tall: .3 } },
+    beasts: { sailback: { n: 3, way: 'dash', kind: 'squall', tall: .25 }, dunepip: { n: HERDS.coast.dunepip, way: 'nest', tall: .25, gait: 'hop' }, galewarden: { n: HERDS.coast.galewarden, way: 'fierce', tall: .7, roam: 1, homes: [[-27.5, 14.5], [19, 14]] }, foamgull: { n: 5, way: 'flock', from: .2, tall: .3, shore: true } },
     reach: { foamgull: 9, sailback: 7, galewarden: 10 }, size: { sailback: [.45, .4, .25], dunepip: [.35, .35, .25], foamgull: [.4, .3, .3], galewarden: [.6, .7, .6] },
     dome: { sailback: [1.75, 1.3, .6], dunepip: [2.85, 1.32, .8], foamgull: [2.2, .7, .6, { fly: 1.55 }], galewarden: [4.3, 1.45, .42] },
   },
