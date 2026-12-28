@@ -8,7 +8,7 @@ import { ICE_LAND } from '../src/ice/level.js';
 import { CITY_LAND } from '../src/city/level.js';
 import { SKY_LAND } from '../src/sky/level.js';
 import { enter } from '../src/land.js';
-import { buried, covered, through } from '../src/sight.js';
+import { buried, clearTo, covered, through, tooDeep } from '../src/sight.js';
 import { covers, topAt } from '../src/physics.js';
 
 const flat = (...solids) => enter({ heightAt: () => 0, solids }), eye = { x: 0, y: 2, z: 5 }, plant = { id: 'plant', x: 0, y: .4, z: -3 };
@@ -45,4 +45,13 @@ for (const [name, land] of Object.entries({ VALLEY, FOREST_LAND, COAST_LAND, ICE
 test('what the camera itself is in covers nothing', () => {
   const tree = { type: 'cyl', kind: 'pine', x: 0, z: 0, r: .1, y0: 0, y1: 1, ground: 0, size: 1, turn: 0, crown: [2, .5, 4] }; enter({ heightAt: () => 0, solids: [tree], edge: 50 }); const t = { x: 6, y: 1.2, z: 1, id: 'x' };
   assert.equal(covered({ x: 1, y: 1.36, z: 1 }, t, t), false); assert.equal(covered({ x: -5, y: 1.36, z: 1 }, t, t), true);
+});
+
+// The scanner looks from ERIS, not from the camera
+const eris = { x: 0, y: 1.36, z: 3 }, find = { id: 'find', x: 0, y: .5, z: -1.5 };
+test('a rock between ERIS and a find stops the scanner, and stepping aside helps', () => { flat(rock); assert.ok(!clearTo(eris, find)); assert.ok(clearTo({ ...eris, x: 4, z: 0 }, find)); flat(); assert.ok(clearTo(eris, find)); });
+test('one part of a find in sight is enough', () => { flat({ ...rock, r: .5 }); assert.ok(!clearTo(eris, find)); assert.ok(clearTo(eris, find, [1.8, .3])); assert.ok(clearTo(eris, find, [.45, 3])); });
+test('a scan does not go through a hill', () => { enter({ heightAt: (x, z) => Math.abs(z) < .6 ? 3 : 0, solids: [] }); assert.ok(!clearTo(eris, find)); });
+test('only what lies whole in deep water is out of reach for a scanner without the dive seal', () => {
+  assert.ok(tooDeep({ y: -2 }, 0)); assert.ok(!tooDeep({ y: -.7 }, 0), 'water ERIS can stand in'); assert.ok(!tooDeep({ y: -2 }, 0, [1, 2.4, 1]), 'it sticks out'); assert.ok(!tooDeep({ y: 0 }, -99), 'no water');
 });

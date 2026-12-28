@@ -1,4 +1,4 @@
-// What stands in the way between the camera and something the player wants to target. No renderer needed.
+// What stands in the way between the camera and something the player wants to target, or between ERIS and what it scans. No renderer needed.
 import { heightAt, land } from './land.js';
 
 // Where a line enters and leaves a solid, in metres from `eye` along `way` (length 1), or null when it misses. A tree counts once for its trunk and once for its crown.
@@ -37,3 +37,14 @@ export function buried(eye, t) {
   for (let i = 1; i < 16; i++) { const k = i / 17, x = eye.x + (t.x - eye.x) * k, z = eye.z + (t.z - eye.z) * k; if (heightAt(x, z) > eye.y + (t.y + .3 - eye.y) * k) return true; }
   return false;
 }
+
+// --- The scanner. It looks from ERIS's own eyes, so what the camera can see past ERIS's shoulder may still be blocked, and nothing counts as see-through.
+const SOME = .45, TOP = .3;
+// Can `eye` see any of the target: its middle, its top or either side? size: [how wide, how far it goes up from its middle], as for tapping
+export function clearTo(eye, t, [r = SOME, up = TOP] = []) {
+  if (buried(eye, t)) return false; const dx = t.x - eye.x, dz = t.z - eye.z, d = Math.hypot(dx, dz) || 1, sx = -dz / d * r * .8, sz = dx / d * r * .8;
+  return [[0, 0, 0], [0, up * .8, 0], [sx, 0, sz], [-sx, 0, -sz]].some(([x, y, z]) => !covered(eye, { x: t.x + x, y: t.y + y, z: t.z + z }, t, r));
+}
+// Is it too deep for a scanner that isn't sealed? Not in water that ERIS can stand in, and not while a part of it sticks out. water: height of the surface there
+export const WADE = 1;
+export const tooDeep = (t, water, [, up = TOP] = []) => water - t.y > WADE && water > t.y + up;

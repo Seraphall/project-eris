@@ -20,7 +20,7 @@ import { buildDome } from './dome.js';
 import { makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
 import { makeWaymarks } from './waymarks.js';
-import { makeEyes } from './eyes.js';
+import { TALL, makeEyes } from './eyes.js';
 import { keep, makeVeil } from './veil.js';
 import { device } from './device.js';
 import { makeInput } from './input.js';
@@ -54,7 +54,7 @@ import { buildSpots } from './garden/view.js';
 import { owed, setMended } from './mend/rules.js';
 import { seedsLeft } from './hollow/rules.js';
 import { PONDS } from './level.js';
-import { buried, covered } from './sight.js';
+import { buried, clearTo, covered, tooDeep } from './sight.js';
 import { GRACE, HARD, fallHarm, makeTemper, soak } from './battery.js';
 import { makeHurt } from './hurt.js';
 import { makeCharge } from './charge.js';
@@ -229,19 +229,29 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
       if (t.on === false || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z), close = d <= (REACH[t.id] || 4.8) && Math.abs(t.y - body.y) <= 5; if (!close && !(view.first && d < AHEAD * view.glass)) continue;
       to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to); if (off > .62) continue;
       if (view.first) { if (!close && off * view.glass > .2) continue; A.set(t.x, t.y, t.z).project(view.cam); if (Math.abs(A.x) > .92 || Math.abs(A.y) > .92) continue; }       // through ERIS's eyes: only what is on the screen, and further away what is right ahead
-      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) + (t.a?.friend ? .4 : 0) - (t === me.target ? .12 : 0) + (close ? 0 : 1.5); if (score < low && !hidden(t)) { low = score; best = t; }
+      const score = off * 1.4 + d * .1 + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) + (t.a?.friend ? .4 : 0) - (t === me.target ? .12 : 0) + (close ? 0 : 1.5); if (score >= low || hidden(t)) continue; const all = score + (close && blocked(t) ? 1.3 : 0); if (all < low) { low = all; best = t; }       // what can't be scanned from here comes after what can
     }
     return best;
   }
   // The note under a tapped target
   function tip(t) {
-    const u = offer(t); if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
-    if (t.a && field?.watching && t === me.target) return 'Watching, keep still'; if (t !== me.lock) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
+    const u = offer(t), why = free() && inReach(t) && !canUse(u) ? TIPS[blocked(t)] : ''; if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
+    if (t.a && field?.watching && t === me.target) return 'Watching, keep still'; if (why) return why; if (t !== me.lock) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
   // What was tapped on screen, if anything. Tapping targets it until something else, or empty ground, is tapped.
   // Tapping the target again interacts with it.
   const inReach = t => !t.only && Math.hypot(t.x - body.x, t.z - body.z) <= (REACH[t.id] || 4.8) && Math.abs(t.y - body.y) <= 5;
+  // Why the scanner can't get at something that is close enough: 'water' when it lies too deep for a scanner without the dive seal, 'sight' when something solid is between it and ERIS, or ''
+  const TIPS = { water: 'Too deep to scan', sight: 'Something is in the way' }, sight = { t: null, at: -1, why: '' }, LOST = .35;       // LOST: how long an animal may slip behind something during a scan, in seconds
+  function blocked(t) {
+    if (sight.t === t && sight.at === clock) return sight.why; const size = SIZE[t.id];
+    const why = !body.diver && tooDeep(t, at.waterAt(t.x, t.z), size) ? 'water' : clearTo({ x: body.x, y: body.y + TALL, z: body.z }, t, size) ? '' : 'sight'; Object.assign(sight, { t, at: clock, why }); return why;
+  }
+  function refuse(why) {
+    sound.play('cancel'); feel('confused', 2, .1);
+    if (why === 'water') ui.tell(TIPS.water, 'Deep water scatters the beam before it gets there. Sealed against the water, the scanner could work down there.', { keep: false, sec: 7 }); else ui.tell(TIPS.sight, 'The scanner needs a clear view. Try it from another side.', { keep: false, sec: 5 });
+  }
   const A = new T.Vector3(), B = new T.Vector3();
   // Out of sight behind the ground or something solid. p: which point of it, usually its middle
   const hidden = (t, p = t) => buried(view.cam.position, t) || covered(view.cam.position, p, t, SIZE[t.id]?.[0], veil.faded);
@@ -300,7 +310,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   const novice = learning(file, here, PLANETS.filter(p => p.open).map(p => p.id)), eye = new T.Vector3();
   function lead(thing) {
     const first = !novice ? null : me.deployed ? at.lead(game) : { at: setUp.at, by: 'use' }, l = first || lesson; if (!l?.at) return null; const { cam } = view, p = l.at, far = Math.hypot(p.x - body.x, p.z - body.z);
-    const press = !free() ? '' : l.by === 'scan' ? me.target?.id === p.id && inReach(me.target) ? 'scan' : '' : l.by === 'use' ? thing?.at === p ? 'use' : '' : far < 3 ? 'jump' : '';
+    const press = !free() ? '' : l.by === 'scan' ? me.target?.id === p.id && inReach(me.target) && !blocked(me.target) ? 'scan' : '' : l.by === 'use' ? thing?.at === p ? 'use' : '' : far < 3 ? 'jump' : '';
     eye.set(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse); return { press, far, lesson: !first, busy: !free(), spot: place(eye, H / 2 / Math.tan(cam.fov * Math.PI / 360), W, H, ui.room()) };
   }
 
@@ -384,7 +394,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (me.ask > clock && i.power < .15 && !menu.open && body.grounded && free()) point(); else if (me.show && !(me.ask > clock)) me.show = null; if (me.act?.kind === 'point' && (i.power > .15 || i.jump || menu.open || me.act.t > SHOW)) me.act = null;
     const thing = !free() || menu.open || !body.grounded && !afloat() ? null : usable(); if (free()) { if (me.lock && (me.lock.on === false || me.lock.only && !me.lock.only.on() || !near(me.lock, 60 * Math.min(2, view.glass)))) me.lock = null; me.target = menu.open ? null : me.lock || (menu.auto && me.deployed ? aimAt() : null); }
     const doing = me.act; if (thing && (i.use || me.poke && thing === offer(me.lock))) me.act = thing.meet ? pals.meet(thing, body) : { kind: 'use', t: 0, thing, move: MOVES[moveOf(thing.text, thing.move)], near: 0 }; if (me.act && me.act !== doing) sound.play('servo');
-    else if (me.target && i.scan && free() && body.grounded && inReach(me.target)) { me.act = { kind: 'scan', t: 0 }; sound.play('aim'); }
+    else if (me.target && i.scan && free() && body.grounded && inReach(me.target)) { const why = blocked(me.target); if (why) refuse(why); else { me.act = { kind: 'scan', t: 0, lost: 0 }; sound.play('aim'); } }
     me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
       act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = (act0.yaw ?? Math.atan2(p.x - body.x, p.z - body.z)) - (act0.kind === 'scan' ? .48 : act0.kind === 'point' ? -.46 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left, and the pointing one to its right
@@ -392,8 +402,8 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
       else if (act0.kind === 'use') { wish = { x: 0, z: 0, hover: true }; const { move } = act0; if (move.close && act0.near >= 0 && !act0.done) { const go = stepUp(act0, p, dt); if (go) { wish = go; act0.t = 0; } } if (act0.t > move.hit && !act0.done) { act0.done = true; if (!hub && own.includes(act0.thing)) me.puzzle = clock + 20; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (act0.t > move.sec) me.act = null; }
       else if (act0.kind === 'meet') { const was = act0.done; if (pals.step(act0, dt, body, i.power > .15 || i.jump || menu.open)) wish = { x: 0, z: 0 }; else me.act = null; if (act0.done && !was) store(); }
       else {
-        busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1);
-        if (i.power > .15 || i.jump || menu.open || p.on === false || !near(p, (REACH[p.id] || 4.8) + 2)) { if (!act0.done) sound.play('cancel'); me.act = null; busy = 0; }
+        busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1); act0.lost = !act0.done && blocked(p) ? act0.lost + dt : 0;
+        if (act0.lost > LOST || i.power > .15 || i.jump || menu.open || p.on === false || !near(p, (REACH[p.id] || 4.8) + 2)) { if (!act0.done) sound.play('cancel'); me.act = null; busy = 0; }
         else { wish = { x: 0, z: 0 }; if (act0.t >= SCAN && !act0.done) {
           act0.done = true; me.pulse = .1; if (menu.auto) me.lock = null; ERIS.uniforms.uPulseAt.value.set(p.x, p.y, p.z); ERIS.uniforms.uPulseCol.value.set(ERIS.skins[menu.skin].Eyes);
           const e = byId[p.id], fresh = ui.learn(p.id); if (fresh) news.add(here, p.id); sound.play(fresh ? 'found' : 'known'); ui.tell(e.name, e.text, { keep: false, kind: e.kind + (fresh ? ', new' : ''), id: p.id, sec: 9 }); feel(e.kind === 'Animal' ? 'love' : e.kind === 'Plant' ? 'happy' : fresh ? 'surprised' : 'neutral', 2.4, fresh ? .75 : .4); if (fresh) emote('found', .5);
@@ -464,7 +474,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
     let spotted = null; const t = me.target; view.cam.updateMatrixWorld(); if (t) { to.set(t.x, t.y, t.z).project(view.cam); if (to.z < 1) spotted = [(to.x + 1) / 2 * W, (1 - to.y) / 2 * H]; }
-    teach(dt); ui.refresh({ clock, lesson: lesson && !lesson.in ? lesson.text : '', part: spare?.text || '', lead: lead(thing), goalText: goal()[0], meters: me.deployed ? at.meters(game) : null, bag: kit.bag, useText: free() ? thing?.text : '', target: t, ready: t && (busy > 0 || inReach(t)), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? [byId[t.id].name, !hub && pals.bond(t)].filter(Boolean).join(', ') : '', tip(t)].filter(Boolean).join(': ') : '', at: spotted });
+    teach(dt); ui.refresh({ clock, lesson: lesson && !lesson.in ? lesson.text : '', part: spare?.text || '', lead: lead(thing), goalText: goal()[0], meters: me.deployed ? at.meters(game) : null, bag: kit.bag, useText: free() ? thing?.text : '', target: t, ready: t && (busy > 0 || inReach(t)), barred: !!t && !busy && inReach(t) && !!blocked(t), locked: !!t && t === me.lock, busy, name: t ? [ui.log.has(t.id) && byId[t.id] ? [byId[t.id].name, !hub && pals.bond(t)].filter(Boolean).join(', ') : '', tip(t)].filter(Boolean).join(': ') : '', at: spotted });
     if ((sinceSave += dt) > 4) { sinceSave = 0; store(); }
   }
 
@@ -472,7 +482,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   eris.root.visible = true;       // the launch hides ERIS once it is inside the pod
   if (film) { arrival = hub ? at.arrive({ body, me, tall: W / H < .8, pace: eris.pace(0) }) : first ? makeArrival({ pod: at.pod, works, dust, body, me, cam: view.cam, tall: W / H < .8, pace: eris.pace(0) }) : trip('back'); step(1 / 60); } else { store(); onReady(); if (first || hub) ui.firstHint(); }
   // For automated tests
-  ERIS.game = { care, treat: tend, battery, temper, harm, recharge, eris, tapAt, aimAt, hidden, sizes: SIZE, rings, notes, lessons, facts, part: () => spare, moves: { MOVES, EMOTES, MEET, swim, gliding, dangle, wade, against, HELD }, nature, kit, station, planter, bay, field, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, veil, ui, gl, life, targets, works, arrival: () => arrival };
+  ERIS.game = { blocked, care, treat: tend, battery, temper, harm, recharge, eris, tapAt, aimAt, hidden, sizes: SIZE, rings, notes, lessons, facts, part: () => spare, moves: { MOVES, EMOTES, MEET, swim, gliding, dangle, wade, against, HELD }, nature, kit, station, planter, bay, field, post, panel, uses, pals, useOf, planet: at, garden, body, me, view, veil, ui, gl, life, targets, works, arrival: () => arrival };
   // Nothing much happens: ERIS and the camera have been still for a moment, or a menu covers the view
   const calm = () => !arrival && (!!ui.state.open || me.still > 1.5 && view.idle > 1.5 && !me.act);
   return { scene, sun: at.sun, cam: view.cam, step, size, calm, tell: ui.tell, skip: () => arrival?.skip(), white: () => arrival?.white?.() || 0, dark: () => me.down ? smooth(OFF - 1.3, OFF, me.down) : 0,

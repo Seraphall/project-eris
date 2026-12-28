@@ -1,7 +1,8 @@
 // Looking through ERIS's eyes: where they are, hiding the head around them, and the edge of the visor. How the player gets in and out is in camera.js.
 import * as T from 'three';
 
-const TALL = 1.36, FRONT = .12, NEAR = .75, BACK = .42;       // how high the eyes are when ERIS stands, how far ahead of its middle, from how close the head is in the way, and how far it leans back on a wall, so that its own hands are in view
+export const TALL = 1.36;
+const FRONT = .12, NEAR = .75, BACK = .42;       // how high the eyes are when ERIS stands, how far ahead of its middle, from how close the head is in the way, and how far it leans back on a wall, so that its own hands are in view
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export function makeEyes(eris) {
