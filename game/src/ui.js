@@ -18,6 +18,7 @@ import { GROUPS, LESSONS, pageOf as wordsOf } from './lessons.js';
 import { CELL } from './battery.js';
 import { makeCompass } from './compass.js';
 import { satchel } from './station/satchel.js';
+import { dress } from './cursor.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -61,7 +62,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   // --- ERIS's menu
   function setSkin(n) {
     if (!Object.hasOwn(ERIS.skins, n)) n = 'silver'; const v = ERIS.skins[n]; state.skin = n; onSkin(n);
-    $('#skin').textContent = v.label; mark('[data-skin]', 'skin', n); document.documentElement.style.setProperty('--eye', v.Eyes); document.documentElement.style.setProperty('--shell', v.Shell);
+    $('#skin').textContent = v.label; mark('[data-skin]', 'skin', n); dress(v);
   }
   $('#skins').replaceChildren(...Object.entries(ERIS.skins).map(([n, v]) => { const e = el('button', { className: 'dot' }); e.dataset.skin = n; e.title = v.label; e.setAttribute('aria-label', v.label); e.style.background = `radial-gradient(circle, ${v.Eyes} 0 17%, #1b1c1f 19% 44%, transparent 46%), linear-gradient(${v.Shell} 0 72%, ${v.Accent} 72%)`; e.onclick = () => setSkin(n); return e; }));
   setSkin(skin);
@@ -111,7 +112,8 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   const { setAuto, showZoom, showEyes } = makeSettings({ store, zoom, onZoom, onEyes, onAuto: on => { state.auto = on; } });
 
   // --- Panels. The world keeps running behind them.
-  function measure() { const p = panels[state.open]; if (!p) return; const r = p.getBoundingClientRect(), wide = r.width >= innerWidth - 1; state.side = wide ? 0 : r.width; state.bottom = wide ? r.height : 0; }
+  function measure() { const p = panels[state.open]; if (!p) return; const stage = getComputedStyle(p).getPropertyValue('--stage'); if (stage) { state.side = +stage ? p.offsetWidth * (1 - stage) : 0; state.bottom = 0; return; }       // a window in the middle of a big screen. --stage is the share of it on the left that is kept free, so ERIS stands in there
+    const r = p.getBoundingClientRect(), wide = r.width >= innerWidth - 1; state.side = wide ? 0 : r.width; state.bottom = wide ? r.height : 0; }
   function toggle(name, on = state.open !== name) {
     const want = on ? name : ''; if (want === state.open) return; sound.play(want ? 'open' : 'close'); state.open = want; measure();
     for (const n in panels) { panels[n].inert = n !== want; panels[n].classList.toggle('on', n === want); }
@@ -135,7 +137,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
     box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })); const f = known && friends(id); if (f) box.append(bonds(f)); else if (known && e.kind === 'Animal') box.append(el('p', { className: 'note', textContent: 'It stays wild. Scanning it is enough.' }));
     if (known && callOf(e)) box.append(el('p', { className: 'note', textContent: callOf(e) }));
     const s = known && studies(id); if (s) box.append(el('dl', { className: 'study' }, ...s.flatMap(([topic, seen]) => [el('dt', { textContent: topic }), el('dd', { className: seen ? '' : 'none', textContent: seen || 'Not seen yet. Stand still nearby and watch it happen.' })])));
-    panels.log.scrollTo({ top: 0, behavior: 'smooth' });
+    if (getComputedStyle(box).position !== 'sticky') panels.log.scrollTo({ top: 0, behavior: 'smooth' });       // on a big screen it stays beside the list
   }
   function fill() {
     $('#entry').hidden = true; const kinds = [...new Set(ENTRIES.map(e => e.kind))], plural = k => k + 's';
@@ -259,7 +261,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
       wear(); if (state.open === 'menu' && tab === 'eris' && JSON.stringify(kit.bag) !== held) carry(); guide(lead, goalText, clock); lessonLine(lesson, clock); if (bit.hidden !== !part) bit.hidden = !part; text(bit.firstElementChild, part); drops.hidden = !meters; if (meters) for (const p in NAMES) { const none = !(p in meters), box = rects[p].closest('span'); if (box.hidden !== none) box.hidden = none; if (none) continue; const y = (26 - meters[p] * 24).toFixed(1); if (rects[p].getAttribute('y') !== y) rects[p].setAttribute('y', y); }
       bagEl.hidden = !Object.keys(items).some(k => bag[k]); for (const k in items) { items[k].hidden = !bag[k]; text(items[k].lastElementChild, String(bag[k])); }
       folding(clock, part, meters, bag);
-      use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[useText] || DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector('path').setAttribute('d', icon); } scan.hidden = !target || !ready; scan.classList.toggle('barred', !!barred);
+      use.hidden = !useText; if (useText && useText !== doing) { doing = useText; const first = useText.split(' ')[0], [word, icon] = DEEDS[useText] || DEEDS[first] || [first, PALM]; use.setAttribute('aria-label', useText); use.lastElementChild.textContent = useText; use.querySelector('small').textContent = word; use.querySelector(':scope > svg path').setAttribute('d', icon); } scan.hidden = !target || !ready; scan.classList.toggle('barred', !!barred);
       aim.hidden = !target || !at; if (!aim.hidden) { aim.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; aim.classList.toggle('busy', busy > 0); aim.classList.toggle('locked', locked); aim.classList.toggle('pop', locked); aim.classList.toggle('known', !!name && !busy); ring.style.strokeDasharray = `${(busy * 100).toFixed(1)} 100`; 
         if (tag.textContent !== (name || '')) { tag.textContent = name || ''; tagWide = tag.offsetWidth / 2 + 10; }
         tag.style.translate = `calc(-50% + ${(Math.max(Math.min(at[0], innerWidth - tagWide), tagWide) - at[0]).toFixed(1)}px) 4px`;       // keep the words on screen

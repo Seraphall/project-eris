@@ -116,7 +116,6 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
   function far(a) { const { base } = land, d = Math.hypot(a.x - base.x, a.z - base.z); return d < 16 ? 'not far from the base' : d < 25 ? 'some way from the base' : 'a long way from the base'; }
   function act(a, game, start) {
     const { ui, feel } = game;
-    if (game.busy()) { feel('speechless', 2, .1); return ui.tell('Hands full', 'ERIS needs both hands for this. Put down what it is holding first.', { keep: false, sec: 6 }); }
     if (!a.trouble.bay) return start(a); lift(a, true); sound.play(a.id, { at: a }); feel('speechless', 2.6, .3); ui.tell('Hurt', `${a.trouble.found} Carry it to the wildlife bay.`, { kind: byId[a.id].name, sec: 10 });
   }
   return nursed;
