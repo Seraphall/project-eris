@@ -56,7 +56,7 @@ function start() {
     onSlot: n => { const s = saves.read(n), v = Object.hasOwn(ERIS.skins, s?.skin) ? s.skin : 'silver', ok = PLANETS.filter(p => p.open); eris.setSkin(v); document.documentElement.style.setProperty('--eye', ERIS.skins[v].Eyes); for (const p of ok) { const k = health(s, p.id); if (k !== painted[p.id]) space.setHealth(PLANETS.indexOf(p), painted[p.id] = k); } },
   });
   // --- Sound: a tap for every button that has no sound of its own, and the mute button on the title
-  document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #settings, #card *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
+  document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.matches('#acts *, #touch *, #open, #book, .done, #front nav.pager *, #mute, #settings, #card *, #tune *')) return; sound.play(b.matches('.main') ? 'confirm' : 'tap'); });
   const mute = $('#mute'); mute.onclick = () => { sound.mute(); sound.play('tap'); }; sound.onVolume(() => { mute.classList.toggle('off', !sound.on); mute.setAttribute('aria-label', sound.on ? 'Turn sound off' : 'Turn sound on'); });
   const hush = () => { sound.mute(); (game || walking && hub)?.tell(`Sound ${sound.on ? 'on' : 'off'}`, '{mute} switches it. The volumes are in ERIS\'s menu, under Settings.', { keep: false, sec: 3 }); };
   addEventListener('keydown', e => { if (binds.is(e.code, 'mute') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input:not([type=range]), textarea')) hush(); }); pad.onPress(a => { if (a === 'mute') hush(); });

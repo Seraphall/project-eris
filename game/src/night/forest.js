@@ -48,7 +48,7 @@ export const forest = {
       onSkin(skin) { world.lantern.color.set(skin.Eyes).lerp(world.sun.color.clone().set('#fff6e4'), .6); },
       // The first glintmole to be won over hands ERIS the prism
       onFriend(a) { if (a.id !== 'glintmole' || light.have || light.prism) return ''; light.have = true; sound.play('prism', { wait: .5 }); return 'It pushed its favourite treasure over to ERIS: a glass prism.'; },
-      uses: ({ me, body, feel, ui, kit, store }) => [
+      uses: (game, { me, body, feel, ui, kit, store } = game) => [
         { text: 'Fit the prism', at: mirror('m2'), r: 3, on: () => !!me.deployed && light.have && !light.stuck('m2'), run() { light.have = false; light.prism = true; sound.play('prism'); feel('love', 3, .6); ui.tell('The prism fits', 'The light splits in two and leaves in both directions, toward the west and the east.', { sec: 9 }); } },
         ...Object.keys(MIRRORS).map(k => ({ text: 'Turn the mirror', at: mirror(k), r: 3, on: () => !!me.deployed && !light.stuck(k) && !(k === 'm2' && light.have), run() { light.click(k); sound.play('mirror', { at: MIRRORS[k] }); } })),
         { text: 'Look at the mirror', at: mirror('m2'), r: 3, on: () => !!me.deployed && !light.prism && light.stuck('m2'), run() { feel('speechless', 2.2, .3); ui.tell('Held fast', 'Glarevine has grown around the post and won\'t let the mirror turn. It lives on lamplight, so it should let go once this grove is dark.', { sec: 9 }); } },
@@ -59,7 +59,7 @@ export const forest = {
         { text: 'Look at the flock', at: works.resting, r: 4.5, tall: 4, on: () => !!me.deployed && !kit.has('emitter') && flock.mode === 'asleep', run() { feel('confused', 2.4, .3); ui.tell('Fast asleep', 'Veilswifts cover the whole eye, so no light gets in. Footsteps don\'t wake them. They only stir for a clear note, held for a long time.', { sec: 9 }); } },
         { text: 'Open the shutter', at: targets.find(t => t.id === 'well'), r: 2.8, on: () => !!me.deployed && !light.open, run() { light.open = true; sound.play('shutter', { at: WELL }); feel('surprised', 2.6, .9); ui.tell('The moonwell is awake', 'It gathers the moonlight into one beam and sends it down to a mirror near the base.', { sec: 9 }); } },
         { text: 'Take the lens', part: 'lens', at: targets.find(t => t.id === 'skyglass'), r: 2.4, on: () => !!me.deployed && !lens, run() { lens = true; kit.gain('lens', 1); sound.play('prism', { at: SKYGLASS }); feel('love', 3, .6); ui.tell('A clear lens', 'It slides out of the sky glass without a scratch. The workbench on the ship can fit it to ERIS\'s scanner.', { sec: 8 }); } },
-        ...listen('niche-door', NICHE, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its tune', 'It sinks into the ground without a sound. Whatever it kept safe was carried away long ago.', { sec: 8 }); } }, { kit, ui, feel, store }),
+        ...listen('niche-door', NICHE, { isOpen: () => works.door, onOpen: () => { works.door = true; ui.tell('The door heard its tune', 'It sinks into the ground without a sound. Whatever it kept safe was carried away long ago.', { sec: 8 }); } }, game),
         ...warmUp(SEEDS, heightAt(SEEDS.x, SEEDS.z), { isAwake: () => works.awake, onWake: () => { works.awake = true; ui.tell('One warm day', 'The seeds take the heat core for a morning, the first they have ever felt. The whole ring is opening, from the middle outward.', { sec: 9 }); } }, { kit, ui, feel, store }),
       ],
       goal({ ui, kit, every, missing }) {

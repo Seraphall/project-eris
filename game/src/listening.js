@@ -1,11 +1,11 @@
-// Doors that listen: a stone niche whose slab only sinks when it hears its own tune. ERIS learns that at the door, and plays it back, once it has the sound emitter. The tunes are in hearing.js.
+// Doors that listen: a stone niche whose slab only sinks when it hears its own tune. ERIS plays it back note by note, once it has the sound emitter. The tunes are in hearing.js.
 // Any planet can have one. Its level needs a solid from nicheSolid() in station/places.js, its machines call buildNiche() and its uses listen().
 import * as T from 'three';
 import ERIS from './eris.js';
 import { smooth } from './level.js';
 import { bake } from './living.js';
 import { sound } from './sound.js';
-import { DOORS, doorKey, lasts, ringing, sing, tuneOf } from './hearing.js';
+import { DOORS, HUM, START, ringing, sing } from './hearing.js';
 
 const { mat, add, group, box } = ERIS;
 // at: { x, z, y, yaw }, facing +z before the turn. inside(g) puts something in the niche. colours: [stone, cap, glyph]
@@ -21,13 +21,12 @@ export function buildNiche(scene, at, [stone, cap, glyph], inside) {
 }
 // Its rings: the one whose note sounds is bright. ring comes from ringing()
 export const shine = (lit, ring, on, t) => lit.forEach((m, i) => { m.emissiveIntensity = ring !== null ? i === ring ? 3.2 : .25 : on ? 2 : .55 + .25 * Math.sin(t * 1.7); });
-// What ERIS can do at the door: listen to its tune, play it back, or find out that it can't yet. The spot to tap is the point its rings are cut around:
-// out is how far that is from the middle of the door, and up how high.
-export function listen(id, at, { isOpen, onOpen, out = .75, up = 1.45 }, { kit, ui, feel, store }) {
-  const spot = { x: at.x + Math.sin(at.yaw) * out, y: at.y + up, z: at.z + Math.cos(at.yaw) * out }, key = doorKey(id), notes = tuneOf(id), hum = wait => { sound.play('tune', { at, notes, wait }); sing(at, DOORS[id].order, wait); };
+// What ERIS can do at the door: listen and play its tune back, see tune-view.js, or find out that it can't yet. The spot to tap is the point its rings are cut around:
+// out is how far that is from the middle of the door, up how high, and wide how big the outer ring is.
+export function listen(id, at, { isOpen, onOpen, out = .75, up = 1.45, wide = .54 }, game) {
+  const { kit, ui, feel, store } = game, spot = { x: at.x + Math.sin(at.yaw) * out, y: at.y + up, z: at.z + Math.cos(at.yaw) * out };
   return [
-    { text: 'Play its tune', only: id, at: spot, r: 3, on: () => kit.has('emitter') && kit.knows(key) && !isOpen(), run() { sound.play('tune', { notes, played: true }); sing(at, DOORS[id].order); sound.play('sink', { at, wait: lasts(notes) + .2 }); feel('happy', 3, 1.6); onOpen(); store(); } },
-    { text: 'Listen to the door', at: spot, r: 3, on: () => kit.has('emitter') && !kit.knows(key) && !isOpen(), run() { hum(.1); kit.learn(key); feel('alert', 2.4, 1.4); ui.tell('The door has a tune', 'Three notes, and a ring lights up for each. ERIS knows them now, and can play them back.', { sec: 7 }); store(); } },
-    { text: 'Try the door', only: `${id}-shut`, at: { ...spot }, r: 3, on: () => !kit.has('emitter') && !isOpen(), run() { sound.play('knock', { at }); hum(.5); feel('confused', 2.6, 1.6); ui.tell('A door that listens', 'There is no handle, only rings cut around a small point. When ERIS taps them they hum three notes, and then it is quiet. It seems to be waiting to hear them back.', { sec: 9 }); } },
+    { text: 'Listen to the door', only: id, at: spot, r: 3, on: () => kit.has('emitter') && !isOpen(), run() { game.playBack({ id, at, spot, wide, done() { sound.play('sink', { at }); feel('happy', 3, .3); onOpen(); store(); } }); } },
+    { text: 'Try the door', only: `${id}-shut`, at: { ...spot }, r: 3, on: () => !kit.has('emitter') && !isOpen(), run() { const order = DOORS[id].order.slice(0, START); sound.play('knock', { at }); sound.play('tune', { at, notes: order.map(i => DOORS[id].rings[i]), beat: HUM, wait: .5 }); sing(at, order, .5, HUM); feel('confused', 2.6, 1.6); ui.tell('A door that listens', 'There is no handle, only rings cut around a small point. When ERIS taps them they hum three notes, and then it is quiet. It seems to be waiting to hear them back.', { sec: 9 }); } },
   ];
 }

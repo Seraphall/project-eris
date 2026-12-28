@@ -76,8 +76,8 @@ export const gorge = {
     return {
       falls, targets, save: () => falls.save(),
       waterAt: (x, z) => z < DZ - 2.6 && Math.abs(x) < 12 && z > -112 ? LAKE.y : full > .2 && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r ? pool.position.y : -99,
-      uses: ({ me, ui, feel, kit, store }) => [
-        ...listen('gorge-door', GATE, { out: .32, up: 1.75, isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its tune', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, { kit, ui, feel, store }),
+      uses: (game, { me, ui, feel, store } = game) => [
+        ...listen('gorge-door', GATE, { out: .32, up: 1.75, wide: .9, isOpen: () => falls.door, onOpen: () => { falls.door = true; ui.tell('The rock heard its tune', 'A whole piece of the hill sinks into the ground. Cold, wet air comes out of the gap.', { sec: 8 }); } }, game),
         ...wheels.map((w, i) => ({ text: 'Turn the wheel', at: w.at, r: 1.9, on: () => !!me.deployed && !falls.open, run() { falls.turn(i); sound.play('gate', { at: w.at }); sound.play('splash', { wait: .5, hard: .7 }); } })),
         { text: 'Open the headgate', only: 'headgate', at: top, r: 2.4, on: () => !!me.deployed && !falls.open, run() { falls.open = true; sound.play('raise', { at: top }); sound.play('healed', { wait: .8 }); feel('love', 6, 1.2); ui.tell('The river has its old bed back', 'All of the lake\'s spare water goes down the middle now, and the walls are dry. Down below, something green has been waiting for this.', { sec: 11 }); store(); } },
       ],
