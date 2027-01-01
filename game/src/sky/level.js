@@ -17,9 +17,9 @@ export const ISLES = {
 };
 export const LOOSE = ['orchard', 'basin', 'harbour'];                      // the islands whose engines have lost their ballast
 const at = (id, x, z) => ({ x: ISLES[id].x + x, z: ISLES[id].z + z, y: ISLES[id].y });
-// The loading floor. x and z are the middle.
+// The loading floor. x and z are the middle. was: the sockets it had before it was made harder, for saves that had filled those.
 export const BOARDS = {
-  orchard: { ...at('orchard', 2.4, -1.2), cols: 5, rows: 5, stones: [[0, 4]], sockets: [[2, 1]], posts: [[4, 1], [4, 4], [0, 2], [1, 3], [3, 2]] },
+  orchard: { ...at('orchard', 2.4, -1.2), cols: 5, rows: 5, stones: [[0, 0], [4, 0]], sockets: [[1, 3], [2, 3]], posts: [[4, 1], [4, 4], [0, 2], [3, 3]], was: [[2, 1]] },
 };
 // The harbour's floor has one stone that is too heavy to push, and a balloon to lift it. The basin only has room where a floor could have been. SITES: the paved places
 export const DOCK = { ...at('harbour', -.6, 2.2), cols: 6, rows: 6, posts: [], start: [4, 5], sockets: [[1, 1]] };

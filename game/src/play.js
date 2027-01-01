@@ -253,7 +253,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   function tip(t) {
     const u = offer(t), why = free() && inReach(t) && !canUse(u) ? TIPS[blocked(t)] : ''; if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
     if (holding() && t === me.lock && !canUse(u)) return u && fits(u) ? 'Move closer' : 'Hands full';
-    if (field?.watching && t === me.target) return field.watching > 1 ? 'Watching' : 'Keep it in sight'; if (why) return why; if (t !== me.lock && t !== me.soft) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
+    const seen = t === me.target && field?.watching(t); if (seen) return seen > 1 ? 'Watching' : 'Keep it in sight'; if (why) return why; if (t !== me.lock && t !== me.soft) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
   // What an animal is for is worked out anew each time it is asked, so two of those are compared by what they do

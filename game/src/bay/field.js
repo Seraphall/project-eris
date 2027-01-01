@@ -88,7 +88,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   const nursed = makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places: where });
 
   // --- Studies: the animals around ERIS show what they do whenever they feel like it. Each of the three lines is a scene in acts/, and it is only written down once the player has seen it.
-  const stage = makeStage(scene, { animals, targets, solids: land.solids, floor, height: land.heightAt, wet, dust, sound: (name, o) => { if (EFFECTS[name]) sound.play(name, o); }, body, busy, sight }), waiting = []; let watching = 0;
+  const stage = makeStage(scene, { animals, targets, solids: land.solids, floor, height: land.heightAt, wet, dust, sound: (name, o) => { if (EFFECTS[name]) sound.play(name, o); }, body, busy, sight }), waiting = []; let acting = [];       // acting: the scenes going on that still have something to note down
   const near = p => Math.hypot(p.x - body.x, p.z - body.z) < Math.max(12, reach[p.id] || 0), canStudy = t => !!t && t.on !== false && STUDIES[t.id] && ui.log.has(t.id) && !bay.studied(t.id) && near(t);
   // sees(target): is it on the screen, with nothing in front of it?
   const inView = q => canStudy(q.a.target) && !ui.state.open && sees(q.a.target);
@@ -99,7 +99,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   }
   function study(dt) {
     stage.update(dt, clock, { look: inView, calm: false, onSeen: (id, i) => { if (ui.log.has(id)) note(id, i); } });
-    const live = stage.on.find(q => !q.trip && !q.moment && q.phase !== 'go' && !q.done && canStudy(q.a.target) && !bay.seen(q.id, q.line)); watching = !live ? 0 : inView(live) ? 2 : 1; if (waiting.length && !ui.telling && !ui.state.open) tell(...waiting.shift());
+    acting = stage.on.filter(q => !q.trip && !q.moment && q.phase !== 'go' && !q.done && canStudy(q.a.target) && !bay.seen(q.id, q.line)); if (waiting.length && !ui.telling && !ui.state.open) tell(...waiting.shift());
   }
 
   const uses = (game, care) => [
@@ -116,7 +116,9 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   ], close = b => Math.hypot(b.at.x - body.x, b.at.z - body.z) < 1.8 && Math.abs(b.at.y - body.y) < 1.8;
 
   return {
-    uses, places, holding: nursed.holding, nursed, shut, wet, where, get partner() { return a; }, stage, get watching() { return watching; }, drop: nursed.drop,
+    uses, places, holding: nursed.holding, nursed, shut, wet, where, get partner() { return a; }, stage,
+    // Is the animal t showing something new right now? 2: and it can be seen, 1: but it is out of sight, 0: no
+    watching(t) { const q = acting.find(q => q.a.target === t); return !q ? 0 : inView(q) ? 2 : 1; }, drop: nursed.drop,
     // Put the patient on the table, when ERIS comes to the bay with it
     hand() { if (!nursed.hand()) return false; store(); return true; },
     // film: a cinematic plays, so nobody is around. busy: the hurt animal that is being treated right now
@@ -136,7 +138,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
         }
       }
       nursed.update(dt, t, game, film, busy);
-      if (up) study(dt); else { stage.stop(); watching = 0; }
+      if (up) study(dt); else { stage.stop(); acting = []; }
     },
   };
 }
