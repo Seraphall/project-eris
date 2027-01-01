@@ -7,7 +7,7 @@ export const MEADOW = {
       for (let i = 0; i < 5; i++) { const k = s.at(1.4 + i * .8, 2.1 + i * .8), from = s.O(b, .1 - i * .13, (i % 2 - .5) * .25, 1.2 * b.size); if (k < 1) s.put('drop', i, s.mix(from, s.M(a, .25), k), { size: 1.5 }); } s.say(1.2, a, .9);
     } },
     { sec: 11, dir: 'wind', play(t, s, a) { const z = s.on(1.4, 10, .9); a.st.sleep = z; if (z > .3) a.still = true; s.blow(s.on(.2, 10.6)); for (let i = 0; i < 6; i++) s.put('drop', i, s.O(a, -.4 + i * .15, (i % 2 - .5) * .3, (1.32 - z * .4) * a.size), { size: (1 + .5 * s.wave(.4, i * .3)) * s.at(1 + i * .3, 2.4 + i * .3) * (1 - s.at(9.8, 10.6)) }); } },
-    { sec: 9, only: a => (a.size || 1) > .8, cast: [{ f: 2.1 }, { f: 1.05, size: .5, young: true }], pad: .55, play(t, s, a, b, c) { for (const [p, f, l] of [[a, 0, 0], [c, 1.15, .05], [b, 2.2, 0]]) { p.f = f; p.s = l; s.path(p, [[.4, f, l], [4.2, f + 2.4, l], [4.9, f + 2.4, l], [8.2, f + 3.9, l + .5]]); } s.look(b, c, s.on(4.2, 5)); s.look(a, c, 0); s.say(4.3, b, .8); c.hr = s.on(4.3, 5.2) * .2; } },
+    { sec: 9, only: a => (a.size || 1) > .8, cast: [{ f: 2.1, grown: true }, { f: 1.05, size: .5, young: true }], pad: .55, play(t, s, a, b, c) { for (const [p, f, l] of [[a, 0, 0], [c, 1.15, .05], [b, 2.2, 0]]) { p.f = f; p.s = l; s.path(p, [[.4, f, l], [4.2, f + 2.4, l], [4.9, f + 2.4, l], [8.2, f + 3.9, l + .5]]); } s.look(b, c, s.on(4.2, 5)); s.look(a, c, 0); s.say(4.3, b, .8); c.hr = s.on(4.3, 5.2) * .2; } },
   ],
   skitter: [
     { sec: 9.5, play(t, s, a) {
