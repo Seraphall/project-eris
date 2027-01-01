@@ -42,7 +42,7 @@ export function buried(eye, t) {
 
 // --- The scanner. Its beam starts at ERIS's hand, so what the camera or even ERIS's eyes can see may still be blocked, and nothing counts as see-through.
 const SOME = .45, TOP = .3, THICK = .12;       // THICK: how far the beam reaches below its middle, so that it doesn't scrape along the edge of a platform
-export const RANGE = 6, LENS = .95;       // in metres: how far the scanner reaches at most, and how high ERIS holds it
+export const RANGE = 3, LENS = .95;       // in metres: how far the scanner reaches at most, and how high ERIS holds it
 // The part of the target that a beam from `lens` can get to: its middle, its top or either side, or null. size: [how wide, how far it goes up from its middle], as for tapping
 export function beamTo(lens, t, [r = SOME, up = TOP] = []) {
   if (buried(lens, t)) return null; const dx = t.x - lens.x, dz = t.z - lens.z, d = Math.hypot(dx, dz) || 1, sx = -dz / d * r * .8, sz = dx / d * r * .8, low = { x: lens.x, y: lens.y - THICK, z: lens.z };
