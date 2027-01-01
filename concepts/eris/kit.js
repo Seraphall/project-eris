@@ -30,7 +30,7 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
   // samples (uSoft is 0), it leaves out whole pixels in a fixed pattern. KEEP in a material's defines turns it off. Almost every pixel on the screen comes
   // through here with nothing to fade, so each part first asks the cheapest question that can rule it out.
   const VEIL = `
-    float solid = 1., dim = 1.;
+    float solid = 1., dim = 1.; bool own = false;       // own: a wall of ERIS's room, seen from inside it
     #ifndef KEEP
     if (uVeilAt.w > 0.) {
       float veil = 0.;
@@ -41,12 +41,13 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
       vec3 f = vW - cameraPosition;
       if (vW.y > uVeilAt.y + .5) { vec3 to = uVeilAt.xyz + vec3(0., .8, 0.) - cameraPosition; float D = length(to), t = dot(f, to) / (D * D); if (t > 0. && t < 1. - .9 / D) { vec3 off = f / t - to, side = normalize(vec3(-to.z, 0., to.x) + 1e-5), up = cross(side, to / D); veil = max(veil, .75 * smoothstep(1., .7, length(vec2(dot(off, side) / .6, dot(off, up) / 1.05)))); } }
       // Where the line of sight enters the room: its wall turns see-through, less so where the line only cuts a corner of the room, and what is further out than the wall is left out.
-      // Where it misses the room, it would see into the rooms next door, so those go dark.
-      if (uRoomLo.w > 0.) { vec3 p = (uRoomLo.xyz - cameraPosition) / f, q = (uRoomHi - cameraPosition) / f, lo = min(p, q), hi = max(p, q); float into = max(lo.x, max(lo.y, lo.z)); float outof = min(hi.x, min(hi.y, hi.z)); vec3 past = max(uRoomLo.xyz - vW, vW - uRoomHi);
-        if (outof <= max(into, 0.)) dim = 1. - .96 * uDark;
-        else if (into > 0. && vW.y > uRoomLo.y + .04 && (into - 1.) * length(f) > -.36) veil = max(veil, into > 1. && max(past.x, max(past.y, past.z)) > .52 ? 1. : .75 * smoothstep(0., .2, (outof - into) * length(f))); }
-      // Right in front of the camera: gone before the camera reaches it
-      if (dot(f, f) < uNear * uNear) veil = max(veil, 1. - smoothstep(.35, 1., length(f) / uNear));
+      // Where it misses the room, it would see into the rooms next door, so those go dark. So does what shows through a wall that the camera is so close to that it cuts into it.
+      if (uRoomLo.w > 0.) { vec3 p = (uRoomLo.xyz - cameraPosition) / f, q = (uRoomHi - cameraPosition) / f, lo = min(p, q), hi = max(p, q); float into = max(lo.x, max(lo.y, lo.z)); float outof = min(hi.x, min(hi.y, hi.z)); vec3 past = max(uRoomLo.xyz - vW, vW - uRoomHi); float beyond = max(past.x, max(past.y, past.z));
+        own = into <= 0. && outof > 0. && beyond > -.2;
+        if (outof <= max(into, 0.) || own && beyond > .05 && outof * length(f) < .35) dim = 1. - .96 * uDark;
+        else if (into > 0. && vW.y > uRoomLo.y + .04 && (into - 1.) * length(f) > -.36) veil = max(veil, into > 1. && beyond > .52 ? 1. : .75 * smoothstep(0., .2, (outof - into) * length(f))); }
+      // Right in front of the camera: gone before the camera reaches it. Not the walls around it, because the next room would show.
+      if (!own && dot(f, f) < uNear * uNear) veil = max(veil, 1. - smoothstep(.35, 1., length(f) / uNear));
       if (veil > 0.) {
       if (veil > .99) discard;
       #ifdef ALPHA_TO_COVERAGE
