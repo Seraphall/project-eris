@@ -97,7 +97,7 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
         a.g.visible = there && d < SEEN; a.mark.visible = there && wild && d < FAR; if (!there) continue;
         if (wild) {
           if (wet(a.place.x, a.place.z) > a.place.y + .05 && a.key === 'turn') { bay.turns.move(); Object.assign(a.place, c.place); a.x = a.place.x; a.z = a.place.z; }
-          Object.assign(a, { x: a.place.x, z: a.place.z }); a.y = a.place.y + (a.fly ? .06 : 0) + (a.prop?.lift || 0); a.mark.position.set(a.x, a.y + a.size * .3 + 1.1 + Math.sin(t * 2.4) * .07, a.z); a.mark.rotation.y = t * 1.6; if (!a.g.visible) continue;
+          Object.assign(a, { x: a.place.x, z: a.place.z }); a.y = a.place.y + (a.prop?.lift || 0); a.mark.position.set(a.x, a.y + a.size * .3 + 1.1 + Math.sin(t * 2.4) * .07, a.z); a.mark.rotation.y = t * 1.6; if (!a.g.visible) continue;
           a.g.position.set(a.x, a.y, a.z); a.g.rotation.set(0, a.turn ?? 1, Math.sin(t * 1.3) * .02); a.lying.pose(t * .4, { laid: 1 }, dt); a.prop?.set(null, dt, t);
           if (!a.met && d < 9 && !ui.telling && !game.me.act) { a.met = true; sound.play(a.id, { at: a }); feel('surprised', 2.2, .2); }
         } else {
