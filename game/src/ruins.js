@@ -91,6 +91,7 @@ export function ruin(parent, look, seed) {
     // A block of level.js. ground: how high the earth stands around it. mark: the sides, as quarter turns, that carry the valley's sign
     block(s, ground, { mark = [], into = parent } = {}) {
       const g = group(into, [s.x, 0, s.z], 'block'), w = s.hx * 2, d = s.hz * 2, low = s.low ?? s.y1, top = x => low + (s.y1 - low) * (x + s.hx) / w, lo = Math.max(s.y0, ground - .12), pale = !!s.climb, band = s.low == null && !pale && s.y1 - s.y0 > 2.2; g.rotation.y = s.yaw;
+      if (s.y0 > ground + .1) add(g, box(w - .1, s.y1 - s.y0 - .2, d - .1, .04), wear(look.wall[2], { rough: .9, rim: look.rim }), [0, (s.y0 + s.y1) / 2 - .1, 0]);       // it hangs in the air, and can be seen from below
       // What shows in the joints
       const inside = look.joint, side = (r, half, len, at) => plate(inside, under(rect(-len / 2 + .05, lo, len / 2 - .05, s.y1), u => at(u) - .07), wallFrame(r, half), { out: -DEEP + .01, deep: .01, worn: 0 });
       side(0, s.hz, w, top); side(PI, s.hz, w, u => top(-u)); side(PI / 2, s.hx, d, () => s.y1); if (s.low == null) side(-PI / 2, s.hx, d, () => low);

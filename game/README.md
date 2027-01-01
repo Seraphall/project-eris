@@ -688,7 +688,7 @@ Nothing in the game may settle whether there is an operator, or lean either way.
 - `src/acts/`: what animals can be seen doing. One file for the scenes of each planet, `cue.js` what a scene can ask for, `props.js` the small things in them, `moments.js` what an animal that never becomes a friend does when ERIS greets or calls it, `route.js` the way from one place to another on foot, and `stage.js`, which finds a place, borrows the animals, plays the scene and gives them back
 - `src/world.js`: ground, ruins, plants and fireflies
 - `src/living.js`: plant models, and the shader that dries plants and ground or brings them back
-- `src/ruins.js`: close-up stonework for ancient ruins: fitted stones, paving, writing, leaning pillars and creepers. So far only the climbing ruins in Sedgemere use it
+- `src/ruins.js`: close-up stonework for ancient ruins: fitted stones, paving, writing, pillars, rings, house fronts and creepers. Each world has its own colours, letters and sign at the top of the file
 - `src/waterworks.js`: channels, gates, pumps, turbine, ponds and the base
 - `src/life.js`: the animals and how they behave
 - `src/station/`: the field station. `rules.js` is what grows, who finds what and what upgrades need, and `places.js` where the buildings at a base stand (both without rendering), `models.js` the buildings and the workshop and `panel.js` their screens
