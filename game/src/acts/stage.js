@@ -250,7 +250,7 @@ export function makeStage(scene, { animals, targets, solids, floor, height, wet,
   const lines = id => { let d = decks.get(id); if (!d?.length) { d = [0, 1, 2]; for (let i = 2; i; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } decks.set(id, d); } return d; };
   function some() {
     idle.length = 0; for (const a of animals) if (ACTS[a.id] && !(a.rested > clock) && Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z) < (WIDE[a.id] || NEAR) && ready(a) && a !== party?.a && sight(a.target)) idle.push(a); if (!idle.length) return true;
-    const a = pick(idle), deck = lines(a.id), all = [...deck, ...[0, 1, 2].filter(i => !deck.includes(i))], n = a.turn || 0, q = start(a, [all[n]], true); a.turn = q || n > 1 ? 0 : n + 1; if (q) { const i = deck.indexOf(q.line); if (i >= 0) deck.splice(i, 1); return true; } if (n > 1) a.rested = clock + 3; return false;
+    const a = pick(idle), deck = lines(a.id), all = [...deck, ...[0, 1, 2].filter(i => !deck.includes(i))], n = a.nextLine || 0, q = start(a, [all[n]], true); a.nextLine = q || n > 1 ? 0 : n + 1; if (q) { const i = deck.indexOf(q.line); if (i >= 0) deck.splice(i, 1); return true; } if (n > 1) a.rested = clock + 3; return false;
   }
   return {
     on, start, ready, step, drop, site, floor, height, can, visit, of: t => animals.find(a => a.target === t),
