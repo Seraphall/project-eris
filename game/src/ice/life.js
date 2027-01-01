@@ -116,7 +116,7 @@ export function buildLife(scene, heat, plants) {
         } else if (a.id === 'pipfox') {
           if (a.call) { a.dive = 0; come(a, 1.6, dt); }
           else {
-            if (!a.friend && d < (noise > 3 ? 6 : 2.6) && noise > .3) { a.scare = 1.2; pick(a, a.x + dx / d * 6, a.z + dz / d * 6, 0, 3, .4, dry); } a.scare = Math.max(0, (a.scare || 0) - dt);
+            if (!a.friend && d < (noise > 3 ? 6 : 1.5) && noise > .3) { a.scare = 1.2; pick(a, a.x + dx / d * 6, a.z + dz / d * 6, 0, 3, .4, dry); } a.scare = Math.max(0, (a.scare || 0) - dt);
             if (a.dive > 0) { a.dive += dt / .85; a.x += Math.sin(a.yaw) * dt * 1.1; a.z += Math.cos(a.yaw) * dt * 1.1; if (a.dive >= 1) { a.dive = 0; a.wait = 2 + Math.random() * 3; if (snowy(a.x, a.z)) life.onDive?.(a); } }
             else { if (a.wait < 0) { a.wait = 4 + Math.random() * 6; if (!a.scare && Math.random() < .45 && free(a.x + Math.sin(a.yaw), a.z + Math.cos(a.yaw), .3)) a.dive = .001; else pick(a, a.home.x, a.home.z, 0, 6, .4, dry); } const left = walk(a, a.scare ? 4.2 : 1, dt, a.scare ? 8 : 4); a.down = left < .4 && Math.sin(T0 * .9) > .2; }
           }

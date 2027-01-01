@@ -59,7 +59,8 @@ test('a platform blocks the beam to what stands on it, until ERIS is up there to
   const ledge = { type: 'box', kind: 'block', grab: true, x: 0, z: 0, yaw: 0, hx: 1.2, hz: 1.2, y0: -1, y1: 3 }, top = { id: 'top', x: 0, y: 3.6, z: 0 }; flat(ledge);
   assert.ok(!clearTo({ x: 0, y: .95, z: 3 }, top)); assert.ok(clearTo({ x: 0, y: 3.95, z: 1 }, top));
 });
-test('the scanner reaches three metres at most, and height counts too', () => {
-  const lens = { x: 0, y: 1, z: 0 }, big = [2, 1, 1]; assert.ok(inRange(lens, { x: 4.9, y: 1, z: 0 }, big, 16)); assert.ok(!inRange(lens, { x: 5.1, y: 1, z: 0 }, big, 16));
-  assert.ok(inRange(lens, { x: 3.4, y: 1, z: 0 })); assert.ok(!inRange(lens, { x: 3.5, y: 1, z: 0 })); assert.ok(!inRange(lens, { x: 2, y: 4.2, z: 0 }));
+test('the scanner reaches a metre and a half, and that much further straight up', () => {
+  const lens = { x: 0, y: 1, z: 0 }, big = [2, 1, 1]; assert.ok(inRange(lens, { x: 3.4, y: 1, z: 0 }, big, 16)); assert.ok(!inRange(lens, { x: 3.6, y: 1, z: 0 }, big, 16));
+  assert.ok(inRange(lens, { x: 1.9, y: 1, z: 0 })); assert.ok(!inRange(lens, { x: 2, y: 1, z: 0 }));
+  assert.ok(inRange(lens, { x: 0, y: 4.2, z: 0 })); assert.ok(!inRange(lens, { x: 0, y: 4.5, z: 0 })); assert.ok(!inRange(lens, { x: 1.9, y: 3.3, z: 0 }));
 });
