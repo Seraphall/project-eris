@@ -12,8 +12,8 @@ import { BULBS } from './danger/thin.js';
 import { uncut } from './nature/worlds.js';
 import { MEADOW, ruin } from './ruins.js';
 
-const { mat, shader, add, group, loft, box, cyl } = ERIS;
-const C = { ground: ['#a7c479', '#b9d089', '#93b468'], sand: '#dccf9c', leaf: '#4f9150', stone: '#5d6b69', cap: '#93a39c', glyph: '#35d9b0', rock: '#8fa08a' };
+const { mat, shader, add, group } = ERIS;
+const C = { ground: ['#a7c479', '#b9d089', '#93b468'], sand: '#dccf9c', leaf: '#4f9150', rock: '#8fa08a' };
 export function buildWorld(scene) {
   const daylight = buildDaylight(scene), rnd = random(5); let tint;
 
@@ -38,44 +38,16 @@ export function buildWorld(scene) {
 
   // --- Ruins
   const ruins = group(scene, [0, 0, 0], 'ruins');
-  const stone = mat(C.stone, { rough: .9, rim: .15 }), cap = mat(C.cap, { rough: .9, rim: .15 }), glyph = mat(C.glyph, { glow: 1.1 });
   const court = ruin(ruins, MEADOW, 77), atCourt = s => Math.hypot(s.x - COURT.x, s.z - COURT.z) < COURT.r + 2, blocks = solids.filter(s => s.kind === 'block' && atCourt(s));
-  for (const s of solids) {
-    const h = s.y1 - s.y0;
-    if (s.kind === 'block' && atCourt(s)) court.block(s, COURT.y, { mark: s === blocks.at(-1) ? [2, 3] : [] });
-    else if (s.kind === 'pylon' && atCourt(s)) court.pillar(s, heightAt(s.x, s.z));
-    else if (s.kind === 'block') {
-      const g = group(ruins, [s.x, 0, s.z], 'block'), w = s.hx * 2, d = s.hz * 2; g.rotation.y = s.yaw;
-      if (s.low != null) {
-        const [a, b, q] = [s.low, s.y1, s.y0], X = s.hx, Z = s.hz, geo = new T.BufferGeometry(), v = [];
-        const quad = (p, i, j, k) => v.push(...p, ...i, ...j, ...p, ...j, ...k), slab = (t, lo, z) => { quad([-X, a - lo, z], [X, b - lo, z], [X, b, z], [-X, a, z]); quad([X, b - lo, -z], [-X, a - lo, -z], [-X, a, -z], [X, b, -z]); };
-        quad([-X, a, Z], [X, b, Z], [X, b, -Z], [-X, a, -Z]); slab(0, .12, Z); geo.setAttribute('position', new T.Float32BufferAttribute(v, 3)); geo.computeVertexNormals(); add(g, geo, cap);
-        const body = new T.BufferGeometry(), u = v.length; quad([-X, q, Z], [X, q, Z], [X, b - .12, Z], [-X, a - .12, Z]); quad([X, q, -Z], [-X, q, -Z], [-X, a - .12, -Z], [X, b - .12, -Z]); quad([-X, q, -Z], [-X, q, Z], [-X, a, Z], [-X, a, -Z]);
-        body.setAttribute('position', new T.Float32BufferAttribute(v.slice(u), 3)); body.computeVertexNormals(); add(g, body, stone); continue;
-      }
-      add(g, box(w - .08, h - .14, d - .08, .05), stone, [0, s.y0 + (h - .14) / 2, 0]); add(g, box(w, .16, d, .035), cap, [0, s.y1 - .08, 0]);
-      if (h > 2.2) for (const [x, z, r, len] of [[0, s.hz - .03, 0, w], [0, -s.hz + .03, Math.PI, w], [s.hx - .03, 0, Math.PI / 2, d], [-s.hx + .03, 0, -Math.PI / 2, d]]) {
-        const n = Math.max(1, Math.round(len / 1.3)), f = group(g, [x, s.y1 - .62, z]); f.rotation.y = r;
-        for (let i = 0; i < n; i++) if (hash(s.x + i * 7, z + x) > .3) { const u = (i - (n - 1) / 2) * 1.1; add(f, box(.34, .1, .05, .01), glyph, [u, 0, 0]); add(f, box(.1, .34, .05, .01), glyph, [u + (i % 2 ? .12 : -.12), -.28, 0]); }
-      }
-    } else if (s.kind === 'pylon') {
-      const g = group(ruins, [s.x, s.y0, s.z], 'pylon'), w = s.r * 1.75; g.rotation.set(s.lean, -s.lean * 9, s.lean * .5);
-      add(g, loft([[0, w, w, w * .2], [h * .72, w * .74, w * .74, w * .16], [h, w * .5, w * .32, .05, w * .12]]), stone, [0, 0, 0], [-Math.PI / 2, 0, 0]);
-      for (let i = 0; i < 5; i++) for (const q of [-1, 1]) add(g, box(w * (.34 - i * .04), h * .05, .06, .01), glyph, [0, h * (.24 + i * .1), q * (w * (.5 - (.24 + i * .1) * .18))]);
-    }
-  }
-  {   // around the court: flagstones, rubble, and what grows over it
-    const under = (x, z, pad) => blocks.some(s => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z; return Math.abs(dx * c - dz * n) < s.hx + pad && Math.abs(dx * n + dz * c) < s.hz + pad; }), r = random(78);
-    const bare = (x, z) => Math.abs(heightAt(x, z) - COURT.y) < .25 && nearChannel(x, z)[0] > 1.2 && offStation(BASE, x, z) && STONES.every(s => Math.hypot(x - s.x, z - s.z) > 1) && Math.hypot(x - dome.x, z - dome.z) > 3.2;
-    court.court(COURT.x, COURT.z, .6, COURT.r + 1.6, heightAt, (x, z) => bare(x, z) && !under(x, z, -.25));
-    const [terrace, , ...rest] = blocks, tall = rest.filter(s => s.y1 - s.y0 > 2.8);
-    for (const [s, q, at, len] of [[terrace, 0, -1.9, 1.7], [terrace, 0, -1.5, 1], [terrace, 1, 1.5, 1.5], [terrace, 2, -2.1, 1.4], ...tall.flatMap(s => [0, 1, 2, 3].filter(() => r() < .5).map(q => [s, q, (r() - .5) * (s.hx * 2 - .5), .7 + r() * 1.5]))]) court.vine(s, q, at, len);
-    for (let i = 0; i < 260; i++) { const a = r() * 6.283, d = 1 + r() * (COURT.r + .6), x = COURT.x + Math.cos(a) * d, z = COURT.z + Math.sin(a) * d; if (!under(x, z, .03) && bare(x, z)) { court.tuft(x, heightAt(x, z), z, under(x, z, .5) ? 1.5 : .8); if (i % 9 === 0 && under(x, z, .9) && !under(x, z, .25)) court.rubble(x, heightAt(x, z), z, .18 + r() * .2); } }
-    court.plants(scene);
-  }
+  for (const s of blocks) court.block(s, COURT.y, { mark: s === blocks.at(-1) ? [2, 3] : [] });
+  const wild = ruin(ruins, MEADOW, 79); for (const s of solids) if (s.kind === 'pylon') (atCourt(s) ? court : wild).pillar(s, heightAt(s.x, s.z));
+  const [terrace, , ...rest] = blocks; court.grounds(scene, COURT, blocks, {
+    r: COURT.r, heightAt, seed: 78, draped: rest.filter(s => s.y1 - s.y0 > 2.8), hang: [[terrace, 0, -1.9, 1.7], [terrace, 0, -1.5, 1], [terrace, 1, 1.5, 1.5], [terrace, 2, -2.1, 1.4]],
+    ok: (x, z) => Math.abs(heightAt(x, z) - COURT.y) < .25 && nearChannel(x, z)[0] > 1.2 && offStation(BASE, x, z) && STONES.every(s => Math.hypot(x - s.x, z - s.z) > 1) && Math.hypot(x - dome.x, z - dome.z) > 3.2,
+  });
   {   // broken ring near the northern hills
     const g = group(ruins, [-27, heightAt(-27, -27) - 1, -27], 'ring'); g.rotation.set(.1, .7, .12);
-    for (let i = 0; i < 10; i++) { if (i === 7) continue; const k = i / 10 * Math.PI * 1.3 - .1, s = group(g, [Math.cos(k) * 6.5, Math.sin(k) * 6.5, 0]); s.rotation.z = k; add(s, box(1.2, 2.4, 1.3, .12), stone); add(s, box(.06, 1.4, .34, .01), glyph, [-.6, 0, 0]); }
+    for (let i = 0; i < 10; i++) { if (i === 7) continue; const k = i / 10 * Math.PI * 1.3 - .1, s = group(g, [Math.cos(k) * 6.5, Math.sin(k) * 6.5, 0]); s.rotation.z = k; wild.voussoir(s, 1.2, 2.4, 1.3, i); }
   }
   bake(ruins);
 

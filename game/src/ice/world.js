@@ -5,12 +5,13 @@ import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { WATER, waterUniforms } from '../waterlook.js';
-import { BASE, EMBERS, ENGINE, ICE, LAKE, RUIN, VALLEYS, heightAt, open, solids, terrain, windOf } from './level.js';
-import { offBay } from '../station/places.js';
+import { BASE, EMBERS, ENGINE, ICE, LAKE, RUIN, TOWER, VALLEYS, heightAt, open, solids, terrain, windOf } from './level.js';
+import { offBay, offStation } from '../station/places.js';
 import { offLocks } from '../areas/locks.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
+import { ICE as LOOK, ruin } from '../ruins.js';
 import { CRYSTAL, PLANTS, WARM, frosted, tuft, warmAt, warmUniforms } from './flora.js';
 
 const { mat, shader, add, group, box } = ERIS, IDS = Object.keys(VALLEYS);
@@ -59,17 +60,11 @@ export function buildWorld(scene) {
        }`, { ...warmUniforms, ...waterUniforms, uTint: tint, uFeet: feet, f: { value: scene.fog.color }, thaw, wake, ...fog }), [LAKE.x, ICE + .012, LAKE.z]); q.renderOrder = 1; q.receiveShadow = false; scene.userData.lake = q; }
 
   // --- Ruins and old walls
-  const ruins = group(scene, [0, 0, 0], 'ruins'), stone = mat('#5f6978', { rough: .9, rim: .25 }), cap = mat('#aab4c2', { rough: .9, rim: .25 }), glyph = mat('#8fe6ff', { glow: 1 }), cut = mat('#2c333d', { rough: 1, rim: 0 }), white = mat('#f2f7ff', { rough: .9, rim: .25 });
-  for (const s of solids) if (s.kind === 'block' || s.kind === 'lee') {
-    const g = group(ruins, [s.x, 0, s.z]), w = s.hx * 2, d = s.hz * 2, h = s.y1 - s.y0; g.rotation.y = s.yaw; add(g, box(w - .08, h - .14, d - .08, .05), s.climb ? cap : stone, [0, s.y0 + (h - .14) / 2, 0]); add(g, box(w, .16, d, .035), s.climb ? stone : cap, [0, s.y1 - .08, 0]);
-    if (s.kind === 'lee') { add(g, box(w - .1, .14, d - .1, .06), white, [0, s.y1 + .05, 0]); for (let i = 0; i < Math.round(w / 1.2); i++) add(g, new T.TorusGeometry(.17, .02, 4, 6), glyph, [(i + .5) / Math.round(w / 1.2) * w - w / 2, s.y1 - .7, d / 2 - .02]); continue; }
-    for (let q = 0; q < 4; q++) {
-      const a = q * Math.PI / 2, side = (u, y, out) => [Math.sin(a) * (w / 2 - out) + Math.cos(a) * u, y, Math.cos(a) * (w / 2 - out) - Math.sin(a) * u];
-      if (s.climb) {       // rows of notches: the sign of a wall that grips can hold
-        const across = Math.round((w - .5) / .62), up = Math.floor((h - .7) / .5); for (let i = 0; i <= across; i++) for (let j = 0; j < up; j++) add(g, new T.BoxGeometry(.26, .1, .05), cut, side((i / across - .5) * (w - .7) + (j % 2 ? .1 : -.1), s.y1 - .5 - j * .5, .035), [0, a, 0]); for (const e of [-1, 1]) add(g, box(.05, h - 1, .03, .005), glyph, side(e * (w / 2 - .14), s.y0 + h / 2, .03), [0, a, 0]);
-      } else if (h > 1.6) for (const u of w > 3 ? [-1.2, 0, 1.2] : [0]) for (let i = 0; i < 3; i++) add(g, box(.5, .035, .03, .005), glyph, side(u, s.y1 - .75, .03), [0, a, i * Math.PI / 3]);       // a flake with six points
-    }
-  }
+  const ruins = group(scene, [0, 0, 0], 'ruins'), white = mat('#f2f7ff', { rough: .9, rim: .25 }), old = ruin(ruins, { ...LOOK, floor: (c, o) => frosted(c, o), leafy: c => frosted(c, { rough: .9, rim: .1, double: true }) }, 61), steps = solids.filter(s => s.kind === 'block' && !s.climb), tower = solids.filter(s => s.kind === 'block' && s.climb), high = Math.max(...steps.map(s => s.y1));
+  for (const s of steps) old.block(s, RUIN.y, { mark: s.y1 === high ? [0, 1, 2, 3] : [] }); for (const s of tower) old.block(s, TOWER.y);
+  for (const s of solids) if (s.kind === 'lee') add(old.block(s, s.y0 + .8), box(s.hx * 2 - .1, .14, s.hz * 2 - .1, .06), white, [0, s.y1 + .05, 0]);
+  const near = at => (x, z) => Math.abs(heightAt(x, z) - at.y) < .25 && offStation(BASE, x, z);
+  old.grounds(scene, RUIN, steps, { r: RUIN.r, heightAt, seed: 62, ok: near(RUIN), draped: steps.filter(s => s.y1 === high), tufts: 150 }); old.grounds(scene, TOWER, tower, { r: TOWER.r - 1, heightAt, seed: 63, ok: near(TOWER), tufts: 70 });
   bake(ruins);
 
   // --- Plants and rocks, drawn as instances

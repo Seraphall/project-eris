@@ -14,6 +14,7 @@ import { PLANTS, soaked, water } from './flora.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
+import { CITY, ruin } from '../ruins.js';
 
 const { mat, shader, add, group, box, cyl } = ERIS;
 // [while the sea still comes in, once it has stopped]
@@ -59,14 +60,17 @@ export function buildWorld(scene) {
   const deep = buildDeep(scene, { colours: ['#2f938f', '#0a2c40'], see: 34, surface: seaAt });
 
   // --- Houses. Stacked storeys with rows of windows, some with their top gone. A few still have a light on.
-  const still = group(scene, [0, 0, 0], 'houses'), WALLS = ['#d9cdb4', '#cbbfa8', '#c9b7a2', '#bfc3b2'], wall = i => soaked(WALLS[i % 4], { rough: .92, rim: .12, pulse: true }, { stain: 1 }), roof = soaked('#b8674c', { rough: .85, rim: .15 }, { stain: .8 }), trim = soaked('#efe6d0', { rough: .9, rim: .15 }, { stain: .8 }), hole = mat('#22363b', { rough: 1, rim: 0 }), lampM = mat('#ffd08a', { glow: 1, id: 'city-windows' });
+  const still = group(scene, [0, 0, 0], 'houses'), WALLS = ['#d9cdb4', '#cbbfa8', '#c9b7a2', '#bfc3b2'], wall = i => soaked(WALLS[i % 4], { rough: .92, rim: .12, pulse: true }, { stain: 1 }), roof = soaked('#b8674c', { rough: .85, rim: .15 }, { stain: .8 }), tiles = soaked('#a95c43', { rough: .85, rim: .15 }, { stain: .8 }), trim = soaked('#efe6d0', { rough: .9, rim: .15 }, { stain: .8 }), hole = mat('#22363b', { rough: 1, rim: 0 }), lampM = mat('#ffd08a', { glow: 1, id: 'city-windows' });
+  const old = ruin(still, { ...CITY, wear: (c, o) => soaked(c, o, { stain: .8 }) }, 81);
   HOUSES.forEach((h, n) => {
+    const floors = [], holes = [];
     const g = group(still, [h.x, 0, h.z]), w = h.hx * 2, d = h.hz * 2; g.rotation.y = h.yaw; let y = h.ground - .8, i = 0; const top = h.y1;
-    while (y < top - .4) { const tall = Math.min(2.5, top - y), in_ = i * .1; add(g, box(w - in_, tall, d - in_, .05), wall(n), [0, y + tall / 2, 0]); add(g, box(w - in_ + .16, .14, d - in_ + .16, .03), trim, [0, y + tall - .02, 0]); if (tall > 1.7) for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2, wide = q % 2 ? d : w, out = (q % 2 ? w : d) / 2 - in_ / 2, cnt = Math.max(1, Math.round(wide / 1.25)); for (let k = 0; k < cnt; k++) { const u = (k - (cnt - 1) / 2) * 1.05, lit = hash(n * 7 + k, i * 3 + q) > .87 && y + 1 > .6; add(g, box(.5, .95, .06, .01), lit ? lampM : hole, [Math.sin(a) * (out + .005) + Math.cos(a) * u, y + 1.15, Math.cos(a) * (out + .005) - Math.sin(a) * u], [0, a, 0]); add(g, box(.62, .08, .16, .01), trim, [Math.sin(a) * (out + .05) + Math.cos(a) * u, y + .62, Math.cos(a) * (out + .05) - Math.sin(a) * u], [0, a, 0]); } } y += tall; i++; }
-    if (h.whole > .42) { const r = Math.hypot(w, d) / 2 + .06, m = add(g, new T.ConeGeometry(r, 1 + h.whole, 4, 1).rotateY(Math.PI / 4).scale(w / (r * 1.32), 1, d / (r * 1.32)), roof, [0, top + .5 + h.whole / 2, 0]); m.castShadow = true; } else for (let k = 0; k < 4; k++) add(g, box(.5 + hash(n, k) * .6, .5 + hash(k, n) * .9, .4, .06), wall(n), [(k % 2 ? 1 : -1) * w * .32, top + .15, (k > 1 ? 1 : -1) * d * .36], [0, k, 0]);
+    while (y < top - .4) { const tall = Math.min(2.5, top - y), in_ = i * .1; floors.push([y, tall, w - in_, d - in_]); add(g, box(w - in_, tall, d - in_, .05), wall(n), [0, y + tall / 2, 0]); add(g, box(w - in_ + .16, .14, d - in_ + .16, .03), trim, [0, y + tall - .02, 0]); if (tall > 1.7) for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2, wide = q % 2 ? d : w, out = (q % 2 ? w : d) / 2 - in_ / 2, cnt = Math.max(1, Math.round(wide / 1.25)); for (let k = 0; k < cnt; k++) { const u = (k - (cnt - 1) / 2) * 1.05, lit = hash(n * 7 + k, i * 3 + q) > .87 && y + 1 > .6; holes.push([i, q, u, y + 1.65]); add(g, box(.5, .95, .06, .01), lit ? lampM : hole, [Math.sin(a) * (out + .005) + Math.cos(a) * u, y + 1.15, Math.cos(a) * (out + .005) - Math.sin(a) * u], [0, a, 0]); add(g, box(.62, .08, .16, .01), trim, [Math.sin(a) * (out + .05) + Math.cos(a) * u, y + .62, Math.cos(a) * (out + .05) - Math.sin(a) * u], [0, a, 0]); } } y += tall; i++; }
+    old.front(g, floors, holes);
+    if (h.whole > .42) { const r = Math.hypot(w, d) / 2 + .06, tall = 1 + h.whole, N = 5; for (let k = 0; k < N; k++) add(g, new T.CylinderGeometry(r * (1 - (k + 1) / N) * 1.03 + .01, r * (1 - k / N) * 1.03, tall / N + .05, 4, 1).rotateY(Math.PI / 4).scale(w / (r * 1.32), 1, d / (r * 1.32)), k % 2 ? tiles : roof, [0, top + tall * (k + .5) / N, 0]); }       // rows of tiles else for (let k = 0; k < 4; k++) add(g, box(.5 + hash(n, k) * .6, .5 + hash(k, n) * .9, .4, .06), wall(n), [(k % 2 ? 1 : -1) * w * .32, top + .15, (k > 1 ? 1 : -1) * d * .36], [0, k, 0]);
   });
-  for (const s of solids) if (s.kind === 'column') { add(still, cyl(.36, .46, s.y1 - s.y0, 9), trim, [s.x, (s.y0 + s.y1) / 2, s.z]); add(still, box(1.1, .34, 1.1, .06), trim, [s.x, s.y1 - .1, s.z]); }
-  for (let z = -11; z > -29; z -= .9) add(still, box(6.4, .3, .8, .03), trim, [0, heightAt(0, z) - .06, z]);       // the long stair
+  for (const s of solids) if (s.kind === 'column') old.column(s.x, s.z, .46, s.y0, s.y1);
+  for (let z = -11; z > -29; z -= .9) for (const [x, w] of hash(z, 3) > .5 ? [[-1.9, 2.58], [1.32, 3.78]] : [[-1.32, 3.78], [1.9, 2.58]]) add(still, box(w, .3, .8, .04), trim, [x, heightAt(0, z) - .06, z]);       // the long stair
   bake(still);
 
   // --- Plants and rocks, drawn as instances

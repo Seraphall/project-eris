@@ -6,9 +6,10 @@ import { bake, condense, merge } from '../living.js';
 import { podModel } from '../pod.js';
 import { buildNiche } from '../listening.js';
 import { curve, ink, line, lit, onStone, stele, words } from '../hollow/view.js';
-import { BARGE, BASE, BRIDGE, CHAIN, CRADLES, DOOR, EAR, GATE, GAUGE, ICE, LEDGE, LINES, MOUTH, PILLAR, RING, STELE, TOWER, WALL, WEIGHT, WELL, WHEELS, barge, by, dome, door, heightAt, lump, sea, setBarge, setWeight } from './level.js';
+import { BARGE, BASE, BRIDGE, CHAIN, CRADLES, DOOR, EAR, GATE, GAUGE, ICE, LEDGE, LINES, MOUTH, PILLAR, RING, STELE, TOWER, solids, WALL, WEIGHT, WELL, WHEELS, barge, by, dome, door, heightAt, lump, sea, setBarge, setWeight } from './level.js';
 import { LEVELS, PULL, SLUICES } from './tide.js';
 import { soaked } from './flora.js';
+import { CITY, ruin } from '../ruins.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, OPEN = '#ffd08a', SHUT = '#4fd0c0';
 const stone = () => soaked('#7f8c88', { rough: .9, rim: .2, pulse: true }, { stain: .8 }), cap = () => soaked('#c4c6b8', { rough: .9, rim: .2, pulse: true }, { stain: .8 }), bronze = () => soaked('#b98a4e', { rough: .45, metal: .35, rim: .3 }, { stain: .5 }), dark = () => mat('#26363b', { rough: 1, rim: 0 }), wood = () => soaked('#8a6a4e', { rough: .9, rim: .2 }), shellM = () => mat('#dfe5ee', { rough: .4, metal: .1, rim: .3 });
@@ -67,7 +68,7 @@ export const MACHINES = {
 export function buildWorks(scene, tide, well, found_) {
   const found = [], still = group(scene, [0, 0, 0], 'masonry'), seen = (id, p, up, o) => { const t = { id, x: p.x, y: p.y + up, z: p.z, ...o }; found.push(t); return t; }, put = (p, name, turn = p.yaw || 0) => { const g = group(scene, [p.x, p.y, p.z], name); g.rotation.y = turn; return g; };
   // --- The tower with the third sluice on its roof
-  { const g = group(still, [TOWER.x, 0, TOWER.z]), w = TOWER.w; g.rotation.y = TOWER.yaw; for (let y = TOWER.y - 1, i = 0; y < TOWER.top - .1; y += 1.35, i++) { const t = Math.min(1.35, TOWER.top - y); add(g, box(w - .06 * (i % 2), t - .03, w - .06 * (i % 2), .05), i % 2 ? cap() : stone(), [0, y + t / 2, 0]); } add(g, box(w + .1, .18, w + .1, .04), cap(), [0, TOWER.top - .09, 0]); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(g, cyl(.1, .13, 2.9, 6), bronze(), [x * (w / 2 - .22), TOWER.top + 1.4, z * (w / 2 - .22)]); add(g, new T.ConeGeometry(w * .78, 1.5, 4, 1).rotateY(PI / 4), soaked('#b8674c', { rough: .85, rim: .15 }), [0, TOWER.top + 3.5, 0]); add(g, cyl(.16, .42, .5, 10, true), mat('#b98a4e', { rough: .45, metal: .35, rim: .3, double: true }), [0, TOWER.top + 2.55, 0]); }
+  { const g = group(still, [TOWER.x, 0, TOWER.z]), w = TOWER.w; g.rotation.y = TOWER.yaw; ruin(still, { ...CITY, wear: (c, o) => soaked(c, { ...o, pulse: true }, { stain: .8 }) }, 82).block(solids.find(q => q.kind === 'tower'), TOWER.y - .9); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(g, cyl(.1, .13, 2.9, 6), bronze(), [x * (w / 2 - .22), TOWER.top + 1.4, z * (w / 2 - .22)]); add(g, new T.ConeGeometry(w * .78, 1.5, 4, 1).rotateY(PI / 4), soaked('#b8674c', { rough: .85, rim: .15 }), [0, TOWER.top + 3.5, 0]); add(g, cyl(.16, .42, .5, 10, true), mat('#b98a4e', { rough: .45, metal: .35, rim: .3, double: true }), [0, TOWER.top + 2.55, 0]); }
   const sluices = Object.fromEntries(SLUICES.map(id => { const m = glow('sluice-' + id), g = put(WHEELS[id], 'sluice'), parts = sluiceModel(g, m); condense(g); return [id, { m, ...parts, a: 0, k: tide.open[id] ? 1 : 0, target: seen('sluice', WHEELS[id], 1.1, { key: id }) }]; }));
   const bm = glow('barge', SHUT), bg = group(scene, [BARGE.x, 0, BARGE.z], 'barge'); bg.rotation.y = BARGE.yaw; bargeModel(bg, bm); bake(bg); const skiff = seen('skiff', { ...BARGE }, 0);
   // --- The causeway to the tower

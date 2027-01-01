@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from '../level.js';
 import { bake, col, merge } from '../living.js';
 import { buildSleepers } from '../sleepers.js';
 import { buildNiche } from '../listening.js';
-import { notched } from '../areas/view.js';
+import { FOREST, ruin } from '../ruins.js';
 import { beastOf } from '../nature/beasts.js';
 import { podModel } from '../pod.js';
 import { BASE, COURT, DEN, EYES, FOLLY, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, ROOST, SKYGLASS, SLIDERS, TOP, WELL, atLever, dome, heightAt, plate, setFolly, setSlider, slideAt, SEEDS } from './level.js';
@@ -60,8 +60,8 @@ function standModel(g) {
 }
 // The tower that folds: three floors, each one a little narrower, and a lever on the roof. Returns drop(y), which puts the roof at a height, and the lever.
 function follyModel(scene) {
-  const dark = mat('#1c2233', { rough: 1, rim: 0 }), m = { stone: stone(), cap: cap(), dark, glyph: glyph() }, each = FOLLY.tall / 3, g = group(scene, [FOLLY.x, 0, FOLLY.z], 'folly'); g.rotation.y = FOLLY.yaw;
-  const floors = [0, 1, 2].map(i => { const f = group(g), top = FOLLY.y + each * (i + 1), h = FOLLY.half - i * .05; notched(f, { x: 0, z: 0, yaw: 0, hx: h, hz: h, y0: top - each - (i ? .25 : .6), y1: top, grab: true }, m); bake(f); return { f, top }; });
+  const old = ruin(scene, FOREST, 43), each = FOLLY.tall / 3, g = group(scene, [FOLLY.x, 0, FOLLY.z], 'folly'); g.rotation.y = FOLLY.yaw;
+  const floors = [0, 1, 2].map(i => { const f = group(g), top = FOLLY.y + each * (i + 1), h = FOLLY.half - i * .05; old.block({ x: 0, z: 0, yaw: 0, hx: h, hz: h, y0: top - each - (i ? .25 : .6), y1: top, climb: true }, -99, { into: f }); bake(f); return { f, top }; });
   const at = atLever(), box0 = group(scene, [at.x, 0, at.z], 'lever'); box0.rotation.y = FOLLY.yaw + .785; add(box0, box(.42, .3, .34, .04), stone(), [0, .13, 0]); add(box0, box(.3, .05, .22, .01), glyph(), [0, .29, 0]); const arm = group(box0, [0, .26, 0]); add(arm, cyl(.035, .045, .62, 6), bronze(), [0, .31, 0]); add(arm, new T.IcosahedronGeometry(.085, 0), glyph(), [0, .64, 0]);
   return { arm, drop(y) { floors.forEach(({ f, top }, i) => { f.position.y = Math.min(0, y - (2 - i) * .05 - top); }); box0.position.y = y; } };
 }
