@@ -22,15 +22,16 @@ export function makeStings() {
 }
 
 // --- Stillsound: big waves that roll over the way out to the beacon. A tall rock breaks them, and it is dry on the far side of one.
-export const REEF = { z0: -32.5, z1: -14.5, from: -10, to: 9 }, WAVE = { calm: 5.5, sign: 2.4, roll: 1.7, costs: 18, tall: 2.6 };
-const line = z => z > -22 ? 8 + (z + 13) / -9 * 2.5 : 10.5 - (z + 22) / -9 * 2;       // the middle of the spit, see SPIT in coast/level.js
-export const BREAKERS = [-16.6, -23.4, -29.4].map(z => ({ x: line(z) - 1.35, z, r: .72, tall: 2.3 }));
+// It stays where there is sea on both sides, and ends before the beach. skirt: how much further it runs out at each end, too low to hurt
+export const REEF = { z0: -34.5, z1: -24, skirt: 3, from: -10, to: 9 }, WAVE = { calm: 5.5, sign: 2.4, roll: 1.7, costs: 18, tall: 2.6 };
+const line = z => z > -22 ? 8 + (z + 13) / -9 * 2.5 : z > -31 ? 10.5 - (z + 22) / -9 * 2 : 8.5 + (z + 31) / -9 * .5;       // the middle of the spit, see SPIT in coast/level.js
+export const BREAKERS = [-26.2, -31.2].map(z => ({ x: line(z) - 1.35, z, r: .72, tall: 2.3 }));
 export const lee = (x, z) => BREAKERS.some(b => x > b.x && x < b.x + 2.7 && Math.abs(z - b.z) < 1.05);
 export const reefLine = line;
 export function makeWaves() {
   const s = { t: 0, at: null, sign: 0, k: 0,       // at: how far the wave has come, from the middle of the spit, or null. sign: 0 to 1 while the sea draws back
     step(dt, now) {
-      const mid = { x: 9.5, z: -23.5 }, out = []; if (far(mid, now) > 30 && s.at === null) { s.t = 0; s.sign = 0; return out; }
+      const mid = { x: 9, z: (REEF.z0 + REEF.z1) / 2 }, out = []; if (far(mid, now) > 30 && s.at === null) { s.t = 0; s.sign = 0; return out; }
       const was = s.t, { calm, sign, roll } = WAVE; s.t += dt; if (was < calm && s.t >= calm) out.push({ sign: 0, at: mid }); s.sign = Math.min(1, Math.max(0, (s.t - calm) / sign)); if (s.t < calm + sign) return out;
       if (s.at === null) { s.at = REEF.from; s.wet = false; out.push({ go: 0, at: mid }); }
       const k = s.k = (s.t - calm - sign) / roll, before = s.at; s.at = REEF.from + (REEF.to - REEF.from) * k; const u = now.x - line(now.z);
