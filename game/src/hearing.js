@@ -1,4 +1,5 @@
 // What the sound emitter can play. It repeats what ERIS has listened to: the call of an animal, or the tune of a door that listens. No rendering, so the tests can use it.
+// An animal that is called comes over: one that can be a friend waits to be offered something, and the others play a moment of their own, see acts/moments.js.
 // What ERIS knows is in the kit and goes to every world: the id of an animal, or doorKey() of a door.
 export const LISTEN = 12, CALL = 20;       // in metres: how close ERIS has to be to learn a call, and how far one that it plays carries
 // The cloudwhale only comes to the edge of an island, and only when it is called (see sky/whale.js), but its song goes all the way around them, and it hears just as well

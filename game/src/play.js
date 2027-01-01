@@ -141,7 +141,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   const underfoot = wet => wet ? 'water' : body.y > heightAt(body.x, body.z) + .06 ? 'stone' : at.ground(body.x, body.z);
   const near = (p, r) => Math.hypot(p.x - body.x, p.z - body.z) < r;
 
-  const pals = hub ? { useOf: () => null, update() {} } : makePals({ life: nature ? { all: [...life.all, ...nature.animals] } : life, eris, ui, scene, modelOf: planet.modelOf, saved, kit, body, onFriend(a) { const more = at.onFriend?.(a); if (saves.get('eris.heart')) return more; saves.set('eris.heart', 'seen'); return [more, 'Friends show a small heart when ERIS targets them, and wild animals don\'t.'].filter(Boolean).join(' '); } });       // no animals aboard
+  const pals = hub ? { useOf: () => null, update() {} } : makePals({ life: nature ? { all: [...life.all, ...nature.animals] } : life, eris, ui, scene, modelOf: planet.modelOf, saved, kit, body, stage: () => field?.stage, onFriend(a) { const more = at.onFriend?.(a); if (saves.get('eris.heart')) return more; saves.set('eris.heart', 'seen'); return [more, 'Friends show a small heart when ERIS targets them, and wild animals don\'t.'].filter(Boolean).join(' '); } });       // no animals aboard
   // 100%: healed, everything scanned, the old machine mended, and every animal that can be befriended is a friend. On the ship: everything scanned, and the old fixtures mended. Said once, as soon as nothing else is going on.
   const standing = () => ({ ...at.save(), log: [...ui.log], ...pals.save?.(), ...(bay && { bay: bay.save() }) });       // the bay knows which hurt animals are well, and two of those count as friends
   const full = save => hub ? shipOf(save).done : complete(save, here); let whole = full(file), look = 0;
@@ -151,8 +151,10 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   }
   // --- The field station
   const station = hub ? null : makeStation(kit, () => played, saved.station, cropsOf(ENTRIES), here), planter = hub ? makeStation(kit, () => played, saved.planter, undefined, here, 1) : null, crops = cropsOf(ENTRIES), bay = hub ? null : makeBay({ here, kit, now: () => played, helpers: ENTRIES.map(e => e.id).filter(id => SKILL[id]), saved: saved.bay, places: () => field?.where() || [], healed: () => !!PLANETS.find(p => p.id === here)?.healed?.(at.save()), living: id => [...life.all, ...(nature?.animals || [])].some(a => a.id === id && (a.on || a.friend)) }), post = hub ? null : buildStation(scene, { modelOf: planet.modelOf, wears: kit.wears, station, friends: pals.kinds, planet: here, den: bay, body }); if (me.deployed) post?.settle(); if (post) targets.push(...post.targets);
+  // Could ERIS see it from where it stands, whichever way it looks?
+  const inSight = t => { const eye = { x: body.x, y: body.y + 1.35, z: body.z }; return !buried(eye, t) && !covered(eye, t, t, SIZE[t.id]?.[0]); };
   // The partner, what it finds, and the patient
-  const field = hub ? null : makeField(scene, { wild: t => ['wild', 'hurt'].includes(pals.bond(t)), bay, kit, at, modelOf: planet.modelOf, targets, animals: [...life.all, ...(nature?.animals || []), ...(at.critters || [])], sees: t => onScreen(t) && !hidden(t), busy: a => life.guard === a || !!a.onto, crops, body, eris, reach: REACH, shows: () => !!me.deployed && post.open(), dust }), holding = () => !!at.holding?.() || !!field?.holding();
+  const field = hub ? null : makeField(scene, { wild: t => ['wild', 'hurt'].includes(pals.bond(t)), bay, kit, at, modelOf: planet.modelOf, targets, animals: [...life.all, ...(nature?.animals || []), ...(at.critters || [])], sees: t => onScreen(t) && !hidden(t), sight: inSight, busy: a => life.guard === a || !!a.onto, crops, body, eris, reach: REACH, shows: () => !!me.deployed && post.open(), dust }), holding = () => !!at.holding?.() || !!field?.holding();
   if (field) {
     pals.nurse(field.nursed.actors); field.nursed.actors[1].where = () => bay.aboard && bay.case.key === 'patient' ? post.at.bay : null;
     care = makeCareView(scene, { eris, body, shut: field.shut, wet: field.wet, table: () => post.table() }); tunes = makeTuneView({ body, sing: () => { me.act = null; } }); planet.unload = () => { care.hud.remove(); tunes.hud.remove(); };
@@ -251,7 +253,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   function tip(t) {
     const u = offer(t), why = free() && inReach(t) && !canUse(u) ? TIPS[blocked(t)] : ''; if (!free()) return me.act.kind === 'meet' && !me.act.stay ? 'Hold still' : '';
     if (holding() && t === me.lock && !canUse(u)) return u && fits(u) ? 'Move closer' : 'Hands full';
-    if (t.a && field?.watching && t === me.target) return field.watching > 1 ? 'Watching, keep still' : 'Keep still and watch'; if (why) return why; if (t !== me.lock && t !== me.soft) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
+    if (field?.watching && t === me.target) return field.watching > 1 ? 'Watching' : 'Keep it in sight'; if (why) return why; if (t !== me.lock && t !== me.soft) return view.first && !inReach(t) ? 'Move closer' : ''; if (canUse(u)) return device.kind === 'pad' ? '' : `${ui.state.touch ? 'Tap' : 'Click'} again to ${u.text.toLowerCase()}`;       // the interact button says it already
     return u?.likes && ui.log.has(t.id) && inReach(t) ? u.likes : t.only || !inReach(t) ? 'Move closer' : '';
   }
   // What an animal is for is worked out anew each time it is asked, so two of those are compared by what they do

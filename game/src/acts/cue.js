@@ -17,7 +17,7 @@ export const rest = p => Object.assign(p, { f: 0, s: 0, up: 0, turn: 0, pitch: 0
 export function makeCue({ world, on, mouth, prop, head = on, trunk = on, ride = world, dust = () => {}, play = () => {}, wind = 0, spots = [] }) {
   let t = 0, was = 0; const cue = (at, fn) => { if (was < at && t >= at) fn(); };
   const s = {
-    wind, spots, set(now, before) { t = now; was = before; }, cue, lerp, smooth, clamp, near,
+    wind, spots, start: 0, radius: 0, lead: {}, e: { f: 1.5, s: 0, up: .9 }, set(now, before) { t = now; was = before; }, cue, lerp, smooth, clamp, near,
     // 0 to 1 over a while; there and back; one swing up and down; and a wave with so many beats a second
     at: (from, to) => smooth(from, to, t), on: (from, to, ease = .35) => smooth(from, from + ease, t) * (1 - smooth(to - ease, to, t)), pulse: (from, len) => t > from && t < from + len ? Math.sin((t - from) / len * PI) : 0, wave: (beats, late = 0) => Math.sin((t * beats + late) * 2 * PI),
     // Places
