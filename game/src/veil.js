@@ -4,7 +4,7 @@ import { clamp } from './level.js';
 import { heightAt, land } from './land.js';
 import { covers, topAt } from './physics.js';
 
-const U = ERIS.uniforms, MOST = .75, SLOTS = 4, STEP = .25;        // how see-through it gets, how many things can fade at once, and how finely to look for them
+const U = ERIS.uniforms, MOST = .75, SLOTS = 4, STEP = .25, NEAR = .9;        // how see-through it gets, how many things can fade at once, how finely to look for them, and how close to the camera anything fades away completely
 const canopy = (s, x, y, z) => s.kind === 'tree' && y > s.ground + 2.8 * s.size && y < s.ground + 6.4 * s.size && Math.hypot(x - s.x, z - s.z) < 2.2 * s.size;
 const size = s => s.kind === 'tree' ? 2.2 * s.size : s.type === 'cyl' ? s.r : Math.hypot(s.hx, s.hz);
 
@@ -23,11 +23,12 @@ export const keep = root => root.traverse(o => {
 });
 
 export function makeVeil() {
-  const faded = new Map(), room = { lo: null, hi: null };
+  const faded = new Map(), room = { lo: null, hi: null }; let reach = NEAR;
   return {
     faded,
-    // eye: the camera, p: ERIS's feet
-    update(eye, p, dt, snap) {
+    // eye: the camera, p: ERIS's feet. close: the camera is meant to be right up to something, which then stays. inside: how far it is into ERIS's head, 0 to 1
+    update(eye, p, dt, snap, close = false, inside = 0) {
+      reach += ((close ? 0 : NEAR) - reach) * (snap ? 1 : 1 - Math.exp(-dt * 6)); U.uNear.value = reach * clamp(1 - inside * 2);
       const now = between(eye, p); for (const s of now) if (!faded.has(s)) faded.set(s, 0);
       for (const [s, k] of faded) { const to = clamp(k + (now.has(s) ? 6 : -3) * (snap ? 9 : dt)); if (to > 0) faded.set(s, to); else faded.delete(s); }
       const top = [...faded].sort((a, b) => b[1] - a[1]).slice(0, SLOTS);

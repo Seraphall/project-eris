@@ -14,6 +14,7 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
     uVeilB: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },   // turn, bottom, top, how much it has faded
     uVeilAt: { value: new T.Vector4() },                          // ERIS's feet, and 1 when any of this is on
     uSoft: { value: 0 },
+    uNear: { value: 0 },                          // how close to the camera things start to fade away, in metres, so that it never cuts through them
     uTemper: { value: 0 },                        // how cold or hot ERIS is, -1 to 1
     uHurt: { value: 0 },                          // how battered ERIS is, 0 to 1 (game/src/hurt.js)
     // Air and light outdoors, set by game/src/daylight.js. All off by default.
@@ -38,8 +39,10 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
       // Straight in front of ERIS, whatever it is, apart from grass at its feet
       vec3 f = vW - cameraPosition;
       if (vW.y > uVeilAt.y + .5) { vec3 to = uVeilAt.xyz + vec3(0., .8, 0.) - cameraPosition; float D = length(to), t = dot(f, to) / (D * D); if (t > 0. && t < 1. - .9 / D) { vec3 off = f / t - to, side = normalize(vec3(-to.z, 0., to.x) + 1e-5), up = cross(side, to / D); veil = max(veil, .75 * smoothstep(1., .7, length(vec2(dot(off, side) / .6, dot(off, up) / 1.05)))); } }
-      // Everything before the point where the line of sight enters the room, and what hangs on the wall there
-      if (uRoomLo.w > 0. && vW.y > uRoomLo.y + .04) { vec3 p = (uRoomLo.xyz - cameraPosition) / f, q = (uRoomHi - cameraPosition) / f, lo = min(p, q), hi = max(p, q); float into = max(lo.x, max(lo.y, lo.z)); if (into > 0. && into < min(hi.x, min(hi.y, hi.z)) && (into - 1.) * length(f) > -.36) veil = 1.; }
+      // Everything before the point where the line of sight enters the room, and what hangs on the wall there. Less so where it only cuts a corner of the room.
+      if (uRoomLo.w > 0. && vW.y > uRoomLo.y + .04) { vec3 p = (uRoomLo.xyz - cameraPosition) / f, q = (uRoomHi - cameraPosition) / f, lo = min(p, q), hi = max(p, q); float into = max(lo.x, max(lo.y, lo.z)); if (into > 0. && into < min(hi.x, min(hi.y, hi.z)) && (into - 1.) * length(f) > -.36) veil = max(veil, .75 * smoothstep(0., .2, (min(hi.x, min(hi.y, hi.z)) - into) * length(f))); }
+      // Right in front of the camera: gone before the camera reaches it
+      if (dot(f, f) < uNear * uNear) veil = max(veil, 1. - smoothstep(.35, 1., length(f) / uNear));
       if (veil > 0.) {
       if (veil > .99) discard;
       #ifdef ALPHA_TO_COVERAGE
@@ -91,7 +94,7 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
           #endif
           vW = (modelMatrix * ww).xyz;`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;uniform vec4 uVeilA[4],uVeilB[4],uVeilAt,uRoomLo;uniform vec3 uRoomHi;uniform float uSoft,uShade;uniform vec3 uSunAt,uHaze,uBlow;varying vec2 vTip;' + (mixed ? 'varying vec4 vLook;' : '') + (worn ? WORN : ''))
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uPulse;uniform vec3 uPulseAt,uPulseCol,uRim;uniform vec4 uVeilA[4],uVeilB[4],uVeilAt,uRoomLo;uniform vec3 uRoomHi;uniform float uSoft,uShade,uNear;uniform vec3 uSunAt,uHaze,uBlow;varying vec2 vTip;' + (mixed ? 'varying vec4 vLook;' : '') + (worn ? WORN : ''))
         .replace('#include <color_fragment>', worn ? '#include <color_fragment>\nif (uHurt > 0. || uTemper != 0.) diffuseColor.rgb = scuff(diffuseColor.rgb);' : '#include <color_fragment>')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${VEIL}`)
         .replace('#include <normal_fragment_maps>', lit ? 'normal = normalize(normal * .3 * sign(dot(normal, viewMatrix[1].xyz)) + viewMatrix[1].xyz);' : '#include <normal_fragment_maps>')
@@ -159,10 +162,10 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
     new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uTime: U.uTime, ...uniforms }, transparent: true, depthWrite: false, ...extra });
   const VERT = `varying vec3 vN,vV,vP;varying vec2 vUv;void main(){vUv=uv;vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-m.xyz);gl_Position=projectionMatrix*m;}`;
 
-  // Fresnel glass
+  // Fresnel glass. It clears right in front of the camera, like everything else (1 / gl_FragCoord.w is how far away it is).
   const glass = c => shader(VERT, `varying vec3 vN,vV;uniform vec3 c;void main(){
       vec3 n=normalize(cross(dFdx(vV),dFdy(vV)));float f=pow(1.-abs(dot(normalize(vN),vV)),2.);
-      gl_FragColor=vec4(mix(c,vec3(1.),f*.7),.16+f*.6);
+      gl_FragColor=vec4(mix(c,vec3(1.),f*.7),(.16+f*.6)*smoothstep(.12,.5,1./gl_FragCoord.w));
       #include <colorspace_fragment>
     }`, { c: { value: new T.Color(c) } }, { side: T.DoubleSide });
   // Energy shield with scrolling hex-like bands

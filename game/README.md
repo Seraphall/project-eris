@@ -95,7 +95,7 @@ Labels follow what was used last: keys, touch, or the buttons of an Xbox, PlaySt
 
 Buttons also work while a thumb is on the joystick. Browsers don't make a click out of a second finger, so `src/tap.js` does.
 
-The camera keeps the distance and angle you choose. Things between it and ERIS turn see-through, and on the ship the walls in front of a room drop away. `src/veil.js` picks what fades, and the materials in `concepts/eris/kit.js` do the fading. Only the ground stops the camera.
+The camera keeps the distance and angle you choose. Things between it and ERIS turn see-through, and so do the walls of the ship in front of the room ERIS is in. Anything within 0.9 metres of the camera fades away completely before the camera gets to it, so that it never cuts a model open (not while treating an animal or playing to a door, where the camera is meant to be close). `src/veil.js` picks what fades, and the materials in `concepts/eris/kit.js` do the fading. Only the ground stops the camera.
 
 Through ERIS's eyes, the stick steps sideways and back instead of turning ERIS, zooming in further magnifies up to five times, and nothing turns see-through. Auto-target only takes what is on the screen there, and also picks what is right ahead further away. The view stays there for climbing, gliding and swimming; only ERIS's menu, treating a hurt animal and the scenes show ERIS from outside. On a wall, up on the stick stays up while ERIS looks around. The camera follows the head slowly, and not at all while walking, so that it doesn't bob. `src/camera.js` has the way in and out, and `src/eyes.js` where the eyes are, what is hidden and the edge of the visor.
 
