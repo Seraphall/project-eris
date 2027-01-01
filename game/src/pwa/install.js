@@ -19,7 +19,7 @@ export function makeInstall({ install, renew, onHelp, place, onReload }) {
   const workers = navigator.serviceWorker; if (!workers) return; const had = !!workers.controller, nav = install.parentElement; let look = 0;
   function show() { const at = place(); if (at === 'title') { if (renew.parentElement !== nav) nav.prepend(renew); } else if (renew.parentElement !== document.body) document.body.append(renew); renew.hidden = !at; }
   function ready() { show(); clearInterval(look); look = setInterval(show, 400); }
-  renew.querySelector('.now').onclick = () => onReload; renew.querySelector('.shut').onclick = () => { clearInterval(look); renew.hidden = true; };
+  renew.querySelector('.now').onclick = () => onReload(); renew.querySelector('.shut').onclick = () => { clearInterval(look); renew.hidden = true; };
   workers.addEventListener('controllerchange', () => { if (had) ready(); });
   workers.register('./sw.js', { updateViaCache: 'none' }).then(r => {
     r.addEventListener('updatefound', () => { const w = r.installing; if (w && r.active) w.addEventListener('statechange', () => { if (w.state === 'activated') ready(); }); });       // the very first visit has no controller, and hears of it here
