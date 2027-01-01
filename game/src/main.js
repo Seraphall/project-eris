@@ -73,7 +73,7 @@ function start() {
     try {
       saves.write(AUTO, { ...saves.read(AUTO), aboard: true }); const map = i => { hub.pause(); front.open(i); };
       const made = await play(makeShip({ space, grounds: GROUND, how: came?.film && !calm ? 'dock' : how, onMap: map, onDome: i => { hub.pause(); front.lean(i); } }), { gl, eris, canvas, pad, saves, slot: AUTO, film: !calm && (how === 'wake' || !!came?.film), breathe: frame, onReady: ready, onFilm: offer, onLeave: () => onward(), onScene() {}, onMap: map });
-      hub = made; W = 0; size(); if (fresh) await film(); space.go('walk'); walking = true; step(1 / 60); await gl.compileAsync(space.scene, hub.cam); draw(); await frame(); await landing(!came?.film); last = performance.now(); busy = false;
+      hub = made; W = 0; size(); if (fresh) await film(); space.go('walk'); walking = true; step(1 / 60); await gl.compileAsync(space.scene, hub.cam); space.warm(gl); draw(); await frame(); await landing(!came?.film); last = performance.now(); busy = false;
       flash.className = 'dark clear'; flash.style.opacity = 0; if (document.body.classList.contains('film')) { offer(); }
     } catch (e) { fail(e); }
   }

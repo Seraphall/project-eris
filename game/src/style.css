@@ -334,11 +334,13 @@ kbd { display: inline-block; padding: 0 7px; } kbd.art { min-width: 0; height: a
 body.drawing :is(#top, #acts, #touch, #open, #book, #power, #compass, #hint, #mark, #beacon) { visibility: hidden; }
 #frost { position: fixed; inset: 0; z-index: 15; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: calc(14px + var(--t)) calc(14px + var(--r)) calc(14px + var(--b)) calc(14px + var(--l)); overflow: hidden; color: #17212b; animation: frostin .45s; } @keyframes frostin { from { opacity: 0; } }
 #frost header { position: relative; z-index: 1; } #frost h1 { margin: 0 0 4px; font-size: 30px; line-height: 1.05; font-weight: 500; } #frost p { margin: 0; }
-#frost .glass { position: relative; min-height: 0; border-radius: 26px; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 10px #2b3138, 0 0 0 200vmax #a3abb8; margin: 10px; } #frost canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+#frost .hole { min-width: 0; min-height: 0; padding: 10px; container-type: size; display: grid; place-items: center; }
+#frost .glass { position: relative; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); border-radius: 26px; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 10px #2b3138, 0 0 0 200vmax #a3abb8; } #frost canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 #frost .glass:focus-visible { outline: 0; box-shadow: 0 0 0 10px #2b3138, 0 0 0 13px #fff, 0 0 0 200vmax #a3abb8; }
 #frost i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #0c0e1188; pointer-events: none; } #frost i[hidden] { display: none; }
 #frost footer { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } #frost button { min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: #2b3138; color: #fff; font: inherit; font-weight: 500; cursor: var(--pointer-on, pointer); } #frost #grow { background: #ffcf6a; color: #1d1608; } #frost button:focus-visible { outline: 3px solid #fff; }
 @media (max-width: 440px) { #frost button { padding: 0 14px; } } @media (max-height: 480px) { #frost { gap: 6px; } #frost h1 { font-size: 20px; } #frost p { display: none; } }
+@media (max-height: 480px) and (orientation: landscape) { #frost { grid-template: auto 1fr / 1fr auto; } #frost header { grid-area: 1 / 2; } #frost .hole { grid-area: 1 / 1 / 3 / 2; } #frost footer { grid-area: 2 / 2; flex-flow: column; justify-content: flex-end; } }       /* beside the glass, which needs the height */
 @media (prefers-reduced-motion: reduce) { #frost { animation: none; } }
 
 /* The guide, the messages and the lessons */

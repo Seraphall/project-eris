@@ -174,10 +174,10 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
         const UP = 3, HOP = 4.1, OUT = 4.75, END = 6.4, { x, z } = SPOTS.cradle, eye = new T.Vector3(), look = new T.Vector3(), q = new T.Vector3(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0); let t = 0;
         const cue = makeCues([[.5, 'windup'], [1.7, 'chirp', 'neutral'], [UP, 'servo'], [UP + .4, 'chirp', 'happy'], [HOP, 'jump'], [OUT, 'land', { ground: 'stone', hard: .7 }]]);
         const a = {
-          over: false, act: 'sit', face: 'speechless', crouch: 0, hidden: false, x, y: FLOOR + .18, z, yaw: 0, skip() { t = END; }, time: () => t,
+          over: false, act: 'sit', face: 'neutral', shut: true, crouch: 0, hidden: false, x, y: FLOOR + .18, z, yaw: 0, skip() { t = END; }, time: () => t,
           step(dt) {
             t += dt; if (t < END) cue(t); rise = t > END ? 1 : t < .5 ? 0 : Math.min(1, span(t, .5, .62) * .4 * (t < .8 || t > 1 ? 1 : .3) + span(t, 1.1, 2.6)); const j = clamp((t - HOP) / (OUT - HOP));
-            a.act = t < UP ? 'sit' : j > 0 && j < 1 ? j < .5 ? 'jump' : 'fall' : 'rest'; a.pose = t > UP && t < HOP - .02 ? rising(t - UP) : undefined; a.still = t < 1.7; a.face = t < 1.7 ? 'speechless' : t < UP + .3 ? 'surprised' : t < END - .4 ? 'happy' : ''; a.z = lerp(z, body.z, j); a.y = lerp(FLOOR + .18, FLOOR, j) + Math.sin(j * PI) * .35; a.x = x; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
+            a.act = t < UP ? 'sit' : j > 0 && j < 1 ? j < .5 ? 'jump' : 'fall' : 'rest'; a.pose = t > UP && t < HOP - .02 ? rising(t - UP) : undefined; a.still = a.shut = t < 1.7; a.face = t < 1.7 ? 'neutral' : t < UP + .3 ? 'surprised' : t < END - .4 ? 'happy' : ''; a.z = lerp(z, body.z, j); a.y = lerp(FLOOR + .18, FLOOR, j) + Math.sin(j * PI) * .35; a.x = x; a.crouch = span(t, HOP - .25, HOP) * .13 * (t < HOP) + Math.max(0, .15 * (1 - (t - OUT) * 3)) * (j >= 1);
             if (t >= END) { a.over = true; a.x = body.x; a.y = body.y; a.z = body.z; a.yaw = me.yaw; } return !a.over;
           },
           film() {

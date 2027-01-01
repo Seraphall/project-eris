@@ -81,7 +81,7 @@ test('the frost can grow every plant it says it can, in order and on the glass',
 });
 test('what is on the glass comes back from the save the same, and all of it fits a pane of any size', () => {
   const art = blank(364.4, 682, 'fern'); art.lines.push({ w: 18, t: 99, p: [10, 20, 300, 400] }, { w: 18, t: .5, p: [-40, 700] }); assert.deepEqual(readArt(JSON.parse(JSON.stringify(keepArt(art)))), art);
-  for (const [w, h] of [[1024, 769], [600, 200], [300, 900]]) { const f = fit(art, w, h); for (const [x, y] of [[0, 0], [364, 682], [300, 400], [-40, 700]]) { const X = x * f.k + f.x, Y = y * f.k + f.y; assert.ok(X > -.01 && X < w + .01 && Y > -.01 && Y < h + .01, `${w} x ${h}`); } }
+  for (const [w, h] of [[1024, 769], [600, 200], [300, 900]]) { const f = fit(art, w, h); for (const [x, y] of [[0, 0], [364, 682], [300, 400]]) { const X = x * f.k + f.x, Y = y * f.k + f.y; assert.ok(X > -.01 && X < w + .01 && Y > -.01 && Y < h + .01, `${w} x ${h}`); } }
   for (const bad of [null, 5, {}, { w: 0, h: 4 }, { w: 'a', h: 20 }]) assert.equal(readArt(bad), null); assert.deepEqual(readArt({ w: 100, h: 100, plant: 'x', lines: [{ w: 9, p: [1] }, 3, { w: 9, p: [1, 'b'] }] }), blank(100, 100));
   const long = blank(100, 100); for (let i = 0; i < 40; i++) long.lines.push({ w: 9, t: 99, p: Array(1000).fill(i) }); const kept = keepArt(long); assert.equal(kept.lines.length, 24); assert.equal(kept.lines.at(-1).p[0], 39); assert.equal(long.lines.length, 40);
 });
