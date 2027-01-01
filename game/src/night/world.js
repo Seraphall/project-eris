@@ -4,11 +4,12 @@ import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
 import { SHEDS, bake, feet, merge, scatter } from '../living.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
-import { BASE, COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, offDen, offRoute, open, solids, terrain } from './level.js';
-import { offBay } from '../station/places.js';
+import { BASE, COURT, GROVES, LAMPS, MIRRORS, TOWER, heightAt, nearPath, offDen, offRoute, open, solids, terrain } from './level.js';
 import { PLANTS, dusky, lampAt } from './flora.js';
 import { air, thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
+import { FOREST, ruin } from '../ruins.js';
+import { offBay, offStation } from '../station/places.js';
 
 const { mat, shader, add, group, box, cyl } = ERIS;
 export const MOON = new T.Vector3(-.42, .5, -.76).normalize();
@@ -30,23 +31,19 @@ export function buildWorld(scene) {
   }
 
   // --- Ruins and standing stones
-  const ruins = group(scene, [0, 0, 0], 'ruins'), stone = mat('#4b566c', { rough: .9, rim: .25 }), cap = mat('#76849c', { rough: .9, rim: .25 }), glyph = mat('#b9a2ff', { glow: 1.1 });
-  for (const s of solids) {
-    if (s.kind === 'block') {
-      const g = group(ruins, [s.x, 0, s.z]), w = s.hx * 2, d = s.hz * 2, h = s.y1 - s.y0; g.rotation.y = s.yaw; add(g, box(w - .08, h - .14, d - .08, .05), s.climb ? cap : stone, [0, s.y0 + (h - .14) / 2, 0]);
-      if (s.sheer) add(g, cyl((w / 2 - .05) * Math.SQRT2, (w / 2 + .12) * Math.SQRT2, .42, 4), cap, [0, s.y1 - .21, 0], [0, Math.PI / 4, 0]);       // a sloping top course: nothing for hands to hold
-      else add(g, box(w, .16, d, .035), s.climb ? stone : cap, [0, s.y1 - .08, 0]);
-      if (s.way) add(g, box(w + .03, .05, d + .03, .01), glyph, [0, s.y1 - .22, 0]);       // a line of light around each jump on the way up
-      if (s.climb) {       // rows of notches: the sign of a wall that grips can hold
-        const cuts = [], across = Math.round((w - .5) / .62), up = Math.floor((h - .7) / .5); for (let q = 0; q < 4; q++) for (let i = 0; i <= across; i++) for (let j = 0; j < up; j++) { const a = q * Math.PI / 2, u = (i / across - .5) * (w - .7) + (j % 2 ? .1 : -.1), k = w / 2 - .035; cuts.push([new T.BoxGeometry(.26, .1, .05), [Math.sin(a) * k + Math.cos(a) * u, s.y1 - .5 - j * .5, Math.cos(a) * k - Math.sin(a) * u], [0, a, 0]]); }
-        add(g, merge(cuts), mat('#1a2032', { rough: 1, rim: 0 })); for (let q = 0; q < 4; q++) for (const e of [-1, 1]) { const a = q * Math.PI / 2, u = e * (w / 2 - .14), k = w / 2 - .03; add(g, box(.05, h - 1, .03, .005), glyph, [Math.sin(a) * k + Math.cos(a) * u, s.y0 + h / 2, Math.cos(a) * k - Math.sin(a) * u], [0, a, 0]); }
-        continue;
-      }
-      for (const [x, z, r, len] of [[0, s.hz - .03, 0, w], [0, -s.hz + .03, Math.PI, w], [s.hx - .03, 0, Math.PI / 2, d], [-s.hx + .03, 0, -Math.PI / 2, d]]) { if (h < 1.6) continue; const f = group(g, [x, s.y1 - .6, z]), n = Math.max(1, Math.round(len / 1.5)); f.rotation.y = r; for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 1.15; add(f, new T.TorusGeometry(.15, .03, 4, 8, Math.PI), glyph, [u, 0, 0]); add(f, box(.34, .06, .05, .01), glyph, [u, -.09, 0]); } }
-    } else if (s.kind === 'stone') { const g = group(ruins, [s.x, s.y0, s.z]), h = s.y1 - s.y0; g.rotation.set(s.lean, hash(s.x, s.z) * 3, s.lean); add(g, box(1.25, h, .9, .12), stone, [0, h / 2, 0]); add(g, box(.12, h * .5, .95, .01), glyph, [0, h * .55, 0]); }
+  const ruins = group(scene, [0, 0, 0], 'ruins'), cap = mat('#76849c', { rough: .9, rim: .25 }), glyph = mat('#b9a2ff', { glow: 1.1 });
+  const look = { ...FOREST, leafy: c => dusky(c, { rough: .9, rim: .1, double: true }, { glow: '#3fe0d0', power: .12 }) }, old = ruin(ruins, look, 41), steps = solids.filter(s => s.kind === 'block' && !s.sheer && !s.way), high = Math.max(...steps.map(s => s.y1));
+  steps.forEach(s => old.block(s, COURT.y, { mark: s.y1 === high && s.hx > 2 ? [0, 1, 2, 3] : [] }));
+  for (const s of solids) if (s.kind === 'stone') old.standing(s, hash(s.x, s.z) * 3);
+  old.grounds(scene, COURT, steps, { r: COURT.r, heightAt, seed: 42, draped: steps.filter(s => s.y1 - s.y0 > 3), ok: (x, z) => Math.abs(heightAt(x, z) - COURT.y) < .25 && offStation(BASE, x, z) && Object.values(MIRRORS).every(m => Math.hypot(x - m.x, z - m.z) > .9) });
+  // The tall tower. Its writing has gone out, so the only lights on it are the lines around the jumps on the way up.
+  const tall = ruin(ruins, { ...look, dead: 1 }, 44), tiers = solids.filter(s => s.sheer || s.way); for (const s of tiers) {
+    const g = tall.block(s, TOWER.y), w = s.hx * 2; if (s.sheer) add(g, cyl((w / 2 - .05) * Math.SQRT2, (w / 2 + .12) * Math.SQRT2, .42, 4), cap, [0, s.y1 - .225, 0], [0, Math.PI / 4, 0]);       // a sloping top course: nothing for hands to hold
+    if (s.way) add(g, box(w + .03, .05, s.hz * 2 + .03, .01), glyph, [0, s.y1 - .22, 0]);
   }
+  tall.grounds(scene, TOWER, tiers, { r: TOWER.r, heightAt, seed: 45, ok: (x, z) => Math.abs(heightAt(x, z) - TOWER.y) < .25 && offStation(BASE, x, z) && nearPath(x, z)[0] > .2, tufts: 120 });
   {   // half of a broken ring, over the way to the western grove
-    const x = -34, z = 17, g = group(ruins, [x, heightAt(x, z) - 1.2, z]); g.rotation.set(-.1, .9, .1); for (let i = 0; i < 9; i++) { if (i === 5) continue; const k = i / 9 * Math.PI * 1.2 - .1, s = group(g, [Math.cos(k) * 5.6, Math.sin(k) * 5.6, 0]); s.rotation.z = k; add(s, box(1.1, 2.2, 1.2, .12), stone); add(s, box(.06, 1.2, .3, .01), glyph, [-.55, 0, 0]); }
+    const x = -34, z = 17, g = group(ruins, [x, heightAt(x, z) - 1.2, z]); g.rotation.set(-.1, .9, .1); for (let i = 0; i < 9; i++) { if (i === 5) continue; const k = i / 9 * Math.PI * 1.2 - .1, s = group(g, [Math.cos(k) * 5.6, Math.sin(k) * 5.6, 0]); s.rotation.z = k; old.voussoir(s, 1.1, 2.2, 1.2, i); }
   }
   bake(ruins);
 

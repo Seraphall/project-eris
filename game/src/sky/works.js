@@ -8,6 +8,8 @@ import { curve, ink, line, lit, onStone, stele, words } from '../hollow/view.js'
 import { BASE, BOARDS, CHART, DOCK, CRANE, ENGINES, LEDGER, LOOSE, MOORING, POND, POSTS, QUAY, WHEEL, bridges, cellAt, dome, heightAt, solids, stones } from './level.js';
 import { CELL } from './ballast.js';
 import { buildLifts } from './lifts.js';
+import { adrift } from './flora.js';
+import { SKY, ruin } from '../ruins.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI;
 const stone = () => mat('#756f8a', { rough: .9, rim: .2, pulse: true }), cap = () => mat('#b3abbd', { rough: .9, rim: .2, pulse: true }), brass = () => mat('#c79a5b', { rough: .45, metal: .35, rim: .3 }), dark = () => mat('#35314a', { rough: 1, rim: 0 }), heavy = () => mat('#4a4560', { rough: .7, metal: .15, rim: .45, pulse: true });
@@ -87,13 +89,10 @@ export function buildWorks(scene, ballast, balloon, found_) {
     }); top.instanceMatrix.needsUpdate = under.instanceMatrix.needsUpdate = true;
   }
   // --- The harbour: its wheel, a crane with notched walls, and the great ring the loads were thrown through
-  const wg = group(scene, [WHEEL.x, WHEEL.y, WHEEL.z], 'slingwheel'), sling = lamp('sling'), wheel = wheelModel(wg, sling); condense(wg); found.push({ id: 'slingwheel', x: WHEEL.x, y: WHEEL.y + 1.5, z: WHEEL.z });
-  const hoop = group(scene, [WHEEL.x, WHEEL.y + 5.5, WHEEL.z - 12.5], 'hoop'); { const n = 20, R = 6.2; for (let i = 0; i < n; i++) { if (i === 6 || i === 7) continue; const a = i / n * PI * 2; add(hoop, box(1.92, .8, 1.1, .1), i % 2 ? cap() : stone(), [Math.cos(a) * R, Math.sin(a) * R, 0], [0, 0, a + PI / 2]); add(hoop, box(.9, .1, 1.16, .02), sling, [Math.cos(a) * (R - .3), Math.sin(a) * (R - .3), 0], [0, 0, a + PI / 2]); } bake(hoop); }
-  const cut = dark(), glyph = mat(KEPT, { glow: 1.1 });
-  for (const s of solids) if (s.kind === 'block') {
-    const g = group(still, [s.x, 0, s.z]), w = s.hx * 2, d = s.hz * 2, h = s.y1 - s.y0; g.rotation.y = s.yaw; add(g, box(w - .08, h - .14, d - .08, .05), cap(), [0, s.y0 + (h - .14) / 2, 0]); add(g, box(w, .16, d, .035), stone(), [0, s.y1 - .08, 0]);
-    for (let q = 0; q < 4; q++) { const a = q * PI / 2, side = (u, y, out) => [Math.sin(a) * (w / 2 - out) + Math.cos(a) * u, y, Math.cos(a) * (w / 2 - out) - Math.sin(a) * u], across = Math.max(1, Math.round((w - .5) / .62)), up = Math.floor((h - .7) / .5); for (let i = 0; i <= across; i++) for (let j = 0; j < up; j++) add(g, new T.BoxGeometry(.26, .1, .05), cut, side((i / across - .5) * (w - .7) + (j % 2 ? .1 : -.1), s.y1 - .5 - j * .5, .035), [0, a, 0]); for (const e of [-1, 1]) add(g, box(.05, h - 1, .03, .005), glyph, side(e * (w / 2 - .14), s.y0 + h / 2, .03), [0, a, 0]); }
-  }
+  const old = ruin(still, { ...SKY, glyph: KEPT, leafy: c => adrift(c, { rough: .9, rim: .1, double: true }) }, 71), wg = group(scene, [WHEEL.x, WHEEL.y, WHEEL.z], 'slingwheel'), sling = lamp('sling'), wheel = wheelModel(wg, sling); condense(wg); found.push({ id: 'slingwheel', x: WHEEL.x, y: WHEEL.y + 1.5, z: WHEEL.z });
+  const hoop = group(scene, [WHEEL.x, WHEEL.y + 5.5, WHEEL.z - 12.5], 'hoop'); { const n = 20, R = 6.2; for (let i = 0; i < n; i++) { if (i === 6 || i === 7) continue; const a = i / n * PI * 2; { const v = group(hoop, [Math.cos(a) * R, Math.sin(a) * R, 0]); v.rotation.z = a; old.voussoir(v, .8, 1.92, 1.1, i, false); } add(hoop, box(.9, .1, 1.16, .02), sling, [Math.cos(a) * (R - .3), Math.sin(a) * (R - .3), 0], [0, 0, a + PI / 2]); } bake(hoop); }
+  const tiers = solids.filter(s => s.kind === 'block'); for (const s of tiers) old.block(s, CRANE.y);
+  old.grounds(scene, CRANE, tiers, { r: 2.6, heightAt, seed: 72, tufts: 70, ok: (x, z) => Math.abs(heightAt(x, z) - CRANE.y) < .25 && Math.hypot(x - QUAY.x, z - QUAY.z) > 1 });
   { const g = group(still, [CRANE.x, CRANE.y + CRANE.tiers[1][3], CRANE.z]); g.rotation.y = CRANE.yaw - .5; add(g, cyl(.13, .2, 2.6, 6), brass(), [.9, 1.2, .5]); add(g, box(5.6, .24, .24, .04), brass(), [2.9, 2.75, .5], [0, 0, .16]); add(g, box(.07, 2.5, .07, .01), brass(), [2.2, 2.05, .5], [0, 0, -.95]); for (let i = 0; i < 5; i++) add(g, new T.TorusGeometry(.12, .035, 4, 8), cap(), [5.45, 2.95 - i * .22, .5], [0, i % 2 * 1.57, 0]); add(g, box(.7, .5, .7, .08), heavy(), [5.45, 1.75, .5], [.05, .4, .1]); }
   { const g = group(still, [LEDGER.x, LEDGER.y, LEDGER.z]); tallyModel(g); found.push({ id: 'loadtally', x: LEDGER.x, y: LEDGER.y + .8, z: LEDGER.z }); }
   { const g = group(still, [CHART.x, CHART.y, CHART.z]); chartModel(g); found.push({ id: 'loadchart', x: CHART.x, y: CHART.y + .6, z: CHART.z }); }

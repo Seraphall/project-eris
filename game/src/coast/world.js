@@ -6,11 +6,12 @@ import { bake, feet, scatter } from '../living.js';
 import { buildDaylight, tint } from '../daylight.js';
 import { buildDeep } from '../dive.js';
 import { WATER, waterUniforms } from '../waterlook.js';
-import { BASE, BEACON, COVES, RUIN, SEA, heightAt, nearSpit, open, shore, solids, terrain } from './level.js';
-import { offBay } from '../station/places.js';
+import { BASE, BEACON, COVES, RUIN, SEA, STACK, heightAt, nearSpit, open, shore, solids, terrain } from './level.js';
+import { offBay, offStation } from '../station/places.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { thicken } from '../nature/air.js';
 import { uncut } from '../nature/worlds.js';
+import { COAST, ruin } from '../ruins.js';
 import { PLANTS, RING, hushed, quietAt, ringUniforms } from './flora.js';
 
 const { mat, shader, add, group, box } = ERIS;
@@ -53,16 +54,10 @@ export function buildWorld(scene) {
        }`, { ...ringUniforms, ...waterUniforms, uTint: tint, f: { value: scene.fog.color }, uFeet: feet, wake: { value: 0 }, fogNear: { value: 20 }, fogFar: { value: 90 } })); sea.frustumCulled = false; scene.userData.sea = sea.material.uniforms;
   }
   // --- Ruins
-  const ruins = group(scene, [0, 0, 0], 'ruins'), stone = mat('#6d767f', { rough: .9, rim: .2 }), cap = mat('#a5adb0', { rough: .9, rim: .2 }), glyph = mat('#ffd08a', { glow: 1.1 }), cut = mat('#30363d', { rough: 1, rim: 0 });
-  for (const s of solids) if (s.kind === 'block') {
-    const g = group(ruins, [s.x, 0, s.z]), w = s.hx * 2, d = s.hz * 2, h = s.y1 - s.y0; g.rotation.y = s.yaw; add(g, box(w - .08, h - .14, d - .08, .05), s.climb ? cap : stone, [0, s.y0 + (h - .14) / 2, 0]); add(g, box(w, .16, d, .035), s.climb ? stone : cap, [0, s.y1 - .08, 0]);
-    for (let q = 0; q < 4; q++) {
-      const a = q * Math.PI / 2, side = (u, y, out) => [Math.sin(a) * (w / 2 - out) + Math.cos(a) * u, y, Math.cos(a) * (w / 2 - out) - Math.sin(a) * u];
-      if (s.climb) {       // rows of notches: the sign of a wall that grips can hold
-        const across = Math.round((w - .5) / .62), up = Math.floor((h - .7) / .5); for (let i = 0; i <= across; i++) for (let j = 0; j < up; j++) add(g, new T.BoxGeometry(.26, .1, .05), cut, side((i / across - .5) * (w - .7) + (j % 2 ? .1 : -.1), s.y1 - .5 - j * .5, .035), [0, a, 0]); for (const e of [-1, 1]) add(g, box(.05, h - 1, .03, .005), glyph, side(e * (w / 2 - .14), s.y0 + h / 2, .03), [0, a, 0]);
-      } else if (h > 1.6) for (const u of w > 3 ? [-1.2, 0, 1.2] : [0]) for (const r of [.1, .2, .3]) add(g, new T.TorusGeometry(r, .02, 4, 10, Math.PI), glyph, side(u, s.y1 - .75, .03), [0, a, 0]);       // rings spreading from a point, half under a line
-    }
-  }
+  const ruins = group(scene, [0, 0, 0], 'ruins'), old = ruin(ruins, { ...COAST, leafy: c => hushed(c, { rough: .9, rim: .1, double: true }) }, 51), steps = solids.filter(s => s.kind === 'block' && !s.climb), stack = solids.filter(s => s.kind === 'block' && s.climb), high = Math.max(...steps.map(s => s.y1));
+  const dry = at => (x, z) => Math.abs(heightAt(x, z) - at.y) < .25 && heightAt(x, z) > .3 && offStation(BASE, x, z);
+  for (const s of steps) old.block(s, RUIN.y, { mark: s.y1 === high ? [0, 1, 2, 3] : [] }); for (const s of stack) old.block(s, STACK.y);
+  old.grounds(scene, RUIN, steps, { r: RUIN.r, heightAt, seed: 52, ok: dry(RUIN), draped: steps.filter(s => s.y1 === high), tufts: 150 }); old.grounds(scene, STACK, stack, { r: STACK.r - 1, heightAt, seed: 53, ok: dry(STACK), tufts: 90 });
   bake(ruins);
 
   // --- Plants and rocks, drawn as instances
