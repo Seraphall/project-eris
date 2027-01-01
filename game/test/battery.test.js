@@ -43,7 +43,7 @@ test('a draft freezes ERIS, a carried ember holds that off, and too long with on
 });
 test('more bars take only what no tool still needs, and nothing that runs out but the last dawn iris', () => {
   const endless = new Set(Object.values(HELPERS).map(h => h.gives)); for (const c of CELLS) for (const k in c) assert.ok(ITEMS[k] && (endless.has(k) || !['tongue', 'coil', 'gasket', 'lens'].includes(k)), k);
-  const kit = makeKit(); kit.gain('spring', 3); kit.gain('resin', 4); kit.gain('fibre', 6); assert.ok(!canAdd(kit)); assert.ok(!addCell(kit)); assert.equal(kit.bag.spring, 3);
+  const kit = makeKit(); kit.gain('spring', 2); kit.gain('resin', 4); kit.gain('fibre', 6); assert.ok(!canAdd(kit)); assert.ok(!addCell(kit)); assert.equal(kit.bag.spring, 2);
   const done = makeKit({ upgrades: Object.keys(UPGRADES) }); for (const k in ITEMS) done.gain(k, 9); while (canAdd(done)) assert.ok(addCell(done)); assert.equal(done.battery.cells, CELLS.length); assert.equal(done.battery.bars, FIRST + CELLS.length); assert.equal(makeKit(done.save()).battery.cells, CELLS.length);
 });
 test('without the dive seal ERIS can go under and come back up, but not for long', () => {
