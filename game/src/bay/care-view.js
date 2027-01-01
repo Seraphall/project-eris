@@ -36,7 +36,7 @@ const BIGS = {
   weed: { tilt: .42, eye: h => [0, h.y * 1.5, 0], at: h => [-h.x - .26, h.z * -.22], face: h => [0, h.z * -.22] },
 };
 // Where the loops of cable hang on an antler, from the top down, as seen from the head
-const LOOPS = [[.15, .62, -.18], [.2, .47, -.17], [.19, .32, -.12], [.1, .18, -.06]], TURN = { dazzle: -1.25, tear: 1.4, hushowl: 0, foamgull: -1.1, hum: -.35 }, NEARER = { cut: .13, dazzle: .1, hum: .12, tear: .1, leg: .1, fall: .1 }, UPRIGHT = { cable: .28, weed: .16, cut: .2, singe: .14, hum: .1, cold: .14, dry: .06 }, SIDE = 1.2;       // how far from side on an animal lies, if it isn't the usual, how much nearer to the camera one lies on the table because ERIS needs the room, how far ERIS straightens up at least because of something thin, such as antlers, and how far round the big ones are turned from facing the camera, if they have no `turn` of their own
+const LOOPS = [[.15, .62, -.18], [.2, .47, -.17], [.19, .32, -.12], [.1, .18, -.06]], TURN = { dazzle: -1.25, tear: 1.4, hushowl: 0, foamgull: -1.1, hum: -.35 }, NEARER = { cut: .13, dazzle: .24, hum: .12, tear: .1, leg: .1, fall: .1 }, UPRIGHT = { dazzle: .2, hushowl: .2, cable: .28, weed: .16, cut: .2, singe: .14, hum: .1, cold: .14, dry: .06 }, SIDE = 1.2;       // how far from side on an animal lies, if it isn't the usual, how much nearer to the camera one lies on the table because ERIS needs the room, how far ERIS straightens up at least because of something thin, such as antlers, and how far round the big ones are turned from facing the camera, if they have no `turn` of their own
 const LEAN = [.1, .14, .1], OVER = [0, .85, -.5], RUB = ['dry', 'silt'], WALK = 2.3;       // how a flat hand is curled, from above and from ERIS's side, what is rubbed away and not pulled off, and metres a second on the way to the animal
 const TILT = [[0, .24], [-.2, 0], [.2, 0]];       // how the animal leans while it is too light on that side, in the order of `stones` in props.js: [forward, sideways]
 
@@ -83,7 +83,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
   const along = () => { const o = a.prop?.focus; if (!o) return 0; a.g.updateMatrixWorld(true); const p = a.g.worldToLocal(o.getWorldPosition(new T.Vector3())).multiplyScalar(a.size); if (a.trouble.bay) p.sub(a.mid); const y = turned() - spot.az; return clamp(p.x * Math.cos(y) + p.z * Math.sin(y), -Math.max(a.half.x, a.half.z), Math.max(a.half.x, a.half.z)); };
   // Where ERIS's hands go: the side of the animal that faces ERIS, a little right and left of its middle. ERIS moves up until they reach it.
   let up = 0, want = 0;       // how far ERIS straightens up, eased
-  const robot = new T.Object3D(), AT = .38, FAR = .5, EVEN = .07, ROOM = { low: .3, high: .24, weed: .36, crust: .42, salt: .36, ring: .36, tile: .34, wool: .34 }, THICK = { ember: .11, ice: .1, fibre: .09, kelp: .09 };       // metres: how far ahead the hands work, and at most, how much further one may be than the other, how much room ERIS leaves for its knees and its chest (or for both, beside one whose sides bulge), and how much room what they hold takes
+  const robot = new T.Object3D(), AT = .38, FAR = .5, EVEN = .07, ROOM = { low: .3, high: .24, weed: .36, crust: .42, salt: .36, ring: .36, tile: .34, wool: .34 }, THICK = { ember: .11, ice: .1, fibre: .09, kelp: .09, shade: .03 };       // metres: how far ahead the hands work, and at most, how much further one may be than the other, how much room ERIS leaves for its knees and its chest (or for both, beside one whose sides bulge), and how much room what they hold takes
   function grasp() {
     up = want = UPRIGHT[a.trouble.id] || 0;
     const { half: h, trouble } = a, place = () => { robot.position.set(stand.x, stand.y, stand.z); robot.rotation.y = stand.yaw; robot.updateMatrixWorld(); }; place(); a.g.updateWorldMatrix(true, true); const mid = robot.worldToLocal(V.set(a.mid.x, a.mid.y, a.mid.z).applyAxisAngle(UP, turned()).add(a.g.position)).clone(), high = Math.min(mid.y + Math.max(h.y, .1) + .35, 1.5), fx = a.prop.focus || ride ? 0 : mid.x * .6;
@@ -223,7 +223,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
         if (n < 0 && (s.out === 1 || s.k < .02)) { s.g.removeFromParent(); left.splice(left.indexOf(s), 1); }
       }
       // What is in ERIS's hand
-      if (tool) { grown += ((c.done ? 0 : 1) - grown) * (1 - Math.exp(-dt * 8)); tool.visible = walk === 1 && grown > .02; tool.scale.setScalar(Math.max(.001, grown)); const hand = eris.root.getObjectByName('hand'); hand.updateWorldMatrix(true, false); tool.position.set(0, -.034 - THICK[a.trouble.tool] / 2, .065); hand.localToWorld(tool.position); tool.rotation.y = spot.az + Math.sin(t) * .2; }
+      if (tool) { grown += ((c.done ? 0 : 1) - grown) * (1 - Math.exp(-dt * 8)); tool.visible = walk === 1 && grown > .02; tool.scale.setScalar(Math.max(.001, grown)); const hand = eris.root.getObjectByName('hand'), by = a.trouble.tool === 'shade'; hand.updateWorldMatrix(true, false); tool.position.set(0, -.034 - THICK[a.trouble.tool] / 2, .065); hand.localToWorld(tool.position); tool.rotation.y = by ? stand.yaw : spot.az + Math.sin(t) * .2; }
     },
     // Runs after the camera has been placed: goes up to the animal, and back again afterward. w, h: the screen
     film(view, w, h) {
@@ -238,7 +238,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
     // ERIS's place and pose while it is at it
     pose(t) {
       if (walk < 1 || !a?.grip) return; const { hands: H } = hands, far = clamp(Math.max(H[0].at[2], H[1].at[2]) - .36, 0, .16);
-      return tending(t, { h: low, spots: H, gaps: [0, 0], curls: H.map(h => h.curl), lean: far - up - recoil[0] * .05, turn: view_ });
+      return tending(t, { h: low, spots: H, gaps: [0, 0], curls: H.map(h => h.curl), one: a.trouble.tool === 'shade', lean: far - up - recoil[0] * .05, turn: view_ });
     },
   };
 }
