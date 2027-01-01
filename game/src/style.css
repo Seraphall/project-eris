@@ -383,10 +383,10 @@ body.caring :is(#top, #acts, #touch, #open, #book, #power, #compass, #hint, #mar
 /* The battery is above the messages, and is taller while ERIS is cold or hot. Aboard it is only there while it is charging. */
 body:has(#power b:not([hidden])) #card { top: calc(128px + var(--t)); } @media (max-height: 480px) { body #card.on, body #card { top: calc(60px + var(--t)); } }
 
-/* While the mouse is locked: what a click would pick is under the ring in the middle, and how to get the mouse back is in the corner */
+/* While the mouse is locked: what a click would pick is under the ring in the middle, and how to get the mouse back is in the corner. With a controller the ring is always there, and fills while it is on something. */
 #caught, #aim { position: fixed; visibility: hidden; pointer-events: none; } #caught { left: calc(16px + var(--l)); bottom: calc(26px + var(--b)); display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0; padding: 0 16px 0 8px; border-radius: 20px; background: var(--glass); font-weight: 600; } #caught:has(kbd[hidden])::before { content: 'Escape:'; padding-left: 8px; }
 #aim { left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; border: 2.5px solid var(--eye); box-shadow: 0 0 0 1.5px rgba(12, 14, 17, .7), inset 0 0 0 1.5px rgba(12, 14, 17, .7); }
-body.locked:not(.touch, .pad, .menu, .film, .front, .asking, .drawing, .caring) :is(#caught, #aim) { visibility: visible; }
+body.locked:not(.touch, .pad, .menu, .film, .front, .asking, .drawing, .caring) :is(#caught, #aim), body.pad:not(.menu, .film, .front, .asking, .drawing, .caring) #aim { visibility: visible; } .pad #aim { transition: scale .12s, background .12s; } .pad #aim.on { scale: 1.35; background: color-mix(in srgb, var(--eye) 45%, transparent); }
 
 /* Big screens with a mouse or a controller. Everything on the screen is larger, and the menus are windows in the middle. --stage: the share of a window on the left that stays clear, where ERIS stands (ui.js moves the view). */
 @media (min-width: 1280px) and (min-height: 640px) { body:not(.touch) :is(#goal, #card, #compass, #open, #book, #power, #acts, #hint, #lens, #caught) { zoom: 1.15; } }
