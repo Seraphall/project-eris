@@ -419,6 +419,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     const wind = moving ? Math.max(nature?.wind || 0, at.blast?.() || 0) : 0; return { act, pose: wind > .15 ? against(Math.min(1, wind)) : undefined };
   }
 
+  let aside = false;       // the star map or an ecodome is open instead. It can open in the middle of a step, and nothing may fade or go dark after that
   function step(dt, snap) {
     clock += dt; ERIS.uniforms.uTime.value = clock; drawPortraits(); if (arrival) return arrive(dt); played += dt;
     if (me.down && (me.down += dt) > OFF + .25) { if (gone) return; battery.fill(); store(); gone = true; return onDown(); }
@@ -517,7 +518,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     view.away = menu.open === 'menu'; eyes.climb(view, body.grip);
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v, eye: eyes.at(view, body, me, dt, snap, !!(body.gliding || body.swimming || body.carry || me.down || care?.open || tunes?.open || me.act && ['use', 'meet'].includes(me.act.kind))) }, dt, menu.touch || device.kind === 'pad', menu, snap);       // the camera swings in behind ERIS, because one thumb has to do both looking and pressing
     if (glide) { const k = smooth(0, .9, glide.t += dt), c = view.cam; if (k === 1) { glide = null; c.fov = view.wide; } else { c.position.lerpVectors(glide.at, c.position, k); c.quaternion.slerpQuaternions(glide.to, c.quaternion.clone(), k); c.fov = glide.fov + (view.wide - glide.fov) * k; c.updateMatrixWorld(); } c.updateProjectionMatrix(); }
-    care?.film(view, W, H); tunes?.film(view); eyes.show(view); if (care?.table || view.inside > .5 && !care?.open && !tunes?.open) { veil.off(); veil.faded.clear(); } else veil.update(view.cam.position, care?.open ? care.at : tunes?.open ? tunes.clear : body, dt, snap, !!(care?.open || tunes?.open), view.inside); hurt.update(dt, battery, body.swimming, temper.at); ui.power(battery, at.climate ? temper.at : 0); if (!hub) ui.face(view.yaw, way.update(dt, clock, body, me.deployed ? at.meters(game) : null));
+    care?.film(view, W, H); tunes?.film(view); eyes.show(view); if (aside || care?.table || view.inside > .5 && !care?.open && !tunes?.open) { veil.off(); veil.faded.clear(); } else veil.update(view.cam.position, care?.open ? care.at : tunes?.open ? tunes.clear : body, dt, snap, !!(care?.open || tunes?.open), view.inside); hurt.update(dt, battery, body.swimming, temper.at); ui.power(battery, at.climate ? temper.at : 0); if (!hub) ui.face(view.yaw, way.update(dt, clock, body, me.deployed ? at.meters(game) : null));
     if (me.pulse > 0) { me.pulse += dt * 7; if (me.pulse > 10) me.pulse = -1; } ERIS.uniforms.uPulse.value = me.pulse;
     scenery(dt, wet * smooth(.1, 1, v) + wet * .25);
 
@@ -536,5 +537,5 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   return { scene, sun: at.sun, cam: view.cam, step, size, calm, tell: ui.tell, skip: () => arrival?.skip(), white: () => arrival?.white?.() || 0, dark: () => me.down ? smooth(OFF - 1.3, OFF, me.down) : 0,
     // The ship steps aside while the star map or an ecodome is open, and comes back from wherever the camera is by then. close() hands the controls to a planet.
     // at: where ERIS is by then, if it moved.
-    pause() { store(); eyes.off(); veil.off(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); eyes.off(); veil.off(); gone = true; ui.quiet(); input.rest(true); } };
+    pause() { aside = true; store(); eyes.off(); veil.off(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { aside = false; input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); eyes.off(); veil.off(); gone = true; ui.quiet(); input.rest(true); } };
 }

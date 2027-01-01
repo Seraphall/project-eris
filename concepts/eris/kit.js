@@ -42,7 +42,8 @@ const ERIS = globalThis.ERIS = { designs: {} };   // also global, so the game ca
       if (vW.y > uVeilAt.y + .5) { vec3 to = uVeilAt.xyz + vec3(0., .8, 0.) - cameraPosition; float D = length(to), t = dot(f, to) / (D * D); if (t > 0. && t < 1. - .9 / D) { vec3 off = f / t - to, side = normalize(vec3(-to.z, 0., to.x) + 1e-5), up = cross(side, to / D); veil = max(veil, .75 * smoothstep(1., .7, length(vec2(dot(off, side) / .6, dot(off, up) / 1.05)))); } }
       // Where the line of sight enters the room: its wall turns see-through with what hangs on it, and what is further out than the wall is left out.
       // Where it misses the room, it would see into the rooms next door, so those go dark. So does what shows through a wall that the camera is so close to that it cuts into it.
-      if (uRoomLo.w > 0.) { vec3 p = (uRoomLo.xyz - cameraPosition) / f, q = (uRoomHi - cameraPosition) / f, lo = min(p, q), hi = max(p, q); float into = max(lo.x, max(lo.y, lo.z)); float outof = min(hi.x, min(hi.y, hi.z)); vec3 past = max(uRoomLo.xyz - vW, vW - uRoomHi); float beyond = max(past.x, max(past.y, past.z));
+      // Only aboard: the planets and their clouds are hundreds of metres away, and stay as they are.
+      if (uRoomLo.w > 0. && distance(vW, uRoomLo.xyz) < 90.) { vec3 p = (uRoomLo.xyz - cameraPosition) / f, q = (uRoomHi - cameraPosition) / f, lo = min(p, q), hi = max(p, q); float into = max(lo.x, max(lo.y, lo.z)); float outof = min(hi.x, min(hi.y, hi.z)); vec3 past = max(uRoomLo.xyz - vW, vW - uRoomHi); float beyond = max(past.x, max(past.y, past.z));
         own = into <= 0. && outof > 0. && beyond > -.2;
         if (outof <= max(into, 0.) || own && beyond > .05 && outof * length(f) < .35) dim = 1. - uDark;
         else if (into > 0. && vW.y > uRoomLo.y + .04) {
