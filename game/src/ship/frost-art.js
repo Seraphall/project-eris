@@ -77,8 +77,5 @@ export function readArt(saved) {
 }
 // For the save. If somebody draws for a very long time, the oldest lines are let go.
 export function keepArt(art) { if (!art) return null; let n = 0; const lines = []; for (const l of [...art.lines].reverse()) { if ((n += l.p.length) > MOST) break; lines.unshift(l); } return { w: art.w, h: art.h, plant: art.plant, lines }; }
-// Where a drawing goes on a pane of another size: all of it in view, in the middle, with its foot at the bottom
-export function fit(art, w, h) {
-  let l = 0, r = art.w, top = 0, low = art.h; for (const { p } of art.lines) for (let i = 0; i < p.length; i += 2) { l = Math.min(l, p[i]); r = Math.max(r, p[i]); top = Math.min(top, p[i + 1]); low = Math.max(low, p[i + 1]); }
-  const k = Math.min(w / (r - l), h / (low - top)); return { k, x: w / 2 - (l + r) / 2 * k, y: h - low * k };
-}
+// Where a drawing goes on a pane of another size: its whole page in view, in the middle, with its foot at the bottom. A line that ran off the page is cut off there, as it was on the glass.
+export function fit(art, w, h) { const k = Math.min(w / art.w, h / art.h); return { k, x: (w - art.w * k) / 2, y: h - art.h * k }; }

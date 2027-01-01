@@ -316,7 +316,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     pals.update(dt, view.cam, body, arrival || tied() ? null : me.target); if (!arrival) crown(dt); dust.update(dt); }
   function arrive(dt) {
     input.read(); const a = arrival; a.step(dt, clock); const r = eris.root; r.visible = !a.hidden; r.position.set(a.x, a.y, a.z); r.rotation.y = a.yaw; r.updateMatrixWorld();
-    eris.update(clock, { act: a.act, pose: a.pose, dt, go: a.go || 0, dist: a.dist || 0, face: a.face, still: a.still, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
+    eris.update(clock, { act: a.act, pose: a.pose, dt, go: a.go || 0, dist: a.dist || 0, face: a.face, shut: a.shut, still: a.still, view: view.cam.position, crouch: a.crouch, rate: 9, swap: .55 });
     view.update({ x: body.x, y: body.y, z: body.z, yaw: me.yaw, speed: 0 }, dt, false, ui.state); a.film(clock); eyes.show(view); veil.off(); scenery(dt, 0);
     if (a.over && a.leaving) { const f = done; done = null; return f?.(); }
     if (a.over) { arrival = null; r.visible = true; document.body.classList.remove('charging'); store(); onReady(); input.resume(); if (a.charging) { feel('happy', 3, .1); return; } if (first || hub) ui.firstHint(); }
@@ -324,7 +324,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
 
   // Back to the ship. The base packs itself up around ERIS wherever it was, because the scene cuts to the pod. Nothing is saved after this.
   function leave() {
-    if (gone || arrival || me.down) return; ui.toggle('', false); field?.drop(); store(); gone = true; if (hub) return onLeave();
+    if (gone || arrival || me.down) return; eyes.off(); ui.toggle('', false); field?.drop(); store(); gone = true; if (hub) return onLeave();
     ui.quiet(); input.rest(true); for (const l of ['scan', 'gliding']) sound.loop(l, 0); const held = tied(); onLeave(held ? null : over => {
       done = over; me.act = me.target = me.lock = me.emote = me.next = null; wings?.(0); me.pulse = -1; ERIS.uniforms.uPulse.value = -1; Object.assign(body, { x: home[0], z: home[1], y: heightAt(...home), vx: 0, vy: 0, vz: 0, grip: null, carry: null, gliding: false, swimming: false, grounded: true }); me.yaw = 0; eris.root.rotation.set(0, 0, 0); if (me.deployed) { works.settle(); garden.settle(ui.log); }
       arrival = trip('leave');
@@ -530,5 +530,5 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   return { scene, sun: at.sun, cam: view.cam, step, size, calm, tell: ui.tell, skip: () => arrival?.skip(), white: () => arrival?.white?.() || 0, dark: () => me.down ? smooth(OFF - 1.3, OFF, me.down) : 0,
     // The ship steps aside while the star map or an ecodome is open, and comes back from wherever the camera is by then. close() hands the controls to a planet.
     // at: where ERIS is by then, if it moved.
-    pause() { store(); veil.off(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); eyes.off(); veil.off(); gone = true; ui.quiet(); input.rest(true); } };
+    pause() { store(); eyes.off(); veil.off(); ui.quiet(); input.rest(true); sound.loop('scan', 0); }, resume(cam, at) { input.rest(false); if (at) { Object.assign(body, { x: at.x, z: at.z, vx: 0, vz: 0 }); me.yaw = at.yaw; view.yaw = at.aim + Math.PI; view.pitch = .17; } view.shift = [cam.view?.offsetX || 0, cam.view?.offsetY || 0]; glide = { t: 0, at: cam.position.clone(), to: cam.quaternion.clone(), fov: cam.fov }; }, close() { store(); eyes.off(); veil.off(); gone = true; ui.quiet(); input.rest(true); } };
 }

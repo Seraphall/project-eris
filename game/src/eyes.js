@@ -30,6 +30,7 @@ export function makeEyes(eris) {
     },
     // After the camera has its place for this frame
     show(view) { hide(view.inside > 0 && view.cam.position.distanceTo(head.getWorldPosition(want)) < NEAR); back = () => { view.lens = 1; }; const n = hid && view.lens > 1.04 ? view.lens.toFixed(1) : ''; if (n === read) return; read = n; sign.hidden = !n; if (n) { sign.firstElementChild.textContent = `${n}×`; sign.setAttribute('aria-label', `Magnified ${n} times. Stop magnifying`); } },
+    // Gives ERIS its head back, for whatever draws it from outside next: an ecodome, a loading screen or another place
     off() { hide(false); read = ''; sign.hidden = true; },
   };
 }
