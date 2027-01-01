@@ -24,13 +24,13 @@ const SUN = V(.86, .42, -.36).normalize();        // direction toward the star
 
 // `dry` and `lush` hold the colours for low ground, shore, plains (3) and heights. Worlds that can't be visited yet have no `lush`.
 export const WORLDS = [
-  { id: 'meadow', at: [-200, -66, 420], r: 150, seed: 3, rough: 1, sky: '#ffdf9e', lushSky: '#a6ecdc', dry: ['#8a5a3c', '#c79a62', '#dcb469', '#cb9d57', '#b98a4c', '#efdcae'], lush: ['#2b9da6', '#dccf9c', '#a7c479', '#8db75f', '#4f9150', '#d9e6bd'], lamps: '#ff8a4a' },
-  { id: 'forest', at: [-800, 20, 470], r: 112, seed: 11, rough: 1.5, sky: '#5f8f86', dry: ['#122233', '#1a3444', '#1d434e', '#193a4a', '#2a4c62', '#466a80'], lamps: '#ffd27a', lushSky: '#7fd8e8', lush: ['#123a52', '#1f7f86', '#2a5f63', '#2f9c94', '#5b57a6', '#8fd6cf'], night: true },
-  { id: 'coast', at: [-1470, -70, 560], r: 178, seed: 23, rough: .7, sky: '#9fb8c4', lushSky: '#8fdcf0', dry: ['#3d6476', '#b3ab96', '#8d9890', '#98a096', '#7f8d8a', '#b4b8b4'], lush: ['#1f94a8', '#f0dfb4', '#8cc490', '#f09ab4', '#6fb488', '#f2ece0'], lamps: '#ffd08a' },
+  { id: 'meadow', at: [-200, -66, 420], r: 150, seed: 3, rough: 1, sky: '#ffdf9e', lushSky: '#a6ecdc', dry: ['#8a5a3c', '#c79a62', '#dcb469', '#cb9d57', '#b98a4c', '#efdcae'], lush: ['#2b9da6', '#dccf9c', '#a7c479', '#8db75f', '#4f9150', '#d9e6bd'] },
+  { id: 'forest', at: [-800, 20, 470], r: 112, seed: 11, rough: 1.5, sky: '#5f8f86', dry: ['#122233', '#1a3444', '#1d434e', '#193a4a', '#2a4c62', '#466a80'], lushSky: '#7fd8e8', lush: ['#123a52', '#1f7f86', '#2a5f63', '#2f9c94', '#5b57a6', '#8fd6cf'], night: true },
+  { id: 'coast', at: [-1470, -70, 560], r: 178, seed: 23, rough: .7, sky: '#9fb8c4', lushSky: '#8fdcf0', dry: ['#3d6476', '#b3ab96', '#8d9890', '#98a096', '#7f8d8a', '#b4b8b4'], lush: ['#1f94a8', '#f0dfb4', '#8cc490', '#f09ab4', '#6fb488', '#f2ece0'] },
   // The next two are not on the star tablets, so they lie off the line that joins the others
-  { id: 'ice', at: [-2120, 210, 520], r: 134, seed: 53, rough: 1.3, sky: '#a9cfe6', dry: ['#5d7f9c', '#8fb0c6', '#c3d6e2', '#b3cadb', '#d6e4ec', '#f2f8fb'], lushSky: '#a8dcff', lush: ['#2a8fc4', '#a9dcea', '#eef6ff', '#bcdcec', '#d6e9fb', '#ffffff'], lamps: '#8fe6ff' },
-  { id: 'sky', at: [-2760, -250, 520], r: 118, seed: 71, rough: 2.3, sky: '#b9a3c9', dry: ['#4d4668', '#7a6a86', '#a08aa0', '#8f7a94', '#b59aa6', '#d9c6cc'], lamps: '#c9a2ff', lushSky: '#a8dcff', lush: ['#5fa6d8', '#d8c79c', '#8fcf86', '#9ed78f', '#5aa593', '#f4f1f6'] },
-  { id: 'city', at: [-3350, 45, 480], r: 128, seed: 37, rough: 1.4, sky: '#7f9aa0', dry: ['#0f2b38', '#143a46', '#1c4c55', '#285c60', '#5d6d66', '#8d8f7e'], lushSky: '#8fe6e0', lush: ['#127c92', '#2fb0a8', '#8fd0a4', '#7fc48a', '#b8674c', '#efe6d0'], lamps: '#35d9b0' },
+  { id: 'ice', at: [-2120, 210, 520], r: 134, seed: 53, rough: 1.3, sky: '#a9cfe6', dry: ['#5d7f9c', '#8fb0c6', '#c3d6e2', '#b3cadb', '#d6e4ec', '#f2f8fb'], lushSky: '#a8dcff', lush: ['#2a8fc4', '#a9dcea', '#eef6ff', '#bcdcec', '#d6e9fb', '#ffffff'] },
+  { id: 'sky', at: [-2760, -250, 520], r: 118, seed: 71, rough: 2.3, sky: '#b9a3c9', dry: ['#4d4668', '#7a6a86', '#a08aa0', '#8f7a94', '#b59aa6', '#d9c6cc'], lushSky: '#a8dcff', lush: ['#5fa6d8', '#d8c79c', '#8fcf86', '#9ed78f', '#5aa593', '#f4f1f6'] },
+  { id: 'city', at: [-3350, 45, 480], r: 128, seed: 37, rough: 1.4, sky: '#7f9aa0', dry: ['#0f2b38', '#143a46', '#1c4c55', '#285c60', '#5d6d66', '#8d8f7e'], lushSky: '#8fe6e0', lush: ['#127c92', '#2fb0a8', '#8fd0a4', '#7fc48a', '#b8674c', '#efe6d0'] },
 ];
 const LAP = 3950;        // the planet select goes round, and this is how far apart a world and its next copy are: the row of worlds, and a gap wide enough that the last stays out of sight beside the first
 
@@ -58,7 +58,7 @@ function buildWorld(scene, w) {
       const kind = h < .43 ? 0 : h < .458 ? 1 : h > .66 || Math.abs(q.y) > .9 ? 5 : r < .5 ? 2 : r < .8 ? 3 : 4, patch = noise3(q.x * 3 + 9, q.y * 3, q.z * 3) * .75 + r * .1;
       k.copy(dry[kind]).lerp(lush[kind], health >= 1 ? 1 : smooth(patch - .06, patch + .05, health * .95)).multiplyScalar(kind < 2 ? .9 + r * .2 : 1); for (let j = 0; j < 3; j++) { c.setXYZ(i + j, k.r, k.g, k.b); wet[i + j] = kind ? 0 : .3 + .7 * health; }
     }
-    c.needsUpdate = geo.attributes.wet.needsUpdate = true; haze.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); air.uniforms.c.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); clouds.count = Math.round(clouds.instanceMatrix.count * (w.night ? .5 : w.lush ? .35 + .65 * health : .8)); if (w.night) lamps.count = Math.round(L * (1 - health));
+    c.needsUpdate = geo.attributes.wet.needsUpdate = true; haze.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); air.uniforms.c.value.set(w.sky).lerp(new T.Color(w.lushSky || w.sky), health); clouds.count = Math.round(clouds.instanceMatrix.count * (w.night ? .5 : w.lush ? .35 + .65 * health : .8));
   }
   // Air: a thin glow that fades out away from the star
   const air = shader('varying vec3 n,v,w;void main(){vec4 m=modelMatrix*vec4(position,1.);w=normalize(mat3(modelMatrix)*normal);v=normalize(cameraPosition-m.xyz);n=w;gl_Position=projectionMatrix*viewMatrix*m;}',
@@ -69,10 +69,6 @@ function buildWorld(scene, w) {
   const N = 130, clouds = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat(w.lush && !w.night ? '#fff8ea' : '#8fa3a0', { rough: 1, rim: .1, glow: w.lush && !w.night ? .22 : .04 }), N), o = new T.Object3D(); let lat = 0, lon = 0;
   for (let i = 0; i < N; i++) { if (i % 7 === 0) { lat = Math.asin(rnd() * 1.7 - .85); lon = rnd() * 6.283; } const a = lat + (rnd() - .5) * .13, b = lon + (i % 7) * .085 + rnd() * .05, s = w.r * (.028 + rnd() * .038); o.position.set(Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)); o.up.set(0, 1, 0); o.lookAt(0, 0, 0); o.position.multiplyScalar(w.r * 1.075); o.scale.set(s * 2.3, s * .85, s * .2); o.updateMatrix(); clouds.setMatrixAt(i, o.matrix); }
   clouds.frustumCulled = false; const sky = group(root); sky.add(clouds);
-  // What the ancients left switched on: lines of lamps, just visible from orbit
-  const L = 46, lamps = new T.InstancedMesh(box(1, 1, .5, .1), mat(w.lamps, { glow: 1.5, id: 'lamp-' + w.id }), L); let d = V(), step = V();
-  for (let i = 0; i < L; i++) { if (i % 9 === 0) { d = V(rnd() - .5, (rnd() - .5) * .9, rnd() - .5).normalize(); step = V(rnd() - .5, rnd() - .5, rnd() - .5).cross(d).normalize().multiplyScalar(.042); } d.add(step).normalize(); o.position.set(0, 0, 0); o.lookAt(d); o.position.copy(d).multiplyScalar(w.r * (1 + Math.max(0, rise(d) - .43) * .2 * w.rough) + .4); o.scale.setScalar(w.r * .0125); o.updateMatrix(); lamps.setMatrixAt(i, o.matrix); }
-  spin.add(lamps); lamps.frustumCulled = false;
   let moon = null;
   if (w.id === 'meadow') {        // the ringed moon that hangs over the valley
     moon = group(root, [0, 0, 0]); const b = group(moon, [w.r * 1.62, 44, -20]); b.rotation.set(.5, 0, -.35); add(b, new T.IcosahedronGeometry(17, 3), mat('#e8ece2', { rough: .95, rim: .2 })).castShadow = false;
@@ -80,12 +76,7 @@ function buildWorld(scene, w) {
   }
   paint(0);
   return { ...w, root, paint,
-    // For the film before a new game: many more lines of lamps on the side that is turned toward `from`, all of them off. Returns { lit(k), end() }.
-    wire(from) {
-      const N = 14, M = 13, more = new T.InstancedMesh(lamps.geometry, lamps.material, N * M), r = random(5), c = spin.worldToLocal(from.clone()).normalize(), side = V(0, 1, 0).cross(c).normalize(), top = c.clone().cross(side), q = V(), way = V(); more.frustumCulled = lamps.visible = false; more.count = 0; spin.add(more);
-      for (let i = 0; i < N; i++) { const a = i * 2.4, far = .16 + .7 * Math.sqrt((i + .5) / N), b = a + 1.2 + r() * 1.4; q.copy(c).addScaledVector(side, Math.cos(a) * far).addScaledVector(top, Math.sin(a) * far).normalize(); way.copy(side).multiplyScalar(Math.cos(b)).addScaledVector(top, Math.sin(b)).multiplyScalar(.036); for (let k = 0; k < M; k++) { q.add(way).normalize(); o.position.set(0, 0, 0); o.lookAt(q); o.position.copy(q).multiplyScalar(w.r * (1 + Math.max(0, rise(q) - .43) * .2 * w.rough) + .5); o.scale.setScalar(w.r * .014); o.updateMatrix(); more.setMatrixAt(i * M + k, o.matrix); } }
-      return { lit(k) { more.count = Math.round(N * M * k); }, end() { more.removeFromParent(); more.dispose(); lamps.visible = true; } };
-    }, pos: V(...w.at), update(t) { spin.rotation.y = w.seed + t * .012; sky.rotation.y = t * .021; if (moon) moon.rotation.y = 2.62 + t * .01; } };
+    pos: V(...w.at), update(t) { spin.rotation.y = w.seed + t * .012; sky.rotation.y = t * .021; if (moon) moon.rotation.y = 2.62 + t * .01; } };
 }
 
 // grounds: the planets that can be landed on, by id. Their ecodomes are shown in the observatory.
@@ -115,6 +106,11 @@ export function buildSpace(eris, grounds) {
   {     // dust that drifts through the lamplight in the rooms
     const v = []; for (let i = 0; i < 220; i++) v.push(rnd() * 30 - 15, FLOOR + .2 + rnd() * 3, -37 + rnd() * 20); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
     const motes = new T.Points(g, shader('uniform float uTime,px;varying float k;void main(){vec3 p=position+vec3(sin(uTime*.13+position.z*3.),sin(uTime*.17+position.x*5.)*.5,cos(uTime*.11+position.y*7.))*.4;vec4 m=modelViewMatrix*vec4(p,1.);k=(.35+.35*sin(uTime*.5+position.x*9.))*smoothstep(.6,1.6,-m.z)*smoothstep(9.,4.,-m.z);gl_PointSize=clamp(9./-m.z,1.,4.)*px;gl_Position=projectionMatrix*m;}', 'varying float k;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(1.,.96,.86,k*(1.-r*2.));}', { px })); motes.frustumCulled = false; inside.add(motes);
+  }
+  const trail = group(scene, [0, 0, 0], 'trail');
+  {     // thin lines between the worlds, like the map on the star tablet
+    const v = [], chain = worlds.filter(w => w.id !== 'ice' && w.id !== 'sky'); for (let i = 0; i < chain.length - 1; i++) { const a = chain[i].pos, b = chain[i + 1].pos, d = b.clone().sub(a), len = d.length(); d.normalize(); for (let s = chain[i].r * 1.35; s < len - chain[i + 1].r * 1.35; s += 15) v.push(...a.clone().addScaledVector(d, s).toArray(), ...a.clone().addScaledVector(d, s + 6).toArray()); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const m = new T.LineBasicMaterial({ color: '#7fe3c8', transparent: true, opacity: .55 }); for (const k of [0, -1, 1]) { const l = new T.LineSegments(g, m); l.position.x = k * LAP; l.visible = !k; trail.add(l); }
   }
   // The drop pod stands in the pod bay with its ramp toward the door. It is the one that flies.
   const pod = group(scene, [SPOTS.droppod.x, FLOOR + .05, SPOTS.droppod.z], 'pod'), pose = podModel(pod), flight = (condense(pod), makeFlight(pod)), home = pod.position.clone(), AFT = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), -Math.PI / 2), park = () => { pod.position.copy(home); pod.quaternion.copy(AFT); pose(0, 0, 0); flight.set(0, 0); hatch(0); bulb.intensity = 0; }, bulb = new T.PointLight('#dcefff', 0, 16, 1.3); scene.add(bulb); park();
@@ -160,9 +156,9 @@ export function buildSpace(eris, grounds) {
   // The film before a new game, see intro.js. to: the camera that takes over at the end, already where it starts.
   // The ship is out of the picture until its turn, and on the star map. Its rooms are moved away rather than hidden, so that their lamps count from the start: more lamps later would mean new shaders, and a hitch.
   const showShip = on => { deck.visible = hull.visible = pod.visible = on; inside.position.y = on ? 0 : -9000; };
-  let end = null, shown = null, wires = null;
+  let end = null, shown = null;
   function open(t) {
-    cue(t); const [first] = worlds, health = Math.round(intro.health(t) * 30) / 30; if (health !== shown) first.paint(shown = health); const p = intro.shot(t, { world: { at: first.at, r: first.r }, tall: tall(), to: end }); cut(p.eye, p.look); cam.fov = p.fov; wires.lit(intro.lit(t)); showShip(t >= intro.SHIP);
+    cue(t); const [first] = worlds, health = Math.round(intro.health(t) * 30) / 30; if (health !== shown) first.paint(shown = health); const p = intro.shot(t, { world: { at: first.at, r: first.r }, tall: tall(), to: end }); cut(p.eye, p.look); cam.fov = p.fov; showShip(t >= intro.SHIP);
     place(SPOTS.cradle.x, FLOOR + .18, SPOTS.cradle.z, 0); eris.root.visible = t >= intro.SHIP; act.act = 'sit'; act.face = 'neutral'; act.shut = true; act.still = true; act.pose = undefined; act.crouch = 0; sound.loop('ship', intro.hum(t));
   }
   // Leaning in to an ecodome: ERIS walks round it, on the side of the room, to where it is out of the way, then bends down to the glass
@@ -173,7 +169,7 @@ export function buildSpace(eris, grounds) {
     place(walk.x, FLOOR, walk.z, walk.yaw); act.act = walk.go > .1 ? 'go' : 'rest'; act.pose = walk.bend > .01 ? leaning(walk.bend / .16) : undefined; act.crouch = 0; act.face = s.faceFor > 0 ? s.face : clock17(6) ? 'happy' : 'neutral';
   }
   // Once the planet select has gone past an end, every world is drawn at whichever of its places along the endless row is nearest to the view. Until then, and in every other mode, they are where they belong.
-  let looped = false; const lapOf = x => looped ? Math.round((look.x - x) / LAP) : 0, line = () => { worlds.forEach(w => { w.root.position.x = w.pos.x + LAP * lapOf(w.pos.x); }); };
+  let looped = false; const lapOf = x => looped ? Math.round((look.x - x) / LAP) : 0, line = () => { worlds.forEach(w => { w.root.position.x = w.pos.x + LAP * lapOf(w.pos.x); }); const mid = (worlds[0].pos.x + worlds.at(-1).pos.x) / 2; trail.position.x = LAP * lapOf(mid); trail.children.forEach((l, i) => { l.visible = !i || looped; }); };
   let beat = 0; const clock17 = len => beat % 17 > 17 - len;       // now and then ERIS smiles
 
   return {
@@ -187,9 +183,10 @@ export function buildSpace(eris, grounds) {
     lap(way) { looped = true; eye.x += way * LAP; look.x += way * LAP; line(); },
     // from: the camera that is in use now, when that is not this one. quick: leaves out the first half of the launch. to: the camera that the film before a new game ends on.
     go(mode, { from, quick, to } = {}) {
-      looped = false; line(); if (s.mode === 'intro') { worlds[0].paint(0); wires.end(); act.still = act.shut = false; }
+      looped = false; line(); if (s.mode === 'intro') { worlds[0].paint(0); act.still = act.shut = false; }
       const map = mode === 'planets'; showShip(!map); eris.root.visible = !map;       // the star map leaves out the ship, and ERIS with it
-      if (mode === 'intro') { const e = to.position; to.getWorldDirection(look).multiplyScalar(e.distanceTo(DIR.set(...intro.FACE))).add(e); end = { eye: e.toArray(), look: look.toArray(), fov: to.fov }; shown = null; cue = makeCues(intro.CUES); const [first] = worlds; first.root.updateWorldMatrix(true, true); wires = first.wire(V(...intro.shot(8, { world: { at: first.at, r: first.r }, tall: tall(), to: end }).eye)); }
+      trail.visible = mode !== 'intro';       // the film leaves out the lines between the worlds
+      if (mode === 'intro') { const e = to.position; to.getWorldDirection(look).multiplyScalar(e.distanceTo(DIR.set(...intro.FACE))).add(e); end = { eye: e.toArray(), look: look.toArray(), fov: to.fov }; shown = null; cue = makeCues(intro.CUES); }
       const room = mode === 'dome'; inside.visible = mode !== 'title'; park(); if (mode === 'launch') { lamps.bay.color.copy(lamps.bay.emissive.set('#dcefff')); lamps.bay.emissiveIntensity = 1.1; } if (from) { eye.copy(from.position); from.getWorldDirection(look).multiplyScalar(room ? 3 : 6).add(eye); cam.position.copy(eye); cam.fov = from.fov; s.shift = [0, 0]; s.fresh = false; }
       if (room) { const r = eris.root, d = domeAt(s.pick), at = Math.atan2(r.position.x - d.x, r.position.z - d.z) - d.a - Math.PI; Object.assign(walk, { at: Math.atan2(Math.sin(at), Math.cos(at)), r: Math.hypot(r.position.x - d.x, r.position.z - d.z), yaw: r.rotation.y, go: 0, bend: 0 }); } else eris.root.rotation.x = 0;
       if (mode !== 'walk' && !room) shine(mode === 'title' || mode === 'planets' ? SEAT : ZERO); s.mode = mode; s.t = quick ? FALL : 0; goal = worlds[s.pick]; DIR.copy(goal.pos).normalize(); TURN.setFromUnitVectors(up, DIR.clone().negate()); if (mode === 'launch') cue = launchCues(quick); if (mode === 'intro') shine(V(START.wake.x, FLOOR, START.wake.z));
