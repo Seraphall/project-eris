@@ -95,6 +95,8 @@ export const MOVES = {
   } },
   // Presses the pod, then steps back with its arms spread to watch it unfold
   setup: { sec: 2.6, hit: .5, close: true, pose(t, h) { return t < .7 ? MOVES.press.pose(min(t, .6), min(h, 1)) : through(t, [.7, MOVES.press.pose(.6, min(h, 1))], [1.05, SPREAD], [2.1, SPREAD], [2.6, STAND]); } },
+  // A wave for an animal that stays wild
+  greet: { sec: 2.2, hit: .4, pose: t => blend(STAND, wave(t), at(t, [0, 0], [.45, 1], [1.7, 1], [2.2, 0])) },
   look: { sec: 1.6, hit: .5, pose(t, h) {
     const k = smooth(1, .3, h), see = low(k * .75, { bend: [.3, 0, 0], look: [.2, sin(t * 3.2) * .22, .14], ear: [0, -.1], ...arms({}, k > .5 ? REST_KNEE : { hand: [.12, .8, .2], elbow: [1, -.4, -.4], dir: [-.4, .9, .3], back: [.3, .1, 1], curl: [.2, .8, .4] }) }); return through(t, [0, STAND], [.4, see], [1.2, see], [1.6, STAND]);
   } },
@@ -108,7 +110,7 @@ const SPREAD = { hip: [0, .62, -.04], tilt: [-.06, 0, 0], bend: [-.12, 0, 0], lo
 
 // Which move goes with what the interact button says: the whole text, or else its first word. A use can also name its own as `move`.
 const DO = {
-  Ask: 'look', Say: 'look', Let: 'look', Pick: 'lift', Lay: 'place', Push: 'push', Tune: 'push', Send: 'push', Stand: 'push', Turn: 'turn', Close: 'turn', Take: 'pull', Pull: 'pull', Collect: 'pick', Gather: 'pick', Plant: 'plant', Fit: 'place', Tie: 'place', Place: 'place', Light: 'place', Lift: 'lift', Melt: 'heat', Warm: 'heat',
+  Ask: 'look', Greet: 'greet', Say: 'look', Let: 'look', Pick: 'lift', Lay: 'place', Push: 'push', Tune: 'push', Send: 'push', Stand: 'push', Turn: 'turn', Close: 'turn', Take: 'pull', Pull: 'pull', Collect: 'pick', Gather: 'pick', Plant: 'plant', Fit: 'place', Tie: 'place', Place: 'place', Light: 'place', Lift: 'lift', Melt: 'heat', Warm: 'heat',
   Sound: 'note', Play: 'note', Call: 'note', Answer: 'note', Ring: 'knock', Try: 'attempt', Look: 'look', Listen: 'hear', Set: 'setup', Use: 'press', Read: 'press', Return: 'press', Recharge: 'press', Visit: 'press', Tend: 'press', Touch: 'press', Slow: 'press', Wake: 'press', Open: 'press', Climb: 'press', Lean: 'look',
   'Call it back': 'push', 'Open the sluice': 'turn', 'Open the headgate': 'turn', 'Take an ember': 'lift', 'Take the lens': 'lift', 'Take its hand': 'shake', 'Look at the mirror': 'attempt', 'Listen to the horn': 'look', 'Listen to the machine': 'look',
 };

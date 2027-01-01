@@ -27,7 +27,7 @@ const NEAR = 1.7, LOST = 13, SEEK = [45, 80], CALM = 9;      // metres: how clos
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), turn = (a, want, k) => { const d = want - a.yaw; a.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; };
 
 // wild(target): an animal that could still be befriended. at: the planet, for its water. modelOf: its models. shows(): is the base up?
-export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals, crops, body, eris, reach, shows, dust, sees = () => true, busy, places = bay.places || layOut(land, (x, z) => at.waterAt(x, z), (x, z) => calm(bay.here, x, z)) }) {
+export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals, crops, body, eris, reach, shows, dust, sees = () => true, sight, busy, places = bay.places || layOut(land, (x, z) => at.waterAt(x, z), (x, z) => calm(bay.here, x, z)) }) {
   bay.places = places;      // kept in the save, because water that comes and goes would change where there is room
   const wet = (x, z) => at.waterAt(x, z), loot = finds(crops, bay.helpers), name = id => byId[id].name.toLowerCase(), any = list => list[Math.floor(Math.random() * list.length)];
   const floor = (x, z, y) => { let f = land.heightAt(x, z); for (const s of land.solids) if (!s.off && covers(s, x, z, .05)) { const q = topAt(s, x, z); if (q <= y + .4 && q > f) f = q; } return f; };
@@ -87,21 +87,19 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   if (!places.first) places.first = layOut(land, wet, (x, z) => calm(bay.here, x, z)).first || places.patient; let look = null; const where = () => (look ||= makeSpots(land, wet, [places.patient, places.first, ...places.mounds], (x, z) => calm(bay.here, x, z)))();
   const nursed = makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places: where });
 
-  // --- Studies: ERIS stands still, and the animals show what they do. Each of the three lines is a scene in acts/, and it is only written down once the player has seen it.
-  const stage = makeStage(scene, { animals, modelOf, targets, solids: land.solids, floor, height: land.heightAt, wet, dust, sound: (name, o) => { if (EFFECTS[name]) sound.play(name, o); }, body, busy }), waiting = []; let still = 0, watching = 0;
-  const near = p => Math.hypot(p.x - body.x, p.z - body.z) < Math.max(12, reach[p.id] || 0), canStudy = t => !!t && t.on !== false && STUDIES[t.id] && ui.log.has(t.id) && !bay.studied(t.id) && near(t), actor = t => animals.find(o => o.target === t);
+  // --- Studies: the animals around ERIS show what they do whenever they feel like it. Each of the three lines is a scene in acts/, and it is only written down once the player has seen it.
+  const stage = makeStage(scene, { animals, targets, solids: land.solids, floor, height: land.heightAt, wet, dust, sound: (name, o) => { if (EFFECTS[name]) sound.play(name, o); }, body, busy, sight }), waiting = []; let watching = 0;
+  const near = p => Math.hypot(p.x - body.x, p.z - body.z) < Math.max(12, reach[p.id] || 0), canStudy = t => !!t && t.on !== false && STUDIES[t.id] && ui.log.has(t.id) && !bay.studied(t.id) && near(t);
   // sees(target): is it on the screen, with nothing in front of it?
-  const inView = q => canStudy(q.a.target) && still > 0 && sees(q.a.target);
+  const inView = q => canStudy(q.a.target) && !ui.state.open && sees(q.a.target);
   function note(id, i) { const r = bay.study(id, i); if (r) { waiting.push([id, i, r, bay.lines(id)]); store(); } }
   function tell(id, i, r, lines) {
     sound.play(r === 'page' ? 'complete' : 'found'); feel(r === 'page' ? 'love' : 'happy', 2.4, .2); const skill = bay.helpers.includes(id);
     ui.tell(TOPICS[i], r === 'page' ? `${STUDIES[id][i]} That completes the study.${skill ? ' It is now better at its skill.' : ''}` : STUDIES[id][i], { keep: false, kind: `${byId[id].name}, ${lines} of 3`, id, sec: r === 'page' ? 9 : 6 });
   }
-  function study(dt, me) {
-    const quiet = !me.act && !ui.state.open && (body.grounded || body.swimming) && Math.hypot(body.vx, body.vz) < .6; still = quiet ? still + dt : 0; let want = null;
-    if (still > .7 && !stage.on.some(q => q.ps.some(p => p.a.target === me.target) && !bay.seen(q.id, q.line) && q.phase !== 'go')) { const t = canStudy(me.target) ? me.target : animals.map(o => o.target).filter(t => canStudy(t) && sees(t)).sort((p, q) => dist(p, body) - dist(q, body))[0], o = t && actor(t); if (o) want = { a: o, lines: [0, 1, 2].filter(i => !bay.seen(o.id, i)) }; }
-    stage.update(dt, clock, { want, look: inView, calm: false, onSeen: (id, i) => { if (ui.log.has(id)) note(id, i); } });
-    const live = stage.on.find(q => q.phase !== 'go' && !q.done && canStudy(q.a.target) && !bay.seen(q.id, q.line)); watching = !live ? 0 : inView(live) ? 2 : 1; if (waiting.length && !ui.telling && !ui.state.open) tell(...waiting.shift());
+  function study(dt) {
+    stage.update(dt, clock, { look: inView, calm: false, onSeen: (id, i) => { if (ui.log.has(id)) note(id, i); } });
+    const live = stage.on.find(q => !q.trip && !q.moment && q.phase !== 'go' && !q.done && canStudy(q.a.target) && !bay.seen(q.id, q.line)); watching = !live ? 0 : inView(live) ? 2 : 1; if (waiting.length && !ui.telling && !ui.state.open) tell(...waiting.shift());
   }
 
   const uses = (game, care) => [
@@ -138,7 +136,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
         }
       }
       nursed.update(dt, t, game, film, busy);
-      if (up) study(dt, game.me); else { stage.stop(); watching = 0; }
+      if (up) study(dt); else { stage.stop(); watching = 0; }
     },
   };
 }

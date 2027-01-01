@@ -72,7 +72,7 @@ export const WORLDS = {
     },
     light: true, wide: 2.2, plots: [[24.5, -.5, 'sillbloom'], [-33.5, 9.5, 'sillbloom'], [-3.2, 14.5, 'lanternkelp', 'cupcoral'], [-10.5, -8.5, 'lanternkelp', 'cupcoral']], mix: 'stairmoss', grass: '#86bd78', soil: ['#6b6256', '#7fae72'],
     cut: 'A neat six-sided piece of paving was taken up here, and never put back. The soil under it is old, and very tired.', sick: 'The sea still comes and goes over it. Nothing will hold until the water has settled.',
-    beasts: { gutterfrog: { n: 2, way: 'leap', kind: 'rain', tall: .15 }, sillmarten: { n: HERDS.city.sillmarten, way: 'nest', tall: .25, seat: MENDS.city }, gateclaw: { n: HERDS.city.gateclaw, way: 'fierce', tall: .6, homes: [[37, 19], [-38, 19]] }, rooftern: { n: 3, way: 'flock', from: .2, tall: .2 } },
+    beasts: { gutterfrog: { n: 4, way: 'leap', kind: 'rain', tall: .15 }, sillmarten: { n: HERDS.city.sillmarten, way: 'nest', tall: .25, seat: MENDS.city }, gateclaw: { n: HERDS.city.gateclaw, way: 'fierce', tall: .6, homes: [[37, 19], [-38, 19]] }, rooftern: { n: 3, way: 'flock', from: .2, tall: .2 } },
     reach: { rooftern: 9, gutterfrog: 6, gateclaw: 9 }, size: { gutterfrog: [.35, .25, .2], sillmarten: [.4, .3, .25], rooftern: [.4, .3, .2], gateclaw: [.85, .65, .6] },
   },
 };

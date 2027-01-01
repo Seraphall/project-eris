@@ -36,7 +36,7 @@ export function runner(parent, trunk, seed, free = () => true) {
     if (!run && (wait < 0 || near)) { for (let i = 0; i < 8; i++) { const v = u + (rnd() - .5) * 2.4 + (near ? 1.6 : 0), h = clamp(y + (rnd() - .5) * 6, trunk.from, trunk.to); let ok = true; for (let k = 0; k <= 1; k += .1) ok &&= free(u + (v - u) * k, y + (h - y) * k); if (ok) { to = [v, h]; run = 1; if (rnd() < .35) sound.play('barkling', { at: a, reach: 14 }); break; } } wait = 2 + rnd() * 5; }
     if (run) { const du = (to[0] - u) * trunk.r, dy = to[1] - y, d = Math.hypot(du, dy), s = Math.min(d, dt * 2.6); if (d < .03) run = 0; else { u += du / d * s / trunk.r; y += dy / d * s; const want = Math.atan2(du, dy); dir += Math.atan2(Math.sin(want - dir), Math.cos(want - dir)) * Math.min(1, dt * 12); } }
     [a.x, a.y, a.z] = at(u, y); put(g, tilt)(u, y, dir); pose(t + seed, run);
-  } }; me.critter = critter(me, a, { g, pose }, { put: put(g, tilt), trunk: { x: trunk.x, z: trunk.z, r: trunk.r, skin: trunk.skin, u: () => u, y: () => y, ok: (u, y) => y > trunk.from - .3 && y < trunk.to + .3 && free(u, y) }, twin() { const g = new T.Group(), tilt = group(g); return { g, pose: barkling(tilt), put: put(g, tilt) }; }, released(p) { u = p.u ?? u; y = p.y ?? y; dir = p.dir || 0; run = 0; wait = 2; } }); return me;
+  } }; me.critter = critter(me, a, { g, pose }, { put: put(g, tilt), trunk: { x: trunk.x, z: trunk.z, r: trunk.r, skin: trunk.skin, u: () => u, y: () => y, ok: (u, y) => y > trunk.from - .3 && y < trunk.to + .3 && free(u, y) }, released(p) { u = p.u ?? u; y = p.y ?? y; dir = p.dir || 0; run = 0; wait = 2; } }); return me;
 }
 const bark = r => ({ ...r, from: r.y + 1.3, to: r.y + r.top - 1 });
 export const TRUNK = { ...bark(TREE), skin: barkAt(TREE.r, TREE.y - 1, 26) };

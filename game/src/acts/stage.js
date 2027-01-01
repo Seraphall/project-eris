@@ -1,6 +1,7 @@
 // Where the scenes happen. The stage borrows animals from their planet for a few seconds, looks for a place with room, brings the others over, and plays one of the scenes of cue.js.
-// A borrowed animal has `play` set, and its planet leaves it alone until it is given back. What is missing for a scene comes from outside: a visitor walks up and leaves again.
-// An observation counts when the player has really seen it: most of the key part, on the screen, close enough and standing still.
+// Scenes begin by themselves, at random, with animals that ERIS could see from where it stands. Nobody is made up for one: who is missing walks over from wherever it lives, and goes home again later.
+// A borrowed animal has `play` set, and its planet leaves it alone until it is given back. An observation counts when the player has really seen it: most of the key part, on the screen and close enough.
+// Animals that never become friends also come over when ERIS calls or greets them, see visit() below, and do one small thing of their own, see moments.js.
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { fits } from '../berth.js';
@@ -8,31 +9,36 @@ import { byId } from '../entries.js';
 import { KINDS } from '../danger/temper.js';
 import { clamp, smooth } from '../level.js';
 import { covers, topAt } from '../physics.js';
-import { ACTS, SIDEWAYS, keyOf, makeCue, rest } from './cue.js';
+import { ACTS, SIDEWAYS, STRIDE, keyOf, makeCue, rest } from './cue.js';
+import { MOMENTS } from './moments.js';
 import { propOf } from './props.js';
+import { findWay } from './route.js';
 
-const PI = Math.PI, NEAR = 20, FAR = 30, MOST = 2, WIND = .9;       // metres from ERIS in which animals act by themselves, and beyond which a scene stops. MOST: scenes at a time. WIND: where it blows to
+const PI = Math.PI, NEAR = 20, FAR = 30, MOST = 3, WIND = .9;       // metres from ERIS in which animals act by themselves, and beyond which a scene stops. MOST: scenes at a time. WIND: where it blows to
 const FACE = { glintmole: [.21, .46], duskwing: [.02, .12], capling: [.15, .1], skitter: [.12, .18], hopper: [.17, .16], tilecrab: [.14, .32], gutterfrog: [.12, .17], knockshell: [.15, .28], wren: [.2, .14], glassfin: [.1, .24], drifteel: [0, .62], ribbonray: [0, .14], cinderwing: [.02, .1], thrumble: [0, .14], hoopray: [0, .22], wellnewt: [.07, .22], cupsnail: [.14, .3] };       // the mouth of those without a head of their own: how high, and how far forward
 const LOW = ['skitter', 'cupsnail', 'tuftling', 'gutterfrog', 'tilecrab'];       // too low to be seen well under water
 const DRAFT = { hopper: .06, rillotter: .2, bellyskid: .05, lullseal: .22 }, SPEED = { mufflox: 1, slumberback: .6, gardenback: .7, cupsnail: .25, mistback: .6, knockshell: .6 };       // how deep the swimmers lie, and how fast somebody comes over
 const CALM = { down: false, alert: false, treat: '', call: null, near: false, hop: 0, up: 0, hide: 0, scare: 0, rest: 0, sleep: 0, fury: 0, lash: 0, fly: 0, air: 0, tuck: 0, hush: 0, sing: 0, slide: 0, stab: 0, dive: 0 };
 const WIDE = { cloudwhale: 70 };       // so large that it is seen from far away
+// Who flies or swims straight to where it wants to be, and who keeps to its own place whatever ERIS does
+const FLIES = ['heron', 'wren', 'petalwing', 'hushowl', 'emberfly', 'veilswift', 'duskwing', 'thrumble', 'foamgull', 'galewarden', 'cinderwing', 'thawgoose', 'ribbonray', 'dripnewt', 'kitefinch', 'drizzlebell', 'hoopray', 'lamplet', 'rooftern', 'drifteel'], NEARBY = { heron: 9 };       // NEARBY: closer than this, it walks
+const JOIN = 12, BRING = 95, CALLED = 45, PARTY = 22, TALL = 1.1;       // metres from which a partner just walks over, and from which one is brought. Seconds a called animal tries to get to ERIS, and between two scenes that somebody is brought for. TALL: how high ERIS's chest is
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = new T.Vector3(), W = new T.Vector3();
 
-// animals: what lives on the planet, with those of its extra area. modelOf: its models. targets: what can be scanned. floor(x, z, y): what stands under a place. wet(x, z): the water there. sound(name, options). busy(a): is it needed for something else?
-export function makeStage(scene, { animals, modelOf, targets, solids, floor, height, wet, dust, sound, body, busy = () => false, rnd = Math.random }) {
-  const on = [], tried = new Map(), pools = {}, prints = new Map(), idle = [], guests = {};       // guests: models of visitors, to be used again
-  let next = 2, clock = 0;
+// animals: what lives on the planet, with those of its extra area. sight(target): could ERIS see it, if it looked that way? targets: what can be scanned. floor(x, z, y): what stands under a place. wet(x, z): the water there. sound(name, options). busy(a): is it needed for something else?
+export function makeStage(scene, { animals, targets, solids, floor, height, wet, dust, sound, body, sight = () => true, busy = () => false, rnd = Math.random }) {
+  const on = [], decks = new Map(), pools = {}, prints = new Map(), idle = [];       // decks: the lines that each kind has still to show before it starts over
+  let next = 2, clock = 0, party = null, rest0 = 12, lacking = null;       // party: a scene that is waiting for somebody from further off. lacking: what the last scene had nobody for
   const pick = list => list[Math.floor(rnd() * list.length)], dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
   // --- What a scene needs: where everybody and everything in it goes, seen from where the first one stands. Found by playing it once without anybody.
-  function printOf(act, id, size, extra) {
-    const key = act; if (!extra && prints.has(key)) return prints.get(key);
+  function printOf(act, id, size, extra, ids) {       // ids: who plays the others, where that can be one of several
+    const key = act; if (!extra && !ids && prints.has(key)) return prints.get(key);
     const at = { x: 0, y: 0, z: 0 }, spots = new Map(), mark = (f, s, r, up) => { const k = `${Math.round(f * 4)},${Math.round(s * 4)},${r > .15}`; if (!spots.has(k)) spots.set(k, { f, s, r, up }); };
-    const on = (p, f, s, up = 0) => { const c = Math.cos(p.turn), n = Math.sin(p.turn); return { ...at, x: p.f + f * c - s * n, z: p.s + f * n + s * c, y: p.up + up }; }, world = (f, s, up) => ({ x: f, z: s, y: up }), cast = [{}, ...(act.cast || [])].map((m, i) => ({ id: m.id || id, size: size * (m.size || 1), mark: marks(m), at: i * 100, wakes: 1, now: 0 }));
+    const on = (p, f, s, up = 0) => { const c = Math.cos(p.turn), n = Math.sin(p.turn); return { ...at, x: p.f + f * c - s * n, z: p.s + f * n + s * c, y: p.up + up }; }, world = (f, s, up) => ({ x: f, z: s, y: up }), cast = [{}, ...(act.cast || [])].map((m, i) => ({ id: ids?.[i] || m.id || m.ids?.[0] || id, size: size * (m.size || 1), mark: marks(m), at: i * 100, wakes: 1, now: 0 }));
     const cue = makeCue({ world, on, mouth: (p, out) => on(p, .3 * p.size + out, 0, .2), prop: (name, i, q, o) => { if (q.y < .3 && (o.size ?? 1) > .02 && !['wisp', 'cloud', 'spore', 'drop'].includes(name)) mark(q.x, q.z, .05, q.y); }, head: () => ({ ...at }), trunk: () => ({ ...at }), ride: () => ({ ...at, yaw: 0 }), ...extra });
     const start = [], climb = []; let was = 0; for (let t = 0; t <= act.sec; t += .25) { for (const p of cast) { rest(p); p.arc = p.high = 0; } cue.set(t, was); act.play(t, cue, ...cast); was = t; cast.forEach((p, i) => { if (act.at === 'trunk') climb.push({ arc: p.arc, high: p.high }); if (!t) start.push({ f: p.f, s: p.s, up: p.up, turn: p.turn, st: p.st }); mark(p.f, p.s, act.pad ?? .24 * p.size, p.up); }); }
-    const out = { spots: [...spots.values()], start, climb }; if (!extra) prints.set(key, out); return out;
+    const out = { spots: [...spots.values()], start, climb }; if (!extra && !ids) prints.set(key, out); return out;
   }
   const marks = ({ f = 0, s = 0, turn = 0, up = 0 }) => ({ f, s, turn, up });
 
@@ -76,88 +82,183 @@ export function makeStage(scene, { animals, modelOf, targets, solids, floor, hei
   const light = p => { if (!p.lamps) return; for (const { o, m, own } of p.lamps) { o.material = m; own.dispose(); } p.lamps = null; };
 
   // --- One scene
+  const flies = a => FLIES.includes(a.id) && !(Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z) < (NEARBY[a.id] || 0)), rideOf = (q, p) => q.act.ride && p !== q.actors[0];
+  const actor = (q, b, m, i) => { const p = { id: b.id, a: b, size: b.size || 1, mark: marks(m), lag: m.lag || 0, at: i * 100, wakes: b.wake ?? 1, now: 0, time: clock + (b.seed || 0), walked: b.walked || 0, afloat: b.swim > .5, tall: b.life?.tall || 1, lift: b.target ? b.target.y - b.g.position.y : 0, x: b.g.position.x, z: b.g.position.z, head: b.g.getObjectByName('head'), nod: [0, 0, 0] }; if (b.life) { const h = b.life.head; if (h) { h.rotation.y -= b.life.turned; h.rotation.z -= b.life.tipped; } b.life.turned = b.life.tipped = 0; } return p; };
+  const nobody = (q, m, i, id) => ({ id, a: { id, g: new T.Group(), seed: 0 }, size: 1, mark: marks(m), lag: 0, at: i * 100, wakes: 1, now: 0, nod: [0, 0, 0], x: q.where.x, z: q.where.z, nobody: true });       // holds the place of somebody that a scene can do without
+  const idsOf = (m, a) => m.ids || [m.id || a.id], free = (o, lead) => ready(o) || o.play?.holding === lead, fits0 = (o, m, a) => idsOf(m, a).includes(o.id) && o !== a && !(m.young && (o.size || 1) > .75) && !!o.critter === !!a.critter;
   function begin(a, line, act, where) {
-    const q = { a, id: a.id, line, act, where, t: 0, was: 0, phase: 'come', props: new Map(), ps: [], seen: 0, all: 0, done: false, close: where.bare || act.keep ? [] : solids.filter(s => !s.off && Math.abs(s.x - where.x) < 9 + (s.r || s.hx || 0) && Math.abs(s.z - where.z) < 9 + (s.r || s.hz || 0)) };
-    const start = where.print?.start || printOf({ ...act }, a.id, a.size || 1, where.spots && { spots: where.spots }).start, c = Math.cos(where.yaw), n = Math.sin(where.yaw), local = (x, z) => ({ f: (x - where.x) * n + (z - where.z) * c, s: (x - where.x) * c - (z - where.z) * n }), world = (f, s) => ({ x: where.x + n * f + c * s, z: where.z + c * f - n * s });
+    const q = { a, id: a.id, line, act, where, t: 0, was: 0, phase: 'come', props: new Map(), ps: [], seen: 0, all: 0, done: false, moment: !!act.moment, close: where.bare || act.keep ? [] : solids.filter(s => !s.off && Math.abs(s.x - where.x) < 14 + (s.r || s.hx || 0) && Math.abs(s.z - where.z) < 14 + (s.r || s.hz || 0)) };
+    const c = Math.cos(where.yaw), n = Math.sin(where.yaw), local = (x, z) => ({ f: (x - where.x) * n + (z - where.z) * c, s: (x - where.x) * c - (z - where.z) * n }), world = (f, s) => ({ x: where.x + n * f + c * s, z: where.z + c * f - n * s }), extra = where.spots && { spots: where.spots }; let start = where.print?.start || printOf(act, a.id, a.size || 1, extra, []).start;
     const clear = (p, r) => { const d = Math.hypot(p.x - r.x, p.z - r.z); for (let k = 0; k <= d; k += .4) { const X = p.x + (r.x - p.x) * k / (d || 1), Z = p.z + (r.z - p.z) * k / (d || 1); if (Math.hypot(X - body.x, Z - body.z) < .9 || height(X, Z) < -40 || !act.air && (Math.abs(floor(X, Z, where.y) - where.y) > .9 || q.close.some(s => covers(s, X, Z, .2) && topAt(s, X, Z) > where.y + .3 && s.y0 < where.y + .6))) return false; } return true; };
-    const cast = [{}, ...(act.cast || [])]; for (let i = 0; i < cast.length; i++) {
-      const m = cast[i], id = m.id || a.id, size = m.size || 1, s0 = start[i], goal = world(s0.f, s0.s); let b = i ? null : a, guest = false;
-      if (i && !m.start && !(m.size < .6 && !act.ride)) b = animals.filter(o => o.id === id && !q.ps.some(p => p.a === o) && ready(o) && !o.trunk && dist(o.g.position, goal) < Math.min(a.critter ? 9 : 12, (SPEED[id] || 1.4) * 8) && Math.abs(o.g.position.y - where.y) < (act.air ? 9 : 1.6) && (act.ride || act.fixed || a.critter || clear(o.g.position, goal))).sort((x, y) => dist(x.g.position, goal) - dist(y.g.position, goal))[0];
-      if (i && !b) {
-        if (m.only === 'real') { if (i > 1) continue; return null; } const made = (guests[id] ||= []).pop() || (id === a.id && a.twin ? a.twin() : modelOf(id)); if (!made?.pose) return null; const g = made.g; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); guest = true; const k = (id === a.id ? a.size || 1 : 1) * size; g.scale.setScalar(.01); scene.add(g);
-        let from = goal; if (!m.start && !act.ride && act.at !== 'trunk') for (const w of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, PI]) { const far = Math.atan2(goal.x - body.x, goal.z - body.z) + w, r = act.fixed || a.critter ? 2 : 6, p = { x: goal.x + Math.sin(far) * r, z: goal.z + Math.cos(far) * r }; if (clear(p, goal)) { from = p; break; } from = world(s0.f * 1.2, s0.s * 1.2); }
-        b = { id, g, pose: made.pose, put: made.put, made, size: k, seed: rnd() * 20, guest: true, yaw: Math.atan2(goal.x - from.x, goal.z - from.z) + (SIDEWAYS.includes(id) ? PI / 2 : 0), swim: a.swim, trunk: a.trunk, ride: a.ride, friend: true, critter: a.critter, show: 0 }; g.position.set(from.x, where.y + (act.air ? 1.2 : 0), from.z);
-      }
-      const at = local(b.g.position.x, b.g.position.z), yaw = b.yaw ?? b.g.rotation.y, y0 = b.g.position.y - (act.ride || act.at ? where.y : grounded(q, b, b.g.position.x, b.g.position.z)), far = act.ride || act.at === 'trunk' || act.at === 'pool' ? 0 : Math.hypot(at.f - s0.f, at.s - s0.s, (act.air ? y0 : 0) - s0.up), speed = act.air ? 2.6 : SPEED[id] || 1.25;
-      const p = { id, a: b, guest, size: b.size || 1, mark: marks(m), lag: m.lag || 0, at: i * 100, wakes: b.wake ?? 1, now: 0, time: clock + (b.seed || 0), walked: b.walked || 0, from: { ...at, up: act.air || act.fixed || act.at === 'water' ? y0 : 0, turn: wrap(yaw - where.yaw) }, goal: s0, need: far > .06 ? Math.min(9, far / speed) + .5 : .5, afloat: b.swim > .5, tall: (b.life?.tall || 1), lift: b.target ? b.target.y - b.g.position.y : 0, x: b.g.position.x, z: b.g.position.z }; p.home = p.from; if (guest && m.start) p.from = { ...s0 };
-      if (b.life) { const h = b.life.head; if (h) { h.rotation.y -= b.life.turned; h.rotation.z -= b.life.tipped; } b.life.turned = b.life.tipped = 0; } p.head = b.g.getObjectByName('head'); p.nod = [0, 0, 0]; b.play = q; q.ps.push(p);
+    // First who plays, and only then is anybody taken away from what it was doing
+    const cast = [{}, ...(act.cast || [])], who = [a], out = []; for (let i = 1; i < cast.length; i++) {
+      const m = cast[i], goal = act.ride ? a.ride(m.lag || 0) : world(start[i].f, start[i].s), far = o => Math.hypot(o.g.position.x - goal.x, o.g.position.z - goal.z);
+      const b = animals.filter(o => fits0(o, m, a) && !who.includes(o) && free(o, a) && (act.at === 'trunk' ? o.trunk && o.trunk.x === a.trunk.x && o.trunk.z === a.trunk.z : far(o) < (a.critter ? act.ride ? 30 : 14 : Math.min(JOIN, (SPEED[o.id] || 1.4) * 8)) && Math.abs(o.g.position.y - where.y) < (act.air || act.fixed ? 9 : 1.6) && (act.ride || act.fixed || a.critter || clear(o.g.position, goal)))).sort((x, y) => far(x) - far(y))[0];
+      if (!b && !m.opt) out.push(m); who.push(b || null);
     }
-    q.come = Math.max(...q.ps.map(p => p.need)); q.cue = makeCue({
+    if (out.length) { lacking = { act, out, who: who.filter(b => b && b !== a) }; return null; } if (cast.some((m, i) => i && m.ids && who[i] && who[i].id !== m.ids[0])) start = printOf(act, a.id, a.size || 1, extra, who.map((b, i) => b?.id || idsOf(cast[i], a)[0])).start;
+    const up0 = act.ride || act.at ? where.y : null; q.actors = who.map((b, i) => {
+      const m = cast[i], s0 = start[i]; if (!b) return nobody(q, m, i, idsOf(m, a)[0]); if (b.play) unhook(b);
+      const at = local(b.g.position.x, b.g.position.z), yaw = b.yaw ?? b.g.rotation.y, y0 = b.g.position.y - (up0 ?? grounded(q, b, b.g.position.x, b.g.position.z)), flat = act.ride || act.at === 'trunk' || act.at === 'pool', far = flat ? 0 : Math.hypot(at.f - s0.f, at.s - s0.s, (act.air || act.fixed ? y0 : 0) - s0.up), speed = act.air ? 2.6 : SPEED[b.id] || 1.25, p = actor(q, b, m, i);
+      Object.assign(p, { from: { ...at, up: act.air || act.fixed || act.at === 'water' ? y0 : 0, turn: wrap(yaw - where.yaw) }, goal: s0 }); p.home = p.from; p.need = far > .06 ? Math.min(11, far / speed) + .5 : .5; if (q.moment) p.need = Math.max(p.need, .4 + Math.abs(wrap(s0.turn - p.from.turn)) * .3);
+      if (act.at === 'trunk') { const lead = a.trunk; p.u0 = lead.u(); p.y0 = lead.y(); if (i) { p.off = [wrap(b.trunk.u() - p.u0) * lead.r, b.trunk.y() - p.y0]; p.need = Math.min(7, Math.hypot(...p.off) / 1.6) + .6; } } if (act.ride && i) p.need = Math.min(8, Math.hypot(b.g.position.x - a.g.position.x, b.g.position.z - a.g.position.z) / 2.4) + .8;
+      b.play = q; q.ps.push(p); return p;
+    });
+    q.come = Math.max(...q.ps.map(p => p.need)); q.local = local; q.cue = makeCue({
       wind: act.dir === 'into' ? PI : act.dir ? 0 : WIND - where.yaw, spots: where.spots || [], world: (f, s, up) => { const p = world(f, s); return { ...p, y: (act.fixed || act.air || act.keep || act.at === 'pool' ? where.y : Math.max(under(q, p.x, p.z), act.at || DRAFT[a.id] !== undefined ? wet(p.x, p.z) : -99)) + up }; },
       on: (p, f, s, up) => { const o = stand(q, p), c = Math.cos(o.yaw), n = Math.sin(o.yaw); return { x: o.x + n * f + c * s, y: o.y + up, z: o.z + c * f - n * s }; },
       mouth: (p, out) => { if (p.head) return point(p.head, 0, 0, out); const [y, z] = FACE[p.id] || [.15, .2], o = stand(q, p), k = p.size; return { x: o.x + Math.sin(o.yaw) * (z * k + out), y: o.y + y * k, z: o.z + Math.cos(o.yaw) * (z * k + out) }; },
       head: (p, x, y, z) => point(p.head || p.a.g, x, y, z), trunk: (p, ahead, out) => { const { trunk } = p.a, u = p.u + (Math.sin(p.dir || 0) * ahead) / trunk.r, y = p.y + Math.cos(p.dir || 0) * ahead, r = trunk.skin(u, y) + out; return { x: trunk.x + Math.sin(u) * r, y, z: trunk.z + Math.cos(u) * r }; }, ride: (u, up) => { const r = a.ride(u); return { ...r, y: r.y + up, yaw: r.yaw - where.yaw }; },
       prop(name, i, place, o) { const key = `${name}:${i}`, size = o.size ?? 1; if (size < .012) return; let m = q.props.get(key); if (!m) q.props.set(key, m = Object.assign(get(name), { kind: name })); m.live = q.frame; m.visible = true; m.position.set(place.x, place.y, place.z); const thin = o.thinx ?? 1; if (o.to) { W.set(o.to.x, o.to.y, o.to.z); m.lookAt(W); m.scale.set(1, 1, Math.max(.01, m.position.distanceTo(W))); } else { m.rotation.set(o.pitch || 0, where.yaw + (o.turn || 0), o.roll || 0); m.scale.set(size * thin, size * (o.sy ?? 1), size * thin); } if (m.own) m.material.opacity = m.own * (o.thin ?? 1); if (o.dim !== undefined) { if (!m.lit) { m.lit = m.material; m.material = copyOf(m.lit); } shade(m.material, m.lit, o.dim); } },
-      dust: (p, n, power) => dust?.puff(p.x, p.y, p.z, n, power), play: (name, { at: p, ...o }) => { const at = p?.a ? p.a.g.position : p; sound?.(name, { reach: 14, ...o, at: at ? { x: at.x, y: at.y, z: at.z } : undefined }); },
+      dust: (p, n, power) => dust?.puff(p.x, p.y, p.z, n, power), play: (name, { at: p, ...o }) => { if (p?.nobody) return; const at = p?.a ? p.a.g.position : p; sound?.(name, { reach: 14, ...o, at: at ? { x: at.x, y: at.y, z: at.z } : undefined }); },
     });
-    on.push(q); return q;
+    if (q.moment) { q.cue.lead = where.lead || {}; eris(q); } on.push(q); return q;
   }
+  // Where ERIS is, seen from an animal that plays for it. No further off than it would be right in front of it, so that nobody runs away from its own place.
+  function eris(q) { const { f, s } = q.local(body.x, body.z), d = Math.hypot(f, s) || 1, most = q.act.gap ? q.act.gap + .9 : 99, k = Math.min(1, most / d), e = { f: f * k, s: s * k, up: body.y + TALL - q.where.y }, was = q.cue.e; if (!was || !q.met) q.cue.e = e; else for (const n in e) was[n] += (e[n] - was[n]) * .08; if (q.where.tight) q.cue.e = { ...e, f: 0, s: 0 }; q.met = true; }
   const point = (o, x, y, z) => { V.set(x, y, z); o.localToWorld(V); return { x: V.x, y: V.y, z: V.z }; };
   const under = (q, x, z) => { let f = height(x, z); for (const s of q.close) if (covers(s, x, z, .05)) { const y = topAt(s, x, z); if (y <= q.where.y + .45 && y > f) f = y; } return f; };
   const grounded = (q, a, x, z) => q.act.fixed || q.act.air || q.act.keep || q.act.at === 'pool' ? q.where.y : Math.max(under(q, x, z), DRAFT[a.id] !== undefined ? wet(x, z) - DRAFT[a.id] * (a.size || 1) : -99);
   // Where somebody in a scene is right now
   function stand(q, p) {
-    const { where, act } = q; if (act.ride) { const r = p.a.ride(p.ride ?? p.lag); return { x: r.x, y: r.y + p.up, z: r.z, yaw: r.yaw + p.turn, pitch: r.pitch || 0, roll: r.roll || 0 }; }
+    const { where, act } = q; if (act.ride) { const r = p.blend || q.a.ride(p.ride ?? p.lag); return { x: r.x, y: r.y + p.up, z: r.z, yaw: r.yaw + p.turn, pitch: r.pitch || 0, roll: r.roll || 0 }; }
     const c = Math.cos(where.yaw), n = Math.sin(where.yaw), x = where.x + n * p.f + c * p.s, z = where.z + c * p.f - n * p.s; return { x, z, y: grounded(q, p.a, x, z) + p.up, yaw: where.yaw + p.turn, pitch: 0, roll: 0 };
   }
   const travel = (q, p, from, to, k, speed) => {       // somebody on the way to or from its place
-    const far = Math.hypot(to.f - from.f, to.s - from.s), u = clamp((q.t - .1) / Math.max(.3, p.need - .3)); q.cue.set(q.t, q.t); if (far > .06) q.cue.path(p, [[0, from.f, from.s], [.1, from.f, from.s], [Math.max(.4, p.need - .3), to.f, to.s], [99, to.f, to.s]]); else { p.f = to.f; p.s = to.s; p.turn = from.turn; } p.turn = from.turn + wrap(p.turn - from.turn) * smooth(0, .4, q.t); p.turn += wrap(to.turn - p.turn) * smooth(p.need - .45, p.need, q.t); if (q.act.air || q.act.fixed) { p.up += from.up + (to.up - from.up) * smooth(0, 1, u); p.st.fly = p.st.air = 1; } else p.up += from.up + (to.up - from.up) * smooth(.6, 1, u);
+    const far = Math.hypot(to.f - from.f, to.s - from.s), u = clamp((q.t - .1) / Math.max(.3, p.need - .3)); q.cue.set(q.t, q.t); if (far > .06) q.cue.path(p, [[0, from.f, from.s], [.1, from.f, from.s], [Math.max(.4, p.need - .3), to.f, to.s], [99, to.f, to.s]]); else { p.f = to.f; p.s = to.s; p.turn = from.turn; } p.turn = from.turn + wrap(p.turn - from.turn) * smooth(0, .4, q.t); p.turn += wrap(to.turn - p.turn) * smooth(far > .06 ? p.need - .45 : .05, p.need, q.t); if (q.act.air || q.act.fixed) { p.up += from.up + (to.up - from.up) * smooth(0, 1, u); p.st.fly = p.st.air = 1; } else p.up += from.up + (to.up - from.up) * smooth(.6, 1, u);
   };
+  // One of two that fly together comes from its own place on the round, and goes back there
+  const between = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, z: p.z + (q.z - p.z) * k, yaw: p.yaw + wrap(q.yaw - p.yaw) * k, pitch: (p.pitch || 0) + ((q.pitch || 0) - (p.pitch || 0)) * k, roll: (p.roll || 0) + ((q.roll || 0) - (p.roll || 0)) * k });
   function step(q, dt, look) {
-    q.was = q.t; q.t += dt; q.frame = (q.frame || 0) + 1; const { act, ps, where } = q; for (const p of ps) { rest(p); p.arc = p.high = p.dir = p.swing = 0; p.ride = undefined; p.slow = 1; p.freeze = p.go = false; p.time0 = p.time; }
-    if (q.phase === 'come') { for (const p of ps) { if (act.ride) p.ride = p.lag; else if (act.at === 'trunk') p.arc = 0; else travel(q, p, p.from, p.goal); if (p.guest) p.a.show = smooth(0, .6, q.t); } if (act.at === 'pool') { q.cue.start = where.start; q.cue.radius = where.radius; act.play(0, q.cue, ...ps); } if (q.t >= q.come) { q.phase = 'play'; q.t = 0; q.was = -1; } }
-    else if (q.phase === 'play') {
-      q.cue.start = where.start; q.cue.radius = where.radius; for (const p of ps) p.now = p.time; q.cue.set(q.t, q.was); act.play(Math.min(q.t, act.sec), q.cue, ...ps); const [from, to] = keyOf(act); if (q.t > from && q.t <= to) { q.all += dt; if (look?.(q)) q.seen += dt; } if (!q.done && q.t > to) { q.done = true; if (q.seen > (to - from) * .7) q.good = true; }
-      for (const p of ps) if (p.guest) p.a.show = 1; if (q.t >= act.sec) { q.phase = 'go'; q.t = 0; for (const p of ps) { p.from = { f: p.f, s: p.s, up: p.up, turn: p.turn }; p.end = p.ride; p.tip = [p.arc, p.high, p.dir]; const away = homing(p, act) ? p.home : p.guest && !act.ride && act.at !== 'trunk' ? { f: p.f + Math.cos(p.turn) * 2.4, s: p.s + Math.sin(p.turn) * 2.4, up: p.up + (act.air ? 1 : 0), turn: p.turn } : p.from; p.goal = away; p.need = 2.2; } finish(q); return; }
-    } else { for (const p of ps) { if (act.ride) p.ride = p.end + q.t; else if (act.at === 'trunk') [p.arc, p.high, p.dir] = p.tip; else travel(q, p, p.from, p.goal); p.a.show = 1 - smooth(1.2, 2.1, q.t); } if (q.t > 2.2) { drop(q); return; } }
+    if (q.trip) return go(q, dt); q.was = q.t; q.t += dt; q.frame = (q.frame || 0) + 1; const { act, actors, where } = q; let { ps } = q; for (const p of actors) { rest(p); p.arc = p.high = p.dir = p.swing = 0; p.ride = p.blend = undefined; p.slow = 1; p.freeze = p.go = false; } if (q.moment) eris(q);
+    if (q.phase === 'come') {
+      if (act.at === 'pool' || act.at === 'trunk' && ps.length > 1) { q.cue.start = where.start; q.cue.radius = where.radius; q.cue.set(0, 0); act.play(0, q.cue, ...actors); }
+      for (const p of ps) { if (act.ride) { p.ride = p.lag + q.t; if (rideOf(q, p)) p.blend = between(p.a.ride(q.t), q.a.ride(p.ride), smooth(.1, p.need - .2, q.t)); } else if (act.at === 'trunk') { if (p.off) { const k = smooth(.1, p.need - .2, q.t), dx = p.arc - p.off[0], dy = p.high - p.off[1]; p.arc = p.off[0] + dx * k; p.high = p.off[1] + dy * k; if (k < .97) { p.dir = Math.atan2(dx, dy); p.go = true; } } } else if (act.at !== 'pool') travel(q, p, p.from, p.goal); }
+      if (q.t >= q.come) { for (const p of ps) place(q, p, dt); if (act.ride) for (const p of ps) p.a.skip?.(q.t); q.phase = 'play'; q.t = 0; q.was = -1; return; }
+    } else if (q.phase === 'play') {
+      q.cue.start = where.start; q.cue.radius = where.radius; for (const p of ps) p.now = p.time; q.cue.set(q.t, q.was); act.play(Math.min(q.t, act.sec), q.cue, ...actors); const [from, to] = keyOf(act); if (q.moment) { if (!q.told && q.t > act.sec * .4) { q.told = true; q.then?.(q.a); } } else { if (q.t > from && q.t <= to) { q.all += dt; if (look?.(q)) q.seen += dt; } if (!q.done && q.t > to) { q.done = true; if (q.seen > (to - from) * .7) q.good = true; } }
+      if (q.t >= act.sec) { q.phase = 'go'; q.t = 0; for (const p of ps) { const o = stand(q, p); p.last = o; p.pace = { x: (o.x - p.x) / Math.max(dt, .001), z: (o.z - p.z) / Math.max(dt, .001) }; p.from = { f: p.f, s: p.s, up: p.up, turn: p.turn }; p.end = p.ride; p.goal = homing(q, p) ? p.home : p.from; p.need = clamp(Math.hypot(p.goal.f - p.f, p.goal.s - p.s) / 1.6, 1.6, 6) + .6; } finish(q); return; }
+    } else { let left = 0; for (const p of ps) { left = Math.max(left, p.need); if (act.ride) { const { last, pace } = p, t = Math.min(q.t, 1.5); p.ride = p.end; p.blend = between({ ...last, x: last.x + pace.x * t, z: last.z + pace.z * t }, p.a.ride(q.t), smooth(0, p.need, q.t)); } else travel(q, p, p.from, p.goal); } if (q.t > left) { if (act.ride) for (const p of ps) p.ride = q.t; drop(q); return; } }
     for (const p of ps) place(q, p, dt); for (const [key, m] of q.props) if (m.live !== q.frame) { q.props.delete(key); give(m.kind, m); }
   }
   function place(q, p, dt) {
     const { a } = p, o = stand(q, p), { g } = a, v = p.still ? 0 : Math.min(4, Math.hypot(o.x - p.x, o.z - p.z) / Math.max(dt, .001)); p.v = (p.v || 0) + (v - (p.v || 0)) * Math.min(1, dt * 9); if (p.v < .05) p.v = 0; p.walked += p.v * dt; p.x = o.x; p.z = o.z; if (!p.freeze) p.time += dt * p.slow;
-    if (p.head) { p.head.rotation.x -= p.nod[0]; p.head.rotation.y -= p.nod[1]; p.head.rotation.z -= p.nod[2]; } g.rotation.x = 0; const state = Object.assign({}, CALM, { swim: a.swim, wake: a.wake, friend: a.friend, seed: a.seed, size: p.size, log: a.guest && a.id === 'slumberback' }, p.st, { v: p.v, walked: p.walked }); if (p.go) state.v = 1; const pt = p.id === 'emberfly' && p.st.seed === 0 ? q.t : p.time; a.pose(pt, state.v, state);
+    if (p.head) { p.head.rotation.x -= p.nod[0]; p.head.rotation.y -= p.nod[1]; p.head.rotation.z -= p.nod[2]; } g.rotation.x = 0; const state = Object.assign({}, CALM, { swim: a.swim, wake: a.wake, friend: a.friend, seed: a.seed, size: p.size }, p.st, { v: p.v, walked: p.walked }); if (p.go) state.v = 1; const pt = p.id === 'emberfly' && p.st.seed === 0 ? q.t : p.time; a.pose(pt, state.v, state);
     if (p.head) { p.nod = [p.hp, p.hy, p.hr]; p.head.rotation.x += p.hp; p.head.rotation.y += p.hy; p.head.rotation.z += p.hr; }
-    if (a.trunk && q.act.at === 'trunk') { if (p.u0 === undefined) { const w = a.guest ? q.ps[0] : p; p.u0 = a.guest ? w.u0 : a.trunk.u(); p.y0 = a.guest ? w.y0 : a.trunk.y(); } p.u = p.u0 + p.arc / a.trunk.r; p.y = p.y0 + p.high; a.put(p.u, p.y, p.dir, p.swing); o.x = g.position.x; o.y = p.y; o.z = g.position.z; g.scale.setScalar(p.size * (a.guest ? Math.max(.01, a.show) : 1)); }
+    if (a.trunk && q.act.at === 'trunk') { p.u = p.u0 + p.arc / a.trunk.r; p.y = p.y0 + p.high; a.put(p.u, p.y, p.dir, p.swing); o.x = g.position.x; o.y = p.y; o.z = g.position.z; g.scale.setScalar(p.size); }
     else {
       let up = 0, side = 0; const r = .4 * p.size; if (!q.act.air && !q.act.fixed && !q.act.keep && !q.act.ride && p.up < .15 && r > .15 && q.act.at !== 'pool' && DRAFT[p.id] === undefined) { const s = Math.sin(o.yaw) * r, c = Math.cos(o.yaw) * r; up = -Math.atan2(under(q, o.x + s, o.z + c) - under(q, o.x - s, o.z - c), r * 2) * .8; side = Math.atan2(under(q, o.x + c, o.z - s) - under(q, o.x - c, o.z + s), r * 2) * .8; if (Math.abs(up) > .5) up = 0; if (Math.abs(side) > .5) side = 0; }
-      p.up_ = (p.up_ || 0) + (up - (p.up_ || 0)) * Math.min(1, dt * 7); p.side_ = (p.side_ || 0) + (side - (p.side_ || 0)) * Math.min(1, dt * 7); g.rotation.order = 'YXZ'; g.position.set(o.x, o.y, o.z); g.rotation.x += p.pitch + o.pitch + p.up_; g.rotation.y = o.yaw; g.rotation.z = p.roll + o.roll + p.side_; const k = p.size * (a.guest ? Math.max(.01, a.show) : 1); g.scale.set(k * p.sx, k * p.sy * p.tall, k * p.sz);
+      p.up_ = (p.up_ || 0) + (up - (p.up_ || 0)) * Math.min(1, dt * 7); p.side_ = (p.side_ || 0) + (side - (p.side_ || 0)) * Math.min(1, dt * 7); g.rotation.order = 'YXZ'; g.position.set(o.x, o.y, o.z); g.rotation.x += p.pitch + o.pitch + p.up_; g.rotation.y = o.yaw; g.rotation.z = p.roll + o.roll + p.side_; g.scale.set(p.size * p.sx, p.size * p.sy * p.tall, p.size * p.sz);
     }
-    g.visible = !p.gone; dim(p, p.dim); g.updateMatrixWorld(true); if (!a.guest) { if (!a.critter) { a.x = o.x; a.y = o.y; a.z = o.z; a.yaw = o.yaw; a.v = 0; a.walked = p.walked; } if (a.target) Object.assign(a.target, { x: o.x, y: o.y + p.lift, z: o.z }); }
+    g.visible = !p.gone; dim(p, p.dim); g.updateMatrixWorld(true); if (!a.critter) { a.x = o.x; a.y = o.y; a.z = o.z; a.yaw = o.yaw; a.v = 0; a.walked = p.walked; } if (a.target) Object.assign(a.target, { x: o.x, y: o.y + p.lift, z: o.z });
   }
-  // Everybody goes back to what they were doing. Visitors take their leave.
+  // Everybody goes back to what they were doing
+  function loose(p) { light(p); if (p.head) { p.head.rotation.x -= p.nod[0]; p.head.rotation.y -= p.nod[1]; p.head.rotation.z -= p.nod[2]; p.nod = [0, 0, 0]; } const { g } = p.a; if (g.scale) g.scale.setScalar(p.size); g.visible = true; }
   function giveBack(q, p) {
-    const { a } = p; light(p); if (p.head) { p.head.rotation.x -= p.nod[0]; p.head.rotation.y -= p.nod[1]; p.head.rotation.z -= p.nod[2]; p.nod = [0, 0, 0]; } if (a.guest) return; const { g } = a; if (g.scale) g.scale.setScalar(p.size); if (g.position && a.life) { Object.assign(a.life, { yaw: a.yaw, v: 0, pitch: 0, roll: 0, squash: 0, speed: 0, hop: 0, see: 0 }); }
-    g.rotation.x = g.rotation.z = 0; if (!a.critter) { a.ease = { x: g.position.x, y: g.position.y, z: g.position.z, yaw: g.rotation.y, t: 0 }; a.tx = a.fx = a.hx = a.x; a.tz = a.fz = a.hz = a.z; a.v = 0; a.hop = 0; a.wait = Math.max(a.wait || 0, 1.5); a.down = false; if (a.cx !== undefined) { a.cx = a.x; a.cz = a.z; } if (a.way === 'flock' && q.act.air) { a.up = true; a.vx = a.vz = 0; a.perch = null; } } if (q.act.ride) a.skip?.(p.ride ?? p.end ?? p.lag ?? 0); a.released?.(p); a.play = null; a.rested = clock + 5 + rnd() * 8;
+    const { a } = p; loose(p); const { g } = a; if (g.position && a.life) { Object.assign(a.life, { yaw: a.yaw, v: 0, pitch: 0, roll: 0, squash: 0, speed: 0, hop: 0, see: 0 }); }
+    g.rotation.x = g.rotation.z = 0; if (!a.critter) { a.ease = { x: g.position.x, y: g.position.y, z: g.position.z, yaw: g.rotation.y, t: 0 }; a.tx = a.fx = a.hx = a.x; a.tz = a.fz = a.hz = a.z; a.v = 0; a.hop = 0; a.wait = Math.max(a.wait || 0, 1.5); a.down = false; if (a.cx !== undefined) { a.cx = a.x; a.cz = a.z; } if (a.way === 'flock' && (q.act.air || q.trip || q.moment)) { a.up = true; a.vx = a.vz = 0; a.perch = null; } } if (q.act.ride) a.skip?.(p.ride ?? p.end ?? p.lag ?? 0); a.released?.(p); a.play = null; a.rested = clock + 5 + rnd() * 8;
   }
-  const homing = (p, act) => p.a.critter && !p.guest && !p.a.released && !act.ride;       // those that live on a round or a perch of their own go back to it first
-  function finish(q) { for (const p of q.ps) if (!p.guest && !homing(p, q.act)) giveBack(q, p); q.ps = q.ps.filter(p => p.guest || homing(p, q.act)); if (!q.ps.length) drop(q); }
-  function drop(q) { for (const p of q.ps) { if (!p.guest) giveBack(q, p); else { giveBack(q, p); p.a.g.removeFromParent(); p.a.g.rotation.set(0, 0, 0); guests[p.id].push(p.a.made); } } q.ps = []; for (const [, m] of q.props) give(m.kind, m); q.props.clear(); q.over = true; const i = on.indexOf(q); if (i >= 0) on.splice(i, 1); }
+  // Takes an animal out of what it is in, to go straight on with something else
+  function unhook(a) { const q = a.play, p = q.ps.find(p => p.a === a); if (p) loose(p); q.ps = q.ps.filter(o => o !== p); a.play = null; if (!q.ps.length) drop(q); }
+  // Those that live on a round or a perch of their own go back to it first
+  const homing = (q, p) => p.a.critter && !p.a.away && !p.a.released && (!q.act.ride || rideOf(q, p)) && q.act.at !== 'trunk';
+  // Whoever came from far off goes all the way back. Weather guests and flocks have no place of their own and stay.
+  const settled = a => !a.away || !a.critter && (!!a.kind && a.way !== 'nest' || a.way === 'flock') || a.on === false && !a.critter;
+  function dismiss(q, p) { const { a } = p; if (settled(a) || a.call || a.treat || a.hurt || busy(a)) { a.away = null; giveBack(q, p); } else { loose(p); a.play = null; travelTo(a, a.away, { home: true }); } }
+  function finish(q) { const stay = new Set(q.ps.filter(p => homing(q, p))); for (const p of [...q.ps]) if (!stay.has(p)) dismiss(q, p); q.ps = q.ps.filter(p => stay.has(p)); if (!q.ps.length) drop(q); }
+  // now: at once, wherever they are
+  function drop(q, now) { const i = on.indexOf(q); if (i >= 0) on.splice(i, 1); q.over = true; const { ps } = q; q.ps = []; for (const p of ps) { const { a } = p; if (now && a.away) { if (!settled(a)) { Object.assign(a.g.position, { x: a.away.x, y: a.away.y, z: a.away.z }); if (!a.critter) Object.assign(a, { x: a.away.x, y: a.away.y, z: a.away.z }); Object.assign(p, { x: a.away.x, z: a.away.z }); if (a.target) Object.assign(a.target, { x: a.away.x, y: a.away.y + p.lift, z: a.away.z }); } a.away = null; giveBack(q, p); } else dismiss(q, p); } for (const [, m] of q.props) give(m.kind, m); q.props.clear(); }
+
+  // --- From one place to another, on foot around what stands in the way or through the air. `away` keeps where an animal came from, until it is back there.
+  // to: { x, y, z }, or a function that says so again when ERIS has moved on. stop: how close is close enough. then(a, left): it is there, or as close as it gets. hold: it waits there for this animal.
+  function travelTo(a, to, { stop = .5, then, hold, home, called } = {}) {
+    if (a.play) unhook(a); const at = a.g.position, air = home ? FLIES.includes(a.id) : flies(a), q = { trip: true, a, id: a.id, line: 'trip', act: { air }, where: { x: 0, y: air ? 0 : at.y, z: 0, yaw: 0 }, t: 0, was: 0, phase: 'trip', props: new Map(), ps: [], close: [], to, stop, then, hold, home, called, wait: on.filter(q => q.trip && !q.legs).length * .15 }; a.away ||= { x: at.x, y: at.y, z: at.z };
+    const p = actor(q, a, {}, 0); q.ps = q.actors = [p]; q.face = a.yaw ?? a.g.rotation.y; q.y = at.y; q.local = (x, z) => ({ f: z, s: x });
+    q.cue = makeCue({ world: (f, s, up) => ({ x: s, y: q.y + up, z: f }), on: (p, f, s, up) => { const c = Math.cos(p.turn), n = Math.sin(p.turn); return { x: p.s + n * f + c * s, y: (air ? 0 : q.y) + p.up + up, z: p.f + c * f - n * s }; }, mouth: p => ({ x: p.s, y: q.y, z: p.f }), prop: (name, i, place, o) => { const key = `${name}:${i}`; let m = q.props.get(key); if (!m) q.props.set(key, m = Object.assign(get(name), { kind: name })); m.position.set(place.x, place.y, place.z); m.rotation.set(0, 0, 0); m.scale.setScalar(o.size ?? 1); m.visible = true; if (m.own) m.material.opacity = m.own; } });
+    a.play = q; on.push(q); return q;
+  }
+  const lineOf = pts => { const legs = []; let far = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z); if (d > .01) legs.push({ p: pts[i - 1], q: pts[i], from: far, d }); far += d; } return { legs, far }; };
+  const mark = q => q.hold ? q.hold.g.position : body;       // who it is on its way to
+  function plan(q) {
+    const { a } = q, g = a.g.position, from = { x: g.x, y: g.y, z: g.z }, to = typeof q.to === 'function' ? q.to() : q.to; q.aim = { x: mark(q).x, z: mark(q).z }; q.gone = 0; q.tries = (q.tries || 0) + 1; if (!to) { q.legs = []; q.far = 0; q.left = 99; return; } q.goal = to;
+    if (q.act.air) {
+      let end = to; const d = Math.hypot(to.x - from.x, to.z - from.z, to.y - from.y); if (q.stop > 1 && d > 0) { const k = Math.max(0, 1 - q.stop / d); end = { x: from.x + (to.x - from.x) * k, y: to.y, z: from.z + (to.z - from.z) * k }; } Object.assign(q, lineOf([from, end])); q.y0 = from.y; q.y1 = end.y; q.left = 0;
+      let up = Math.min(2.5, q.far * .12); for (let i = 1; i < 14 && q.far > 3; i++) { const k = i / 14, x = from.x + (end.x - from.x) * k, z = from.z + (end.z - from.z) * k; let top = Math.max(height(x, z), wet(x, z)); for (const s of solids) if (covers(s, x, z, .5)) top = Math.max(top, topAt(s, x, z)); up = Math.max(up, (top + .6 - from.y - (end.y - from.y) * k) / Math.sin(k * PI)); } q.arc = Math.min(a.id === 'drifteel' ? 1.5 : 9, up); return;
+    }
+    const way = findWay(from, to, { height, wet, solids, draft: DRAFT[a.id] === undefined ? null : DRAFT[a.id] * (a.size || 1), wade: a.id === 'heron' || a.id === 'tidestilt' ? .75 : .3, pad: Math.min(.5, .22 + .16 * (a.size || 1)), stop: q.stop, keep: q.called ? body : null }); Object.assign(q, lineOf(way.pts)); q.left = way.left;
+    const xs = way.pts.map(p => p.x), zs = way.pts.map(p => p.z), lo = [Math.min(...xs) - 2, Math.min(...zs) - 2], hi = [Math.max(...xs) + 2, Math.max(...zs) + 2]; q.close = solids.filter(s => { if (s.off) return false; const r = s.r || Math.hypot(s.hx, s.hz); return s.x + r > lo[0] && s.x - r < hi[0] && s.z + r > lo[1] && s.z - r < hi[1]; });
+  }
+  function go(q, dt) {
+    q.was = q.t; q.t += dt; const [p] = q.ps, { a } = p, g = a.g.position, air = q.act.air; rest(p); p.slow = 1; p.freeze = p.go = false; q.cue.set(q.t, q.was); if (!q.legs && (q.wait -= dt) < 0) plan(q);
+    // That one has walked on: it looks for a new way there, but not for ever
+    if (q.legs && typeof q.to === 'function' && q.tries < 6 && !q.there && Math.hypot(mark(q).x - q.aim.x, mark(q).z - q.aim.z) > 2.5) { plan(q); q.y = g.y; }
+    const far = q.far ?? 0, left = Math.max(0, far - (q.gone || 0)), seen = Math.hypot(g.x - body.x, g.z - body.z) < 26 && ((q.look = (q.look ?? 0) - dt) < 0 ? (q.look = .4, q.seen = sight(a.target || g)) : q.seen), base = air ? 3.2 : (SPEED[a.id] || 1.25) * (q.called ? 1.8 : 1.1), top = (seen ? base : base * 3) * (air ? smooth(0, 1, q.t) : 1), v = q.legs && !q.there ? Math.min(top, .35 + left * 1.8) : 0;
+    q.v = (q.v || 0) + (v - (q.v || 0)) * Math.min(1, dt * 5); q.gone = Math.min(far, (q.gone || 0) + q.v * dt); let d = q.gone; const stride = STRIDE[a.id]; p.f = g.z; p.s = g.x;
+    if (stride && !air) { const n = Math.floor(d / stride), k = clamp((d / stride - n) / .8); p.still = true; if (q.gone < far && d > 0) q.cue.hop(p, k); d = Math.min(far, (n + k) * stride); }
+    const legs = q.legs || [], leg = legs.find(l => d <= l.from + l.d) || legs[legs.length - 1]; if (leg) { const k = clamp((d - leg.from) / leg.d); p.s = leg.p.x + (leg.q.x - leg.p.x) * k; p.f = leg.p.z + (leg.q.z - leg.p.z) * k; if (!q.there) q.face += wrap(Math.atan2(leg.q.x - leg.p.x, leg.q.z - leg.p.z) + (SIDEWAYS.includes(a.id) ? PI / 2 : 0) - q.face) * (1 - Math.exp(-dt * 6)); }
+    if (q.there && q.hold) { const h = q.hold.g.position; q.face += wrap(Math.atan2(h.x - p.s, h.z - p.f) - q.face) * (1 - Math.exp(-dt * 3)); } p.turn = q.face;
+    if (air) { const k = far ? clamp(q.gone / far) : 1; q.y = q.legs ? q.y0 + (q.y1 - q.y0) * smooth(0, 1, k) + Math.sin(k * PI) * q.arc : g.y; p.up += q.y; p.st.fly = p.st.air = q.there ? 0 : 1; }
+    else { q.where.y = q.base ?? g.y; const y = q.base = grounded(q, a, p.s, p.f); q.y += (y - q.y) * (1 - Math.exp(-dt * 12)); p.up += q.y - y; }
+    if (a.id === 'dripnewt') q.cue.put('bubble', 0, q.cue.O(p, 0, 0, .06), { size: .9 }); place(q, p, dt);
+    if (q.there) { if (q.hold) a.play.holding = q.hold; return; } const late = q.called && q.t > CALLED;
+    if (q.legs && (q.gone >= far - .02 || late)) { q.there = true; if (q.home) { on.splice(on.indexOf(q), 1); q.over = true; q.ps = []; for (const [, m] of q.props) give(m.kind, m); q.props.clear(); if (a.critter && q.left > .1) { g.set(a.away.x, a.away.y, a.away.z); p.x = g.x; p.z = g.z; } a.away = null; giveBack(q, p); } else q.then?.(a, late ? 99 : q.left); }
+  }
+
+  // --- A scene for which somebody has to come from further off. One at a time, and not too often.
+  function invite(a, line, { act, out, who }) {
+    if (party || clock < rest0 || a.alone > clock || a.critter || act.ride || act.at === 'trunk') return false; const list = []; for (const m of out) { const near = animals.filter(o => fits0(o, m, a) && !who.includes(o) && !list.includes(o) && ready(o) && !o.aloft && dist(o.g.position, a.g.position) < BRING).sort((x, y) => dist(x.g.position, a.g.position) - dist(y.g.position, a.g.position))[0]; if (!near) return false; list.push(near); }
+    party = { a, line, t: 0, list, left: list.length }; rest0 = clock + PARTY; for (const o of list) travelTo(o, () => a.g.position, { stop: 2.6, hold: a, then(o, left) { if (!party || party.a !== a) return; if (left > 5) { party.t = 1e3; a.alone = clock + 180; } else party.left--; } }); return true;
+  }
+  function gather(dt) {
+    const { a, line, list } = party; party.t += dt; if (party.left <= 0 && ready(a) && !(party.again > clock)) { party.again = clock + 1.5; const q = start(a, [line], true); if (q) { end(); return; } }
+    if (party.t > 60 || a.on === false || Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z) > FAR) end(); function end() { party = null; rest0 = clock + PARTY + rnd() * 10; for (const o of list) if (o.play?.trip && !o.play.home) drop(o.play); }
+  }
+
+  // --- Called or greeted by ERIS: it comes over, plays its moment and goes home
+  // A spot next to ERIS with room for it, on the side it comes from
+  function beside(a, { gap, air }) {
+    const g = a.g.position, yaw = Math.atan2(g.x - body.x, g.z - body.z), pad = .2 + .15 * (a.size || 1); for (const w of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, PI]) {
+      const x = body.x + Math.sin(yaw + w) * gap, z = body.z + Math.cos(yaw + w) * gap; if (air) { const y = Math.max(body.y + 1.15, height(x, z) + .7); if (!solids.some(s => covers(s, x, z, pad) && topAt(s, x, z) > y - .3 && s.y0 < y + .5)) return { x, y, z }; continue; }
+      const draft = DRAFT[a.id], ground = floor(x, z, body.y + .3), sea = wet(x, z), y = draft === undefined ? ground : Math.max(ground, sea - draft * (a.size || 1)); if (y < -40 || Math.abs(y - body.y) > 1.2 || draft === undefined && sea - ground > .3 || solids.some(s => covers(s, x, z, pad) && topAt(s, x, z) > y + .35 && s.y0 < y + .8)) continue; return { x, y, z };
+    } return null;
+  }
+  function moment(a, then) {
+    const act = MOMENTS[a.id], g = a.g.position, to = Math.atan2(body.x - g.x, body.z - g.z), where = { x: g.x, y: g.y, z: g.z, yaw: to };
+    if (act.at === 'trunk') { const { trunk } = a, u = trunk.u(), y = trunk.y(); let arc = wrap(Math.atan2(body.x - trunk.x, body.z - trunk.z) - u) * trunk.r, high = clamp(body.y + 1.3 - y, -9, 9), ok = false; for (let n = 0; n < 6 && !ok; n++) { ok = true; for (let k = .1; k <= 1.001; k += .1) ok &&= trunk.ok(u + arc * k / trunk.r, y + high * k); if (!ok) { arc *= .6; high *= .6; } } if (!ok) arc = high = 0; where.yaw = 0; where.lead = { arc, high, sec: clamp(Math.hypot(arc, high) / 2, .6, 5) }; }
+    else if (act.at === 'pool') { const { pool } = a, start = pool.start(), w = wrap(Math.atan2(pool.z - body.z, body.x - pool.x) - start); Object.assign(where, { x: pool.x, z: pool.z, yaw: PI / 2, start, radius: pool.radius, lead: { w, sec: clamp(Math.abs(w) * 1.6, .6, 5) } }); }
+    else if (act.keep && act.fixed) where.yaw = a.yaw ?? a.g.rotation.y; else if (a.within) where.tight = ![.3, .6].every(d => a.within(g.x + Math.sin(to) * d, g.z + Math.cos(to) * d)); else if (!act.air && !act.fixed) where.y = Math.max(floor(g.x, g.z, g.y + .3), DRAFT[a.id] === undefined ? -99 : wet(g.x, g.z) - DRAFT[a.id]);
+    if (a.play) unhook(a); const q = begin(a, 'moment', act, where); if (q) q.then = then; return q;
+  }
+  const stays = a => { const m = MOMENTS[a.id]; return !!(m.at || m.fixed); };
+  // Can it be called or greeted right now? Not while it is busy with ERIS already, and those on a perch or a round of their own finish their scene first.
+  const can = a => !!a && !!MOMENTS[a.id] && a.on !== false && a.target?.on !== false && a.g.visible && (a.show ?? 1) > .9 && !a.hurt && !a.leg && !(a.visit && a.id !== 'cloudwhale') && !a.duty && !busy(a) && !(a.play && (a.play.moment || a.play.called || a.critter && !a.play.trip));
+  function visit(a, then) {
+    if (!can(a)) return false; if (a.play && !a.play.trip) { const away = a.away, q = a.play; unhook(a); if (q.ps.length) drop(q); a.away = away; } if (stays(a)) return !!moment(a, then); const act = MOMENTS[a.id];
+    travelTo(a, () => beside(a, act), { called: true, stop: .5, then: a => { if (Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z) < FAR) moment(a, then); else drop(a.play); } }); return true;
+  }
 
   // --- Who acts, and what
-  const ready = a => !a.play && a.on !== false && a.target?.on !== false && (a.show ?? 1) > .9 && a.g.visible && !a.call && !a.treat && !a.near && !a.hurt && !(a.scare > 0) && !(a.fury > .05) && !a.leg && !(a.id === 'hushowl' && a.fly > 0) && !a.duty && !(a.id === 'anchorback' && a.hold > .1) && !(a.id === 'gardenback' && a.sleep > .1) && !busy(a);
+  const ready = a => !a.play && !a.away && a.on !== false && a.target?.on !== false && (a.show ?? 1) > .9 && a.g.visible && !a.call && !a.treat && !a.near && !a.hurt && !(a.scare > 0) && !(a.fury > .05) && !a.leg && !(a.id === 'hushowl' && a.fly > 0) && !a.duty && !(a.id === 'anchorback' && a.hold > .1) && !(a.id === 'gardenback' && a.sleep > .1) && !busy(a);
   const canDo = (a, act, line) => !(act.only && !act.only(a)) && !(a.id === 'slumberback' && line !== 1 && a.wake < .9) && (act.air || act.keep || act.fixed || !(a.aloft && a.y - height(a.x, a.z) > .3));
-  function start(a, lines, eager) { for (const line of lines) { const act = ACTS[a.id]?.[line]; if (!act || !canDo(a, act, line)) continue; const where = site(a, act, eager); if (where) { const q = begin(a, line, act, where); if (q) return q; for (const p of on.filter(q => q.over)) drop(p); a.play = null; } } return null; }
+  function start(a, lines, eager) { for (const line of lines) { const act = ACTS[a.id]?.[line]; if (!act || !canDo(a, act, line)) continue; lacking = null; const where = site(a, act, eager), q = where && begin(a, line, act, where); if (q) return q; if (lacking && eager && invite(a, line, lacking)) return null; } return null; }
   const noise = () => body.hush ? 0 : Math.hypot(body.vx, body.vz);
   function spoiled(q) {       // ERIS is too close or too loud for a wild one, or somebody is called away
-    return q.ps.some(p => { const { a } = p; if (p.guest) return false; if (a.call || a.treat || a.hurt || a.on === false && !a.critter || busy(a)) return true; const d = Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z, (a.g.position.y - body.y) * .5), n = noise(), kind = KINDS[a.id]; if (a.friend) return false; if (kind) return d < kind.near || n > kind.run && d < kind.loud; return d < 2.4 && n > 1.6 || d < 5.5 && n > 3.4; }) || Math.hypot(q.a.g.position.x - body.x, q.a.g.position.z - body.z) > (WIDE[q.id] || FAR);
+    if (q.trip) { const { a } = q; return a.call || a.treat || a.hurt || a.on === false && !a.critter || busy(a); } if (q.moment) return q.a.on === false && !q.a.critter || busy(q.a) || !stays(q.a) && Math.hypot(q.a.g.position.x - body.x, q.a.g.position.z - body.z) > FAR;
+    return q.ps.some(p => { const { a } = p; if (a.call || a.treat || a.hurt || a.on === false && !a.critter || busy(a)) return true; const d = Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z, (a.g.position.y - body.y) * .5), n = noise(), kind = KINDS[a.id]; if (a.friend) return false; if (kind) return d < kind.near || n > kind.run && d < kind.loud; return d < 2.4 && n > 1.6 || d < 5.5 && n > 3.4; }) || Math.hypot(q.a.g.position.x - body.x, q.a.g.position.z - body.z) > (WIDE[q.id] || FAR);
+  }
+  // The lines of a kind in a random order, each of them once before any comes again. One that can't be shown just now keeps its turn.
+  const lines = id => { let d = decks.get(id); if (!d?.length) { d = [0, 1, 2]; for (let i = 2; i; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } decks.set(id, d); } return d; };
+  function some() {
+    idle.length = 0; for (const a of animals) if (ACTS[a.id] && !(a.rested > clock) && Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z) < (WIDE[a.id] || NEAR) && ready(a) && a !== party?.a && sight(a.target)) idle.push(a); if (!idle.length) return true;
+    const a = pick(idle), deck = lines(a.id), all = [...deck, ...[0, 1, 2].filter(i => !deck.includes(i))], n = a.nextLine || 0, q = start(a, [all[n]], true); a.nextLine = q || n > 1 ? 0 : n + 1; if (q) { const i = deck.indexOf(q.line); if (i >= 0) deck.splice(i, 1); return true; } if (n > 1) a.rested = clock + 3; return false;
   }
   return {
-    on, start, ready, step, drop, site, floor, height,
-    stop() { while (on.length) drop(on[0]); },
-    // want: { a, lines } of the animal that ERIS is watching, or null. look(q): does the player see it right now? onSeen(id, line): an observation. calm: nothing is to begin
-    update(dt, t, { want, look, onSeen, calm }) {
-      clock = t; for (const q of [...on]) { if (q.phase !== 'go' && spoiled(q)) { drop(q); continue; } step(q, dt, look); if (q.good) { q.good = false; onSeen?.(q.id, q.line); } } if (calm) return; next -= dt;
-      if (want && ready(want.a) && !(want.a.tryAt > t)) { const last = tried.get(want.a.id) ?? -1, lines = [...want.lines].sort((p, q) => (p <= last) - (q <= last) || p - q), q = start(want.a, lines, true); if (q) tried.set(q.id, q.line); else want.a.tryAt = t + 2.5; }
-      if (next < 0) { next = 1.6 + rnd() * 2.4; if (on.length >= MOST) return; idle.length = 0; for (const a of animals) if (ACTS[a.id] && !(a.rested > t) && Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z) < (WIDE[a.id] || NEAR) && ready(a) && !(want && want.a.id === a.id)) idle.push(a); if (idle.length) { const a = pick(idle), first = Math.floor(rnd() * 3); start(a, [first], false); } }
+    on, start, ready, step, drop, site, floor, height, can, visit, of: t => animals.find(a => a.target === t),
+    stop() { party = null; while (on.length) drop(on[0], true); },
+    // look(q): does the player see it right now? onSeen(id, line): an observation. calm: nothing is to begin
+    update(dt, t, { look, onSeen, calm } = {}) {
+      clock = t; for (const q of [...on]) { if (q.over) continue; if (q.phase !== 'go' && spoiled(q)) { drop(q); continue; } step(q, dt, look); if (q.good) { q.good = false; onSeen?.(q.id, q.line); } } if (calm) return; if (party) gather(dt); next -= dt;
+      if (next < 0) next = on.filter(q => !q.trip && !q.moment).length >= MOST ? 1 : some() ? 1.6 + rnd() * 2.4 : .4;
     },
   };
 }

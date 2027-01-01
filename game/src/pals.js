@@ -10,8 +10,9 @@ import { PERCH } from './moves.js';
 import { sound } from './sound.js';
 import { ITEMS, TREATS } from './station/rules.js';
 import { placeOn, places } from './touch.js';
+import { MOMENTS } from './acts/moments.js';
 
-const { mat, add, group } = ERIS, COME = 26, STAY = 7, MEET = 13;                        // seconds an animal has to get here when it is called and how long it waits, and seconds before one that was offered something gives up
+const { mat, add, group } = ERIS, COME = 26, STAY = 7, MEET = 13, GREET = 6, VAST = { cloudwhale: 18 };                        // seconds an animal has to get here when it is called and how long it waits, and seconds before one that was offered something gives up
 const PICK = {
   threadgrass: { item: 'seeds', n: 2, text: 'Collect seeds', title: 'Threadgrass seeds', note: 'Dewbacks love these. Stand near one and offer some.' },
   thirstbulb: { item: 'juice', n: 2, text: 'Collect juice', title: 'Thirstbulb juice', note: 'Mud skitters can smell it. Offer a drop to coax one over.' },
@@ -65,8 +66,8 @@ const RARE = { hopper: { small: true, gap: .7 }, hushowl: { gap: .95 }, foamgull
 export const kindOf = a => a.nursed && a.hurt ? null : PET[a.id] || (a.nursed || a.helper) && RARE[a.id];       // how ERIS meets an animal, or nothing: a hurt one has to be looked after first. helper: the partner from the bay
 export const BAG = Object.fromEntries(TREATS.map(k => [k, [ITEMS[k].name, ITEMS[k].colour]]));
 
-// modelOf: the planet's models, to know how tall each animal is. kit holds the satchel. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
-export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onFriend }) {
+// modelOf: the planet's models, to know how tall each animal is. kit holds the satchel. stage(): where the scenes happen, see acts/stage.js. onFriend(animal) returns a line to add to the message, if this friend means something more on its planet
+export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, stage = () => null, onFriend }) {
   const { bag } = kit, told = new Set(), bare = [];
   const friends = new Set(Array.isArray(saved.friends) ? saved.friends : []); for (const a of life.all) a.friend = friends.has(a.key);
   // nursed: the first two hurt animals of the planet, which are friends once they are well. See bay/nursed.js, which hands them over.
@@ -127,10 +128,16 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   const place = t => t.a || t, voice = (t, o) => sound.play(t.id, { at: place(t), reach: reachOf(t.id, 20) * 2, pitch: 1 / (t.a?.size || 1) ** .8, gain: Math.max(1, gainOf(t.id) / 1.4), ...o }), comes = id => !!(PET[id] || RARE[id]); let said = null;
   function hear(t) {
     voice(t, { wait: .15 }); voice(t, { wait: 1.5 }); kit.learn(t.id); const first = kit.heard.size === 1, low = word(t.id);
-    said = { sec: 2.2, title: `The ${low}'s call`, text: `${first ? 'ERIS can play back what it has listened to. ' : ''}${comes(t.id) && (PET[t.id] || t.a?.nursed) ? `From now on it can call any ${low} that is close enough to hear it.` : t.a?.beckon ? `From now on it can call the ${low} closer.` : `A ${low} won't come over for it, but it will answer.`}` };
+    said = { sec: 2.2, title: `The ${low}'s call`, text: `${first ? 'ERIS can play back what it has listened to. ' : ''}${comes(t.id) && (PET[t.id] || t.a?.nursed) ? `From now on it can call any ${low} that is close enough to hear it.` : t.a?.beckon ? `From now on it can call the ${low} closer.` : `From now on it can call any ${low} nearby. It comes as close as it likes, and then goes back to its own day.`}` };
   }
-  // Those that stay wild only answer, and a few others of their kind join in
+  // Those that stay wild come over as well, each in its own way, and go home again. A few others of their kind only answer.
   function askFor(t) { sound.play(t.id, { horns: true, gain: gainOf(t.id) }); voice(t, { wait: 1.3 }); life.all.filter(a => a.id === t.id && a !== t.a && a.on && Math.hypot(a.x - body.x, a.z - body.z) < CALL).slice(0, 2).forEach((a, i) => voice({ id: a.id, a }, { wait: 2 + i * .6, gain: .7 })); }
+  let coming = null; const met = new Set();
+  function come(a) { coming = { a, sec: 1.5 }; }
+  // What ERIS notes about it, the first time that it meets one of this kind. Meeting one teaches its call, too.
+  function hello(a) {
+    const taught = kit.has('emitter') && calls(byId[a.id]) && kit.learn(a.id); if (met.has(a.id) && !taught) return; met.add(a.id); ui.tell(`Hello, ${word(a.id)}`, `${MOMENTS[a.id].text}${taught ? ' ERIS knows its call now.' : ''}`, { keep: false, kind: ui.log.has(a.id) ? byId[a.id].name : '', sec: 7 });
+  }
   // One that never comes near by itself, such as the cloudwhale, swims closer for a while. How close is up to its planet.
   function beckon(t) { sound.play(t.id, { horns: true, gain: gainOf(t.id) }); voice(t, { wait: 1.3 }); t.a.beckon(); ui.tell(`The ${word(t.id)} heard`, 'It is on its way. It never swims over an island, so the edge is the place to wait.', { keep: false, sec: 8 }); }
   // The sound emitter plays an animal's own call. The animal answers and comes over, and waits by ERIS for a moment, long enough to be offered something.
@@ -152,10 +159,11 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
         t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); kit.gain(p.item, p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
+      const own = t && !c && t.on !== false && MOMENTS[t.id] ? stage()?.of(t) : null, far0 = VAST[t?.id] || GREET; if (own && Math.hypot(t.x - body.x, t.z - body.z) < far0 && stage().can(own)) return { text: `Greet the ${word(t.id)}`, at: t, r: far0, tall: VAST[t.id] || 6, afloat: true, on: () => t.on !== false && stage().can(own), run() { stage().visit(own, hello); } };
       if (t && kit.has('emitter') && calls(byId[t.id]) && !t.a?.hurt && !t.a?.visit && t.on !== false && called?.a !== place(t)) {
         const far = Math.hypot(t.x - body.x, t.z - body.z), ready = c && far <= c.far && (t.a.friend || !c.eats || bag[c.eats] > 0);       // ready: ERIS can meet it here, which comes first
         if (!ready && !kit.knows(t.id)) return { text: `Listen to the ${word(t.id)}`, at: t, r: reachOf(t.id, LISTEN), tall: 30, on: () => t.on !== false, run() { hear(t); } };
-        if (!ready && !c || c && !t.a.busy && far > c.far) return { text: `Call the ${word(t.id)}`, at: t, r: reachOf(t.id, CALL), tall: 30, on: () => t.on !== false, run() { if (c) callOver(t.a, body); else if (t.a?.beckon) beckon(t); else askFor(t); } };
+        if (!ready && !c || c && !t.a.busy && far > c.far) return { text: `Call the ${word(t.id)}`, at: t, r: reachOf(t.id, CALL), tall: 30, on: () => t.on !== false, run() { if (c) callOver(t.a, body); else if (t.a?.beckon) beckon(t); else { askFor(t); if (own) come(own); } } };
       }
       if (c) return { text: t.a.friend ? c.again : c.offer, at: t, r: c.far, on: () => t.on && !t.a.busy && (t.a.friend || !c.eats || bag[c.eats] > 0), likes: !t.a.friend && c.eats && !bag[c.eats] ? c.likes : '', meet: true };
       return null;
@@ -187,7 +195,7 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
     },
     // target: what ERIS is targeting
     update(dt, camera, body, target) {
-      mark(dt, camera, target); if (said && (said.sec -= dt) < 0) { ui.tell(said.title, said.text, { sec: 7 }); said = null; }
+      mark(dt, camera, target); if (coming && (coming.sec -= dt) < 0) { stage()?.visit(coming.a, hello); coming = null; } if (said && (said.sec -= dt) < 0) { ui.tell(said.title, said.text, { sec: 7 }); said = null; }
       if (called) { const { a } = called; called.t += dt; if (!a.on || a.call !== called.spot) called = null; else { aside(body); if (a.near && !called.stay) sound.play(a.id, { at: a, treat: true }); if (a.near || called.stay) called.stay += dt; if (called.stay > STAY || !called.stay && called.t > COME) release(); } }
       // Picked plants grow back once ERIS has moved on
       for (let i = bare.length; i--;) { const t = bare[i]; if ((t.bare -= dt) < 1) { t.bare = 1; if (Math.hypot(t.x - body.x, t.z - body.z) > 9) { t.bare = 0; t.pick(true); bare.splice(i, 1); } } }
