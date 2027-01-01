@@ -68,7 +68,7 @@ const BUILD = {
     const bits = [-1, 1].map(k => { const o = add(g, ball(s * .13, 0), SALT(), [0, 0, 0], [1, k, 0]); o.position.set(head[0] + k * s * .24, head[1] + s * .16, head[2] + s * .28); on.part(o, 'head'); return o; }); void on;
     return { focus: bits[0], move(c) { const at = c ? c.at : 0; bits.forEach((b, i) => b.scale.setScalar(Math.max(.001, 1 - Math.max(0, Math.min(1, at - i))))); }, work: (c, { kick }) => [{ o: bits[Math.min(1, c.step)], up: OVER, to: [Math.sin((1 - kick) * PI * 4) * .04 * kick, 0, 0], gap: c.calm || kick > 0 ? 0 : .08, pace: kick ? 20 : 11 }] };
   },
-  hum: ears,
+  hum: ears(.62),
   leg: splint, fall: splint,
   // Both hands around something that is nearly out
   cold({ g, P, W }) { const glow = add(g, ball(W * .1, 1), mat('#ffb04a', { glow: 2.2 }), P(0, .1, .1)), mid = point(g, P(0, .05, .2)); glow.castShadow = false; return { focus: mid, move(c, dt, t) { glow.scale.setScalar(.15 + (c ? c.share : 0) * 1.1 + Math.sin((t || 0) * 5) * .04); }, work: (c, { p }) => [0, 1].map(() => ({ o: mid, up: [0, .5, 0], out: true, apart: .23 - p * .13, gap: 0, curl: [.35, .4, .2] })) }; },
@@ -92,11 +92,11 @@ const BUILD = {
     return { pieces, move() { roof.forEach(m => { m.visible = false; }); }, work: () => [], free() { roof.forEach(m => { m.visible = true; }); } };
   },
 };
-// Both hands over its ears, or where they would be
-function ears({ g, head, P, s }) { const mid = point(g, head || P(0, .3, .55)); return { focus: mid, move() {}, work: (c, { down }) => [0, 1].map(() => ({ o: mid, up: [0, .5, 0], out: true, apart: down ? s * .62 : s * .62 + .13, gap: 0, curl: [.25, .3, .2], pace: 16 })) }; }
+// Both hands over its ears, or where they would be. wide: how far to the side those are
+function ears(wide) { return ({ g, head, P, s }) => { const mid = point(g, head || P(0, .3, .55)), near = s * wide; return { focus: mid, move() {}, work: (c, { down }) => [0, 1].map(() => ({ o: mid, up: [0, .5, 0], out: true, apart: near + (down ? 0 : .13), gap: 0, curl: [.25, .3, .2], pace: 16 })) }; }; }
 // Both hands over its eyes, like a roof. The further down they are the darker it gets
 function shaded({ g, head, P }) { const o = point(g, head || P(0, .5, .8)); return { focus: o, move() {}, work: (c, { p }) => [0, 1].map(() => ({ o, up: [0, 1, 0], apart: .048, gap: .3 - p * .23, curl: LAID, pace: 12 })) }; }
-Object.assign(BUILD, { foamgull: ears, hushowl: shaded });
+Object.assign(BUILD, { foamgull: ears(.4), hushowl: shaded });
 // What is on each spot that ERIS strokes. s: half the animal's height, in metres. shade: how much it stands out, 0 to 1
 const SPOTS = {
   dry: (g, s, shade) => { const c = new T.Color('#8a5a3c').lerp(new T.Color('#f6ead2'), shade); add(g, ball(s * .3, 0), mat('#' + c.getHexString(), { rough: 1, rim: .1 })).scale.set(1, .8, .35); },
