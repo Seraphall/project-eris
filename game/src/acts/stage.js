@@ -1,5 +1,5 @@
 // Where the scenes happen. The stage borrows animals from their planet for a few seconds, looks for a place with room, brings the others over, and plays one of the scenes of cue.js.
-// Scenes begin by themselves, at random, with animals that ERIS could see from where it stands. Nobody is made up for one: who is missing walks over from wherever it is, and goes home again later.
+// Scenes begin by themselves, at random, with animals that ERIS could see from where it stands. Nobody is made up for one: who is missing walks over from wherever it lives, and goes home again later.
 // A borrowed animal has `play` set, and its planet leaves it alone until it is given back. An observation counts when the player has really seen it: most of the key part, on the screen and close enough.
 // Animals that never become friends also come over when ERIS calls or greets them, see visit() below, and do one small thing of their own, see moments.js.
 import * as T from 'three';
@@ -206,8 +206,8 @@ export function makeStage(scene, { animals, targets, solids, floor, height, wet,
 
   // --- A scene for which somebody has to come from further off. One at a time, and not too often.
   function invite(a, line, { act, out, who }) {
-    if (party || clock < rest0 || a.critter || act.ride || act.at === 'trunk') return false; const list = []; for (const m of out) { const near = animals.filter(o => fits0(o, m, a) && !who.includes(o) && !list.includes(o) && ready(o) && !o.aloft && dist(o.g.position, a.g.position) < BRING).sort((x, y) => dist(x.g.position, a.g.position) - dist(y.g.position, a.g.position))[0]; if (!near) return false; list.push(near); }
-    party = { a, line, t: 0, list, left: list.length }; rest0 = clock + PARTY; for (const o of list) travelTo(o, () => a.g.position, { stop: 2.6, hold: a, then(o, left) { if (!party || party.a !== a) return; if (left > 5) party.t = 1e3; else party.left--; } }); return true;
+    if (party || clock < rest0 || a.alone > clock || a.critter || act.ride || act.at === 'trunk') return false; const list = []; for (const m of out) { const near = animals.filter(o => fits0(o, m, a) && !who.includes(o) && !list.includes(o) && ready(o) && !o.aloft && dist(o.g.position, a.g.position) < BRING).sort((x, y) => dist(x.g.position, a.g.position) - dist(y.g.position, a.g.position))[0]; if (!near) return false; list.push(near); }
+    party = { a, line, t: 0, list, left: list.length }; rest0 = clock + PARTY; for (const o of list) travelTo(o, () => a.g.position, { stop: 2.6, hold: a, then(o, left) { if (!party || party.a !== a) return; if (left > 5) { party.t = 1e3; a.alone = clock + 180; } else party.left--; } }); return true;
   }
   function gather(dt) {
     const { a, line, list } = party; party.t += dt; if (party.left <= 0 && ready(a) && !(party.again > clock)) { party.again = clock + 1.5; const q = start(a, [line], true); if (q) { end(); return; } }

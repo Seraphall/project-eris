@@ -12,9 +12,9 @@ export function findWay(from, to, { height, wet, solids, draft = null, wade = .4
   const map = new Map(); for (const s of solids) { if (s.off) continue; const r = (s.r || Math.hypot(s.hx, s.hz)) + pad; for (let x = Math.floor((s.x - r) / WIDE); x <= Math.floor((s.x + r) / WIDE); x++) for (let z = Math.floor((s.z - r) / WIDE); z <= Math.floor((s.z + r) / WIDE); z++) { const k = patch(x * WIDE, z * WIDE); if (!map.has(k)) map.set(k, []); map.get(k).push(s); } }
   // How high it would stand there when it comes from a height of y, or null when it can't
   const tread = (x, z, y) => {
-    let top = height(x, z); if (top < -40 || keep && Math.hypot(x - keep.x, z - keep.z) < .7) return null; const near = map.get(patch(x, z)) || [], sea = wet(x, z);
+    let top = height(x, z); if (keep && Math.hypot(x - keep.x, z - keep.z) < .7) return null; const near = map.get(patch(x, z)) || [], sea = wet(x, z);
     for (const s of near) if (covers(s, x, z, .05)) { const h = topAt(s, x, z); if (h <= y + .4 && h > top) top = h; }
-    if (draft !== null) top = Math.max(top, sea - draft); else if (sea - top > wade) return null;
+    if (top < -40) return null; if (draft !== null) top = Math.max(top, sea - draft); else if (sea - top > wade) return null;
     return Math.abs(top - y) > STEP || near.some(s => covers(s, x, z, pad) && topAt(s, x, z) > top + LOW && s.y0 < top + HEAD) ? null : top;
   };
   const straight = (p, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z), n = Math.max(1, Math.ceil(d / .3)); let { y } = p; for (let i = 1; i <= n; i++) { y = tread(p.x + (q.x - p.x) * i / n, p.z + (q.z - p.z) * i / n, y); if (y === null) return false; } return Math.abs(y - q.y) < STEP; };
