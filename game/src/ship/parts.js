@@ -35,7 +35,7 @@ export const THINGS = {
   },
   droppod(g) { podModel(g)(0, 0); bake(g); },
   sealed(g) {
-    add(g, box(2.5, 2.9, .16, .05), stone(), [0, 1.45, .04]); add(g, cyl(1.12, 1.18, .16, 16), mat('#6f7f7b', { rough: .9 }), [0, 1.42, .14], [PI / 2, 0, 0]); add(g, new T.TorusGeometry(1.14, .06, 5, 32), bronze(), [0, 1.42, .2]); add(g, new T.TorusGeometry(.62, .035, 5, 24), bronze(), [0, 1.42, .23]); add(g, cyl(.2, .26, .14, 8), bronze(), [0, 1.42, .25], [PI / 2, 0, 0]); add(g, new T.IcosahedronGeometry(.13, 1), mat('#a9d8ff', { rough: .1, rim: .9 }), [0, 1.42, .3]);
+    add(g, box(2.5, 3.06, .16, .05), stone(), [0, 1.53, .04]); add(g, cyl(1.12, 1.18, .16, 16), mat('#6f7f7b', { rough: .9 }), [0, 1.42, .14], [PI / 2, 0, 0]); add(g, new T.TorusGeometry(1.14, .06, 5, 32), bronze(), [0, 1.42, .2]); add(g, new T.TorusGeometry(.62, .035, 5, 24), bronze(), [0, 1.42, .23]); add(g, cyl(.2, .26, .14, 8), bronze(), [0, 1.42, .25], [PI / 2, 0, 0]); add(g, new T.IcosahedronGeometry(.13, 1), mat('#a9d8ff', { rough: .1, rim: .9 }), [0, 1.42, .3]);
     for (let i = 0; i < 16; i++) { const a = i * PI / 8; add(g, box(.03, i % 3 ? .12 : .22, .02, .004), doorWriting(), [Math.sin(a) * .88, 1.42 + Math.cos(a) * .88, .235], [0, 0, -a]); }       // writing, almost worn away
   },
   // Set into the wall, in the same frame as the open doorways. Its lights are amber where theirs are blue.
@@ -58,21 +58,22 @@ const WINDOWS = [['nav', 'x', 1, -4.9, -1.95], ['nav', 'x', 1, 1.95, 4.9], ['cha
 const NICHES = [['charge', 'x', -1, SPOTS.cockpit.x - doorWide - .04, SPOTS.cockpit.x + doorWide + .04]];       // where a closed door is set into the wall
 const cutout = (list, w) => list.filter(v => v[0] === w.room && v[1] === w.along && v[2] === w.out);
 
-// The rooms themselves. The walls, decks and ceilings go into `body`, which can also be seen from outside. Returns the lights of each room, so they can be turned up and down.
+// The rooms themselves. The walls, decks and ceilings go into `body`, which can also be seen from outside. Returns the lights of each room, so they can be turned up and down, `secret` for what stands past the sealed door, and unseal(on), which puts that room there.
 export function buildRooms(root, body) {
-  const fixed = group(root), lamps = {}, put = (g, geo, p, q, lo, hi, y0, y1, along, m) => add(g, geo(along === 'x' ? q - p : hi - lo, y1 - y0, along === 'x' ? hi - lo : q - p), m, along === 'x' ? [(p + q) / 2, FLOOR + (y0 + y1) / 2, (lo + hi) / 2] : [(lo + hi) / 2, FLOOR + (y0 + y1) / 2, (p + q) / 2]);
-  const S = (...a) => put(body, (w, h, d) => new T.BoxGeometry(w, h, d), ...a), W = (...a) => put(fixed, (w, h, d) => box(w, h, d, .01), ...a), slab = (w, h, d, m, p) => add(body, new T.BoxGeometry(w, h, d), m, p);
+  const fixed = group(root), lamps = {}, hidden = [new T.Group(), new T.Group()]; let main = body, trim = fixed; const pick = id => { [main, trim] = id === 'beyond' ? hidden : [body, fixed]; }, put = (g, geo, p, q, lo, hi, y0, y1, along, m) => add(g, geo(along === 'x' ? q - p : hi - lo, y1 - y0, along === 'x' ? hi - lo : q - p), m, along === 'x' ? [(p + q) / 2, FLOOR + (y0 + y1) / 2, (lo + hi) / 2] : [(lo + hi) / 2, FLOOR + (y0 + y1) / 2, (p + q) / 2]);
+  const S = (...a) => put(main, (w, h, d) => new T.BoxGeometry(w, h, d), ...a), W = (...a) => put(trim, (w, h, d) => box(w, h, d, .01), ...a), slab = (w, h, d, m, p) => add(main, new T.BoxGeometry(w, h, d), m, p);
   for (const id in ROOMS) {
+    pick(id);
     const r = ROOMS[id], w = r.x1 - r.x0, d = r.z1 - r.z0, x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, lamp = lamps[id] = mat('#dcefff', { glow: 1.1, id: 'lamp-' + id }); if (r.low) continue;
-    slab(w + .5, .3, d + .5, deck(), [x, FLOOR - .15, z]); const bay = id === 'bay', [h0, h1] = hatchAt(.09, 0); if (bay) add(body, steps([hatchAt(0, TALL), [r.x0 - .25, r.x1 + .25, r.z0 - .25, r.z1 + .25, FLOOR + TALL]]), panel()); else slab(w + .5, .2, d + .5, panel(), [x, FLOOR + TALL + .1, z]);       // each reaches halfway to the next room
+    slab(w + .5, .3, d + .5, deck(), [x, FLOOR - .15, z]); const bay = id === 'bay', [h0, h1] = hatchAt(.09, 0); if (bay) add(main, steps([hatchAt(0, TALL), [r.x0 - .25, r.x1 + .25, r.z0 - .25, r.z1 + .25, FLOOR + TALL]]), panel()); else slab(w + .5, .2, d + .5, panel(), [x, FLOOR + TALL + .1, z]);       // each reaches halfway to the next room
     // Seams in the deck, a darker border along the walls, beams and long lights on the ceiling
-    const nx = Math.round(w / 1.4), nz = Math.round(d / 1.4); for (let i = 1; i < nx; i++) add(fixed, box(.035, .012, d, .002), dark(), [r.x0 + i * w / nx, FLOOR + .002, z]); for (let i = 1; i < nz; i++) add(fixed, box(w, .01, .035, .002), dark(), [x, FLOOR + .002, r.z0 + i * d / nz]);
-    const beams = Math.max(1, Math.round(d / 2.2)); for (let i = 0; i < beams; i++) { const c = r.z0 + (i + .5) * d / beams, cut = bay && Math.abs(c - HATCH.z) < HATCH.half + .1; for (const [p, q] of cut ? [[r.x0, h0], [h1, r.x1]] : [[r.x0, r.x1]]) add(fixed, box(q - p, .16, .2, .04), shell(), [(p + q) / 2, FLOOR + TALL - .05, c]); }
-    for (const s of w > 5 ? [-1, 1] : [0]) { const lx = bay ? s < 0 ? 7.9 : 14.2 : x + s * w * .27; add(fixed, box(.5, .1, d * .74, .03), deep(), [lx, FLOOR + TALL - .13, z]); add(fixed, box(.26, .05, d * .7, .01), lamp, [lx, FLOOR + TALL - .19, z]).castShadow = false; }
-    if (bay) add(fixed, steps([hatchAt(-.02, TALL + .05), hatchAt(-.02, TALL - .14), hatchAt(.24, TALL - .1), hatchAt(.24, TALL + .05)]), deep()); else if (w > 5) { add(fixed, box(w * .3, .06, d * .62, .02), deep(), [x, FLOOR + TALL - .01, z]); for (const s of [-1, 1]) add(fixed, new T.CylinderGeometry(.05, .05, d - .1, 6), panel(), [x + s * w * .13, FLOOR + TALL - .19, z], [PI / 2, 0, 0]); }
+    const nx = Math.round(w / 1.4), nz = Math.round(d / 1.4); for (let i = 1; i < nx; i++) add(trim, box(.035, .012, d, .002), dark(), [r.x0 + i * w / nx, FLOOR + .002, z]); for (let i = 1; i < nz; i++) add(trim, box(w, .01, .035, .002), dark(), [x, FLOOR + .002, r.z0 + i * d / nz]);
+    const beams = Math.max(1, Math.round(d / 2.2)); for (let i = 0; i < beams; i++) { const c = r.z0 + (i + .5) * d / beams, cut = bay && Math.abs(c - HATCH.z) < HATCH.half + .1; for (const [p, q] of cut ? [[r.x0, h0], [h1, r.x1]] : [[r.x0, r.x1]]) add(trim, box(q - p, .16, .2, .04), shell(), [(p + q) / 2, FLOOR + TALL - .05, c]); }
+    for (const s of w > 5 ? [-1, 1] : [0]) { const lx = bay ? s < 0 ? 7.9 : 14.2 : x + s * w * .27; add(trim, box(.5, .1, d * .74, .03), deep(), [lx, FLOOR + TALL - .13, z]); add(trim, box(.26, .05, d * .7, .01), lamp, [lx, FLOOR + TALL - .19, z]).castShadow = false; }
+    if (bay) add(trim, steps([hatchAt(-.02, TALL + .05), hatchAt(-.02, TALL - .14), hatchAt(.24, TALL - .1), hatchAt(.24, TALL + .05)]), deep()); else if (w > 5) { add(trim, box(w * .3, .06, d * .62, .02), deep(), [x, FLOOR + TALL - .01, z]); for (const s of [-1, 1]) add(trim, new T.CylinderGeometry(.05, .05, d - .1, 6), panel(), [x + s * w * .13, FLOOR + TALL - .19, z], [PI / 2, 0, 0]); }
   }
   for (const w of WALLS) {
-    const { along, at, out, room } = w; if (room === 'neck') continue; const thick = depth(w), lo = Math.min(at, at + out * thick), hi = Math.max(at, at + out * thick), face = (a, b) => [Math.min(at - out * a, at - out * b), Math.max(at - out * a, at - out * b)], wins = cutout(WINDOWS, w), [niche] = cutout(NICHES, w), lamp = lamps[room];
+    const { along, at, out, room } = w; if (room === 'neck') continue; pick(room); const thick = depth(w), lo = Math.min(at, at + out * thick), hi = Math.max(at, at + out * thick), face = (a, b) => [Math.min(at - out * a, at - out * b), Math.max(at - out * a, at - out * b)], wins = cutout(WINDOWS, w), [niche] = cutout(NICHES, w), lamp = lamps[room];
     for (const [p0, q0] of w.parts) {
       const p = Math.max(p0, w.from - .25), q = Math.min(q0, w.to + .25), a = Math.max(p, w.from), b = Math.min(q, w.to), inside = v => v && v[3] > p && v[4] < q, hole = wins.find(inside), shut = inside(niche) ? niche : null, holes = [shut && [shut[3], shut[4], 0, DOOR], hole && [hole[3], hole[4], LOW, HIGH]].filter(Boolean).sort((m, n) => m[0] - n[0]);
       let from = p; for (const [m, n, y0, y1] of holes) { S(from, m, lo, hi, 0, TALL, along, panel()); if (y0) S(m, n, lo, hi, 0, y0, along, panel()); S(m, n, lo, hi, y1, TALL, along, panel()); from = n; } S(from, q, lo, hi, 0, TALL, along, panel());
@@ -90,7 +91,10 @@ export function buildRooms(root, body) {
     for (const s of [-1, 1]) { add(f, box(.16, DOOR, .74, .03), shell(), [s * (doorWide + .03), DOOR / 2, 0]); for (const q of [-1, 1]) add(f, box(.03, DOOR - .5, .02, .005), glow(), [s * (doorWide + .06), DOOR / 2, q * .375]); add(f, box(.03, DOOR - .3, .3, .01), deep(), [s * (doorWide - .055), DOOR / 2 - .02, 0]); } add(f, box(doorWide * 2 + .3, .18, .74, .04), shell(), [0, DOOR, 0]); add(f, box(doorWide * 2, .03, .56, .008), dark(), [0, .012, 0]); for (const q of [-1, 1]) add(f, box(doorWide * 2, .012, .05, .003), deep(), [0, .024, q * .2]); bake(f);
     if (d.sign) { const s = sign(d.sign, 1), back = d.to !== 'archive'; s.position.set(0, DOOR + .29, back ? -.27 : .27); s.rotation.y = back ? PI : 0; g.add(s); }
   }
-  fittings(fixed); bake(fixed); buildHull(body, lamps.neck); bake(body); return lamps;
+  fittings(fixed); bake(fixed); buildHull(body, lamps.neck); bake(body);
+  // The room past the sealed door is not there until the door opens, so that no angle and no crack can show it. Until then a closed block stands in its place, like the one on the other side of the hall.
+  const r = ROOMS.beyond, x0 = r.x0 - .24, x1 = r.x1 + .225, block = add(body, new T.BoxGeometry(x1 - x0, TALL + .5, r.z1 - r.z0 + .4), panel(), [(x0 + x1) / 2, FLOOR + TALL / 2 - .05, (r.z0 + r.z1) / 2]);
+  hidden.forEach((g, i) => { bake(g); (i ? root : body).add(g); }); const secret = group(root), unseal = on => { block.visible = !on; secret.visible = hidden[0].visible = hidden[1].visible = on; }; unseal(false); return { lamps, secret, unseal };
 }
 // Pipes, vents and lockers against the walls, and the crates, which are solid in rooms.js
 function fittings(g) {
