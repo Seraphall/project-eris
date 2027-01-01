@@ -3,8 +3,8 @@
 import { clamp, lerp, smooth } from '../level.js';
 import { ISLES, bridges, isleAt } from './level.js';
 
-export const ROUND = 67, CLEAR = 6, STAY = 50;       // metres from the middle of the islands to its usual round, how far its middle keeps from any rim or bridge, and seconds it stays once it is there
-const PACE = .034, HURRY = 12, CAREFUL = 4.5, SWIM = 5, ASIDE = 4, AWAY = 1.2, OFF = 6.5;       // PACE: radians a second on its round. HURRY, CAREFUL: metres a second when it is called, and while it dives under an island. AWAY: how far ERIS may go round the islands, in radians, before it gives up. OFF: how far it keeps from ERIS itself
+export const ROUND = 67, CLEAR = 5.5, STAY = 50;       // metres from the middle of the islands to its usual round, how far its middle keeps from any rim or bridge, and seconds it stays once it is there
+const PACE = .034, HURRY = 12, CAREFUL = 4.5, SWIM = 5, ASIDE = 4, AWAY = 1.2, OFF = 6;       // PACE: radians a second on its round. HURRY, CAREFUL: metres a second when it is called, and while it dives under an island. AWAY: how far ERIS may go round the islands, in radians, before it gives up. OFF: how far it keeps from ERIS itself
 const LOW = [ISLES.far, ISLES.perch], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));       // the two islands that its round leads under
 
 export function round(w, show = 1) {
@@ -17,7 +17,7 @@ export function roomAt(w, r) {
   return bridges.every(({ a, b }) => { const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) > CLEAR + 1; });
 }
 // How far in it can come from its round in this direction, or null when there is an island in the way from the start
-export function closest(w) { if (!roomAt(w, ROUND)) return null; let r = ROUND; while (r > 20 && roomAt(w, r - 1)) r--; return r; }
+export function closest(w) { if (!roomAt(w, ROUND)) return null; let r = ROUND; while (r > 20 && roomAt(w, r - .5)) r -= .5; return r; }
 // The direction to come in from: straight out from ERIS, or the nearest one that is open
 export function wayTo(body) { const w = Math.atan2(body.z, body.x); for (let k = 0; k < 1.2; k += .04) for (const s of [1, -1]) if (roomAt(w + k * s, ROUND)) return w + k * s; return w; }
 
