@@ -14,3 +14,20 @@ export function makePicker() {
     const pick = by < 0 ? left.at(-1) : left[0]; if (by < 0) { went.unshift(pick); at = 0; } else { went.push(pick); at = went.length - 1; } return pick;
   };
 }
+
+// The ring in the middle of the screen, for a controller. What the player moves it onto becomes the target. It only changes a target while the stick is turning the view:
+// the camera also moves by itself when ERIS walks, and a target would be lost on the way to it.
+const DWELL = .08, MOVED = .25;       // DWELL: seconds on something before it counts, so that sweeping past doesn't. MOVED: how long after letting go of the stick it still counts as turning
+
+export function makeRing() {
+  let on = null, next = null, since = 0, moved = -99;       // on: what it is on and has dealt with already
+  return {
+    // t: what is under the ring, or null. now: the target. turning: the stick is moving the view. Returns a new target, or null to leave it as it is.
+    over(t, now, turning, clock) {
+      if (turning) moved = clock; if (t !== next) { next = t; since = clock; } if (!t) { on = null; return null; }
+      if (t === on || clock - since < DWELL || now && now !== t && clock - moved > MOVED) return null; on = t; return t;
+    },
+    // Something else was picked, or the target was let go of: what is under the ring now doesn't count until the ring has been off it
+    settle() { on = next; },
+  };
+}

@@ -70,7 +70,7 @@ The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` mak
 | Move along a ledge | Push sideways while hanging | Push sideways while hanging | Push sideways while hanging |
 | Glide, with the glider | Space again in the air; once more folds the wings | Jump again in the air; once more folds the wings | A again in the air; once more folds the wings |
 | Climb a ledge | Jump at it and keep pushing; S or away lets go | Jump at it and keep pushing; pull back to let go | Jump at it and keep pushing; pull back to let go |
-| Target | Click something, or R for the next one | Tap something | Right bumper picks the closest thing on screen, then the next one further out; left bumper goes back |
+| Target | Click something, or R for the next one | Tap something | Put the ring in the middle on it with the right stick. Right bumper picks the closest thing on screen, then the next one further out; left bumper goes back |
 | Auto-target on or off | T, or ERIS's menu | ERIS's menu | D-pad down, or ERIS's menu |
 | Scan | F | Scan button | Y |
 | Interact: machines, plants, animals | E, or click the target again | Tap the target again, or the button that appears left of Jump | X |
@@ -102,6 +102,8 @@ Through ERIS's eyes, the stick steps sideways and back instead of turning ERIS, 
 What stands in front of something keeps it from being targeted, by tapping, by the next-target button and by auto-target (`src/sight.js`). It works with the solids of a level, so scenery that should hide things needs a solid, and a tree's solid needs `crown`, which says where its leaves are. Things that have turned see-through can be looked through.
 
 Scanning asks for more than that: ERIS itself has to see the target, from where its eyes are (`clearTo`). Its middle, its top or one of its sides is enough, and nothing counts as see-through. What lies whole in more than a metre of water takes the dive seal (`tooDeep`), and faded writing takes the light scanner. When something close can't be scanned, its label says why, the scan button is dimmed, and pressing it explains. An animal that slips behind something during a scan ends it. Auto-target takes what can be scanned first. Interacting with things works as before.
+
+With a controller, the ring in the middle of the screen targets what it is moved onto, up to 18 metres from the camera, without a press and with auto-target off too. Only turning the view with the stick changes a target that way, so walking up to something keeps it. B lets go, and the ring has to leave a thing before it takes that one again. `makeRing` in `src/pick.js` has the rules, and `aimRing` in `src/play.js` uses them.
 
 The order for the bumpers and R is in `src/pick.js`: everything comes up once, and after five seconds without a press it starts over with what is closest.
 
