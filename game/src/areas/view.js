@@ -77,7 +77,7 @@ export function sower(parent, own = {}) {
 export function spread(n, seed, make) { const rnd = random(seed), out = []; for (let i = 0; out.length < n && i < n * 40; i++) { const q = make(rnd); if (q) out.push(q); } return out; }
 
 // A small animal that keeps moving between places. perches: [x, y, z, yaw?]. It flies in an arc and leaves when ERIS comes too close.
-export function flitter(parent, id, build, perches, { size = 1, seed = 1, shy = 2.4, speed = 5, high = 1.2, rest = [3, 8] } = {}) {
+export function flitter(parent, id, build, perches, { size = 1, seed = 1, shy = 1.5, speed = 5, high = 1.2, rest = [3, 8] } = {}) {
   const rnd = random(seed * 31), g = group(parent, [0, 0, 0], id), pose = build(g), a = { id, x: 0, y: 0, z: 0, on: true }; g.scale.setScalar(size); let at = Math.floor(rnd() * perches.length), to = at, k = 1, wait = rnd() * 5, yaw = 0, len = 1; [a.x, a.y, a.z] = perches[at];
   const me = { target: a, g, update(dt, t, body, up = true) {
     if (me.play) return;

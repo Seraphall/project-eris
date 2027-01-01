@@ -32,7 +32,7 @@ export function runner(parent, trunk, seed, free = () => true) {
   const put = (g, tilt) => (u, y, dir, swing = 0) => { g.position.set(...at(u, y)); g.rotation.set(0, u, 0); tilt.rotation.set(PI / 2, 0, PI - dir + swing, 'ZXY'); };       // its back away from the bark, its nose where it goes
   const me = { target: a, update(dt, t, body, up = true) {
     if (me.play) return;
-    g.visible = a.on = up; if (!up) return; const near = Math.hypot(a.x - body.x, a.y - body.y - .8, a.z - body.z) < 1.8; wait -= dt;
+    g.visible = a.on = up; if (!up) return; const near = Math.hypot(a.x - body.x, a.y - body.y - .8, a.z - body.z) < 1.3; wait -= dt;
     if (!run && (wait < 0 || near)) { for (let i = 0; i < 8; i++) { const v = u + (rnd() - .5) * 2.4 + (near ? 1.6 : 0), h = clamp(y + (rnd() - .5) * 6, trunk.from, trunk.to); let ok = true; for (let k = 0; k <= 1; k += .1) ok &&= free(u + (v - u) * k, y + (h - y) * k); if (ok) { to = [v, h]; run = 1; if (rnd() < .35) sound.play('barkling', { at: a, reach: 14 }); break; } } wait = 2 + rnd() * 5; }
     if (run) { const du = (to[0] - u) * trunk.r, dy = to[1] - y, d = Math.hypot(du, dy), s = Math.min(d, dt * 2.6); if (d < .03) run = 0; else { u += du / d * s / trunk.r; y += dy / d * s; const want = Math.atan2(du, dy); dir += Math.atan2(Math.sin(want - dir), Math.cos(want - dir)) * Math.min(1, dt * 12); } }
     [a.x, a.y, a.z] = at(u, y); put(g, tilt)(u, y, dir); pose(t + seed, run);

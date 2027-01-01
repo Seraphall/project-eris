@@ -51,7 +51,7 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
       if (a.leg) {      // in the air, from one bank to another
         const l = a.leg; l.t += dt / l.sec; const k = smooth(0, 1, l.t), px = a.x, pz = a.z; a.x = lerp(l.x0, l.x1, k); a.z = lerp(l.z0, l.z1, k); a.lift = Math.sin(Math.min(1, l.t) * PI) ** .7 * l.up; a.fly = smooth(0, .12, l.t) * smooth(1, .9, l.t); if (l.t < .97) turn(a, Math.atan2(a.x - px, a.z - pz), 1 - Math.exp(-dt * 6)); a.v = 0; if (l.t >= 1) { a.leg = null; a.lift = 0; a.wait = 3; put(a, a); } return;
       }
-      if (c.d < (c.noise > 2.6 ? 6 : 2.4) && c.noise > .3 || deep(a.pool.x, a.pool.z) < .5) {
+      if (c.d < (c.noise > 2.6 ? 6 : 1.5) && c.noise > .3 || deep(a.pool.x, a.pool.z) < .5) {
         const p = pools.length ? pools[Math.floor(any(0, pools.length))] : a.pool, q = near(p, p.r - 2.6, p.r + .3, (x, z) => ok(x, z) && Math.hypot(x - c.body.x, z - c.body.z) > 7, 40); if (q) { const far = Math.hypot(q.x - a.x, q.z - a.z); a.pool = p; a.leg = { t: 0, sec: 1.4 + far / 8, up: 1.5 + Math.min(5, far * .14), x0: a.x, z0: a.z, x1: q.x, z1: q.z }; sound.play(a.id, { at: a, reach: 34 }); return; }
       }
       a.stab = Math.max(0, (a.stab || 0) - dt * 2.4); if (a.wait < 0) { a.wait = any(3, 9); if (Math.random() < .45) { a.stab = 1; sound.play('hop', { at: a, reach: 12 }); } else aim(a, near(a, .6, 2.4, ok)); } walk(a, .45, dt, 2, ok);
@@ -98,7 +98,7 @@ export function makeWild(scene, { beasts, height, surface, solids, edge, plots, 
         a.y = Math.max(a.y, Math.max(height(a.x, a.z), surface(a.x, a.z)) + Math.min(.8, d * .4));       // over the ground on the way down, too
         a.fly = p ? smooth(.15, 1.6, d) : Math.min(1, a.fly + dt * 3); if (p && d < .16) { a.up = false; a.fly = 0; a.y = Y; a.x = a.tx = p.x; a.z = a.tz = p.z; a.v = 0; a.bank = 0; a.wait = any(1, 4); } a.aloft = true;
       } else {
-        a.aloft = false; if (c.d < (c.noise > 2.6 ? 4.5 : 2) && c.noise > .4 || surface(a.x, a.z) > a.y + .05) f.startle = true; if (a.wait < 0) { a.wait = any(2, 6); aim(a, near(a, .4, 1.4)); } walk(a, .45, dt); a.down = a.v < .06 && Math.sin(T * .5) > -.1; a.y = height(a.x, a.z);
+        a.aloft = false; if (c.d < (c.noise > 2.6 ? 4.5 : 1.4) && c.noise > .4 || surface(a.x, a.z) > a.y + .05) f.startle = true; if (a.wait < 0) { a.wait = any(2, 6); aim(a, near(a, .4, 1.4)); } walk(a, .45, dt); a.down = a.v < .06 && Math.sin(T * .5) > -.1; a.y = height(a.x, a.z);
       }
     },
   };

@@ -51,13 +51,13 @@ export const deep = {
     const clear = (x, z) => deepSolids.every(s => s.type === 'cyl' ? Math.hypot(x - s.x, z - s.z) > s.r + .5 : s.kind !== 'deepwall' && s.kind !== 'stele' || (() => { const dx = x - s.x, dz = z - s.z, c = Math.cos(s.yaw), n = Math.sin(s.yaw); return Math.abs(dx * c - dz * n) > s.hx + .5 || Math.abs(dx * n + dz * c) > s.hz + .5; })()) && DOORS.every(d => Math.hypot(x - d.x, z - d.z) > 3.2);
     const rows = (list, seed, n, k) => spread(n, seed, r => { const a = r() * 6.283, d = list[Math.floor(r() * list.length)] + (r() - .5) * .5, x = DEEP.x + Math.sin(a) * d, z = DEEP.z + Math.cos(a) * d; return clear(x, z) ? [x, heightAt(x, z) - .03, z, k * (.7 + r() * .6), a + (r() - .5) * .3] : null; });
     const sow = sower(scene, PLANTS); sow('tidelace', rows([7.2, 9.4, 16.4], 71, 46, 1.15), TIDELACE); sow('tileweed', rows([8.2, 13.2, 16.8], 72, 40, 1)); sow('cupcoral', rows([6.4, 10.4, 17], 73, 26, 1)); const late = [sow('tidelace', rows([6.6, 8.8, 13, 15.6], 74, 60, 1.3), TIDELACE), sow('sillbloom', rows([7.6, 9.9, 14, 16], 75, 50, 1.1))]; late.forEach(g => g.grow(state.still ? 1 : 0));
-    // --- Eels go round through the four gates between the gardens
-    const eels = [...Array(5)].map((_, i) => { const g = group(scene, [0, 0, 0], 'drifteel'), pose = drifteel(g); g.scale.setScalar(1.5); return { g, pose, a: { id: 'drifteel', x: 0, y: 0, z: 0, on: true }, u: i * 1.257, r: 11.4 + (i % 3 - 1) * .45, y: 1.3 + i % 2 * .9, call: 4 + i * 5 }; });
+    // --- Eels go round through the four gates between the gardens. One that passes ERIS slows down while ERIS stands still, long enough to be scanned.
+    const eels = [...Array(5)].map((_, i) => { const g = group(scene, [0, 0, 0], 'drifteel'), pose = drifteel(g); g.scale.setScalar(1.5); return { g, pose, a: { id: 'drifteel', x: 0, y: 0, z: 0, on: true }, u: i * 1.257, r: 11.4 + (i % 3 - 1) * .45, y: 1.3 + i % 2 * .9, pace: 1, call: 4 + i * 5 }; });
     let k = state.still ? 1 : 0, met = false; const ice = { x: PLUG.x + Math.sin(PLUG.yaw) * 1.2, y: F + 1.4, z: PLUG.z + Math.cos(PLUG.yaw) * 1.2 }, middle = { x: HEART.x, y: F + 1.4, z: HEART.z };
     // Where one is on its round, so many seconds from now
-    let rate = .3, now = 0; const drift = (e, sec = 0) => { const u = e.u + sec * rate, r = e.r + Math.sin(u * 4) * .3; return { x: DEEP.x + Math.sin(u) * r, y: F + e.y + Math.sin((now + sec) * .8 + e.r) * .25, z: DEEP.z + Math.cos(u) * r, yaw: u + PI / 2 }; };
+    let rate = .3, now = 0; const drift = (e, sec = 0) => { const u = e.u + sec * rate * e.pace, r = e.r + Math.sin(u * 4) * .3; return { x: DEEP.x + Math.sin(u) * r, y: F + e.y + Math.sin((now + sec) * .8 + e.r) * .25, z: DEEP.z + Math.cos(u) * r, yaw: u + PI / 2 }; };
     return {
-      critters: eels.map(e => critter(e, e.a, e, { ride: sec => drift(e, sec), skip(sec) { e.u += sec * rate; now += sec; } })),
+      critters: eels.map(e => critter(e, e.a, e, { ride: sec => drift(e, sec), skip(sec) { e.u += sec * rate * e.pace; now += sec; } })),
       state, save: () => state.save(), targets: [...DOORS.map(d => ({ id: 'currentgate', x: d.x, y: F + 2.6, z: d.z })), { id: 'stillheart', x: HEART.x, y: F + 1.4, z: HEART.z }, { id: 'deepnote', x: NOTE.x, y: F + 1, z: NOTE.z }, ...sow.targets, ...eels.map(e => e.a)],
       uses: ({ me, ui, feel, store, kit }) => [
         { text: 'Melt the ice', only: 'deep-ice', at: ice, r: 3.2, on: () => kit.has('heat') && !state.open, run() { state.open = true; sound.play('melt', { at: ice }); feel('happy', 3, .8); ui.tell('The way is open', 'The ice goes all at once, and the water behind it starts to move, as if it had been holding its breath.', { sec: 8 }); store(); } },
@@ -66,11 +66,11 @@ export const deep = {
         { text: 'Slow the heart', only: 'stillheart', at: middle, r: 2.6, on: () => !!me.deployed && !state.still, run() { state.still = true; sound.play('winddown', { at: middle }); sound.play('healed', { wait: 1 }); feel('love', 6, 1.4); ui.tell('The water slows down', 'The heart settles into a slower beat. The currents still move, but gently now, and ERIS can swim either way. All around, the gardens open up.', { sec: 11 }); store(); } },
       ],
       goal: ({ ui, every }) => state.still ? ui.log.has('deepnote') ? '' : ['Look around in the room in the middle.', () => every('deepnote')] : ['Ride the currents to the room in the middle. The wheels turn some of them around.', () => [middle]],
-      update(dt, { clock: t }) {
+      update(dt, { clock: t, body }) {
         melt = clamp(melt + (state.open ? dt / 2 : -1)); plug.off = melt > .4; lump.visible = melt < 1; lump.scale.set(1 - melt * .3, Math.max(.01, 1 - smooth(0, 1, melt)), 1 - melt * .3); k = clamp(k + (state.still ? dt / 5 : -1));
         streaks.forEach(({ l, u }, i) => { const to = DOORS[i].yaw + (state.back[i] ? PI : 0); arrows[i].rotation.y = ease(arrows[i].rotation.y, to, dt, 4); if (Math.abs(l.rotation.y - to) > .01) { u.push.value = Math.max(0, u.push.value - dt * 3); if (!u.push.value) l.rotation.y = to; } else u.push.value += ((1 - k * .55) - u.push.value) * Math.min(1, dt * 2); u.run.value += dt * (.95 - k * .75); });
         wheels.forEach(w => { w.a += (w.to - w.a) * (1 - Math.exp(-dt * 3)); w.spin.rotation.y = w.a; }); const b = Math.max(0, Math.sin(t * (3.4 - k * 2))) ** 3; beat.scale.setScalar(1 + b * .18); core.emissiveIntensity = .5 + b * .7; late.forEach((g, i) => g.grow(smooth(i * .2, .7 + i * .2, k)));
-        for (const e of eels) { if (e.play) continue; e.u += dt * (rate = .3 - k * .12); now = t; const a = e.a, p = drift(e); Object.assign(a, { x: p.x, y: p.y, z: p.z }); e.g.position.set(a.x, a.y, a.z); e.g.rotation.y = p.yaw; e.pose(t + e.u * 3); if ((e.call -= dt) < 0) { e.call = 10 + Math.random() * 16; sound.play('drifteel', { at: a, reach: 15 }); } }
+        for (const e of eels) { rate = .3 - k * .12; if (e.play) continue; const a = e.a, looks = Math.hypot(a.x - body.x, a.z - body.z) < 4 && Math.hypot(body.vx, body.vz) < .6; e.pace += ((looks ? .15 : 1) - e.pace) * (1 - Math.exp(-dt * 4)); e.u += dt * rate * e.pace; now = t; const p = drift(e); Object.assign(a, { x: p.x, y: p.y, z: p.z }); e.g.position.set(a.x, a.y, a.z); e.g.rotation.y = p.yaw; e.pose(t + e.u * 3); if ((e.call -= dt) < 0) { e.call = 10 + Math.random() * 16; sound.play('drifteel', { at: a, reach: 15 }); } }
       },
     };
   },

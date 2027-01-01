@@ -42,16 +42,16 @@ export function buried(eye, t) {
 
 // --- The scanner. Its beam starts at ERIS's hand, so what the camera or even ERIS's eyes can see may still be blocked, and nothing counts as see-through.
 const SOME = .45, TOP = .3, THICK = .12;       // THICK: how far the beam reaches below its middle, so that it doesn't scrape along the edge of a platform
-export const RANGE = 3, LENS = .95;       // in metres: how far the scanner reaches at most, and how high ERIS holds it
+export const RANGE = 1.5, LIFT = 1.5, LENS = .95;       // in metres: how far the scanner reaches at most, how much further it reaches straight up and down, so that what sits high up or flies can be scanned from below, and how high ERIS holds it
 // The part of the target that a beam from `lens` can get to: its middle, its top or either side, or null. size: [how wide, how far it goes up from its middle], as for tapping
 export function beamTo(lens, t, [r = SOME, up = TOP] = []) {
   if (buried(lens, t)) return null; const dx = t.x - lens.x, dz = t.z - lens.z, d = Math.hypot(dx, dz) || 1, sx = -dz / d * r * .8, sz = dx / d * r * .8, low = { x: lens.x, y: lens.y - THICK, z: lens.z };
   for (const [x, y, z] of [[0, 0, 0], [0, up * .8, 0], [sx, 0, sz], [-sx, 0, -sz]]) { const p = { x: t.x + x, y: t.y + y, z: t.z + z }; if (!covered(lens, p, t, r, null, true) && !covered(low, { ...p, y: p.y - THICK }, t, r, null, true)) return p; } return null;
 }
 export const clearTo = (lens, t, size) => !!beamTo(lens, t, size);
-// Is the target close enough? Measured to the nearest part of it, up and down as well. reach: how far off its middle may be, for things that take less than RANGE. more: metres to spare, for a scan that has begun
+// Is the target close enough? Measured to the nearest part of it, and height only counts past LIFT. reach: how far off its middle may be, for things that take less than RANGE. more: metres to spare, for a scan that has begun
 export function inRange(lens, t, [r = SOME, up = TOP, down = TOP] = [], reach = 4.8, more = 0) {
-  const side = Math.max(0, Math.hypot(t.x - lens.x, t.z - lens.z) - r), tall = Math.max(0, t.y - down - lens.y, lens.y - t.y - up); return Math.hypot(side, tall) <= Math.min(RANGE, reach - r) + more;
+  const side = Math.max(0, Math.hypot(t.x - lens.x, t.z - lens.z) - r), tall = Math.max(0, t.y - down - lens.y, lens.y - t.y - up); return Math.hypot(side, Math.max(0, tall - LIFT)) <= Math.min(RANGE, reach - r) + more;
 }
 // Is it too deep for a scanner that isn't sealed? Not in water that ERIS can stand in, and not while a part of it sticks out. water: height of the surface there
 export const WADE = 1;
