@@ -12,7 +12,7 @@ export const GEAR = {
 };
 // Where each partner lives, and something that grows there, which its gear is made of as well
 export const HOMES = {
-  meadow: { gives: 'fibre', of: ['dewback', 'skitter', 'petalwing', 'tuftling'] }, forest: { gives: 'spores', of: ['moonhart', 'glintmole', 'duskwing', 'capling'] }, coast: { gives: 'cane', of: ['knockshell', 'dunepip', 'lullseal', 'thrumble'] },
+  meadow: { gives: 'fibre', of: ['dewback', 'skitter', 'petalwing', 'tuftling'] }, forest: { gives: 'powder', of: ['moonhart', 'glintmole', 'duskwing', 'capling'] }, coast: { gives: 'cane', of: ['knockshell', 'dunepip', 'lullseal', 'thrumble'] },
   ice: { gives: 'wax', of: ['pipfox', 'mosshare', 'cinderwing', 'mufflox'] }, sky: { gives: 'silk', of: ['rootpup', 'anchorback', 'ribbonray', 'puffkit'] }, city: { gives: 'rubber', of: ['sillmarten', 'tilecrab', 'rillotter', 'lamplet'] },
 };
 const SOME = 2, homeOf = id => Object.keys(HOMES).find(p => HOMES[p].of.includes(id));

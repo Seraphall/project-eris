@@ -9,7 +9,7 @@ export const MENDS = {
   forest: { id: 'mothclock', part: 'spring', x: -11, z: 5, y: 2.62, yaw: .65, r: 1.05, wide: 1.4, tall: 2.1 },
   coast: { id: 'fogcatcher', part: 'coil', x: 11, z: -11, y: .88, yaw: -.4, r: 1.82, wide: 2.1, tall: 3.4 },
   ice: { id: 'snowbell', part: 'tongue', x: 8, z: 34, y: 1.18, yaw: -2.7, r: 1.45, wide: 1.6, tall: 3.2 },
-  sky: { id: 'kitewinch', part: 'spring', x: 2, z: 3, y: 2, yaw: .1, r: 1.14, wide: 1.5, tall: 1.5 },
+  sky: { id: 'kitewinch', part: 'iris', x: 2, z: 3, y: 2, yaw: .1, r: 1.14, wide: 1.5, tall: 1.5 },
   city: { id: 'boatbasin', part: 'lodestone', x: -9, z: 42, y: 3.08, yaw: 0, r: 2, wide: 2.6, tall: 2 },
 };
 export const mendSolid = p => ({ type: 'cyl', kind: 'mend', x: p.x, z: p.z, r: p.r, y0: p.y - 1, y1: p.y + p.tall });

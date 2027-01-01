@@ -28,6 +28,9 @@ export const ITEMS = {
   lacquer: { name: 'Bloom lacquer', colour: '#f2b8cc', where: 'Grow sillblooms in the greenhouse in Fathomstead.' },
   glass: { name: 'Bell glass', colour: '#9fe0d8', where: 'Befriend a rillotter in Fathomstead, then send it out from the wildlife bay.' },
   gasket: { name: 'Old gasket', colour: '#c08a5a', where: 'Take one from a sluice in Fathomstead once it is open.' },
+  powder: { name: 'Glow powder', colour: '#8df5dc', where: 'Grow hushcaps in the greenhouse in Gloamwold.' },
+  gum: { name: 'Night gum', colour: '#a58cf0', where: 'Grow nightbells in the greenhouse in Gloamwold.' },
+  iris: { name: 'Dawn iris', colour: '#cfe4ff', where: 'Take one from a dawn eye in Gloamwold once its grove is dark.' },
   // For the ponds of Sedgemere, see ../hollow/rules.js. The planet's own save says how many are left, and play.js copies that here.
   sedge: { name: 'Sedge seeds', colour: '#7f9cf0', where: 'Plant them beside full ponds on Sedgemere, one at each pond.' },
   // Seedlings, for planting cut ground. The key is start_ and the crop, see nature/plots.js
@@ -46,8 +49,8 @@ export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup',
 export const BEDS = 3, CROPS = {
   threadgrass: { name: 'Threadgrass', uses: 'seeds', n: 2, gives: 'fibre', yields: 2, sec: 60 },
   thirstbulb: { name: 'Thirstbulb', uses: 'juice', n: 2, gives: 'resin', yields: 2, sec: 60 },
-  hushcap: { name: 'Hushcap', uses: 'spores', n: 2, gives: 'spores', yields: 5, sec: 45 },
-  nightbell: { name: 'Nightbell', uses: 'nectar', n: 2, gives: 'nectar', yields: 5, sec: 45 },
+  hushcap: { name: 'Hushcap', uses: 'spores', n: 2, gives: 'powder', yields: 2, sec: 60 },
+  nightbell: { name: 'Nightbell', uses: 'nectar', n: 2, gives: 'gum', yields: 2, sec: 60 },
   whisperreed: { name: 'Whisper reed', uses: 'syrup', n: 2, gives: 'cane', yields: 2, sec: 60 },
   saltpillow: { name: 'Saltpillow', uses: 'berries', n: 2, gives: 'salt', yields: 2, sec: 60 },
   tetherbloom: { name: 'Tetherbloom', uses: 'fluff', n: 2, gives: 'silk', yields: 2, sec: 60 },
@@ -93,7 +96,7 @@ export const UPGRADES = {
   grips: { name: 'Climbing grips', needs: { fibre: 4, resin: 2, spring: 2, claw: 2 }, text: 'Hooked bands for ERIS\'s hands. They hold on walls with rows of notches cut into them.', made: 'Push against a notched wall to climb it. Jump to leap off.' },
   emitter: { name: 'Sound emitter', needs: { cane: 4, salt: 2, tongue: 1, shell: 2 }, text: 'A ring of small horns that plays back what ERIS has listened to. Animals come to their own call, and some doors open to their own tune.', made: 'Target an animal close by and listen to its call. From then on ERIS can play it, and call others of that kind over. Doors that listen hum a tune and wait to hear it back, note by note. More than one world has those.' },
   glider: { name: 'Glider', needs: { silk: 4, strut: 2, down: 2, lodestone: 1 }, text: 'Two folding wings for ERIS\'s back. They carry it across gaps no jump can cross, and up on rising air.', made: 'Jump, then jump again in the air to open the wings. Once more folds them. Rising air lifts ERIS, and Stillsound has some of that too.' },
-  light: { name: 'Light scanner', needs: { lens: 1, spring: 1, resin: 2, spores: 4 }, text: 'A second lens for ERIS\'s scanner, lit by hushcap spores. It brings out writing that has faded from sight.', made: 'Faded writing shows up when ERIS comes close, and can be scanned. Sedgemere has a few stones that look blank.' },
+  light: { name: 'Light scanner', needs: { powder: 4, gum: 2, lens: 1, iris: 1 }, text: 'A second lens for ERIS\'s scanner, lit by glow powder. It brings out writing that has faded from sight.', made: 'Faded writing shows up when ERIS comes close, and can be scanned. Sedgemere has a few stones that look blank.' },
   heat: { name: 'Heat core', needs: { wax: 4, lace: 2, coil: 1, cinder: 2 }, text: 'A cinder that never goes out, held in wax and cold coil so that ERIS stays comfortable. It melts old ice and warms the ground.', made: 'Snow melts around ERIS, and an ember in its hand never goes cold. It also opens old ice, and wakes seeds that are waiting for a warm day. One such ring lies in Gloamwold.' },
   dive: { name: 'Dive seal', needs: { rubber: 4, lacquer: 2, glass: 2, gasket: 1 }, text: 'Rubber and lacquer in every joint, and a glass bell of air. Deep water stops being the edge of the map.', made: 'Walk into deep water to dive. Hold jump to rise, and let go to sink. Fathomstead goes down a long way, and something lies on the bottom off Stillsound.' },
 };

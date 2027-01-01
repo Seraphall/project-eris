@@ -7,8 +7,8 @@ import { UPGRADES } from '../src/station/rules.js';
 const FILES = { meadow: 'meadow.js', forest: 'night/forest.js', coast: 'coast/coast.js', ice: 'ice/ice.js', sky: 'sky/sky.js', city: 'city/city.js' }, IDS = Object.keys(FILES), TOOLS = Object.keys(UPGRADES);
 // What each planet's file says its three objectives take
 const NEEDS = Object.fromEntries(IDS.map(id => { const m = readFileSync(new URL(`../src/${FILES[id]}`, import.meta.url), 'utf8').match(/\bNEEDS = \{([^}]*)\}/); assert.ok(m, id); return [id, [...m[1].matchAll(/(\w+): '(\w*)'/g)].map(q => q[2])]; }));
-// Where a tool's parts come from: { on a planet, after its free objective }. The light scanner's lens is on a tower in Gloamwold, and the rest of it comes from Sedgemere. Either world can come first.
-const MAKE = { grips: { at: ['meadow'] }, light: { at: ['meadow', 'forest'] }, emitter: { at: ['coast'] }, heat: { at: ['ice'] }, glider: { at: ['sky'] }, dive: { at: ['city'] } }, FREE = id => NEEDS[id].indexOf('');
+// Where a tool's parts come from: { on a planet, after its free objective }
+const MAKE = { grips: { at: ['meadow'] }, light: { at: ['forest'] }, emitter: { at: ['coast'] }, heat: { at: ['ice'] }, glider: { at: ['sky'] }, dive: { at: ['city'] } }, FREE = id => NEEDS[id].indexOf('');
 
 test('every planet has one free objective and two that take different tools from other worlds', () => {
   const own = { meadow: 'grips', forest: 'light', coast: 'emitter', ice: 'heat', sky: 'glider', city: 'dive' }, used = {};
@@ -16,7 +16,7 @@ test('every planet has one free objective and two that take different tools from
   for (const t of TOOLS) assert.equal(used[t], 2, t);
 });
 test('a first visit gives enough ancient parts for the tool of that world', () => {
-  for (const [t, part] of [['emitter', 'tongue'], ['heat', 'coil'], ['glider', 'lodestone'], ['dive', 'gasket']]) assert.equal(UPGRADES[t].needs[part], 1, t); assert.equal(UPGRADES.grips.needs.spring + UPGRADES.light.needs.spring, 3, 'the three pumps of Sedgemere');
+  for (const [t, part] of [['emitter', 'tongue'], ['heat', 'coil'], ['glider', 'lodestone'], ['dive', 'gasket'], ['light', 'iris']]) assert.equal(UPGRADES[t].needs[part], 1, t); assert.equal(UPGRADES.grips.needs.spring, 2); assert.ok(!UPGRADES.light.needs.spring);
 });
 // done: three flags for each planet. been: planets landed on so far. kit: tools
 const bit = (id, i) => 1 << IDS.indexOf(id) * 3 + i, healed = (done, id) => (done >> IDS.indexOf(id) * 3 & 7) === 7;
