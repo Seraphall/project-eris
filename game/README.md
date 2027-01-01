@@ -197,7 +197,7 @@ The first place in the game, and the way to all the others.
 - **Charging bay:** where ERIS wakes up, with the workbench across from the cradle. The way out teaches scanning and jumping.
 - **Navigation:** the star map. It is also in ERIS's menu everywhere on the ship, where every planet is listed with how far it has healed.
 - **Observatory:** the ecodomes, to walk between and lean in to.
-- **Archive:** records of the mission and every planet's log. Records appear by themselves as the work goes on.
+- **Archive:** records of the mission and every planet's log, with a tab for the records and one for each planet ERIS has landed on. A dot marks a tab with something new in it. Records appear by themselves as the work goes on.
 - **Pod bay:** climb in to choose a planet and launch. The pod that stands here is the one that flies, and it leaves through the hatch above it (`HATCH` in `src/ship/rooms.js`). A shelf holds a keepsake from each recovered world.
 - **Sealed door:** in the hall. The light scanner reads its faint writing. It opens at the very end of the game; see [The ending](#the-ending).
 - **Cockpit:** in the bow, behind a door in the charging bay that is locked, also for ERIS. The game never says what is inside.
@@ -216,7 +216,7 @@ Holding the goal box makes ERIS point at the nearest thing that goal still takes
 
 An entry that is picked, in the log or in the archive, opens in a window of its own over the list (`src/popout.js`). Its Close button, Escape, B or a click beside it goes back to the same place in the list.
 
-"New" marks what has not been opened yet. "Clear all "New" tags" in the log clears that place's tags, and in the archive all of them, records included.
+"New" marks what has not been opened yet. "Clear all "New" tags" in the log clears that place's tags, and in the archive those of every tab, records included.
 
 The words on the ship never say who is aboard or whether anyone is. `test/ship.test.js` checks this for the records and the ship's log.
 

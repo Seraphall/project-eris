@@ -22,7 +22,7 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   let tab = 'tools';       // the workbench's open tab
   const unfolded = new Set();       // the worlds whose gear is showing
   let kind = '', drawn = '', bars = [];
-  const body = box.querySelector('.body'), title = box.querySelector('h1'), tabs = box.querySelector('.tabs'), tabOf = id => tabs.querySelector(`#tab-${id}`);
+  const body = box.querySelector('.body'), title = box.querySelector('h1'), tabs = box.querySelector('.tabs'), worlds = box.querySelector('#worlds'), tabOf = id => tabs.querySelector(`#tab-${id}`);
   const button = (text, act, off = false, label) => { const b = el('button', { textContent: text, disabled: off }); if (label) b.setAttribute('aria-label', label); b.onclick = () => { act(); store(); draw(true); }; return b; };
   const bar = share => { const b = el('div', { className: 'bar' }, el('i')); bars.push([b.firstChild, share]); return b; };
   // What a timer was running for is there now: the button is filled and glows for a moment, and the line it is on gets an edge
@@ -101,8 +101,9 @@ export function makePanel(box, { kit, station, bay, friends, seen, portrait, sto
   VIEWS.planter = VIEWS.greenhouse;
   // The workbench's title and tabs stay where they are, so its page scrolls. On the other screens everything does.
   const scroller = () => kind === 'workshop' || getComputedStyle(body).overflowY === 'auto' ? body : box;       // on a big screen every page has a place of its own to scroll in
+  // worlds: the archive's tabs, which borrow the same box
   function bench(on) {
-    tabs.hidden = !on; box.classList.toggle('tabbed', on); body.classList.toggle('page', on); if (on) { body.setAttribute('role', 'tabpanel'); body.setAttribute('aria-labelledby', `tab-${tab}`); } else { body.removeAttribute('role'); body.removeAttribute('aria-labelledby'); }
+    worlds.hidden = true; tabs.hidden = !on; box.classList.toggle('tabbed', on); body.classList.toggle('page', on); if (on) { body.setAttribute('role', 'tabpanel'); body.setAttribute('aria-labelledby', `tab-${tab}`); } else { body.removeAttribute('role'); body.removeAttribute('aria-labelledby'); }
   }
   function turnTo(id) { tab = id; bench(true); draw(true); body.scrollTop = 0; }
   // A dot marks a tab where something can be made now
