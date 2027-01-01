@@ -9,6 +9,7 @@ import { blade, condense, merge, onto } from '../living.js';
 import { DOCK, ISLES, POND, cellAt, heightAt, isleAt, looseAt, rimGap, SITES, solids } from './level.js';
 import { PLANTS } from './flora.js';
 import { MACHINES } from './works.js';
+import { makeVisit, round, swim } from './whale.js';
 
 const { mat, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), dark = () => mat('#262235', { rough: .3 });
 
@@ -59,8 +60,6 @@ export function modelOf(id) {
 }
 
 export function buildLife(scene, ballast, world) {
-  // Where the whale is on its round, w being how far along
-  const round = (w, show = 1) => { const x = Math.cos(w) * 67, z = Math.sin(w) * 67, far = smooth(26, 14, Math.hypot(x - ISLES.far.x, z - ISLES.far.z)); return { x, z, y: lerp(3.6 + Math.sin(w * 3) * 1.4 - (1 - show) * 14, -10.5, far), yaw: Math.atan2(-Math.sin(w), Math.cos(w)) }; };
   const rnd = random(61), all = [], found = [], tall = { anchorback: .85, puffkit: .25, ribbonray: 0, cloudwhale: 0, dripnewt: 0 }, blooms = world.found.filter(p => p.id === 'tetherbloom' || p.id === 'driftpine'), beside = cellAt(DOCK, ...DOCK.start);
   const here = (id, x, z) => ({ isle: id, x: ISLES[id].x + x, z: ISLES[id].z + z });
   function spawn(id, n, make) { for (let i = 0; i < n; i++) { const g = group(scene, [0, 0, 0], id), a = { id, g, pose: BUILD[id](g), seed: rnd() * 20, walked: 0, yaw: rnd() * 6.3, v: 0, wait: rnd() * 3, on: true, show: 1, y: 0, up: 0, ...make(i) }; a.home = { x: a.x, z: a.z }; a.tx = a.x; a.tz = a.z; a.key = id + i; a.target = { id, a, x: a.x, y: 0, z: a.z, on: a.on, live: true }; all.push(a); found.push(a.target); } }
@@ -68,7 +67,7 @@ export function buildLife(scene, ballast, world) {
   if (!ballast.gripped) Object.assign(all[0], here('harbour', 5, 11), { home: { ...here('harbour', 5, 11) } }), all[0].tx = all[0].x, all[0].tz = all[0].z;
   spawn('puffkit', HERDS.sky.puffkit, i => ({ ...here(...[['home', 7, 9], ['home', -10, 0], ['home', 2, -11], ['orchard', -7, 3], ['orchard', 3, 8], ['basin', -3, 9]][i]), size: .95 + rnd() * .4, hop: 0 }));
   spawn('ribbonray', HERDS.sky.ribbonray, i => { const isle = ['home', 'home', 'orchard', 'orchard', 'orchard', 'basin', 'harbour'][i]; return { isle, ...here(isle, 0, 0), y: ISLES[isle].y + 4, blooms: blooms.filter(b => isleAt(b.x, b.z) === isle), size: 1.3 + rnd() * .5 }; });
-  spawn('cloudwhale', 1, () => ({ x: 67, z: 0, y: 3, led: true, on: false, show: 0, size: 1.25, w: 2.4, ride(sec) { return round(this.w + sec * .034); }, skip(sec) { this.w += sec * .034; } }));
+  spawn('cloudwhale', 1, () => ({ x: 67, z: 0, y: 3, led: true, on: false, show: 0, size: 1.25, w: 2.4, ride(sec) { return round(this.w + sec * .034); }, skip(sec) { this.w += sec * .034; }, beckon() { this.call = this.visit = makeVisit(this); } }));       // w: how far along its round it is. beckon: ERIS plays its call, see whale.js
   spawn('dripnewt', 4, i => ({ x: POND.x, z: POND.z, y: 3, led: true, drop: i % 3, size: 1.25 + rnd() * .4 }));
 
   const block = solids.filter(q => q.kind !== 'floor' && q.kind !== 'bridge'), off = (x, z) => Object.values(SITES).every(b => Math.abs(x - b.x) > b.cols * .75 + .8 || Math.abs(z - b.z) > b.rows * .75 + .8), dry = (x, z) => Math.hypot(x - POND.x, z - POND.z) > POND.r;
@@ -114,7 +113,7 @@ export function buildLife(scene, ballast, world) {
           else { const w = T0 * .38, r = i.r * (.62 + Math.sin(T0 * .23) * .2); X = i.x + Math.cos(w) * r; Z = i.z + Math.sin(w) * r; Y = i.y + 3 + Math.sin(T0 * .5) * 1.1; }
           const qx = X - a.x, qy = Y - a.y, qz = Z - a.z, q = Math.hypot(qx, qy, qz), k = Math.min(1, dt * ((a.call ? 2.2 : 1.7) / Math.max(q, .01) + 1)); a.x += qx * k; a.y += qy * k; a.z += qz * k; if (!a.near && q > .05) turn(a, Math.atan2(qx, qz), Math.min(1, dt * 5));
         } else if (a.id === 'cloudwhale') {
-          const on = n > 1 || ballast.healed; a.show = clamp(a.show + (on ? dt * .25 : -dt)); a.on = a.show > .02; if (!a.on) continue; a.w += dt * .034; Object.assign(a, round(a.w, a.show)); a.g.rotation.order = 'YXZ'; if ((boom -= dt) < 0) { boom = 14 + Math.random() * 14; this.onSong?.(a); }
+          const on = n > 1 || ballast.healed; a.show = clamp(a.show + (on ? dt * .25 : -dt)); a.on = a.show > .02; if (!on) a.call = a.visit = null; if (!a.on) continue; if (!a.visit) swim(a, dt); else if (!a.visit.step(dt, body)) a.call = a.visit = null; a.g.rotation.order = 'YXZ'; if ((boom -= dt) < 0) { boom = 14 + Math.random() * 14; this.onSong?.(a); }
         } else {       // newts swim in the big drops, and in the pond once there is one
           const filled = world.level > .45, w = T0 * (1 + (a.drop % 2) * .3); let X, Y, Z; if (filled) { const r = POND.r * (.35 + .13 * a.drop); X = POND.x + Math.cos(w * .35) * r; Z = POND.z + Math.sin(w * .35) * r; Y = world.surface; } else { const [x, y, z, r] = world.dropAt(a.drop, t); X = x + Math.cos(w) * r * .55; Z = z + Math.sin(w) * r * .55; Y = y + Math.sin(w * .7) * r * .3; }
           const k = Math.min(1, dt * 5); a.x += (X - a.x) * k; a.z += (Z - a.z) * k; a.y += (Y - a.y) * k; a.yaw = -w * (filled ? .35 : 1);

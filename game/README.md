@@ -101,7 +101,7 @@ Through ERIS's eyes, the stick steps sideways and back instead of turning ERIS, 
 
 What stands in front of something keeps it from being targeted, by tapping, by the next-target button and by auto-target (`src/sight.js`). It works with the solids of a level, so scenery that should hide things needs a solid, and a tree's solid needs `crown`, which says where its leaves are. Things that have turned see-through can be looked through.
 
-Scanning asks for more than that: ERIS itself has to see the target, from where its eyes are (`clearTo`). Its middle, its top or one of its sides is enough, and nothing counts as see-through. What lies whole in more than a metre of water takes the dive seal (`tooDeep`), and faded writing takes the light scanner. When something close can't be scanned, its label says why, the scan button is dimmed, and pressing it explains. An animal that slips behind something during a scan ends it. Auto-target takes what can be scanned first. Interacting with things works as before.
+Scanning asks for more than that. ERIS has to be within 6 metres of the nearest part of the target, up and down as well (`inRange`, `RANGE`), and closer for small things: `reach` on a planet says how far off the middle may be, and 4.8 metres is the default. The beam also has to get there from ERIS's hand (`beamTo`). The middle of the target, its top or one of its sides is enough, and the beam points at the part that it can get to. Nothing counts as see-through, and a platform that the target stands on blocks the beam like any other. What lies whole in more than a metre of water takes the dive seal (`tooDeep`), and faded writing takes the light scanner. When something close can't be scanned, its label says why, the scan button is dimmed, and pressing it explains. An animal that slips behind something during a scan ends it. Auto-target takes what can be scanned first. Interacting with things works as before.
 
 With a controller, what the ring in the middle of the screen is on is the soft target, up to 18 metres from the camera and with auto-target off too: ERIS can scan and use it for as long as the ring is on it. Pressing the left stick makes it the hard target, which stays when the ring moves on. It works like a click: again to interact, on empty ground to let go. A hard target comes before a soft one. `makeRing` in `src/pick.js` has the rules, and `aimRing` in `src/play.js` uses them.
 
@@ -584,6 +584,8 @@ The directions below are the floor's own: north is toward the harbour.
 A fall is never more than a short trip. ERIS drops toward the clouds and is set down where it last stood safely, with everything it carried.
 
 The log has 18 entries: five plants, five animals and eight ancient machines. Three need upgrades: the load tally on the crane tower (climbing grips), the quay stone (light scanner), and the star mooring on the far island (glider). None of that is needed to steady the islands.
+
+The cloudwhale swims too far out to scan. With the sound emitter, ERIS can listen to it and then call it. It leaves its round, comes in to the nearest open edge and stays there for about 50 seconds, following ERIS along the rim. Its middle keeps 6 metres away from every island and 7 from every bridge, so it can't be led through the ground. `src/sky/whale.js` has the rules.
 
 ## How the flooded city works
 

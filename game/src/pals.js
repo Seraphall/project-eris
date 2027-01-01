@@ -127,10 +127,12 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
   const place = t => t.a || t, voice = (t, o) => sound.play(t.id, { at: place(t), reach: reachOf(t.id, 20) * 2, pitch: 1 / (t.a?.size || 1) ** .8, gain: Math.max(1, gainOf(t.id) / 1.4), ...o }), comes = id => !!(PET[id] || RARE[id]); let said = null;
   function hear(t) {
     voice(t, { wait: .15 }); voice(t, { wait: 1.5 }); kit.learn(t.id); const first = kit.heard.size === 1, low = word(t.id);
-    said = { sec: 2.2, title: `The ${low}'s call`, text: `${first ? 'ERIS can play back what it has listened to. ' : ''}${comes(t.id) && (PET[t.id] || t.a?.nursed) ? `From now on it can call any ${low} that is close enough to hear it.` : `A ${low} won't come over for it, but it will answer.`}` };
+    said = { sec: 2.2, title: `The ${low}'s call`, text: `${first ? 'ERIS can play back what it has listened to. ' : ''}${comes(t.id) && (PET[t.id] || t.a?.nursed) ? `From now on it can call any ${low} that is close enough to hear it.` : t.a?.beckon ? `From now on it can call the ${low} closer.` : `A ${low} won't come over for it, but it will answer.`}` };
   }
   // Those that stay wild only answer, and a few others of their kind join in
   function askFor(t) { sound.play(t.id, { horns: true, gain: gainOf(t.id) }); voice(t, { wait: 1.3 }); life.all.filter(a => a.id === t.id && a !== t.a && a.on && Math.hypot(a.x - body.x, a.z - body.z) < CALL).slice(0, 2).forEach((a, i) => voice({ id: a.id, a }, { wait: 2 + i * .6, gain: .7 })); }
+  // One that never comes near by itself, such as the cloudwhale, swims closer for a while. How close is up to its planet.
+  function beckon(t) { sound.play(t.id, { horns: true, gain: gainOf(t.id) }); voice(t, { wait: 1.3 }); t.a.beckon(); ui.tell(`The ${word(t.id)} heard`, 'It is on its way. It never swims over an island, so the edge is the place to wait.', { keep: false, sec: 8 }); }
   // The sound emitter plays an animal's own call. The animal answers and comes over, and waits by ERIS for a moment, long enough to be offered something.
   let called = null; const word = id => byId[id].name.toLowerCase(), release = () => { if (!called) return; if (called.a.call === called.spot) { called.a.call = null; called.a.wait = 2; } called = null; };
   function callOver(a, body) { release(); called = { a, t: 0, stay: 0, spot: { haste: 2.2 } }; aside(body); a.call = called.spot; sound.play(a.id, { horns: true, gain: gainOf(a.id) }); voice({ id: a.id, a }, { wait: 1.3 }); }
@@ -150,10 +152,10 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, onF
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
         t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); kit.gain(p.item, p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
-      if (t && kit.has('emitter') && calls(byId[t.id]) && !t.a?.hurt && t.on !== false && called?.a !== place(t)) {
+      if (t && kit.has('emitter') && calls(byId[t.id]) && !t.a?.hurt && !t.a?.visit && t.on !== false && called?.a !== place(t)) {
         const far = Math.hypot(t.x - body.x, t.z - body.z), ready = c && far <= c.far && (t.a.friend || !c.eats || bag[c.eats] > 0);       // ready: ERIS can meet it here, which comes first
         if (!ready && !kit.knows(t.id)) return { text: `Listen to the ${word(t.id)}`, at: t, r: reachOf(t.id, LISTEN), tall: 30, on: () => t.on !== false, run() { hear(t); } };
-        if (!ready && !c || c && !t.a.busy && far > c.far) return { text: `Call the ${word(t.id)}`, at: t, r: reachOf(t.id, CALL), tall: 30, on: () => t.on !== false, run() { if (c) callOver(t.a, body); else askFor(t); } };
+        if (!ready && !c || c && !t.a.busy && far > c.far) return { text: `Call the ${word(t.id)}`, at: t, r: reachOf(t.id, CALL), tall: 30, on: () => t.on !== false, run() { if (c) callOver(t.a, body); else if (t.a?.beckon) beckon(t); else askFor(t); } };
       }
       if (c) return { text: t.a.friend ? c.again : c.offer, at: t, r: c.far, on: () => t.on && !t.a.busy && (t.a.friend || !c.eats || bag[c.eats] > 0), likes: !t.a.friend && c.eats && !bag[c.eats] ? c.likes : '', meet: true };
       return null;
