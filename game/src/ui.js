@@ -19,6 +19,7 @@ import { CELL } from './battery.js';
 import { makeCompass } from './compass.js';
 import { satchel } from './station/satchel.js';
 import { dress } from './cursor.js';
+import { popIn, popOut } from './popout.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -115,7 +116,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   function measure() { const p = panels[state.open]; if (!p) return; const stage = getComputedStyle(p).getPropertyValue('--stage'); if (stage) { state.side = +stage ? p.offsetWidth * (1 - stage) : 0; state.bottom = 0; return; }       // a window in the middle of a big screen. --stage is the share of it on the left that is kept free, so ERIS stands in there
     const r = p.getBoundingClientRect(), wide = r.width >= innerWidth - 1; state.side = wide ? 0 : r.width; state.bottom = wide ? r.height : 0; }
   function toggle(name, on = state.open !== name) {
-    const want = on ? name : ''; if (want === state.open) return; sound.play(want ? 'open' : 'close'); state.open = want; measure();
+    const want = on ? name : ''; if (want === state.open) return; popIn(true); sound.play(want ? 'open' : 'close'); state.open = want; measure();
     for (const n in panels) { panels[n].inert = n !== want; panels[n].classList.toggle('on', n === want); }
     document.body.classList.toggle('menu', !!want); $('#open').setAttribute('aria-expanded', want === 'menu'); $('#book').setAttribute('aria-expanded', want === 'log');
     if (want === 'menu') turnTo(tab); if (want === 'log') { $('#book').classList.remove('new'); leaf('collection'); } if (want === 'saves') saveInto(panels.saves.querySelector('ul'), saves, save); onToggle(want);
@@ -133,14 +134,14 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
   // Does ERIS know the call of this animal? Only said once it has the sound emitter.
   const callOf = e => !kit.has('emitter') || e.kind !== 'Animal' ? '' : !calls(e) ? 'It has no call.' : kit.knows(e.id) ? 'ERIS knows its call.' : 'ERIS hasn\'t learned its call yet. Stand close and listen.';
   function show(id) {
-    const e = byId[id], known = log.has(id), box = $('#entry'); box.hidden = false;
-    box.replaceChildren(portrait(id, known), el('h3', { textContent: known ? e.name : 'Not scanned yet' }), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })); const f = known && friends(id); if (f) box.append(bonds(f)); else if (known && e.kind === 'Animal') box.append(el('p', { className: 'note', textContent: 'It stays wild. Scanning it is enough.' }));
-    if (known && callOf(e)) box.append(el('p', { className: 'note', textContent: callOf(e) }));
-    const s = known && studies(id); if (s) box.append(el('dl', { className: 'study' }, ...s.flatMap(([topic, seen]) => [el('dt', { textContent: topic }), el('dd', { className: seen ? '' : 'none', textContent: seen || 'Not seen yet. Stand still nearby and watch it happen.' })])));
-    if (getComputedStyle(box).position !== 'sticky') panels.log.scrollTo({ top: 0, behavior: 'smooth' });       // on a big screen it stays beside the list
+    const e = byId[id], known = log.has(id), kids = [portrait(id, known), el('p', { className: 'kind', textContent: e.kind }), el('p', { textContent: known ? e.text : e.where })];
+    const f = known && friends(id); if (f) kids.push(bonds(f)); else if (known && e.kind === 'Animal') kids.push(el('p', { className: 'note', textContent: 'It stays wild. Scanning it is enough.' }));
+    if (known && callOf(e)) kids.push(el('p', { className: 'note', textContent: callOf(e) }));
+    const s = known && studies(id); if (s) kids.push(el('dl', { className: 'study' }, ...s.flatMap(([topic, seen]) => [el('dt', { textContent: topic }), el('dd', { className: seen ? '' : 'none', textContent: seen || 'Not seen yet. Stand still nearby and watch it happen.' })])));
+    popOut(known ? e.name : 'Not scanned yet', ...kids);
   }
   function fill() {
-    $('#entry').hidden = true; const kinds = [...new Set(ENTRIES.map(e => e.kind))], plural = k => k + 's';
+    const kinds = [...new Set(ENTRIES.map(e => e.kind))], plural = k => k + 's';
     const wipe = el('button', { className: 'wipe', textContent: 'Clear all "New" tags', hidden: !ENTRIES.some(e => log.has(e.id) && isNew(e.id)) }); wipe.onclick = () => { onClear(); sound.play('tap'); wipe.hidden = true; $('#entries').querySelectorAll('.tag').forEach(t => t.remove()); panels.log.querySelector('.done').focus({ preventScroll: true }); };
     $('#entries').replaceChildren(wipe, ...kinds.flatMap(k => { const list = ENTRIES.filter(e => e.kind === k); return [
       el('h2', {}, plural(k), el('span', { textContent: `${list.filter(e => log.has(e.id)).length} of ${list.length}` })),
@@ -239,7 +240,7 @@ export function makeUI({ notes, onWave, onPart, entries: ENTRIES, treats, gauges
 
   const hint = $('#hint');
   let tipping = false, taught = '', noted = 0; hint.classList.remove('lesson', 'noted');
-  const say = () => { hint.firstElementChild.replaceChildren(rich({ touch: 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.', keys: '{up}{left}{down}{right} to move, {run} to run, {jump} to jump. Drag to look around, scroll to zoom.', pad: '{L} to move, {R} to look around, {jump} to jump, {scan} to scan, {use} to interact.' }[device.kind])); };
+  const say = () => { hint.firstElementChild.replaceChildren(rich({ touch: 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.', keys: '{up}{left}{down}{right} to move, {jump} to jump, {walk} to switch between running and walking. Drag to look around, scroll to zoom.', pad: '{L} to move, {R} to look around, {jump} to jump, {scan} to scan, {use} to interact.' }[device.kind])); };
   // Fingers get the joystick and round buttons. Keys and controllers get labels with what to press.
   function hands() { state.touch = device.kind === 'touch'; $('#touch').hidden = !state.touch; since = 0; if (!taught && !noted) say(); } device.onChange(hands); hands(); const touch = () => device.set('touch');
   // The same place shows the line of a lesson, and for a moment that a page was added to the guide. The first tip goes before both.

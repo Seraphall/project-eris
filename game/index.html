@@ -79,8 +79,7 @@
 <aside id="log" class="panel" aria-label="Collection log" inert>
   <header><h1>Log</h1><button class="done"><kbd data-pad="back" hidden></kbd>Done</button></header>
   <div class="tabs" role="tablist" aria-label="Log"><button role="tab" id="tab-collection" aria-controls="page-collection">Collection</button><button role="tab" id="tab-guide" aria-controls="page-guide">Guide</button><button role="tab" id="tab-messages" aria-controls="page-messages">Messages</button></div>
-  <div id="page-collection" role="tabpanel" aria-labelledby="tab-collection"><article id="entry" hidden></article>
-  <div id="entries"></div></div>
+  <div id="page-collection" role="tabpanel" aria-labelledby="tab-collection"><div id="entries"></div></div>
   <div id="page-guide" role="tabpanel" aria-labelledby="tab-guide" hidden></div>
   <div id="page-messages" role="tabpanel" aria-labelledby="tab-messages" hidden></div>
 </aside>
@@ -134,6 +133,7 @@
     <p id="binds-say" role="status"></p>
   </div>
 </aside>
+<div id="pop" hidden><article id="entry" role="dialog" aria-modal="true" aria-labelledby="entry-name"><header><h3 id="entry-name"></h3><button><kbd data-pad="back" hidden></kbd>Close</button></header><div></div></article></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

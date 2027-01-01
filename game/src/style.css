@@ -119,10 +119,15 @@ kbd { font: inherit; min-width: 28px; height: 28px; line-height: 28px; text-alig
  #mark span { position: absolute; top: 100%; left: 50%; translate: -50% 4px; white-space: nowrap; font-size: 15px; font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
 
 #card { position: fixed; right: calc(14px + var(--r)); top: calc(118px + var(--t)); width: 330px; max-width: calc(100% - 28px); display: flex; gap: 14px; padding: 12px; border-radius: 22px; background: var(--glass); opacity: 0; translate: 0 -10px; transition: opacity .3s, translate .3s; pointer-events: none; }
-#card.on { opacity: 1; translate: none; } #card canvas { width: 88px; height: 88px; border-radius: 14px; flex: none; } #card div { align-self: center; } #card h3, #entry h3 { margin: 0; font-size: 19px; line-height: 1.2; } #card p, #entry p { margin: 4px 0 0; font-size: 15px; line-height: 1.35; }
+#card.on { opacity: 1; translate: none; } #card canvas { width: 88px; height: 88px; border-radius: 14px; flex: none; } #card div { align-self: center; } #card h3 { margin: 0; font-size: 19px; line-height: 1.2; } #card p, #entry p { margin: 4px 0 0; font-size: 15px; line-height: 1.35; }
 .kind { color: var(--eye); font-size: 14px !important; }
 #entries button { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 14px; line-height: 1.2; border-radius: 14px; } #entries .grid canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; display: block; } #entries .unknown { color: #aeb8c4; } #entries .grid button { background: none; min-height: 0; padding: 0; align-items: stretch; justify-content: flex-start; }
-#entry { margin-top: 16px; } #entry canvas { width: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: 16px; display: block; margin-bottom: 12px; }
+/* One entry of the log or the archive, in a window over the panel */
+#pop { position: fixed; inset: 0; z-index: 5; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: calc(16px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) calc(16px + var(--l)); background: rgba(6, 10, 13, .66); animation: arrive .2s ease-out; }
+#entry { width: min(440px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 22px; border-radius: 26px; background: #171b20; box-shadow: 0 0 0 1px var(--line), 0 18px 60px rgba(0, 0, 0, .55); }
+#entry header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 -20px; padding: 14px 14px 12px 20px; background: #171b20; } #entry h3 { margin: 0; font-size: 22px; line-height: 1.15; }
+#entry header button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--eye); color: #0c0e11; font-weight: 600; } #entry kbd { margin-right: 8px; vertical-align: middle; } #entry .glyph { height: 26px; width: calc(26px * var(--w, 1)); } .pad #entry header button:focus { outline-color: #fff; }
+#entry canvas { width: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: 16px; display: block; margin-bottom: 12px; }
 .heart { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; } .heart svg { display: block; width: 100%; fill: none; stroke: #aeb8c4; stroke-width: 2; } .heart.on svg { fill: #ff7f9f; stroke: #ff7f9f; }
 #entry .friends { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; } .friends span { flex-basis: 100%; font-weight: 600; } .bond { display: flex; align-items: center; gap: 5px; font-size: 14px; color: #c5ced9; } .bond.all { color: #ff9fb6; } .bond .heart { width: 15px; height: 15px; }
 .study { margin: 14px 0 0; } .study dt { font-weight: 600; font-size: 15px; } .study dd { margin: 2px 0 10px; font-size: 15px; line-height: 1.4; } .study .none { color: #aeb8c4; }
@@ -234,6 +239,8 @@ body.front.menu :is(#mute, #full, #settings) { visibility: hidden; } body.front 
 .rows b { font-weight: 600; } .rows li > div > b { font-size: 18px; line-height: 1.2; } .rows p { margin: 3px 0 0; font-size: 15px; line-height: 1.35; color: #c5ced9; }
 #station .body button { min-height: 44px; margin-top: 10px; padding: 6px 18px; border-radius: 22px; background: rgba(255, 255, 255, .13); font-weight: 600; } #station .body button:disabled { opacity: .45; cursor: var(--pointer, default); }
 #station .main { width: 100%; background: var(--eye) !important; color: #0c0e11; } #station .main:disabled { background: rgba(255, 255, 255, .13) !important; color: inherit; }
+/* A timer has run out, and what it was for can be taken */
+#station .body .ready { background: var(--eye); color: #0c0e11; animation: glow 1.1s ease-out 4; } .rows > li:has(.ready) { background: color-mix(in srgb, var(--eye) 16%, transparent); box-shadow: inset 0 0 0 2px var(--eye); }
 #station .pair { display: flex; flex-wrap: wrap; gap: 0 8px; } #station .pair button { flex: 1 1 auto; }
 .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; } #station .picks button { margin: 0; padding: 8px 12px; border-radius: 14px; text-align: left; line-height: 1.25; font-size: 15px; } .picks span, .picks small { display: block; } .picks small { font-size: 14px; font-weight: 500; color: #c5ced9; }
 /* A bed's climate: three dials, each a button that goes to the next step */
@@ -249,7 +256,6 @@ body.front.menu :is(#mute, #full, #settings) { visibility: hidden; } body.front 
 #flash.dark { background: #04080a; } #flash.dark i { border-color: rgba(128, 192, 255, .16); border-top-color: var(--eye); }
 .records { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; } .records b { font-weight: 600; } .records p { margin: 2px 0 0; font-size: 15px; line-height: 1.4; color: #c5ced9; user-select: text; -webkit-user-select: text; }
 #station .shots { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 12px 8px; } #station .shots button { margin: 0; padding: 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; background: none; border-radius: 14px; font-size: 14px; font-weight: 500; line-height: 1.2; text-align: left; } #station .shots canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; }
-#station .about { margin-top: 16px; } #station .about canvas { display: block; width: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: 16px; margin-bottom: 12px; } #station .about h3 { margin: 0; font-size: 19px; line-height: 1.2; } #station .about p { margin: 4px 0 0; font-size: 15px; line-height: 1.35; }
 
 /* The last machine's question, filmed moments and the closing title, all over the whole screen */
 body.asking :is(#top, #acts, #touch, #open, #book, #power, #compass, #hint, #mark, #beacon) { visibility: hidden; }
@@ -410,20 +416,22 @@ body.locked:not(.touch, .pad, .menu, .film, .front, .asking, .drawing, .caring) 
     :is(#world:has(> .to), #page-station .rows:has(> :nth-child(2))) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; } #world .to { margin: 0; height: 100%; } #page-trip .main { margin-bottom: 20px; }
     #binds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
 
-    /* The log has no use for ERIS: what was picked is on the left instead, and the collection beside it */
+    /* The log has no use for ERIS, so its page takes the whole window */
     :is(#log, #saves) { --stage: 0; background: rgba(12, 14, 17, .94); } #log > :not(header, .tabs) { padding: 0 var(--in) 28px; zoom: var(--big); }
     #log > header { position: sticky; top: 0; z-index: 2; background: #14171b; } #log > .tabs { position: sticky; top: 15px; z-index: 3; margin: -69px auto 15px; background: #262a30; }
     #log .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 16px 14px; } #log .grid button { font-size: 15px; }
-    #page-collection:has(#entry:not([hidden])) { display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 32px; align-items: start; } #entry { position: sticky; top: 90px; } #entry canvas { aspect-ratio: 1.25; } #entry h3 { font-size: 24px; } #entry p { font-size: 17px; }
+    #entry { width: min(560px, 100%); } #entry h3 { font-size: 26px; } #entry :is(p, dt, dd) { font-size: 17px; }
     :is(#page-guide, #page-messages) > * { max-width: 760px; margin-left: auto; margin-right: auto; } :is(.words, .said) p { font-size: 17px; }
     #saves { width: 620px; height: auto; max-height: calc(100vh - 56px); } #saves > :not(header) { margin-left: var(--in); margin-right: var(--in); } #saves > ul { margin-bottom: 28px; }
   }
   /* Settings on the title: nobody stands beside it */
   body.front:not(.touch) #menu { width: min(760px, 100vw - 64px); grid-template-columns: 0 minmax(0, 1fr); } body.front:not(.touch) #menu::before { display: none; } body.front:not(.touch) #menu > .page { border-radius: 0 0 28px 28px; padding-right: var(--in); }
 }
-@media (min-width: 1700px) and (min-height: 900px) { body:not(.touch) .panel { --big: 1.3; width: 1560px; height: min(1000px, 100vh - 72px); } body:not(.touch) #saves { width: 700px; height: auto; } }
+@media (min-width: 1700px) and (min-height: 900px) { body:not(.touch) .panel { --big: 1.3; width: 1560px; height: min(1000px, 100vh - 72px); } body:not(.touch) #saves { width: 700px; height: auto; } body:not(.touch) #entry { width: min(700px, 100%); } body:not(.touch) #entry :is(p, dt, dd) { font-size: 20px; } }
 /* Smaller windows have no room for the satchel and the tools side by side */
 @media (min-width: 1000px) and (max-width: 1239px) and (min-height: 600px) { body:not(.touch) #menu > #page-eris:not([hidden]) { display: block; } }
 /* On upright phones the compass moves down for the cold and hot bar, and the messages move down with it */
 @media (max-width: 640px) and (orientation: portrait) { body:has(#power b:not([hidden])) #top { grid-template-rows: minmax(138px, auto) auto; } }
 @media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) { body:has(#power b:not([hidden])) #top { grid-template-rows: 138px auto; } }
+/* Phones on their side: a flatter picture leaves room for the words */
+@media (max-height: 480px) { #entry { width: min(560px, 100%); } #entry canvas { aspect-ratio: 3; } }

@@ -5,8 +5,9 @@ import { clamp } from './level.js';
 const MOVE = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
 const SLOP = 9;        // pixels a finger may slip and still count as a tap
 const REACH = 58;      // how far the thumb travels for full speed, in pixels
+let walking = false;   // the keyboard runs, until the key for walking is pressed, and then walks until it is pressed again. Kept from one place to the next
 
-export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, onAuto, onMenu, onLog, onNext, onPoint, onEyes, onTarget, onTouch }) {
+export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, onAuto, onMenu, onLog, onNext, onPoint, onEyes, onTarget, onTouch, onWalk }) {
   const keys = new Set(), look = [0, 0]; let zoom = 0, pressed = false, using = false, scanning = false, held = false, off = false, stickId = null, origin = [0, 0], tilt = [0, 0], drag = null, last = [0, 0], moved = 0, began = 0;
   const fingers = new Map(), span = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };       // where each finger on the view is; two of them pinch
   const reset = () => { keys.clear(); held = false; drag = null; fingers.clear(); letGo(); };
@@ -20,9 +21,9 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, on
     if (press(e.code, e.repeat) || e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', e => { keys.delete(e.code); });
-  // What a key, a mouse button or a controller button starts. Moving, running and holding a jump are read from what is down.
+  // What a key, a mouse button or a controller button starts. Moving and holding a jump are read from what is down.
   function act(a) {
-    if (a === 'jump') pressed = true; if (a === 'use') using = true; if (a === 'scan') scanning = true; if (a === 'auto') onAuto(); if (a === 'log') onLog(); if (a === 'point') onPoint(); if (a === 'eyes') onEyes(); if (a === 'target') onTarget(); if (a === 'mouse') { if (lock()) document.exitPointerLock(); else catchMouse(); }
+    if (a === 'jump') pressed = true; if (a === 'use') using = true; if (a === 'scan') scanning = true; if (a === 'auto') onAuto(); if (a === 'log') onLog(); if (a === 'point') onPoint(); if (a === 'eyes') onEyes(); if (a === 'target') onTarget(); if (a === 'walk' && onWalk(!walking)) walking = !walking; if (a === 'mouse') { if (lock()) document.exitPointerLock(); else catchMouse(); }
     if (a === 'menu') onMenu(); if (a === 'close') onMenu(false, true); if (a === 'next') onNext(1); if (a === 'prev') onNext(-1);
   }
   function press(code, again) { const a = binds.actionOf('keys', code); if (!a) return false; keys.add(code); if (a === 'closer') zoom--; if (a === 'further') zoom++; if (!again) act(a); return true; }
@@ -85,7 +86,7 @@ export function makeInput(canvas, { stick, knob, jump, use, scan, pad, onTap, on
       if (stickId === null) {
         x = y = 0; for (const a in MOVE) if (binds.held(keys, a)) { x += MOVE[a][0]; y += MOVE[a][1]; }
         x = clamp(x, -1, 1); y = clamp(y, -1, 1); const d = Math.hypot(x, y); if (d) { x /= d; y /= d; }
-        power = d ? binds.held(keys, 'run') ? 1 : .6 : 0; if (!d && p) { const far = Math.hypot(...p.move); if (far) { x = p.move[0] / far; y = p.move[1] / far; power = far; } }
+        power = d ? walking ? .6 : 1 : 0; if (!d && p) { const far = Math.hypot(...p.move); if (far) { x = p.move[0] / far; y = p.move[1] / far; power = far; } }
       } else if (power > 0) { x /= power; y /= power; power = clamp((power - .12) / .8); }
       if (p) { look[0] += p.look[0]; look[1] += p.look[1]; zoom += p.zoom; }
       const out = { x, y, power, look: [look[0] * feel.speed, look[1] * feel.speed * (feel.invert ? -1 : 1)], zoom, jump: pressed, hold: held || binds.held(keys, 'jump') || !!pad?.held('jump'), use: using, scan: scanning, grab: binds.held(keys, 'use') || !!pad?.held('use') }; look[0] = look[1] = zoom = 0; pressed = using = scanning = false; return out;
