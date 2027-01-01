@@ -98,8 +98,8 @@ export function buildWaterworks(scene, water) {
     for (const [geo, m, dy] of [[box(.5, .3, 1, .06), stone, -.1], [box(.14, .06, .7, .01), power, .06]]) { const i = new T.InstancedMesh(geo, m, spots.length); spots.forEach(([x, z, r], k) => { o.position.set(x, heightAt(x, z) + dy, z); o.rotation.y = r; o.updateMatrix(); i.setMatrixAt(k, M.copy(o.matrix)); }); i.receiveShadow = true; i.frustumCulled = false; scene.add(i); }
   }
   // --- Ponds
-  const ponds = PONDS.map((p, i) => {
-    const g = new T.CircleGeometry(p.r + 2.5, 40); g.rotateX(-Math.PI / 2);
+  const ponds = PONDS.map((p, i) => {       // a sheet of water that ends inside the bank all the way around, before the ground outside falls away below it
+    const g = new T.CircleGeometry(p.r + 1, 40); g.rotateX(-Math.PI / 2);
     const m = add(scene, g, pondShader(), [p.x, p.y, p.z], [0, 0, 0], 'pond');
     const pads = group(scene, [p.x, p.y, p.z]), at = [[-.3, .35], [.42, .1], [.05, -.45], [-.45, -.25]].map(([x, z], k) => { const o = group(pads, [x * p.r, 0, z * p.r]); o.rotation.y = k * 1.9 + i; for (const [geo, c, opt] of PLANTS.lily) add(o, geo, mat(c, opt)); return o; });
     return { p, m, pads, at, spots: at.map(o => { const s = { id: 'lily', x: p.x + o.position.x, y: p.y, z: p.z + o.position.z, on: false }; found.push(s); return s; }) };
@@ -134,8 +134,8 @@ function gateModel(g, { stone, cap, dark, bronze, glyph }, into, outs) {
   const N = 30, wall = [], R = 1.4, open = [into, ...outs]; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; if (open.every(o => Math.abs(turnTo(o, a)) > .54)) wall.push([box(.32, 1.5, .3, .02), [Math.sin(a) * R, DECK - .16 - .75, Math.cos(a) * R], [0, a, 0]]); }
   add(g, merge(wall), dark); add(g, cyl(1.62, 1.58, .16, 12), stone, [0, DECK - .1, 0]); add(g, cyl(1.42, 1.5, .06, 12), cap, [0, DECK - .01, 0]); add(g, cyl(.24, .28, DECK, 8), dark, [0, DECK / 2 - .1, 0]);
   const sluices = outs.map(a => {
-    const h = group(g, [0, 0, 0], 'sluice'); h.rotation.y = a; add(h, merge([-1, 1].flatMap(s => [[box(.14, 1.5, .2, .02), [s * .62, .55, 1.72]], [box(.1, .12, .44, .01), [s * .62, DECK - .1, 1.55]]])), stone); add(h, box(1.42, .12, .24, .02), cap, [0, 1.33, 1.72]);
-    const p = group(h); add(p, box(1.12, .52, .07, .015), bronze, [0, .24, 1.72]); add(p, box(.6, .05, .02, .005), glyph, [0, .36, 1.765]); add(p, cyl(.03, .03, .55, 6), bronze, [0, .72, 1.72]); return p;
+    const h = group(g, [0, 0, 0], 'sluice'); h.rotation.y = a; add(h, merge([-1, 1].flatMap(s => [[box(.14, 1.5, .2, .02), [s * .62, .55, 1.72]], [box(.1, .12, .44, .01), [s * .62, DECK - .1, 1.55]]])), stone); add(h, box(1.42, .12, .24, .02), cap, [0, 1.33, 1.72]); add(h, cyl(.03, .03, .8, 6), bronze, [0, .89, 1.72]);       // a peg fixed under the top, which the gate slides up over
+    const p = group(h); add(p, box(1.12, .52, .07, .015), bronze, [0, .24, 1.72]); add(p, box(.6, .05, .02, .005), glyph, [0, .36, 1.765]); add(p, cyl(.055, .055, .08, 8), bronze, [0, .51, 1.72]); return p;
   });
   const fin = group(g, [0, DECK, 0]); add(fin, cyl(.2, .34, .75, 8), stone, [0, .35, 0]); add(fin, cyl(.42, .42, .1, 10), bronze, [0, .74, 0]);
   add(fin, loft([[-.45, .1, .3, .03, .1], [.2, .16, .62, .05, .05], [1.05, .03, .06, .01]]), bronze, [0, 1, 0]); for (const s of [-1, 1]) add(fin, box(.03, .09, .7, .005), glyph, [s * .078, .98, .1]);

@@ -92,7 +92,7 @@ test('the rain gauge fills when it rains, and sinks back slowly', () => {
 // ERIS on flat ground for `sec` seconds: everything the hazard did. at(t) is where it is and how fast it goes
 const flat = { height: () => 0, sea: () => -9 }, live = (id, at, sec, o = {}) => { const h = HAZARDS[id](), seen = []; for (let t = 0; t < sec; t += dt) for (const e of h.step(dt, { y: 0, vx: 0, vz: 0, ...flat, ...o, ...at(t) })) seen.push({ ...e, t }); return seen; }, hits = seen => seen.filter(e => e.hit);
 test('every danger gives a sign before it hurts, and a hit costs less than a bar', () => {
-  const inside = { forest: { x: BELLS[0].x + .4, z: BELLS[0].z, vx: 5 }, coast: { x: 10, z: -20 }, ice: VENTS[1], sky: STORMS[0], city: { ...CABLES[0], x: CABLES[0].x + .3 } };
+  const inside = { forest: { x: BELLS[0].x + .4, z: BELLS[0].z, vx: 5 }, coast: { x: 10, z: -28 }, ice: VENTS[1], sky: STORMS[0], city: { ...CABLES[0], x: CABLES[0].x + .3 } };
   for (const id in inside) { const p = { x: inside[id].x, z: inside[id].z, vx: inside[id].vx || 0 }, seen = live(id, () => p, 22), hit = hits(seen); assert.ok(hit.length, id); for (const h of hit) { assert.ok(h.hit.costs < 25); assert.ok(seen.some(e => e.sign !== undefined && e.t < h.t && h.t - e.t < 6), `${id} gave no sign`); } assert.ok(seen.find(e => e.sign !== undefined).t < hit[0].t - .3); assert.equal(hits(live(id, () => p, 22, { safe: true })).length, 0); }
 });
 test('walking past stingbells is safe', () => { const b = BEDS[0]; assert.equal(live('forest', t => ({ x: b.x, z: b.z - 5 + t * 1.8, vz: STING.run - .5 }), 6).length, 0); });
@@ -100,7 +100,7 @@ test('a rock breaks the wave for whoever stands behind it, and nowhere else', ()
   for (const b of BREAKERS) { assert.ok(lee(b.x + 1.4, b.z)); assert.equal(hits(live('coast', () => ({ x: b.x + 1.4, z: b.z }), 25)).length, 0); assert.equal(hits(live('coast', () => ({ x: reefLine(b.z - 2), z: b.z - 2 }), 11)).length, 1); }
   // from one rock to the next there is time to walk between two waves
   for (let i = 1; i < BREAKERS.length; i++) assert.ok(Math.hypot(BREAKERS[i].x - BREAKERS[i - 1].x, BREAKERS[i].z - BREAKERS[i - 1].z) / 3 < WAVE.calm + WAVE.sign);
-  assert.equal(hits(live('coast', () => ({ x: reefLine(-20), z: -20, y: WAVE.tall + .2 }), 25)).length, 0, 'or above it');
+  assert.equal(hits(live('coast', () => ({ x: reefLine(-28), z: -28, y: WAVE.tall + .2 }), 25)).length, 0, 'or above it');
 });
 test('beside a steam vent it is warm and safe', () => { const v = VENTS[0], x = v.x + VENT.r + .4; assert.ok(warmAt(x, v.z)); assert.equal(hits(live('ice', () => ({ x, z: v.z }), 20)).length, 0); assert.ok(!warmAt(v.x + VENT.warm + .1, v.z)); });
 test('lightning strikes where ERIS was, and an old rod takes it', () => {

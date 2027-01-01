@@ -4,7 +4,7 @@ export const PLACES = {
   greenhouse: { x: -5, z: -1.3, face: .75, hx: 1.78, hz: 1.2, tall: 2.35 },
   bay: { x: -.8, z: -5.9, face: .5, r: 2.3 },
 };
-export const FEEDER = { x: 1.24, z: 1.22, yaw: -.35 };       // the box of feed on the bay's deck, beside the ramp
+export const FEEDER = { x: 1.24, z: 1.22, yaw: Math.PI - .35 };       // the box of feed on the bay's deck, beside the ramp, with its front toward the animals
 // Solids for a planet's level. They stay off until the base has unfolded.
 const DECK = .17;       // ERIS can step up onto the bay's deck and walk between the animals
 export function stationSolids(base) {
