@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { clamp, random, smooth } from '../level.js';
-import { bake, merge } from '../living.js';
+import { SHEDS, bake, merge } from '../living.js';
 import { tint } from '../daylight.js';
 import { sound } from '../sound.js';
 import { inArea, joinRise, plain } from './area.js';
@@ -62,8 +62,8 @@ export function fallSheet(scene, parent, w, h, { bow = .5, a = '#5fc3c4', b = '#
 export function plants(parent, parts, spots, o = {}) {
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3(), all = parts.map(([geo, c, opt]) => { const m = new T.InstancedMesh(geo, c.isMaterial ? c : mat(c, opt), spots.length); m.castShadow = o.shadow !== false; m.receiveShadow = true; parent.add(m); return m; }); let was = -1;
   const lay = { all, grow(k) { if (Math.abs(k - was) < .004 && k !== 0 && k !== 1 || k === was) return; was = k; for (const m of all) { m.visible = k > 0; spots.forEach(([x, y, z, size, turn = 0, tilt = 0], i) => m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, 0)), S.setScalar(size * Math.max(.001, k))))); m.instanceMatrix.needsUpdate = true; if (k > 0) m.computeBoundingSphere(); } lay.targets?.forEach(t => { t.on = k > .2; }); } }; lay.grow(1);
-  // Every plant with an entry can be selected while it can be seen. One that was picked sags a little.
-  if (o.id) lay.targets = spots.map(([x, y, z, size, turn = 0, tilt = 0], i) => ({ id: o.id, x, y: y + UP[o.id], z, size, on: true, tucked: !!o.tucked, pick: full => { const k = size * Math.max(.001, was); M.compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, 0)), full ? S.setScalar(k) : S.set(k * .85, k * .65, k * .85)); for (const m of all) { m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true; } } }));
+  // Every plant with an entry can be selected while it can be seen. One that was picked sags a little, or loses the part that was taken.
+  if (o.id) lay.targets = spots.map(([x, y, z, size, turn = 0, tilt = 0], i) => ({ id: o.id, x, y: y + UP[o.id], z, size, on: true, tucked: !!o.tucked, pick: full => { const k = size * Math.max(.001, was), from = SHEDS[o.id]; V.set(x, y, z); Q.setFromEuler(E.set(tilt, turn, 0)); all.forEach((m, j) => { M.compose(V, Q, full || j < from ? S.setScalar(k) : from ? S.setScalar(.001) : S.set(k * .85, k * .65, k * .85)); m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true; }); } }));
   return lay;
 }
 // How far above the ground a plant is aimed at

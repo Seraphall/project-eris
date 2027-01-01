@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
-import { bake, feet, merge, scatter } from '../living.js';
+import { SHEDS, bake, feet, merge, scatter } from '../living.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
 import { BASE, COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, offDen, offRoute, open, solids, terrain } from './level.js';
 import { offBay } from '../station/places.js';
@@ -64,7 +64,7 @@ export function buildWorld(scene) {
   const rock = new T.DodecahedronGeometry(1, 0); rock.applyQuaternion(Q.setFromUnitVectors(V.set(0, 1, 1.618034).normalize().clone(), new T.Vector3(0, 1, 0))); rock.computeBoundingBox();
   const flat = rock.boundingBox.max.y; plant([[rock, '#48586c', { rough: .95, rim: .3 }]], solids.filter(s => s.kind === 'rock').map(s => [s.x, s.y1 - flat * s.size, s.z, s.size, s.turn])); plant([[new T.DodecahedronGeometry(.16, 0), '#56667a', { rough: .95 }]], spots(70, 42, .4, 1.3, 2));
   const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone.from)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.set(...gone.scale))); } } }) })); };
-  some('hushcap', spots(96, 45, .8, 1.7, .15), .3, { dark: { shrink: .25 } }, { from: 1, scale: [.6, .85, .6] });
+  some('hushcap', spots(96, 45, .8, 1.7, .15), .3, { dark: { shrink: .25 } }, { from: SHEDS.hushcap, scale: [.01, .01, .01] });       // only the white spots come off
   some('nightbell', [...spots(70, 11, .8, 1.35, .15, { near: GROVES }), ...spots(50, 44, .8, 1.3, .15)], .75, { dark: { shrink: .45, bend: true } }, { from: 2, scale: [.01, .01, .01] });
   some('starmoss', spots(130, 44, .7, 1.5, .1), .1, { shadow: false });
   some('glarevine', [...LAMPS.flatMap(l => spots(l.r > .4 ? 6 : 2, l.r > .4 ? 2.4 : 1.2, .8, 1.5, .3, { from: l.r + .25, path: .8, near: [l] })), ...[0, 1, 2, 3, 4].map(i => { const m = MIRRORS.m2, a = i * 1.256, x = m.x + Math.cos(a) * .62, z = m.z + Math.sin(a) * .62; return [x, heightAt(x, z), z, 1.35, a, .3]; })], .35, { shadow: false, dark: { weed: true, shrink: .55 } });

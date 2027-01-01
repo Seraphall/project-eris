@@ -250,7 +250,7 @@ What each fixture needs, says and where it stands is in `src/ship/fixtures.js`, 
 - Threadgrass gives seeds and thirstbulbs give juice. Picked plants grow back once ERIS has moved on.
 - Dewbacks come over for seeds and mud skitters for juice. After that they are friends: dewbacks can be petted and skitters wave back.
 - Petalwings, which arrive once plants recover, land on ERIS's hand.
-- In the forest, hushcaps give spores and nightbells give nectar. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
+- In the forest, hushcaps give spores and nightbells give nectar. A picked hushcap loses the white spots on its caps and keeps its size. Glintmoles come over for spores and moonharts for nectar, and duskwings land on ERIS's hand once their lamp is out.
 - A friend shows a small heart over its head while it is the target. A wild animal has none, and the words under a target say which it is. In the log, each kind that can be befriended has a row of hearts, one for each animal.
 - Hands and animals really meet. `src/touch.js` finds the places from each animal's own model: where its mouth and the top of its head are, how it stands on a hand, and how it lies across both arms. The hand goes there, ERIS bends down as far as it takes, and the animal comes the last few centimetres by itself. A new animal needs no numbers for this, as long as its head is a group called `head`.
 - The partner from the bay is petted the same way as any other friend.
