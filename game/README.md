@@ -147,7 +147,7 @@ Who they are is in `src/bay/hurts.js`, the rules of the four moves in `src/bay/c
 
 How a treatment moves: ERIS walks around the animal to its place while the camera follows, and `src/bay/hands.js` moves both hands like something with weight, so they never jump. Where they go comes from the prop: `work()` in `props.js` returns the places for the hands, and `pieces` are what ERIS puts there itself. `on()` there sticks something to the animal's skin, on the part that moves. `src/bay/lying.js` softens every change of pose, and lets a healed animal get up over most of a second. Where ERIS stands beside the big animals is `BIGS` in `care-view.js`. ERIS keeps its face and chest out of the animal by itself (`room()` there); `ROOM`, `NEARER` and `UPRIGHT` give more space beside the ones that need it. `test/treating.test.js` checks the motion.
 
-With a patient in its arms ERIS walks to the front of the bay's table before it lays the animal down (`toTable` in `src/station/places.js`), and it only does so from the open side of the bay. The ring of light over the table is `src/station/holo.js`. It measures the animal that lies there, so it fits every patient without a size of its own.
+With a patient in its arms ERIS walks to the front of the bay's table before it lays the animal down (`toTable` in `src/station/places.js`), and it only does so from the open side of the bay. ERIS carries each animal the way round it will lie on the table (`tableYaw` in `src/bay/lying.js`), so it doesn't turn on the way down. The ring of light over the table is `src/station/holo.js`. It measures the animal that lies there, so it fits every patient without a size of its own.
 
 ### Gear for partners
 

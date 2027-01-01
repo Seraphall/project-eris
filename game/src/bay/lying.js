@@ -8,6 +8,12 @@ const SITS = ['hopper'], STANDS = ['capling', 'dewback'];       // is as low as 
 const OUT = { front: [-1.2, -.5], back: [1, -.45] };       // a leg that hurts is held out, to the front or back and a little to its own side: [how far up, how far aside]
 const box = o => new T.Box3().setFromObject(o, true);       // exact, also for what is tilted
 
+// Which way an animal lies on the bay's table, as seen from the front of the bay: a long one along the table, and a wide one facing out. ERIS carries it the same way round, so it doesn't turn when it is laid down. Worked out once for each animal
+const ways = new Map();
+export function tableYaw(id, modelOf) {
+  if (!ways.has(id)) { const { g, pose } = modelOf(id), l = makeLying(g, id, pose); l.lie(true); l.pose(1.2, { laid: 1 }); g.updateMatrixWorld(true); const s = new T.Box3().setFromObject(g).getSize(new T.Vector3()); ways.set(id, s.z > s.x ? Math.PI / 2 : 0); } return ways.get(id);
+}
+
 // g: a model fresh from modelOf. id: which animal. pose: its own pose. Everything in it moves into one group, `root`, and whatever is stuck to the animal goes in there too. sore: 'front' or 'back', if it holds out a leg of its right side
 // Returns { root, lie(on, slowly), rise(dt): goes on getting up, laid over whatever pose it has by then, and returns whether it is still at it,
 //   pose(t, more, dt): its own pose, for while it is lying, eased when dt is given, lean(on): does an upright one lean back?, leg: the one it holds out }

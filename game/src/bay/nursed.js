@@ -10,7 +10,7 @@ import { carrying } from '../moves.js';
 import { sound } from '../sound.js';
 import { FLIES } from '../station/seats.js';
 import { cradle } from '../touch.js';
-import { makeLying } from './lying.js';
+import { makeLying, tableYaw } from './lying.js';
 import { buildProp } from './props.js';
 
 const { mat, add, group } = ERIS, PI = Math.PI, SEEN = 50, FAR = 90, GONE = 30;       // metres: how far a hurt animal is drawn, how far the light over it can be seen, and how far away ERIS has to be until one that is well has left
@@ -55,13 +55,15 @@ export function makeNursed(scene, { bay, modelOf, targets, body, eris, shows, we
     }
     p.v += ((d > .15 && !p.treat ? .5 : 0) - p.v) * Math.min(1, dt * 5); if (d <= .15) return; const x = p.x + dx / d * p.v * dt, z = p.z + dz / d * p.v * dt; if (shut(x, z, p.y)) return stop(); p.x = x; p.z = z; p.walked += p.v * dt; turn(p, to + p.side, Math.min(1, dt * 4));
   }
-  // Wings that keep beating would go through ERIS, so they are held still in ERIS's arms: folded far enough to fit there, or else as flat as they get. Returns the moment of its own pose where they are like that
-  const folded = a => { let best = 0, low = 9; for (let t = 0; t < 8; t += .2) { a.lying.pose(t); a.g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(a.g), deep = (b.max.z - b.min.z) / 2, bad = deep < .3 ? deep - 1 : b.max.y - b.min.y; if (bad < low) { low = bad; best = t; } } return best; };
+  // ERIS lays an animal down from the front of the table, looking in, so this is how it lies there as seen from ERIS: a long one with its nose to ERIS's right, and a wide one facing ERIS
+  const facing = a => tableYaw(a.id, modelOf) - PI;
+  // Wings that keep beating would go through ERIS, so they are held still in ERIS's arms: folded far enough to fit there, or else as flat as they get. Those of a wide one lie along ERIS's arms, so they only have to be flat. Returns the moment of its own pose where they are like that
+  const folded = a => { const wide = !tableYaw(a.id, modelOf); let best = 0, low = 9; for (let t = 0; t < 8; t += .2) { a.lying.pose(t); a.g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(a.g), deep = (b.max.z - b.min.z) / 2, bad = deep < .3 && !wide ? deep - 1 : b.max.y - b.min.y; if (bad < low) { low = bad; best = t; } } return best; };
   const held = a => a.lying.pose(a.fold === null ? clock * .4 : a.fold + Math.sin(clock * 1.3) * .03);
   // Up from the ground and into both arms. It rests on ERIS's palms, so it goes wherever they go.
   function lift(a, on) {
     carried = on ? a : null; arms = null; if (!on) { scene.add(a.g); a.g.scale.setScalar(a.size); return; }
-    a.g.getWorldPosition(was); a.g.getWorldQuaternion(turned); a.g.removeFromParent(); a.g.position.set(0, 0, 0); a.g.rotation.set(0, PI / 2, 0); a.g.scale.setScalar(a.size * .72); a.fold = a.fly ? folded(a) : null; held(a); a.lap = cradle(a.g); arms = carrying(a.lap); a.up = 0;
+    a.g.getWorldPosition(was); a.g.getWorldQuaternion(turned); a.g.removeFromParent(); a.g.position.set(0, 0, 0); a.g.rotation.set(0, facing(a), 0); a.g.scale.setScalar(a.size * .72); a.fold = a.fly ? folded(a) : null; held(a); a.lap = cradle(a.g); arms = carrying(a.lap); a.up = 0;
     lap.updateWorldMatrix(true, false); a.from = { at: lap.worldToLocal(was.clone()), turn: lap.getWorldQuaternion(new T.Quaternion()).invert().multiply(turned) }; a.flat = a.g.quaternion.clone(); lap.add(a.g);
   }
   function hold(a, dt) {

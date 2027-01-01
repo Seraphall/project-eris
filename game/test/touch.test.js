@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { PATIENTS, TROUBLES } from '../src/bay/hurts.js';
+import { tableYaw } from '../src/bay/lying.js';
 import { FOOD, MEET, PERCH, carrying, tending } from '../src/moves.js';
 import { BEASTS, beastOf } from '../src/nature/beasts.js';
 import { cradle, feel, places } from '../src/touch.js';
@@ -15,7 +16,7 @@ const modelOf = id => BEASTS[id] ? beastOf(id) : GROUND[planet[id]].modelOf(id),
 
 test('every animal ERIS carries lies on both hands', () => {
   for (const id of new Set([...Object.values(TROUBLES).flat().filter(t => t.bay).map(t => t.animal), ...Object.values(PATIENTS).map(p => p.id)])) {
-    const { g } = modelOf(id); g.rotation.y = Math.PI / 2; const space = new T.Object3D(), c = cradle(g), pose = carrying(c); space.updateMatrixWorld(true);
+    const { g } = modelOf(id); g.rotation.y = tableYaw(id, modelOf) - Math.PI; const space = new T.Object3D(), c = cradle(g), pose = carrying(c); space.updateMatrixWorld(true);
     c.up.forEach((up, i) => { const x = -c.at[0] + (i ? c.wide : -c.wide), hit = feel(g, space, [x, -5, -c.at[2]], [0, 1, 0]); if (c.wide > .06) assert.ok(hit && Math.abs(hit.at.y + c.at[1] - up) < .02, `${id} has nothing over hand ${i}`); });
     assert.ok(pose.hand.flat().every(Number.isFinite), id); assert.ok(pose.hand[0][0] < 0 && pose.hand[1][0] > 0, id);
   }
