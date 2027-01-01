@@ -50,7 +50,7 @@ const BUILD = {
     const [x, y] = P(0, -.12, 0), z = P(0, 0, 1)[2] - s * .42, r = s * .36, q = group(g, [x, y, z]); add(q, ring(r, s * .1, 10), BRONZE()); for (const a of [0, 2.1, 4.2]) add(q, box(s * .1, s * .22, s * .1, .005), BRONZE(), [Math.cos(a) * s * .45, Math.sin(a) * s * .45, 0], [0, 0, a - PI / 2]); const hub = group(g, [x, y, z]), ends = [0, 1].map(() => point(hub, [0, 0, 0])); let off = 0;
     return { focus: q, move(c, dt) { const k = c ? c.share : 0, turn = k * 12; off = c?.done ? Math.min(1, off + (dt || 0) * 2.2) : 0; q.rotation.z = turn; hub.position.z = q.position.z = z + k * s * .2 + smooth(0, 1, off) * s * .9; const back = (turn / 1.2) % 1, a = (back < .75 ? back / .75 : (1 - back) / .25) * 1.2 - .6; ends.forEach((o, i) => o.position.set(Math.cos(a + i * PI) * r * 1.1, Math.sin(a + i * PI) * r * 1.1, 0)); }, work: (c, { p }) => pair(...ends, { up: [0, .6, -.6], gap: .035 - p * .03, curl: GRIP, pace: 15 }) };
   },
-  dazzle: shaded,
+  dazzle: shaded(-.06),
   // A tear in the cap, which it holds together from below. ERIS's hands come from both sides: they only touch it while the marker is in the band, stay away from it before that, and squeeze it after
   tear({ model, size, stuck }) {
     const hat = model.getObjectByName('cap'), top = [0, 1, 2, 3].map(i => [Math.cos(i * PI / 8) * .24, Math.sin(i * PI / 8) * .24 * .78]), wide = [.34, .24, .13, 0], dots = [];       // it lies on the cap's own faces, from the rim up, and gets narrower
@@ -94,9 +94,11 @@ const BUILD = {
 };
 // Both hands over its ears, or where they would be. wide: how far to the side those are
 function ears(wide) { return ({ g, head, P, s }) => { const mid = point(g, head || P(0, .3, .55)), near = s * wide; return { focus: mid, move() {}, work: (c, { down }) => [0, 1].map(() => ({ o: mid, up: [0, .5, 0], out: true, apart: near + (down ? 0 : .13), gap: 0, curl: [.25, .3, .2], pace: 16 })) }; }; }
-// Both hands over its eyes, like a roof. The further down they are the darker it gets
-function shaded({ g, head, P }) { const o = point(g, head || P(0, .5, .8)); return { focus: o, move() {}, work: (c, { p }) => [0, 1].map(() => ({ o, up: [0, 1, 0], apart: .048, gap: .3 - p * .23, curl: LAID, pace: 12 })) }; }
-Object.assign(BUILD, { foamgull: ears(.4), hushowl: shaded });
+// One hand holds a little shade over its eyes by a stick at the side, so that the hand and ERIS's face stay out of the way. The lower it is, the darker it gets. The other hand rests on the animal. low: how far over its head the shade is at the lowest
+function shaded(low) { return ({ g, head, P }) => { const o = point(g, head || P(0, .5, .8)); return { focus: o, move() {}, work: (c, { p }) => c.done ? [] : [{ o, tool: true, to: [-SHADE[0], low + (1 - p) * .2 - SHADE[1], -SHADE[2]], up: [0, 1, 0], gap: 0, curl: FIST, pace: 14 }] }; }; }
+const SHADE = [.29, .03, .06];       // from the hand to the middle of the shade, as ERIS sees it
+
+Object.assign(BUILD, { foamgull: ears(.4), hushowl: shaded(.09) });
 // What is on each spot that ERIS strokes. s: half the animal's height, in metres. shade: how much it stands out, 0 to 1
 const SPOTS = {
   dry: (g, s, shade) => { const c = new T.Color('#8a5a3c').lerp(new T.Color('#f6ead2'), shade); add(g, ball(s * .3, 0), mat('#' + c.getHexString(), { rough: 1, rim: .1 })).scale.set(1, .8, .35); },
@@ -110,7 +112,7 @@ export function buildSpot(scene, style, at, s, shade) { const g = group(scene, a
 // What ERIS holds
 const TOOLS = {
   ember: g => { add(g, ball(.055, 0), mat('#ff7a3a', { glow: 2 })); add(g, ball(.035, 0), mat('#ffd27a', { glow: 2.4 }), [.02, .025, .02]); }, ice: g => { add(g, box(.1, .09, .1, .015), ICE(), [0, 0, 0], [.4, .5, .2]); },
-  fibre: g => { add(g, cyl(.045, .045, .07, 9), mat('#e8d3a0', { rough: .95, rim: .3 }), [0, 0, 0], [0, 0, PI / 2]); }, kelp: g => { add(g, cyl(.045, .045, .07, 9), mat('#8fa83f', { rough: .6, rim: .3 }), [0, 0, 0], [0, 0, PI / 2]); },
+  shade: g => { const [x, y, z] = SHADE, top = group(g, SHADE), stick = group(g, [x / 2, y / 2, z / 2]); add(top, cyl(.035, .17, .05, 8), mat('#3d5078', { rough: .9, rim: .5, double: true })); add(top, ball(.02, 0), WOOD(), [0, .03, 0]); stick.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(x, y, z).normalize()); add(stick, cyl(.01, .01, Math.hypot(x, y, z) + .09, 5), WOOD()); }, fibre: g => { add(g, cyl(.045, .045, .07, 9), mat('#e8d3a0', { rough: .95, rim: .3 }), [0, 0, 0], [0, 0, PI / 2]); }, kelp: g => { add(g, cyl(.045, .045, .07, 9), mat('#8fa83f', { rough: .6, rim: .3 }), [0, 0, 0], [0, 0, PI / 2]); },
 };
 export function buildTool(scene, id) { const g = group(scene, [0, 0, 0], 'tool'); TOOLS[id]?.(g); g.traverse(o => { o.castShadow = false; }); return g; }
 
