@@ -2,8 +2,8 @@
 import { CROPS, HELPERS, ITEMS, UPGRADES } from './rules.js';
 
 const OWN = { meadow: 'grips', coast: 'emitter', ice: 'heat', sky: 'glider', city: 'dive' };
-// The tool to follow here, or '' . The light scanner has its parts on two worlds, and its lens takes the grips to reach.
-export function toolFor(here, kit) { const own = OWN[here]; if (own && !kit.has(own)) return own; return ['meadow', 'forest'].includes(here) && !kit.has('light') && kit.has('grips') ? 'light' : ''; }
+// The tool to follow here, or '' . The light scanner has its parts on two worlds.
+export function toolFor(here, kit) { const own = OWN[here]; if (own && !kit.has(own)) return own; return ['meadow', 'forest'].includes(here) && !kit.has('light') ? 'light' : ''; }
 
 // where: { grow(crop): places, or null while it can't be grown here. friend(id): places, picked(item): places of plants that give it, loose(item): places of parts that can be taken, pod() }
 // Returns { tool, text, places() } or null. Nothing shows until ERIS holds one of the parts, so that a tool isn't given away.

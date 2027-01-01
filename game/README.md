@@ -394,18 +394,15 @@ Every tool can be made from what its own world gives after the free objective. T
 The tools:
 
 - **Climbing grips** need four threadgrass fibre, two bulb resin, two bronze springs from still pumps, and two shed claws. All of those come from Sedgemere, and Gloamwold's glintmoles can also find springs.
-- They open the notched tower in Gloamwold. The sky glass on top is the forest's last log entry and holds a clear lens.
-- **Light scanner** needs that lens, one bronze spring, two bulb resin and four spores. It brings out faded writing, which opens a hidden corner of Sedgemere.
+- **Light scanner** needs a clear lens from the sky glass on top of Gloamwold's tall tower. No tool is needed to get there, only jumps; see [Gloamwold](#the-jumps-up-the-tall-tower). It also takes one bronze spring, two bulb resin and four spores. It brings out faded writing, which opens a hidden corner of Sedgemere.
 - **Sound emitter** needs four hollow cane, two salt crystals, one bronze tongue from a quiet horn and two echo shells, all from Stillsound. It plays back what ERIS has listened to. Get within 12 metres of an animal, target it and choose Listen, or meet it up close, and ERIS knows the call of its kind on every world. Played back, a call carries 20 metres: befriendable animals answer and come over, and the others only answer. Fish, cupsnails and emberflies have no call (`SILENT` in `src/hearing.js`). Doors that listen each have a tune on three notes, one for each ring around the middle: the outer ring is the lowest, the inner one the highest. The door hums the first three notes and ERIS plays them back one by one, then the same with the whole tune of four or five. A wrong note only makes it hum that part again, a little slower. The tunes are `DOORS` in `src/hearing.js`, from the outside (0) in: Stillsound 2 1 0 1, Gloamwold 0 2 1 2, Sedgemere 1 0 2 0 1, Fathomstead 1 2 0 1 2. There is one on Stillsound, one at the foot of Gloamwold's eastern hills, one at Sedgemere's old headwater and one at Fathomstead's great well. The posts of Driftholm's wind rings only need to be listened to once, and then ERIS plays the whole tune at the press of a button, with one note for each ring they turn. What ERIS knows is kept in the kit (`heard`).
-- The grips also open the notched stack on Stillsound, with a log entry on top, and the notched tower on Hoarfell.
+- The grips open the notched stack on Stillsound, with a log entry on top, and the notched tower on Hoarfell.
 - **Heat core** needs four ember wax, two ice lace, one cold coil from a stopped chill stack and two live cinders, all from Hoarfell. Snow melts around ERIS, embers never cool in its hand, and old ice gives way: there is writing behind some on Hoarfell. It also wakes a ring of seeds in a clearing in Gloamwold's south-east, which adds a flower to that log.
 - **Glider** needs four tether silk, two plumwood, two puffkit down and one lodestone from a steadied gravity engine, all from Driftholm. It crosses gaps no jump can, and rising air lifts it. Driftholm has an island that only it can reach. On Stillsound, a blowhole in the shallows lifts ERIS over to a rock in deep water, with a log entry on it.
 - The grips also open the crane tower in Driftholm's harbour, and the light scanner reads the stone on its quay.
 - **Dive seal** needs four kelp rubber, two shell lacquer, two bell glass and one old gasket from an opened sluice, all from Fathomstead. With it, water costs no battery, and ERIS's hands work down there. Without it ERIS can still sink, walk on the bottom and swim up, but not for long; see [Battery and danger](#battery-and-danger). There is a sunken barge to find off Stillsound.
 - Four small finds use the rest, so that each planet has something for every tool. A **ring of seeds** in the north-west of Sedgemere wakes for the heat core. With the dive seal ERIS can sink to the bottom of a **deep hole** in the lake behind the first dam, in a dark pool beside Gloamwold's tall crowntree, and in Hoarfell's lake once it has thawed. Without the seal ERIS floats, and drifts back to the rim. They are in `src/finds.js` (no rendering) and `src/finds-view.js`, and each one is a log entry.
 - Fathomstead's great well needs all of them: the light scanner, sound emitter and heat core for its three keys, the dive seal to get to them, and the grips and glider to reach the machine inside.
-
-![ERIS on the notched tower](docs/tower.jpg)
 
 Items, crops, helpers and upgrades are lists in `src/station/rules.js`. An upgrade that changes how ERIS moves is switched on in `fit()` in `src/play.js`.
 
@@ -534,7 +531,18 @@ Progress is saved in the browser. Backup, on the title, puts the autosave and th
 4. As soon as the middle grove is dark, two glintmoles come out of a burrow there. Give one hushcap spores and it hands over a prism.
 5. Fit the prism in the middle mirror. It splits the beam, so the far groves can be done in either order and both stay dark. This works at any point after the middle grove. With all three groves dark at once the lamps shut down for good.
 
-A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, two glintmoles in the middle and one in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 18 entries: six plants, five animals and seven ancient machines. One of the machines is on the notched tower, which needs climbing grips, one is behind a listening door, which needs the sound emitter, and one of the plants sleeps until ERIS brings the heat core.
+A grove lights up again if its beam is turned away before the end. Plants glow, flowers open and animals return wherever it is dark: moonharts to any dark grove, two glintmoles in the middle and one in the west, a pair of hushowls in the east, and emberflies once two groves are dark. The log has 18 entries: six plants, five animals and seven ancient machines. One of the machines is on top of the tall tower, one is behind a listening door, which needs the sound emitter, and one of the plants sleeps until ERIS brings the heat core.
+
+### The jumps up the tall tower
+
+The sky glass and its lens are on a tower west of the base. Its walls are smooth and its edges slope, so ERIS can't hold on to it, with grips or without. Lines of light mark the way up. It starts at the front, on the side of the base:
+
+1. Two low blocks, then a running jump to the column on the right corner.
+2. On around the tower: a ledge, the column on the back corner, a ledge, the next column, and a last ledge. Jump from there onto the terrace.
+3. Catch the edge of the column on the terrace, and climb up. The next ledge slides in and out of the wall. It trembles before it goes.
+4. Jump to the second column, then onto another sliding ledge around the corner, and from there to the roof before it draws back.
+
+A fall from the upper half ends on the terrace, unless ERIS leaps outward. From the terrace it can jump down at any side. `ROUTE`, `SLIDE` and `setSlider` in `src/night/level.js` hold the sizes and times, and `test/station.test.js` compares them with how far ERIS can jump.
 
 The forest does not use the day and night cycle, because its star never rises.
 

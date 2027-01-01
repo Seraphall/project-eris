@@ -58,7 +58,7 @@ test('the tool line names a part that can be had now', () => {
   const where = { grow: (crop, k) => k >= 0 || can ? [bed] : [plant], friend: () => [], picked: () => [], loose: k => k === 'spring' ? pumps : [], pod: () => [pod] }, next = () => nextPart('meadow', kit, station, where);
   assert.equal(next(), null, 'nothing before the first part'); kit.gain('claw', 2); assert.match(next().text, /Climbing grips: threadgrass fibre, 0 of 4/); assert.deepEqual(next().places(), [plant]); can = true; assert.deepEqual(next().places(), [bed]);
   pumps = [pump]; assert.match(next().text, /bronze spring, 0 of 2/); assert.deepEqual(next().places(), [pump]); for (const [k, n] of Object.entries(UPGRADES.grips.needs)) kit.gain(k, n); assert.match(next().text, /workbench/); assert.deepEqual(next().places(), [pod]);
-  kit.craft('grips'); assert.equal(toolFor('meadow', kit), 'light'); assert.equal(toolFor('forest', makeKit()), ''); assert.equal(toolFor('coast', kit), 'emitter');
+  kit.craft('grips'); assert.equal(toolFor('meadow', kit), 'light'); assert.equal(toolFor('forest', makeKit()), 'light'); assert.equal(toolFor('forest', { has: () => true }), ''); assert.equal(toolFor('coast', kit), 'emitter');
 });
 test('a hurt animal or a low battery comes before a lesson that can wait', () => {
   const c = world({ carrying: () => c.arms }), { lessons } = run(c); c.kit.gain('seeds', 2); assert.equal(lessons.update(.2, c, false).id, 'grow'); c.arms = true; assert.equal(lessons.update(.2, c, false).id, 'hurt'); c.arms = false; c.low = true; c.taught = () => true; assert.equal(lessons.update(.2, c, false).id, 'battery'); c.charged = true; assert.equal(lessons.update(.2, c, false).id, 'grow');

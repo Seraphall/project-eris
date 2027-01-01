@@ -8,7 +8,7 @@ import { buildNiche } from '../listening.js';
 import { notched } from '../areas/view.js';
 import { beastOf } from '../nature/beasts.js';
 import { podModel } from '../pod.js';
-import { BASE, COURT, DEN, EYES, FOLLY, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, ROOST, SKYGLASS, TOP, WELL, atLever, dome, heightAt, plate, setFolly, SEEDS } from './level.js';
+import { BASE, COURT, DEN, EYES, FOLLY, GROVES, HIGH, HOLE, LAMPS, MIRRORS, NICHE, ROOST, SKYGLASS, SLIDERS, TOP, WELL, atLever, dome, heightAt, plate, setFolly, setSlider, slideAt, SEEDS } from './level.js';
 import { MOON } from './world.js';
 
 const { mat, shader, add, group, loft, box, cyl } = ERIS, PI = Math.PI, ADD = { side: T.DoubleSide, blending: T.AdditiveBlending };
@@ -132,6 +132,14 @@ export function buildWorks(scene, light, flock) {
     const g = group(scene, [plate.x, COURT.y + TOP, plate.z], 'plate'); plateModel(g); g.rotation.y = Math.atan2(WELL.x - plate.x, WELL.z - plate.z); found.push({ id: 'plate', x: plate.x, y: COURT.y + TOP + .8, z: plate.z });
   }
   const sg = group(scene, [SKYGLASS.x, SKYGLASS.y, SKYGLASS.z], 'skyglass'), lens = skyModel(sg); sg.rotation.y = Math.atan2(BASE.x - SKYGLASS.x, BASE.z - SKYGLASS.z); found.push({ id: 'skyglass', x: SKYGLASS.x, y: SKYGLASS.y + 1.3, z: SKYGLASS.z });
+  // --- The ledges that slide in and out of the tall tower, each with the dark slot it goes into
+  const sliders = SLIDERS.map(s => {
+    setSlider(s, 1);       // out, wherever an earlier landing left it
+    const { solid, hx, hz, down, slide: [nx, nz] } = s, g = group(scene, [solid.x, solid.y1, solid.z], 'slider'), lit = mat('#b9a2ff', { glow: 1.1, id: 'slider-' + s.lag }); g.rotation.y = solid.yaw;
+    add(g, box(hx * 2 - .06, down - .1, hz * 2 - .06, .03), stone(), [0, -down / 2 - .04, 0]); add(g, box(hx * 2, .12, hz * 2, .03), cap(), [0, -.06, 0]); add(g, box(hx * 2 + .03, .05, hz * 2 + .03, .01), lit, [0, -.2, 0]);
+    const slot = group(still, [solid.x, solid.y1, solid.z]); slot.rotation.y = solid.yaw; add(slot, box(nx ? .04 : hx * 2 + .16, down + .16, nz ? .04 : hz * 2 + .16, .01), mat('#1c2233', { rough: 1, rim: 0 }), [-nx * (hx + .02), -down / 2, -nz * (hz + .02)]);
+    return { s, g, lit, t: s.lag, k: 1 };
+  });
   bake(still);
   // --- Beams, taken from a pool as the light spreads. They thin out close to the camera, so one overhead never hides ERIS.
   const pool = [], A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3();
@@ -153,8 +161,12 @@ export function buildWorks(scene, light, flock) {
   // --- Base
   const pod = group(scene, [BASE.x, BASE.y, BASE.z], 'pod'), base = podModel(pod); let opened = 0;
   return {
-    found, mirrors, lever, foot, branch, resting, lid: 0, pod, lens: true, door: false, awake: false,       // door: has the listening door opened? awake: have the sleeping seeds been warmed?
+    found, mirrors, slid: [], lever, foot, branch, resting, lid: 0, pod, lens: true, door: false, awake: false,       // door: has the listening door opened? awake: have the sleeping seeds been warmed?
     update(dt, clock, deployed, view) {
+      this.slid.length = 0; for (const q of sliders) {       // slid: where a ledge has just begun to move
+        q.t += dt; const { k, warn } = slideAt(q.t), { solid } = q.s, shake = warn ? Math.sin(clock * 55) * .012 : 0; if (k !== q.k && (q.k === 0 || q.k === 1)) this.slid.push(solid); q.k = k;
+        setSlider(q.s, k); q.g.position.set(solid.x + shake, solid.y1, solid.z + shake); q.g.visible = k > 0; q.lit.emissiveIntensity = warn ? .5 + .6 * Math.sin(clock * 22) ** 2 : .2 + k * .9;
+      }
       lens.visible = this.lens; niche.update(dt, clock, this.door); sleepers.update(dt, clock, this.awake); stand.on = this.door; px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
       for (const g of GROVES) { const k = light.lit[g.id], flick = k > .02 && k < .98 ? .75 + .25 * Math.sin(clock * 43) * Math.sin(clock * 17) : 1; heads[g.id].emissiveIntensity = k * 1.5 * flick; heads[g.id].color.lerpColors(cold, hot, k); }
       for (const k in irises) { const s = light.sees[k] ? 1 : 0; irises[k].emissiveIntensity += ((s ? 2.4 : .15) - irises[k].emissiveIntensity) * Math.min(1, dt * 5); }

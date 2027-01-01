@@ -4,7 +4,7 @@ import ERIS from '../eris.js';
 import { hash, noise, random, smooth } from '../level.js';
 import { bake, feet, merge, scatter } from '../living.js';
 import { bloom, buildCarpet, drifts, five, meadowGrass, tintOf } from '../carpet.js';
-import { BASE, COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, offDen, open, solids, terrain } from './level.js';
+import { BASE, COURT, GROVES, LAMPS, MIRRORS, heightAt, nearPath, offDen, offRoute, open, solids, terrain } from './level.js';
 import { offBay } from '../station/places.js';
 import { PLANTS, dusky, lampAt } from './flora.js';
 import { air, thicken } from '../nature/air.js';
@@ -33,7 +33,10 @@ export function buildWorld(scene) {
   const ruins = group(scene, [0, 0, 0], 'ruins'), stone = mat('#4b566c', { rough: .9, rim: .25 }), cap = mat('#76849c', { rough: .9, rim: .25 }), glyph = mat('#b9a2ff', { glow: 1.1 });
   for (const s of solids) {
     if (s.kind === 'block') {
-      const g = group(ruins, [s.x, 0, s.z]), w = s.hx * 2, d = s.hz * 2, h = s.y1 - s.y0; g.rotation.y = s.yaw; add(g, box(w - .08, h - .14, d - .08, .05), s.climb ? cap : stone, [0, s.y0 + (h - .14) / 2, 0]); add(g, box(w, .16, d, .035), s.climb ? stone : cap, [0, s.y1 - .08, 0]);
+      const g = group(ruins, [s.x, 0, s.z]), w = s.hx * 2, d = s.hz * 2, h = s.y1 - s.y0; g.rotation.y = s.yaw; add(g, box(w - .08, h - .14, d - .08, .05), s.climb ? cap : stone, [0, s.y0 + (h - .14) / 2, 0]);
+      if (s.sheer) add(g, cyl((w / 2 - .05) * Math.SQRT2, (w / 2 + .12) * Math.SQRT2, .42, 4), cap, [0, s.y1 - .21, 0], [0, Math.PI / 4, 0]);       // a sloping top course: nothing for hands to hold
+      else add(g, box(w, .16, d, .035), s.climb ? stone : cap, [0, s.y1 - .08, 0]);
+      if (s.way) add(g, box(w + .03, .05, d + .03, .01), glyph, [0, s.y1 - .22, 0]);       // a line of light around each jump on the way up
       if (s.climb) {       // rows of notches: the sign of a wall that grips can hold
         const cuts = [], across = Math.round((w - .5) / .62), up = Math.floor((h - .7) / .5); for (let q = 0; q < 4; q++) for (let i = 0; i <= across; i++) for (let j = 0; j < up; j++) { const a = q * Math.PI / 2, u = (i / across - .5) * (w - .7) + (j % 2 ? .1 : -.1), k = w / 2 - .035; cuts.push([new T.BoxGeometry(.26, .1, .05), [Math.sin(a) * k + Math.cos(a) * u, s.y1 - .5 - j * .5, Math.cos(a) * k - Math.sin(a) * u], [0, a, 0]]); }
         add(g, merge(cuts), mat('#1a2032', { rough: 1, rim: 0 })); for (let q = 0; q < 4; q++) for (const e of [-1, 1]) { const a = q * Math.PI / 2, u = e * (w / 2 - .14), k = w / 2 - .03; add(g, box(.05, h - 1, .03, .005), glyph, [Math.sin(a) * k + Math.cos(a) * u, s.y0 + h / 2, Math.cos(a) * k - Math.sin(a) * u], [0, a, 0]); }
@@ -55,7 +58,7 @@ export function buildWorld(scene) {
     return { made, ms };
   }
   function spots(n, max, k0, k1, tilt, { from = 2, path = 1, near } = {}) {       // near: only around these places
-    const out = []; let guard = 0; while (out.length < n && guard++ < n * 12) { const c = near ? near[guard % near.length] : { x: 0, z: 0 }, a = rnd() * 6.283, r = from + (max - from) * rnd() ** .7, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (Math.hypot(x, z) < 47 && open(x, z, .1, path)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offBay(BASE, q[0], q[2]) && uncut('forest', q[0], q[2]) && offDen(q[0], q[2]));
+    const out = []; let guard = 0; while (out.length < n && guard++ < n * 12) { const c = near ? near[guard % near.length] : { x: 0, z: 0 }, a = rnd() * 6.283, r = from + (max - from) * rnd() ** .7, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (Math.hypot(x, z) < 47 && open(x, z, .1, path)) out.push([x, heightAt(x, z) - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offBay(BASE, q[0], q[2]) && uncut('forest', q[0], q[2]) && offDen(q[0], q[2]) && offRoute(q[0], q[2]));
   }
   const trees = solids.filter(s => s.kind === 'tree').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); plant(PLANTS.veilwood, trees); for (const t of trees) found.push({ id: 'veilwood', x: t[0], y: t[1] + 1.5, z: t[2] });
   const rock = new T.DodecahedronGeometry(1, 0); rock.applyQuaternion(Q.setFromUnitVectors(V.set(0, 1, 1.618034).normalize().clone(), new T.Vector3(0, 1, 0))); rock.computeBoundingBox();
@@ -69,7 +72,7 @@ export function buildWorld(scene) {
   const tuft = new T.BufferGeometry(); tuft.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .022, h = .2 + (i % 3) * .08, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .4, h, z + s * h * .4]; }), 3)); tuft.computeVertexNormals();
   plant([[tuft, '#39707a', { lit: true, sway: .5, double: true, rim: 0, rough: .9 }, { glow: '#3fb8c8', power: .1, wake: .35 }]], spots(1500, 44, .7, 1.4, .2, { from: .3 }), { shadow: false, dark: { bend: true, shrink: .2 } });
 
-  const free = (x, z) => open(x, z, .1, .9) && uncut('forest', x, z) && offDen(x, z), carpet = buildCarpet(scene, [
+  const free = (x, z) => open(x, z, .1, .9) && uncut('forest', x, z) && offDen(x, z) && offRoute(x, z), carpet = buildCarpet(scene, [
     { geo: five, step: .44, material: dusky('#ffffff', { sway: .5, double: true, rim: 0, rough: .9, carpet: true }, { bend: true, shrink: .3, glow: '#2f9fb0', power: .05, wake: .3 }), grow: meadowGrass({ heightAt, tint, ok: free, tip: '#4fb0b4', much: .3 }) },
     { geo: bloom, step: .9, material: dusky('#fffffe', { sway: .4, double: true, rim: .1, rough: .8, carpet: true }, { bend: true, shrink: .7, glow: '#6f8fe0', power: .7, wake: .5 }), grow: drifts({ heightAt, ok: free, colours: ['#8fd8ff', '#b8a0ff', '#8dffd0'], share: .5 }) },
   ]);

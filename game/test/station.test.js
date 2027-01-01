@@ -5,15 +5,14 @@ import { CITY, COAST, FOREST, ICEWORLD, MEADOW, SKY } from '../src/entries.js';
 import { WORLDS } from '../src/nature/worlds.js';
 import { PLACES, stationSolids } from '../src/station/places.js';
 import { AUTO, makeSaves } from '../src/save.js';
-import { FOREST_LAND, SKYGLASS, TOWER, heightAt } from '../src/night/level.js';
+import { FOREST_LAND, ROUND, ROUTE, SLIDERS, TOWER, setSlider, slideAt } from '../src/night/level.js';
 import { VALLEY } from '../src/level.js';
 import { COAST_LAND } from '../src/coast/level.js';
 import { ICE_LAND } from '../src/ice/level.js';
 import { SKY_LAND } from '../src/sky/level.js';
-import { enter } from '../src/land.js';
-import { covers, makeBody, stepBody } from '../src/physics.js';
+import { GRAVITY, JUMP, covers } from '../src/physics.js';
 
-const DT = 1 / 60, clock = () => { const c = { t: 100 }; c.now = () => c.t; return c; };
+const clock = () => { const c = { t: 100 }; c.now = () => c.t; return c; };
 
 test('every recipe, crop and helper uses things that exist, and every material can be found', () => {
   for (const r of [...Object.values(CROPS), ...Object.values(HELPERS)]) { assert.ok(ITEMS[r.gives]); assert.ok(!r.uses || ITEMS[r.uses]); }
@@ -63,24 +62,18 @@ test('the buildings stand clear of the pod, the dome and each other, with flat g
   assert.equal(Object.keys(PLACES).length, 2);
 });
 
-// --- Climbing the notched tower in Gloamwold
-const at = (lx, lz) => { const c = Math.cos(TOWER.yaw), s = Math.sin(TOWER.yaw); return [TOWER.x + lx * c + lz * s, TOWER.z - lx * s + lz * c]; }, into = k => ({ x: -Math.sin(TOWER.yaw) * k, z: -Math.cos(TOWER.yaw) * k }), across = k => ({ x: Math.cos(TOWER.yaw) * k, z: -Math.sin(TOWER.yaw) * k });
-const wait = (b, wish, sec, each) => { for (let t = 0; t < sec; t += DT) { stepBody(b, { ...wish }, DT); each?.(b); } return b; };
-const start = climber => { enter(FOREST_LAND); const b = makeBody(...at(0, 4.2)); b.climber = climber; return wait(b, { x: 0, z: 0 }, .5); };
-test('without grips the tower cannot be climbed, from any side or by jumping', () => {
-  for (let i = 0; i < 16; i++) { enter(FOREST_LAND); const a = i / 16 * 6.283, b = makeBody(TOWER.x + Math.cos(a) * 7, TOWER.z + Math.sin(a) * 7); for (let t = 0; t < 12; t += DT) { const dx = TOWER.x - b.x, dz = TOWER.z - b.z, d = Math.hypot(dx, dz); stepBody(b, { x: dx / d * 4.6, z: dz / d * 4.6, jump: Math.random() < .05, hold: true }, DT); } assert.ok(b.y < TOWER.y + 3, `reached ${b.y - TOWER.y}`); }
-  const b = wait(start(false), into(3), 1); assert.ok(!b.grip); assert.ok(b.lean > .5);
+// --- The jumps up the tall tower in Gloamwold. Sizes only: how far a running jump goes, against how far apart the ledges are
+const AIR = h => (JUMP + Math.sqrt(JUMP * JUMP - 2 * GRAVITY * h)) / GRAVITY, LEAP = JUMP * JUMP / 2 / GRAVITY, GRAB = LEAP + 1.32, [[, , LOW, TERRACE], [, UPZ, HIGH, ROOF]] = TOWER.tiers;
+const TERRACE_AT = { x: 0, z: 0, hx: LOW / 2, hz: LOW / 2, top: TERRACE }, ROOF_AT = { x: 0, z: UPZ, hx: HIGH / 2, hz: HIGH / 2, top: ROOF };
+const apart = (p, q) => Math.hypot(Math.max(0, Math.abs(p.x - q.x) - p.hx - q.hx), Math.max(0, Math.abs(p.z - q.z) - p.hz - q.hz));
+test('every jump up the tower is within reach of a running jump, with room to spare', () => {
+  const half = ROUTE.findIndex(r => r.top > TERRACE), way = [...ROUTE.slice(0, half), TERRACE_AT, ...ROUTE.slice(half), ROOF_AT]; assert.ok(way[0].top < LEAP);
+  for (let i = 1; i < way.length; i++) { const p = way[i - 1], q = way[i], up = q.top - p.top; if (p === TERRACE_AT) { assert.ok(up < GRAB - .4, 'the first column can be held from the terrace'); continue; } assert.ok(up < LEAP - .1, `${i} is ${up} up`); assert.ok(apart(p, q) < 4.6 * AIR(up) - .7, `${i} is ${apart(p, q)} away`); }
 });
-test('with grips ERIS climbs both tiers to the sky glass by pushing on', () => {
-  const b = start(true); let high = 0; wait(b, into(3), 6, q => { high = Math.max(high, q.y); if (q.grounded && q.y > TOWER.y + 5.5) q.done = true; }); assert.ok(b.done, `got to ${high - TOWER.y}`);
-  wait(b, into(3), 6); assert.ok(Math.abs(b.y - TOWER.y - TOWER.tiers[1][3]) < .05, `ended at ${b.y - TOWER.y}`); assert.ok(b.grounded && Math.hypot(b.x - SKYGLASS.x, b.z - SKYGLASS.z) < 2.2);
+test('no jump leads past the way around, and the tower itself cannot be held', () => {
+  const half = ROUTE.findIndex(r => r.top > TERRACE); for (const r of ROUTE.slice(0, half - 1)) assert.ok(TERRACE - r.top > LEAP + .12); for (const r of ROUTE.slice(half, -1)) assert.ok(ROOF - r.top > LEAP + .12);
+  assert.ok(ROUTE[2].top > GRAB, 'the third from the ground'); assert.ok(ROUTE[half + 1].top - TERRACE > GRAB, 'the sliding ledge from the terrace'); const own = FOREST_LAND.solids.filter(s => s.sheer); assert.equal(own.length, 2); assert.ok(own.every(s => !s.grab && !s.climb));
 });
-test('on the wall ERIS holds still, moves sideways within the wall, climbs down and leaps off', () => {
-  const b = wait(start(true), into(3), 2); assert.ok(b.grip?.wall); const y = b.y; wait(b, { x: 0, z: 0 }, 3); assert.ok(b.grip && Math.abs(b.y - y) < .01);
-  const x = b.x, z = b.z; wait(b, across(3), 1); const moved = Math.hypot(b.x - x, b.z - z); assert.ok(moved > .8 && moved < 1.6, `moved ${moved}`); wait(b, across(-3), 1); assert.ok(b.grip); assert.ok(Math.hypot(b.x - TOWER.x, b.z - TOWER.z) < 5);
-  wait(b, into(-3), 4); assert.ok(!b.grip && b.grounded && b.y < TOWER.y + .4);
-  const c = wait(start(true), into(3), 2), from = [c.x, c.z]; stepBody(c, { x: 0, z: 0, jump: true, hold: true }, DT); wait(c, { x: 0, z: 0, hold: true }, 1.5); assert.ok(!c.grip && c.grounded && Math.hypot(c.x - from[0], c.z - from[1]) > .6);
-});
-test('from the edge, pulling back climbs down again', () => {
-  const b = start(true); for (let i = 0; i < 600 && !(b.grip && !b.grip.wall); i++) stepBody(b, into(3), DT); assert.ok(b.grip && !b.grip.wall); wait(b, into(-3), .6); assert.ok(b.grip?.wall); wait(b, into(-3), 5); assert.ok(b.grounded && b.y < TOWER.y + .4);
+test('a sliding ledge stays out long enough to land on and leave, and is gone from the wall in between', () => {
+  for (const s of SLIDERS) { setSlider(s, 0); assert.ok(s.solid.off); setSlider(s, 1); assert.ok(!s.solid.off); assert.ok(covers(s.solid, s.solid.x, s.solid.z)); } let out = 0, off = 0; for (let t = 0; t < ROUND; t += .01) { const { k } = slideAt(t); assert.ok(k >= 0 && k <= 1); if (k === 1) out += .01; if (k === 0) off += .01; } assert.ok(out > 3 && off > 1 && off < 2, `${out}, ${off}`);
 });
