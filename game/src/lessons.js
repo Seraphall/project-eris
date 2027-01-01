@@ -28,7 +28,7 @@ export const LESSONS = [
     'Push against a ledge in a jump and ERIS holds on to it. Push again to climb up, or pull back to let go.'] },
   { id: 'scan', group: 'Getting around', title: 'Scanning', had: f => f.log, done: c => c.log.size > 0, page: kind => [
     kind === 'touch' ? 'Tap something to target it, and press the scan button when ERIS is close.' : kind === 'pad' ? 'Look at something with {R} so that the ring is on it, and {scan} scans it when ERIS is close. {target} keeps it as the target, also when the ring moves on. {prev} and {next} pick one too.' : 'Click something to target it, and press {scan} when ERIS is close.',
-    'The scanner needs a clear view. When a rock or a wall is in the way, try from another side. It doesn\'t reach into deep water either, unless it is sealed.',
+    'The scanner only reaches a few steps, and its beam needs a clear way. When a rock, a wall or the edge of a platform blocks it, try from another side. It doesn\'t reach into deep water either, unless it is sealed.',
     'Every scan goes in the collection, behind the book button. What is still missing there says where to look.',
     `The box at the top says what to do next. ${{ touch: 'Hold it and ERIS points the way. On a phone, a tap folds it down or opens it.', keys: 'Click it or press {point}, and ERIS points the way.', pad: 'Press {point} and ERIS points the way.' }[kind]}`] },
   { id: 'base', group: 'The base', title: 'Setting up a base', had: f => f.based, done: c => !c.hub && c.up, page: ['The greenhouse and the wildlife bay stand beside the pod on every world, as soon as the base is set up.', 'The pod recharges ERIS, and takes it back to the ship. The base packs up and comes along.', 'What ERIS carries in its satchel goes to every world.'] },

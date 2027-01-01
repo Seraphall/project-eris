@@ -8,7 +8,7 @@ import { ICE_LAND } from '../src/ice/level.js';
 import { CITY_LAND } from '../src/city/level.js';
 import { SKY_LAND } from '../src/sky/level.js';
 import { enter } from '../src/land.js';
-import { buried, clearTo, covered, through, tooDeep } from '../src/sight.js';
+import { buried, clearTo, covered, inRange, through, tooDeep } from '../src/sight.js';
 import { covers, topAt } from '../src/physics.js';
 
 const flat = (...solids) => enter({ heightAt: () => 0, solids }), eye = { x: 0, y: 2, z: 5 }, plant = { id: 'plant', x: 0, y: .4, z: -3 };
@@ -54,4 +54,12 @@ test('one part of a find in sight is enough', () => { flat({ ...rock, r: .5 }); 
 test('a scan does not go through a hill', () => { enter({ heightAt: (x, z) => Math.abs(z) < .6 ? 3 : 0, solids: [] }); assert.ok(!clearTo(eris, find)); });
 test('only what lies whole in deep water is out of reach for a scanner without the dive seal', () => {
   assert.ok(tooDeep({ y: -2 }, 0)); assert.ok(!tooDeep({ y: -.7 }, 0), 'water ERIS can stand in'); assert.ok(!tooDeep({ y: -2 }, 0, [1, 2.4, 1]), 'it sticks out'); assert.ok(!tooDeep({ y: 0 }, -99), 'no water');
+});
+test('a platform blocks the beam to what stands on it, until ERIS is up there too', () => {
+  const ledge = { type: 'box', kind: 'block', grab: true, x: 0, z: 0, yaw: 0, hx: 1.2, hz: 1.2, y0: -1, y1: 3 }, top = { id: 'top', x: 0, y: 3.6, z: 0 }; flat(ledge);
+  assert.ok(!clearTo({ x: 0, y: .95, z: 3 }, top)); assert.ok(clearTo({ x: 0, y: 3.95, z: 1 }, top));
+});
+test('the scanner reaches six metres at most, and height counts too', () => {
+  const lens = { x: 0, y: 1, z: 0 }, big = [2, 1, 1]; assert.ok(inRange(lens, { x: 7.9, y: 1, z: 0 }, big, 16)); assert.ok(!inRange(lens, { x: 8.1, y: 1, z: 0 }, big, 16));
+  assert.ok(inRange(lens, { x: 4.7, y: 1, z: 0 })); assert.ok(!inRange(lens, { x: 4.9, y: 1, z: 0 })); assert.ok(!inRange(lens, { x: 4, y: 4.5, z: 0 }));
 });

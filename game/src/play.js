@@ -20,7 +20,7 @@ import { buildDome } from './dome.js';
 import { drawPortraits, makePortraits } from './portraits.js';
 import { makeCamera } from './camera.js';
 import { makeWaymarks } from './waymarks.js';
-import { TALL, makeEyes } from './eyes.js';
+import { makeEyes } from './eyes.js';
 import { keep, makeVeil } from './veil.js';
 import { device } from './device.js';
 import { makeInput } from './input.js';
@@ -56,7 +56,7 @@ import { buildSpots } from './garden/view.js';
 import { owed, setMended } from './mend/rules.js';
 import { seedsLeft } from './hollow/rules.js';
 import { PONDS } from './level.js';
-import { buried, clearTo, covered, tooDeep } from './sight.js';
+import { LENS, beamTo, buried, covered, inRange, tooDeep } from './sight.js';
 import { makePicker, makeRing } from './pick.js';
 import { HARD, fallHarm, makeSoak, makeTemper } from './battery.js';
 import { makeHurt } from './hurt.js';
@@ -240,7 +240,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   function aimAt() {
     const f = view.cam.getWorldDirection(new T.Vector3()); let best = null, low = 9;
     for (const t of targets) {
-      if (t.on === false || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z), close = d <= (REACH[t.id] || 4.8) && Math.abs(t.y - body.y) <= 5; if (!close && !(view.first && d < AHEAD * view.glass)) continue;
+      if (t.on === false || at.sees && !at.sees(t)) continue; const d = Math.hypot(t.x - body.x, t.z - body.z), close = inReach(t); if (!close && !(view.first && d < AHEAD * view.glass)) continue;
       to.set(t.x, t.y, t.z).sub(view.cam.position); const off = f.angleTo(to); if (off > .62) continue;
       if (view.first) { if (!close && off * view.glass > .2) continue; A.set(t.x, t.y, t.z).project(view.cam); if (Math.abs(A.x) > .92 || Math.abs(A.y) > .92) continue; }       // through ERIS's eyes: only what is on the screen, and further away what is right ahead
       const score = off * 1.4 + d * (device.kind === 'pad' ? .22 : .1) + (ui.log.has(t.id) ? 1.2 : 0) + (t.bare ? .6 : 0) + (t.a?.friend ? .4 : 0) - (t === me.target ? .12 : 0) + (close ? 0 : 1.5); if (score >= low || hidden(t)) continue; const all = score + (close && blocked(t) ? 1.3 : 0); if (all < low) { low = all; best = t; }       // what can't be scanned from here comes after what can
@@ -259,16 +259,19 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
   const onScreen = t => { A.set(t.x, t.y, t.z).project(view.cam); return A.z < 1 && Math.abs(A.x) < .95 && Math.abs(A.y) < .95; };
   // What was tapped on screen, if anything. Tapping targets it until something else, or empty ground, is tapped.
   // Tapping the target again interacts with it.
-  const inReach = t => !t.only && Math.hypot(t.x - body.x, t.z - body.z) <= (REACH[t.id] || 4.8) && Math.abs(t.y - body.y) <= 5;
+  // more: metres to spare
+  const lens = () => ({ x: body.x, y: body.y + LENS, z: body.z }), inReach = (t, more) => !t.only && inRange(lens(), t, SIZE[t.id], REACH[t.id], more);
   // Why the scanner can't get at something that is close enough: 'water' when it lies too deep for a scanner without the dive seal, 'sight' when something solid is between it and ERIS, or ''
-  const TIPS = { water: 'Too deep to scan', sight: 'Something is in the way' }, sight = { t: null, at: -1, why: '' }, LOST = .35;       // LOST: how long an animal may slip behind something during a scan, in seconds
+  const TIPS = { water: 'Too deep to scan', sight: 'Something is in the way' }, sight = { t: null, at: -1, why: '', aim: null }, LOST = .35;       // LOST: how long an animal may slip behind something during a scan, in seconds
   function blocked(t) {
     if (sight.t === t && sight.at === clock) return sight.why; const size = SIZE[t.id];
-    const why = !body.diver && tooDeep(t, at.waterAt(t.x, t.z), size) ? 'water' : clearTo({ x: body.x, y: body.y + TALL, z: body.z }, t, size) ? '' : 'sight'; Object.assign(sight, { t, at: clock, why }); return why;
+    const aim = beamTo(lens(), t, size), why = !body.diver && tooDeep(t, at.waterAt(t.x, t.z), size) ? 'water' : aim ? '' : 'sight'; Object.assign(sight, { t, at: clock, why, aim }); return why;       // aim: the part of it that the beam goes to
   }
+  // Where the beam goes: to the part of the target that it can get to, and to its middle while something is in the way for a moment
+  const beamAt = t => { blocked(t); return sight.aim || t; };
   function refuse(why) {
     sound.play('cancel'); feel('confused', 2, .1);
-    if (why === 'water') ui.tell(TIPS.water, 'Deep water scatters the beam before it gets there. Sealed against the water, the scanner could work down there.', { keep: false, sec: 7 }); else ui.tell(TIPS.sight, 'The scanner needs a clear view. Try it from another side.', { keep: false, sec: 5 });
+    if (why === 'water') ui.tell(TIPS.water, 'Deep water scatters the beam before it gets there. Sealed against the water, the scanner could work down there.', { keep: false, sec: 7 }); else ui.tell(TIPS.sight, 'The beam can\'t get through to it. Try it from another side, or from higher up.', { keep: false, sec: 5 });
   }
   const A = new T.Vector3(), B = new T.Vector3();
   // Out of sight behind the ground or something solid. p: which point of it, usually its middle
@@ -432,13 +435,13 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     else if (me.target && i.scan && free() && body.grounded && inReach(me.target) && !holding()) { const why = blocked(me.target); if (why) refuse(why); else { me.act = { kind: 'scan', t: 0, lost: 0 }; sound.play('aim'); } }
     me.poke = false; let busy = 0; const act0 = me.act;
     if (act0) {
-      act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, want = (act0.yaw ?? Math.atan2(p.x - body.x, p.z - body.z)) - (act0.kind === 'scan' ? .48 : act0.kind === 'point' ? -.46 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left, and the pointing one to its right
+      act0.t += dt; const p = act0.kind === 'scan' ? me.target : act0.thing.at, to = act0.kind === 'scan' && beamAt(p) || p, want = (act0.yaw ?? Math.atan2(to.x - body.x, to.z - body.z)) - (act0.kind === 'scan' ? .48 : act0.kind === 'point' ? -.46 : 0) - me.yaw;      // the scanner arm points a little to ERIS's left, and the pointing one to its right
       if (act0.kind === 'point') wish = { x: 0, z: 0 };
       else if (act0.kind === 'use') { wish = { x: 0, z: 0, hover: true }; const { move } = act0; if (move.close && act0.near >= 0 && !act0.done) { const way = act0.thing.walk?.(body), go = way ? walkUp(act0, way, dt) : stepUp(act0, p, dt); if (go === false) { me.act = null; sound.play('cancel'); } else if (go) { wish = go; act0.t = 0; } } if (me.act === act0 && act0.t > move.hit && !act0.done) { act0.done = true; if (!hub && own.includes(act0.thing)) me.puzzle = clock + 20; act0.thing.run(); if (menu.auto && me.lock?.bare) me.lock = null; store(); } if (me.act === act0 && act0.t > move.sec) { me.act = null; act0.thing.after?.(); } }
       else if (act0.kind === 'meet') { const was = act0.done; if (pals.step(act0, dt, body, i.power > .15 || i.jump || menu.open)) wish = { x: 0, z: 0 }; else me.act = null; if (act0.done && !was) store(); }
       else {
         busy = clamp((act0.t - READY) / (SCAN - READY), .001, 1); act0.lost = !act0.done && blocked(p) ? act0.lost + dt : 0;
-        if (act0.lost > LOST || i.power > .15 || i.jump || menu.open || p.on === false || !near(p, (REACH[p.id] || 4.8) + 2)) { if (!act0.done) sound.play('cancel'); me.act = null; busy = 0; }
+        if (act0.lost > LOST || i.power > .15 || i.jump || menu.open || p.on === false || !inReach(p, 1.5)) { if (!act0.done) sound.play('cancel'); me.act = null; busy = 0; }
         else { wish = { x: 0, z: 0 }; if (act0.t >= SCAN && !act0.done) {
           act0.done = true; me.pulse = .1; if (menu.auto) me.lock = null; ERIS.uniforms.uPulseAt.value.set(p.x, p.y, p.z); ERIS.uniforms.uPulseCol.value.set(ERIS.skins[menu.skin].Eyes);
           const e = byId[p.id], fresh = ui.learn(p.id); if (fresh) news.add(here, p.id); sound.play(fresh ? 'found' : 'known'); ui.tell(e.name, e.text, { keep: false, kind: e.kind + (fresh ? ', new' : ''), id: p.id, sec: 9 }); feel(e.kind === 'Animal' ? 'love' : e.kind === 'Plant' ? 'happy' : fresh ? 'surprised' : 'neutral', 2.4, fresh ? .75 : .4); if (fresh) emote('found', .5);
@@ -507,7 +510,7 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     me.moodFor -= dt; const face = me.moodFor > 0 ? me.mood : wears ?? (act === 'reach' || grip?.wall ? 'neutral' : '');
 
     const r = eris.root; r.position.set(body.x, body.y + me.lag, body.z); r.rotation.y = me.yaw; r.rotation.z = me.bank + Math.sin(clock * 1.3) * .05 * me.swim; if (care?.open) { const q = care.at; r.position.set(q.x, q.y, q.z); r.rotation.set(0, q.yaw, 0); } r.updateMatrixWorld();
-    const beam = me.act?.kind === 'scan' ? clamp(Math.hypot(me.target.x - body.x, me.target.z - body.z, me.target.y - body.y - .95) - .5, .6, 5) : 1, aim = me.act?.kind === 'scan' ? Math.atan2(me.target.y - body.y - .95, Math.max(.3, Math.hypot(me.target.x - body.x, me.target.z - body.z) - .2)) : undefined;
+    const spot = me.act?.kind === 'scan' ? beamAt(me.target) : null, off = spot ? Math.hypot(spot.x - body.x, spot.z - body.z) : 0, rise = spot ? spot.y - body.y - LENS : 0, beam = spot ? clamp(Math.hypot(off, rise) - .5, .6, 10) : 1, aim = spot ? Math.atan2(rise, Math.max(.3, off - .2)) : undefined;
     eris.update(clock, { off: me.down > .5 || me.down > 0 && Math.sin(clock * 40) > 0 || hurt.blink && Math.sin(clock * 70) > 0, act, pose, steady, shut, tool, aim, go: me.go, run, dist: me.phase, dt, face, view: view.cam.position, crouch: me.crouch, ...(care?.open && { go: care.go, run: 0, dist: care.dist }), ground: care?.open ? undefined : ground, rate: care?.open ? care.rate : grip || body.swimming ? 14 : me.act?.kind === 'use' || me.emote ? 18 : 9, swap: .55, beam, grip: grip && hold(grip, dt) });
     view.away = menu.open === 'menu'; eyes.climb(view, body.grip);
     view.update({ x: body.x, y: body.y + me.lag, z: body.z, yaw: me.yaw, speed: v, eye: eyes.at(view, body, me, dt, snap, !!(body.gliding || body.swimming || body.carry || me.down || care?.open || tunes?.open || me.act && ['use', 'meet'].includes(me.act.kind))) }, dt, menu.touch || device.kind === 'pad', menu, snap);       // the camera swings in behind ERIS, because one thumb has to do both looking and pressing
