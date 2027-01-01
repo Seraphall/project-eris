@@ -37,7 +37,8 @@ export function buildWorld(scene) {
   for (const s of solids) if (s.kind === 'stone') old.standing(s, hash(s.x, s.z) * 3);
   old.grounds(scene, COURT, steps, { r: COURT.r, heightAt, seed: 42, draped: steps.filter(s => s.y1 - s.y0 > 3), ok: (x, z) => Math.abs(heightAt(x, z) - COURT.y) < .25 && offStation(BASE, x, z) && Object.values(MIRRORS).every(m => Math.hypot(x - m.x, z - m.z) > .9) });
   // The tall tower. Its writing has gone out, so the only lights on it are the lines around the jumps on the way up.
-  const tall = ruin(ruins, { ...look, dead: 1 }, 44), tiers = solids.filter(s => s.sheer || s.way); for (const s of tiers) {
+  const tall = ruin(ruins, { ...look, dead: 1 }, 44), tiers = solids.filter(s => s.kind === 'block' && (s.sheer || s.way));       // works.js draws the sliding ledges, because they move
+  for (const s of tiers) {
     const g = tall.block(s, TOWER.y), w = s.hx * 2; if (s.sheer) add(g, cyl((w / 2 - .05) * Math.SQRT2, (w / 2 + .12) * Math.SQRT2, .42, 4), cap, [0, s.y1 - .225, 0], [0, Math.PI / 4, 0]);       // a sloping top course: nothing for hands to hold
     if (s.way) add(g, box(w + .03, .05, s.hz * 2 + .03, .01), glyph, [0, s.y1 - .22, 0]);
   }
