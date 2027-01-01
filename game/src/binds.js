@@ -5,7 +5,7 @@
 // spare: may be left without a key or button. keys: up to two each. pad: one button, null for none, or left out where the stick does it.
 export const ACTIONS = {
   up: { name: 'Forward', keys: ['KeyW', 'ArrowUp'] }, down: { name: 'Back', keys: ['KeyS', 'ArrowDown'] }, left: { name: 'Left', keys: ['KeyA', 'ArrowLeft'] }, right: { name: 'Right', keys: ['KeyD', 'ArrowRight'] },
-  run: { name: 'Run', keys: ['ShiftLeft', 'ShiftRight'] }, jump: { name: 'Jump', keys: ['Space'], pad: 0 }, use: { name: 'Interact', keys: ['KeyE'], pad: 2 }, scan: { name: 'Scan', keys: ['KeyF'], pad: 3 },
+  walk: { name: 'Walk or run', keys: ['ShiftLeft', 'ShiftRight'] }, jump: { name: 'Jump', keys: ['Space'], pad: 0 }, use: { name: 'Interact', keys: ['KeyE'], pad: 2 }, scan: { name: 'Scan', keys: ['KeyF'], pad: 3 },
   next: { name: 'Next target', keys: ['KeyR'], pad: 5 }, prev: { name: 'Previous target', keys: [], pad: 4 }, auto: { name: 'Auto-target on or off', keys: ['KeyT'], pad: 13 }, point: { name: 'Point the way', keys: ['KeyQ'], pad: 12 },
   closer: { name: 'Zoom in', keys: ['Equal', 'NumpadAdd'], pad: 7 }, further: { name: 'Zoom out', keys: ['Minus', 'NumpadSubtract'], pad: 6 },
   menu: { name: 'ERIS\'s menu', keys: ['KeyC'], pad: 9 }, log: { name: 'Collection log', keys: ['KeyL'], pad: 8 }, close: { name: 'Close a message', keys: [], pad: 1, fixed: 'Escape' },
@@ -26,6 +26,7 @@ export function makeBinds() {
   function changed() { store?.set(KEY, JSON.stringify(b)); for (const f of watch) f(); }
   // What was kept may be from an older version, or damaged: take what makes sense, each key and button once, and leave nothing out that is needed
   function read(o) {
+    if (o?.keys?.run && !o.keys.walk) o.keys.walk = o.keys.run;       // from before running was the default: the key to hold for running now switches to walking
     for (const kind of ['keys', 'pad']) {
       const now = fresh[kind](), seen = new Set(); let ok = true;
       for (const a in now) { const v = o?.[kind]?.[a]; if (v === undefined) { if (ACTIONS[a].spare && [now[a]].flat().some(x => seen.has(x))) now[a] = kind === 'keys' ? [] : null;       // newer than what was kept, and its key is taken

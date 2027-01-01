@@ -21,7 +21,7 @@ const name = c => c.make ? UPGRADES[c.make].name.toLowerCase() : 'tool';
 // when(c): can it start or go on? A lesson without steps only adds its page. One without done() is learned from a message, see `learn` in ui.tell().
 export const LESSONS = [
   { id: 'move', group: 'Getting around', title: 'Moving and looking', had: () => true, done: () => true, quiet: true, page: kind => [
-    { touch: 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.', keys: '{up}{left}{down}{right} to move, {run} to run, {jump} to jump. Drag to look around, scroll to zoom. A click on empty ground locks the mouse for looking around, and {mouse} frees it.', pad: '{L} to move, {R} to look around, {jump} to jump.' }[kind],
+    { touch: 'The joystick moves ERIS. Drag anywhere else to look around, and pinch to zoom.', keys: '{up}{left}{down}{right} to move, {jump} to jump. ERIS runs unless {walk} is pressed, which makes it walk until {walk} is pressed again. Drag to look around, scroll to zoom. A click on empty ground locks the mouse for looking around, and {mouse} frees it.', pad: '{L} to move, {R} to look around, {jump} to jump.' }[kind],
     `${{ touch: 'Pinch', keys: 'Scroll', pad: 'Zoom' }[kind]} in as far as it goes, and then once more, to look through ERIS's eyes. From there, zooming in magnifies what is far away, and zooming out steps back.`,
     'The compass shows which way the view faces. A name such as "east pond" goes by the middle of the land, not by where the base stands.',
     'The house on the compass is the base. The places that need help show up once ERIS has been near them, and fill in when they are well again. A heart is a hurt animal. For a while after asking for the way, a gem shows where to go next.',
