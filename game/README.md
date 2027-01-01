@@ -539,7 +539,7 @@ The sky glass and its lens are on a tower west of the base. Its walls are smooth
 
 1. Two low blocks, then a running jump to the column on the right corner.
 2. On around the tower: a ledge, the column on the back corner, a ledge, the next column, and a last ledge. Jump from there onto the terrace.
-3. Catch the edge of the column on the terrace, and climb up. The next ledge slides in and out of the wall. It trembles before it goes.
+3. Catch the edge of the column on the terrace, and climb up. The next ledge slides in and out of the wall. Its light blinks three times before it goes.
 4. Jump to the second column, then onto another sliding ledge around the corner, and from there to the roof before it draws back.
 
 A fall from the upper half ends on the terrace, unless ERIS leaps outward. From the terrace it can jump down at any side. `ROUTE`, `SLIDE` and `setSlider` in `src/night/level.js` hold the sizes and times, and `test/station.test.js` compares them with how far ERIS can jump.
