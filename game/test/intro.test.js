@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAY, CUES, END, LINES, SHIP, WORLDS, dark, health, hum, lineAt, lit, shot } from '../src/intro.js';
+import { BAY, CUES, END, LINES, SHIP, WORLDS, dark, health, hum, lineAt, shot } from '../src/intro.js';
 import { ROOMS } from '../src/ship/rooms.js';
 import { SCORES } from '../src/music/scores.js';
 
@@ -11,7 +11,7 @@ test('the lines come one after another, with time to read each, and none runs ov
   assert.equal(lineAt(0), ''); assert.equal(lineAt(END), '');
 });
 test('the lines never say who is aboard, or whether anyone is', () => { assert.doesNotMatch(LINES.map(l => l[2]).join(' '), /\b(operators?|pilots?|crew|captain|human|you|your|we|I|nobody|no one|someone|alone|empty)\b/i); });
-test('the first world is whole until the machines are on, and hurt before the cut', () => { assert.equal(health(0), 1); assert.equal(lit(0), 0); assert.ok(health(7) === 1 && lit(7) === 1); assert.equal(health(WORLDS), 0); });
+test('the first world is whole until the machines are on, and hurt before the cut', () => { assert.equal(health(0), 1); assert.equal(health(7), 1); assert.equal(health(WORLDS), 0); });
 test('it opens from black, dips at the cuts and is clear at the end', () => { assert.equal(dark(0), 1); for (const c of [WORLDS, SHIP, BAY]) assert.equal(dark(c), 1); assert.equal(dark(END), 0); assert.equal(dark(9), 0); assert.ok(hum(5) === 0 && hum(END) > .7); });
 test('it ends on the picture that waking up starts from, and gets there through the window', () => {
   for (const tall of [true, false]) {

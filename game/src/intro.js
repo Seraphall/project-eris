@@ -6,7 +6,7 @@ import { FLOOR, SPOTS } from './ship/rooms.js';
 
 // In seconds. The music for it, `intro` in music/scores.js, has bars of 3 1/3 seconds: the machines come on after one, the cuts are after four and six.
 export const WORLDS = 13.3, SHIP = 20, BAY = 25.2, END = 31.2;
-const LIT = [3.7, 7], DRY = [7.6, 12.6], DIP = .35;
+const ON = 3.7, DRY = [7.6, 12.6], DIP = .35;
 
 // Like all text about the ship, these never say who is aboard, or whether anyone is
 export const LINES = [
@@ -18,10 +18,10 @@ export const LINES = [
   [26, 29.8, 'On board, ERIS is charged and ready.'],
 ];
 export const lineAt = t => LINES.find(([from, to]) => t >= from && t < to)?.[2] || '';
-export const CUES = [[LIT[0], 'windup', { gain: .7, pitch: .7 }], [LIT[0] + 1.6, 'windup', { gain: .5, pitch: .55 }], [DRY[0] + .3, 'winddown', { gain: .6, pitch: .6 }], [WORLDS + .1, 'swoosh', { pitch: .5, gain: .8 }], [BAY + 2.6, 'swoosh', { pitch: .7, gain: .5 }]];
+export const CUES = [[ON, 'windup', { gain: .7, pitch: .7 }], [ON + 1.6, 'windup', { gain: .5, pitch: .55 }], [DRY[0] + .3, 'winddown', { gain: .6, pitch: .6 }], [WORLDS + .1, 'swoosh', { pitch: .5, gain: .8 }], [BAY + 2.6, 'swoosh', { pitch: .7, gain: .5 }]];
 
-// The first world: how much of what the ancients built is switched on, and how healthy it is. Both 0 to 1.
-export const lit = t => clamp((t - LIT[0]) / (LIT[1] - LIT[0])), health = t => 1 - clamp((t - DRY[0]) / (DRY[1] - DRY[0]));
+// How healthy the first world is, 0 to 1
+export const health = t => 1 - clamp((t - DRY[0]) / (DRY[1] - DRY[0]));
 // How black the screen is: it opens from black and dips at each cut
 export const dark = t => Math.max(1 - smooth(.1, 1.8, t), ...[WORLDS, SHIP, BAY].map(c => 1 - smooth(0, DIP, Math.abs(t - c))));
 // How close the ship sounds
