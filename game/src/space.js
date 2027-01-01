@@ -102,7 +102,7 @@ export function buildSpace(eris, grounds) {
   scene.add(sun, sun.target, new T.HemisphereLight('#bfe6e0', '#3b5a55', .62));
 
   const worlds = WORLDS.map(w => buildWorld(scene, w)), deck = group(scene, [0, 0, 0], 'ship'), rooms = buildObservatory(deck, worlds, grounds);
-  const inside = group(scene, [0, 0, 0], 'inside'), hull = group(scene, [0, 0, 0], 'outside'), lamps = buildRooms(inside, hull), hatch = buildHatch(hull); inside.visible = false; hatch(0);       // inside: what only shows from within the rooms
+  const inside = group(scene, [0, 0, 0], 'inside'), hull = group(scene, [0, 0, 0], 'outside'), { lamps, secret, unseal } = buildRooms(inside, hull), hatch = buildHatch(hull); inside.visible = false; hatch(0);       // inside: what only shows from within the rooms
   {     // dust that drifts through the lamplight in the rooms
     const v = []; for (let i = 0; i < 220; i++) v.push(rnd() * 30 - 15, FLOOR + .2 + rnd() * 3, -37 + rnd() * 20); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
     const motes = new T.Points(g, shader('uniform float uTime,px;varying float k;void main(){vec3 p=position+vec3(sin(uTime*.13+position.z*3.),sin(uTime*.17+position.x*5.)*.5,cos(uTime*.11+position.y*7.))*.4;vec4 m=modelViewMatrix*vec4(p,1.);k=(.35+.35*sin(uTime*.5+position.x*9.))*smoothstep(.6,1.6,-m.z)*smoothstep(9.,4.,-m.z);gl_PointSize=clamp(9./-m.z,1.,4.)*px;gl_Position=projectionMatrix*m;}', 'varying float k;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(1.,.96,.86,k*(1.-r*2.));}', { px })); motes.frustumCulled = false; inside.add(motes);
@@ -176,7 +176,7 @@ export function buildSpace(eris, grounds) {
     scene, cam, state: s, worlds, sun, rooms,
     size(w, h, pixels) { s.w = w; s.h = h; px.value = pixels; cam.aspect = w / h; },
     setHealth: (i, k) => worlds[i].paint(k),
-    aboard: { root: inside, lamps },
+    aboard: { root: inside, lamps, secret, unseal },
     // Draws the ship once from outside, while the screen is covered. Nothing else shows its outside before the launch, which would stutter when it comes into view.
     warm(gl) { const c = new T.PerspectiveCamera(54, s.w / s.h, .1, 7000); c.position.set(34, 58, 52); c.lookAt(0, 3, -17); c.updateMatrixWorld(); gl.render(scene, c); },
     // Past the last world (1) or the first (-1): the camera moves a whole lap along the row, which looks the same, so that it flies on in the same direction
