@@ -3,6 +3,7 @@ import ERIS from './eris.js';
 import { clamp } from './level.js';
 import { heightAt, land } from './land.js';
 import { covers, topAt } from './physics.js';
+import { through } from './sight.js';
 
 const U = ERIS.uniforms, MOST = .75, SLOTS = 4, STEP = .25, NEAR = .9;        // how see-through it gets, how many things can fade at once, how finely to look for them, and how close to the camera anything fades away completely
 const canopy = (s, x, y, z) => s.kind === 'tree' && y > s.ground + 2.8 * s.size && y < s.ground + 6.4 * s.size && Math.hypot(x - s.x, z - s.z) < 2.2 * s.size;
@@ -14,6 +15,11 @@ export function between(eye, p) {
   if (near.length) for (const h of [1.4, 1, .5]) { const dx = eye.x - p.x, dy = eye.y - p.y - h, dz = eye.z - p.z, n = Math.ceil(Math.hypot(dx, dy, dz) / STEP); for (let i = 1; i <= n; i++) { const k = i / n, x = p.x + dx * k, y = p.y + h + dy * k, z = p.z + dz * k; for (const s of near) if (!found.has(s) && (y > s.y0 && covers(s, x, z, .1) && y < topAt(s, x, z) + .1 || canopy(s, x, y, z))) found.add(s); } }
   return found;
 }
+// Is there a wall or a shut door between the camera and ERIS, seen from above? Then the camera is not looking in through a doorway, and has no business in the room it is in.
+export function walled(eye, p) {
+  const x = p.x - eye.x, z = p.z - eye.z, far = Math.hypot(x, z); if (far < .01) return false; const from = { x: eye.x, y: p.y + 1, z: eye.z }, way = { x: x / far, y: 0, z: z / far };
+  return land.solids.some(s => { if (s.off || s.kind !== 'wall' && s.kind !== 'sealed') return false; const hit = through(s, from, way); return !!hit && hit[0] < far; });
+}
 // ERIS itself and what it wears never fade. Materials that the world is made of too get a copy for ERIS.
 const own = new Map();
 export const keep = root => root.traverse(o => {
@@ -23,7 +29,7 @@ export const keep = root => root.traverse(o => {
 });
 
 export function makeVeil() {
-  const faded = new Map(), room = { lo: null, hi: null }; let reach = NEAR;
+  const faded = new Map(), room = { lo: null, hi: null }; let reach = NEAR, dark = 0;
   return {
     faded,
     // eye: the camera, p: ERIS's feet. close: the camera is meant to be right up to something, which then stays. inside: how far it is into ERIS's head, 0 to 1
@@ -39,7 +45,7 @@ export function makeVeil() {
       }
       U.uVeilAt.value.set(p.x, p.y, p.z, 1);
       const r = land.room?.(p.x, p.z); U.uRoomLo.value.w = r ? 1 : 0; if (!r) return;
-      const k = snap || !room.lo ? 1 : 1 - Math.exp(-dt * 9); room.lo ||= [...r.lo]; room.hi ||= [...r.hi]; for (let i = 0; i < 3; i++) { room.lo[i] += (r.lo[i] - room.lo[i]) * k; room.hi[i] += (r.hi[i] - room.hi[i]) * k; }
+      dark += (+walled(eye, p) - dark) * (snap ? 1 : 1 - Math.exp(-dt * 8)); U.uDark.value = dark; const k = snap || !room.lo ? 1 : 1 - Math.exp(-dt * 9); room.lo ||= [...r.lo]; room.hi ||= [...r.hi]; for (let i = 0; i < 3; i++) { room.lo[i] += (r.lo[i] - room.lo[i]) * k; room.hi[i] += (r.hi[i] - room.hi[i]) * k; }
       U.uRoomLo.value.set(...room.lo, 1); U.uRoomHi.value.set(...room.hi);
     },
     off() { U.uVeilAt.value.w = 0; },
