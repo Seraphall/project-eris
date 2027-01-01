@@ -17,9 +17,9 @@ async function land(...upgrades) {
   return { at, body, said, uses, wait(sec) { for (let t = 0; t < sec; t += .05) { at.step(.05, game); at.works.update(.05, t, 1, { scanner: false, log: game.ui.log }); } } };
 }
 
-test('ERIS can push the orchard\'s stone into its socket', async () => {
-  const { at, body, said, uses, wait } = await land(), push = uses.find(u => u.text === 'Push the stone'); wait(.1);
-  for (const [dx, dz] of [[1, 0], [0, -1], [-1, 0], [0, -1]]) { const x = push.at.x - dx * 1.2, z = push.at.z - dz * 1.2; Object.assign(body, { x, z, y: Math.max(heightAt(x, z), push.at.y - .7), grounded: true }); assert.ok(push.on(), `no push toward ${dx}, ${dz}`); push.run(); wait(4); }
+test('ERIS can push the orchard\'s stones into their sockets', async () => {
+  const { at, body, said, uses, wait } = await land(), [a, b] = uses.filter(u => u.text === 'Push the stone'), E = [1, 0], W = [-1, 0], S = [0, 1]; wait(.1);
+  for (const [push, [dx, dz]] of [[b, W], [a, S], [a, E], [a, S], [a, W], [b, S], [b, E], [b, S], [b, W], [a, S], [b, S]]) { const x = push.at.x - dx * 1.2, z = push.at.z - dz * 1.2; Object.assign(body, { x, z, y: Math.max(heightAt(x, z), push.at.y - .7), grounded: true }); assert.ok(push.on(), `no push toward ${dx}, ${dz}`); push.run(); wait(4); }
   assert.ok(at.ballast.done('orchard')); assert.ok(said.includes('The orchard island is held'));
 });
 

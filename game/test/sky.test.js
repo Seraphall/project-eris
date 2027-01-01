@@ -25,11 +25,15 @@ function solve(id) {
 }
 const play = (w, id) => { for (const [i, dir] of solve(id)) { assert.ok(w.push(id, i, dir)); assert.equal(w.push(id, i, dir), null, 'pushed while it moves'); wait(w, 4); } };
 
-test('the orchard can be held, and takes a few pushes', () => { assert.equal(solve('orchard')?.length, 4); });
+test('the orchard can be held, and takes some working out', () => { assert.equal(solve('orchard')?.length, 11); });
 test('a stone glides until something stops it, and comes back when it leaves the floor', () => {
-  const w = fresh(), at = () => [w.stones.orchard[0].c, w.stones.orchard[0].r]; assert.deepEqual(at(), [0, 4]); const p = w.push('orchard', 0, [-1, 0]); assert.ok(p.out); const far = []; for (let t = 0; t < 3; t += .05) { w.step(.05); far.push(w.spot('orchard', 0)[0]); } assert.ok(Math.min(...far) < -1); assert.deepEqual(at(), [0, 4]);
-  w.push('orchard', 0, [1, 0]); wait(w); assert.deepEqual(at(), [3, 4]); assert.equal(w.plan('orchard', 0, [1, 0]), null);
-  assert.ok(w.call('orchard')); assert.deepEqual(at(), [0, 4]);
+  const w = fresh(), at = () => [w.stones.orchard[0].c, w.stones.orchard[0].r]; assert.deepEqual(at(), [0, 0]); const p = w.push('orchard', 0, [-1, 0]); assert.ok(p.out); const far = []; for (let t = 0; t < 3; t += .05) { w.step(.05); far.push(w.spot('orchard', 0)[0]); } assert.ok(Math.min(...far) < -1); assert.deepEqual(at(), [0, 0]);
+  w.push('orchard', 0, [1, 0]); wait(w); assert.deepEqual(at(), [3, 0], 'the other stone stops it'); assert.equal(w.plan('orchard', 0, [1, 0]), null);
+  assert.ok(w.call('orchard')); assert.deepEqual(at(), [0, 0]); assert.ok(!w.moved('orchard'));
+});
+test('the call post also brings back a stone that went into a socket too early', () => {
+  const w = fresh(); w.load({ stones: { orchard: [[1, 3, 0], [4, 0, -1]] } }); assert.equal(w.stones.orchard[0].set, 0); assert.ok(!w.done('orchard')); assert.ok(w.moved('orchard'));
+  assert.ok(w.call('orchard')); assert.deepEqual(w.save().stones, fresh().save().stones);
 });
 test('an island gets its weight back once it has its ballast, and all three free the wheel', () => {
   const w = fresh(); assert.equal(w.ready, false); play(w, 'orchard'); assert.ok(w.done('orchard')); assert.equal(w.call('orchard'), false); for (const id of ['basin', 'harbour']) { assert.equal(w.ready, false); assert.ok(w.finish(id)); assert.ok(!w.finish(id)); wait(w, 4); assert.equal(w.hold[id], 1); } assert.ok(w.ready); assert.ok(w.heal()); assert.equal(w.ready, false); assert.equal(w.heal(), false);
@@ -40,7 +44,7 @@ test('a saved puzzle comes back, and a broken one starts fresh', () => {
   q.load({ healed: true }); assert.ok(LOOSE.every(id => q.done(id) && q.hold[id] === 1));
 });
 test('a save from when the basin and the harbour had stones to push keeps what was done', () => {
-  const old = { stones: { orchard: [[2, 1, 0]], basin: [[3, 1, 0], [1, 0, 1]], harbour: [[3, 5, 0], [4, 3, -1]] }, held: { harbour: false }, healed: false }, w = fresh(); w.load(old); assert.deepEqual(LOOSE.map(w.done), [true, true, false]); assert.equal(heldIn(old), 2); assert.equal(heldIn({ healed: true }), 3); assert.equal(heldIn(undefined), 0);
+  const old = { stones: { orchard: [[2, 1, 0]], basin: [[3, 1, 0], [1, 0, 1]], harbour: [[3, 5, 0], [4, 3, -1]] }, held: { harbour: false }, healed: false }, w = fresh(); w.load(old); assert.deepEqual(LOOSE.map(w.done), [true, true, false]); assert.ok(w.stones.orchard.every(s => s.set >= 0)); assert.equal(w.hold.orchard, 1); assert.equal(heldIn(old), 2); assert.equal(heldIn({ healed: true }), 3); assert.equal(heldIn(undefined), 0);
 });
 // --- The balloon
 const E = 2.4 * CELL, start = cellAt(DOCK, ...DOCK.start), goal = cellAt(DOCK, ...DOCK.sockets[0]), flyer = () => makeBalloon({ x0: DOCK.x - E, x1: DOCK.x + E, z0: DOCK.z - E, z1: DOCK.z + E }, start, goal);

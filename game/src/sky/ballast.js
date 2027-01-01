@@ -16,6 +16,7 @@ export function makeBallast(boards, others = []) {
   const w = {
     stones: {}, set: {}, hold: {}, healed: false,       // hold: how firmly an island sits, 0 to 1
     filled: id => w.stones[id].filter(s => s.set >= 0).length,
+    moved: id => w.stones[id].some((s, i) => s.set >= 0 || s.c !== boards[id].stones[i][0] || s.r !== boards[id].stones[i][1]),       // is there anything to call back?
     done: id => w.healed || (boards[id] ? w.filled(id) === boards[id].sockets.length : w.set[id]),
     // For an island without a board: its ballast is in place
     finish(id) { if (w.done(id)) return false; w.set[id] = true; return true; },
@@ -31,8 +32,8 @@ export function makeBallast(boards, others = []) {
       }
     },
     push(id, i, dir) { if (w.busy(id)) return null; const p = w.plan(id, i, dir); if (p) w.stones[id][i].go = { ...p, dir, at: 0 }; return p; },
-    // The call post brings every stone that isn't in a socket back to where it began
-    call(id) { if (w.done(id) || w.busy(id)) return false; w.stones[id].forEach((s, i) => { if (s.set < 0) [s.c, s.r] = boards[id].stones[i]; }); for (const s of w.stones[id]) s.lift = 1; return true; },
+    // The call post brings every stone back to where it began, also out of a socket: a stone that went in too early can leave the other one without its stop
+    call(id) { if (w.done(id) || w.busy(id)) return false; w.stones[id].forEach((s, i) => { [s.c, s.r] = boards[id].stones[i]; s.set = -1; }); for (const s of w.stones[id]) s.lift = 1; return true; },
     heal() { if (!w.ready) return false; w.healed = true; return true; },
     // Where a stone is now, in cells
     spot(id, i) { const s = w.stones[id][i]; if (!s.go) return [s.c, s.r]; const { dir, n, out, at } = s.go, d = out && at > n ? Math.max(0, 2 * n - at) : at; return [s.c + dir[0] * d, s.r + dir[1] * d]; },
@@ -55,7 +56,8 @@ export function makeBallast(boards, others = []) {
         const b = boards[id], old = s?.stones?.[id], ok = Array.isArray(old) && old.length === b.stones.length && old.every(q => Array.isArray(q) && q.every(whole) && q[0] >= 0 && q[0] < b.cols && q[1] >= 0 && q[1] < b.rows && q[2] < b.sockets.length && !b.posts.some(p => p[0] === q[0] && p[1] === q[1]))
           && new Set(old.map(q => q[0] * 99 + q[1])).size === old.length && old.every(q => q[2] < 0 || b.sockets[q[2]][0] === q[0] && b.sockets[q[2]][1] === q[1]);
         w.stones[id] = (ok ? old : b.stones.map(p => [...p, -1])).map(([c, r, set]) => ({ c, r, set: Math.max(-1, set), go: null, lift: 0 }));
-        if (w.healed && !ok) w.stones[id].forEach((q, i) => { [q.c, q.r] = b.sockets[i]; q.set = i; });
+        const held = !ok && !!b.was && full(old) && old.length === b.was.length && old.every(q => b.was.some(p => p[0] === q[0] && p[1] === q[1]));       // filled before the floor was made harder
+        if ((w.healed || held) && !ok) w.stones[id].forEach((q, i) => { [q.c, q.r] = b.sockets[i]; q.set = i; });
         w.hold[id] = w.done(id) ? 1 : 0;
       }
     },

@@ -582,11 +582,11 @@ What ERIS melts stays melted until it snows, and then closes over in a bit more 
 
 ![Gliding to the far island](docs/sky-glide.jpg)
 
-Every engine needs its ballast back. In the orchard that is a stone on a loading floor. Push a ballast stone and it glides until a post or another stone stops it, or until it passes over an open socket and drops in. The arrow on the floor shows where a push would take it. A stone that slides off the edge comes back, and the call post sets the floor back to the start. The engine on the home island still works and shows what a finished one looks like.
+Every engine needs its ballast back. In the orchard that is two stones on a loading floor. Push a ballast stone and it glides until a post or another stone stops it, or until it passes over an open socket and drops in. The arrow on the floor shows where a push would take it. A stone that slides off the edge comes back, and the call post sets the floor back to the start, sockets included. A stone that drops in too early can leave the other one without anything to stop against, so the order matters. The engine on the home island still works and shows what a finished one looks like.
 
 The directions below are the floor's own: north is toward the harbour.
 
-1. **Orchard, west:** one stone, one socket. East, north, west, north.
+1. **Orchard, west:** two stones, two sockets side by side, 11 pushes. Stone A starts in the north-west corner and B in the north-east. B west (it stops against A). A south, east, south, west. B south, east, south, west (it stops against A). Now both stand over their sockets' columns: A south, B south.
 2. **Basin, east (dive seal):** the pond stands in the air over its own dry bed. Swim up inside it and open the clasp near the top. The water falls into its bed, and its weight pulls the island down.
 3. **Harbour, north (heat core):** one stone, too heavy to push, under an old balloon. Climb onto the deck and warm the air to rise; the cord lets warm air out. The wind blows east low down, north in the middle and back to the south-west high up, as the ribbons on the mast show. A ring on the ground marks where the stone would come down. Go high until it has gone far enough west, then sink into the middle layer, and let it down over the socket.
 4. With all three islands held, turn the harbour wheel. The great ring closes and the bridges stay.
