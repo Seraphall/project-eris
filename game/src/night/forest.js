@@ -91,7 +91,7 @@ export const forest = {
       },
       // Everything that moves by itself
       scenery(dt, { gl, clock, me, body, view, film }) {
-        works.lens = !lens; works.update(dt, clock, me.deployed, { h: view.h, pixels: gl.getPixelRatio() }); life.update(dt, clock, body); voices.update(dt, body, view.yaw, film);
+        works.lens = !lens; works.update(dt, clock, me.deployed, { h: view.h, pixels: gl.getPixelRatio() }); if (!film) for (const s of works.slid) sound.play('ledge', { at: s, reach: 16 }); life.update(dt, clock, body); voices.update(dt, body, view.yaw, film);
         world.update(dt, { body, camera: view.cam, yaw: me.yaw, lit: light.lit, wild: wild(), done: light.healed ? 1 : 0 });
       },
     };

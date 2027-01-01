@@ -39,7 +39,7 @@ export const ITEMS = {
   // One of each for every planet: a remedy from its rare plant, which helps any animal there, and a rare seed. The key ends in the planet's id.
   remedy_meadow: { name: 'Sedgemere remedy', colour: '#8fd07a' }, remedy_forest: { name: 'Gloamwold remedy', colour: '#6fd6c8' }, remedy_coast: { name: 'Stillsound remedy', colour: '#f0a08a' }, remedy_ice: { name: 'Hoarfell remedy', colour: '#a8d4f5' }, remedy_sky: { name: 'Driftholm remedy', colour: '#d0a4f0' }, remedy_city: { name: 'Fathomstead remedy', colour: '#7fd0b0' },
   rare_meadow: { name: 'Rare Sedgemere seed', colour: '#ffd65a' }, rare_forest: { name: 'Rare Gloamwold seed', colour: '#e4dcff' }, rare_coast: { name: 'Rare Stillsound seed', colour: '#f4ead8' }, rare_ice: { name: 'Rare Hoarfell seed', colour: '#ffb48a' }, rare_sky: { name: 'Rare Driftholm seed', colour: '#7fa4f0' }, rare_city: { name: 'Rare Fathomstead seed', colour: '#f0c04a' },
-  lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with notched walls. Something on top of it still shines.' },
+  lens: { name: 'Clear lens', colour: '#a9d8ff', where: 'Gloamwold has a tall tower with ledges and broken columns around it. Something on top of it still shines.' },
 };
 export const TREATS = ['seeds', 'juice', 'spores', 'nectar', 'berries', 'syrup', 'fluff', 'plums', 'kernels', 'sugar', 'brine', 'pearls'], SEEDLINGS = Object.keys(ITEMS).filter(k => k.startsWith('start_')), FINDS = Object.keys(ITEMS).filter(k => /^(remedy|rare)_/.test(k)), PLANTING = ['sedge'], MATERIALS = Object.keys(ITEMS).filter(k => ![TREATS, SEEDLINGS, FINDS, PLANTING].some(l => l.includes(k)));
 // What the greenhouse grows: how much of a treat it takes, what comes out, and how many seconds that takes

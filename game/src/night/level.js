@@ -38,8 +38,22 @@ export const ROOST = { x: -34, z: -21, y: 1.15, r: .3, tall: 3.1, limbs: [[.4, 2
 export const LAMPS = [{ grove: 'near', x: NEAR.x - 4.5, z: NEAR.z + 3.6 }, { grove: 'west', x: WEST.x, z: WEST.z }, { grove: 'east', x: EAST.x, z: EAST.z }].map(l => ({ ...l, tall: 6.4, r: .55 }));
 // Light carries on through an eye to whatever is behind it
 export const BEHIND = { near: { ...m2, mirror: 'm2' }, west: { ...LAMPS[1], y: WEST.y }, east: { ...LAMPS[2], y: EAST.y } };
-// A tower whose walls ERIS can only climb with grips. Its two tiers rise 5.6 and 10.4 metres, with a sky glass on top.
+// A tower with smooth walls and no edge to hold. Its two tiers rise 5.6 and 10.4 metres, with a sky glass on top. The way up is a row of jumps, see ROUTE.
 export const TOWER = { x: -19, z: 28, y: 1, r: 4.6, yaw: 1.9, tiers: [[0, 0, 6.4, 5.6], [0, -1.4, 3.4, 10.4]] };
+// The jumps, in order: once around the lower tier, and then over the terrace on top of it to the roof. Whoever falls from the upper half lands on the terrace.
+// x, z: in the tower's own space, where +z is the front that looks at the base. top: above its foot. down: how thick a ledge is; without it, a column that stands on what is below it. from: what that is
+// slide: a ledge that draws back into the wall and comes out again. That is the way it comes out, and `lag` is how far into its round it starts.
+export const ROUTE = [
+  { x: -2.1, z: 3.8, hx: .8, hz: .6, top: .9 }, { x: .9, z: 3.8, hx: .7, hz: .6, top: 1.75 }, { x: 4.2, z: 3.9, hx: .65, hz: .65, top: 2.6 },
+  { x: 3.8, z: .7, hx: .6, hz: .7, top: 3.3, down: .45 }, { x: 3.9, z: -3.3, hx: .7, hz: .8, top: 3.3 }, { x: .6, z: -3.85, hx: .7, hz: .65, top: 4, down: .45 }, { x: -3.45, z: -3.875, hx: .75, hz: .625, top: 4.2 }, { x: -3.85, z: -.6, hx: .65, hz: .7, top: 4.7, down: .45 },
+  { x: -2.35, z: 2.3, hx: .55, hz: .55, top: 7.4, from: 5.6 }, { x: 0, z: .85, hx: .7, hz: .55, top: 8.2, down: .4, slide: [0, 1], lag: 0 }, { x: 2.6, z: 1.9, hx: .5, hz: .5, top: 8.9, from: 5.6 }, { x: 2.25, z: -.9, hx: .55, hz: .7, top: 9.5, down: .4, slide: [1, 0], lag: 2.95 },
+];
+// A sliding ledge's round in seconds: out (it trembles for the last `warn` of that), on its way in, gone, and on its way out. Returns { k: how far out it is, 0 to 1, warn }
+export const SLIDE = { out: 3.4, warn: .7, move: .6, gone: 1.3 }, ROUND = SLIDE.out + SLIDE.gone + SLIDE.move * 2;
+export function slideAt(t) {
+  const { out, warn, move, gone } = SLIDE; t %= ROUND; if (t < out) return { k: 1, warn: t > out - warn }; t -= out;
+  return { k: t < move ? 1 - smooth(0, move, t) : t < move + gone ? 0 : smooth(0, move, t - move - gone), warn: false };
+}
 export const NICHE = { x: 41, z: 12, y: 2.2, yaw: -1.86 };                // a stone niche whose door listens for the sound emitter
 export const SEEDS = { x: 28, z: 28, r: 2.1 };                         // a ring of seeds that sleep until something warms them
 export const HOLE = { x: -36.5, z: -1.5, y: 1.5 };                     // the glintmoles' burrow in the western grove
@@ -74,7 +88,7 @@ function block(lx, lz, w, d, top) { const [x, z] = place(lx, lz); solids.push({ 
 export const STEPS = [[-1.2, 5, .85], [2, 5.1, 1.75], [4.9, 3.4, 2.65], [5, .2, 3.55], [0, 0, TOP], [-4.7, -.4, TOP]];       // the way up, then across to the tablet
 STEPS.forEach(([x, z, h], i) => { const w = i === 4 ? 5 : 2.4; block(x, z, w, w, h); });
 const spire = (lx, lz) => { const c = Math.cos(TOWER.yaw), s = Math.sin(TOWER.yaw); return [TOWER.x + lx * c + lz * s, TOWER.z - lx * s + lz * c]; };
-for (const [lx, lz, w, top] of TOWER.tiers) { const [x, z] = spire(lx, lz); solids.push({ type: 'box', kind: 'block', grab: true, climb: true, x, z, yaw: TOWER.yaw, hx: w / 2, hz: w / 2, y0: TOWER.y - .6, y1: TOWER.y + top }); }
+for (const [lx, lz, w, top] of TOWER.tiers) { const [x, z] = spire(lx, lz); solids.push({ type: 'box', kind: 'block', sheer: true, x, z, yaw: TOWER.yaw, hx: w / 2, hz: w / 2, y0: TOWER.y - .6, y1: TOWER.y + top }); }
 const [GX, GZ] = spire(0, -2), GY = TOWER.y + TOWER.tiers.at(-1)[3]; export const SKYGLASS = { x: GX, z: GZ, y: GY };
 const cyl = (kind, p, r, y0, y1, o) => { const s = { type: 'cyl', kind, x: p.x, z: p.z, r, y0, y1, ...o }; solids.push(s); return s; };
 const [PX, PZ] = place(-4.9, -.5); export const plate = cyl('tablet', { x: PX, z: PZ }, .45, COURT.y + TOP, COURT.y + TOP + 1.3);
@@ -109,5 +123,11 @@ const folly = { type: 'box', kind: 'folly', grab: true, climb: true, x: FOLLY.x,
 export function setFolly(k) { folly.y1 = FOLLY.y + lerp(FOLLY.tall, FOLLY.low, smooth(0, 1, k)); folly.climb = k < 1; post.y0 = folly.y1 - .1; post.y1 = folly.y1 + 2.3; return folly.y1; }
 export const atLever = () => ({ x: FOLLY.x + Math.sin(FOLLY.yaw + .785) * 1.45, z: FOLLY.z + Math.cos(FOLLY.yaw + .785) * 1.45 });
 setFolly(0);
+// The jumps up the tall tower come last too, so that nothing else has moved
+const jumps = ROUTE.map(r => { const [x, z] = spire(r.x, r.z); return { type: 'box', kind: r.slide ? 'slider' : 'block', way: true, grab: true, x, z, yaw: TOWER.yaw, hx: r.hx, hz: r.hz, y0: TOWER.y + (r.down ? r.top - r.down : r.from ?? -1.2), y1: TOWER.y + r.top }; }); solids.push(...jumps);
+export const offRoute = (x, z) => jumps.every(s => Math.hypot(x - s.x, z - s.z) > Math.hypot(s.hx, s.hz) + .2);       // keeps plants off them. Like offDen, for what has been scattered already
+// The ledges that slide, each with its solid. setSlider puts one k of the way out, and below half it can't be stood on or held.
+export const SLIDERS = ROUTE.flatMap((r, i) => r.slide ? [{ ...r, solid: jumps[i] }] : []);
+export function setSlider({ x, z, hx, hz, slide: [nx, nz], solid }, k) { const back = (1 - k) * (2 * (nx ? hx : hz) + .1); [solid.x, solid.z] = spire(x - nx * back, z - nz * back); solid.off = k < .5; }
 export { solids };
 export const FOREST_LAND = { heightAt, solids, edge: EDGE, base: BASE, dome, areas: [CROWN], sea: seaOf(POOLS.forest), keep: b => { holdUp(b, POOLS.forest, heightAt); } };
