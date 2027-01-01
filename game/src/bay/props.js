@@ -94,7 +94,7 @@ const BUILD = {
 };
 // Both hands over its ears, or where they would be. wide: how far to the side those are
 function ears(wide) { return ({ g, head, P, s }) => { const mid = point(g, head || P(0, .3, .55)), near = s * wide; return { focus: mid, move() {}, work: (c, { down }) => [0, 1].map(() => ({ o: mid, up: [0, .5, 0], out: true, apart: near + (down ? 0 : .13), gap: 0, curl: [.25, .3, .2], pace: 16 })) }; }; }
-// One hand holds a little shade over its eyes by a stick at the side, so that the hand and ERIS's face stay out of the way. The lower it is, the darker it gets. The other hand rests on the animal. low: how far over its head the shade is at the lowest
+// One hand holds a little shade over its eyes by a stick at the side, so that the hand and ERIS's face stay out of the way. The lower it is, the darker it gets. The other hand hangs at ERIS's side. low: how far over its head the shade is at the lowest
 function shaded(low) { return ({ g, head, P }) => { const o = point(g, head || P(0, .5, .8)); return { focus: o, move() {}, work: (c, { p }) => c.done ? [] : [{ o, tool: true, to: [-SHADE[0], low + (1 - p) * .2 - SHADE[1], -SHADE[2]], up: [0, 1, 0], gap: 0, curl: FIST, pace: 14 }] }; }; }
 const SHADE = [.29, .03, .06];       // from the hand to the middle of the shade, as ERIS sees it
 

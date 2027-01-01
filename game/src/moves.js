@@ -202,10 +202,10 @@ export const rising = t => { const push = { hip: [0, .4, -.1], tilt: [.34, 0, 0]
 // Bent over an ecodome with its hands on its knees, by a share k
 export const leaning = k => blend(STAND, { hip: [0, .56, -.13], tilt: [.4, 0, 0], bend: [.34, 0, 0], look: [-.38, 0, 0], ear: [0, 0], hand: pair(.17, .43, .14), elbow: pair(1, .3, -.3), dir: pair(-.1, -.7, .6), back: pair(.3, .5, .8), curl: cup, foot: pair(.13, 0, 0), knee: pair(.25, 0, 1) }, k);
 // Looking after a hurt animal, with both hands at it. h: how high it is. spots: where the hands go, [right, left]. gaps: how far each of them is from it. holds: the right hand has hold of something from above
-// curls: how the fingers of each are bent. lean: metres that ERIS bends further over it. turn: how far to its left the hands are at work
-export const tending = (t, { h, spots, gaps, holds, curls, lean = 0, turn = 0 }) => {
+// one: only the right hand is at it, and the left one hangs at ERIS's side. curls: how the fingers of each are bent. lean: metres that ERIS bends further over it. turn: how far to its left the hands are at work
+export const tending = (t, { h, spots, gaps, holds, curls, one, lean = 0, turn = 0 }) => {
   const [r, l] = spots.map((s, i) => laid(s, { gap: gaps[i] + sin(t * 1.7 + i) * .004, side: i ? 1 : -1, ahead: [i ? -.3 : .3, 0, 1], curl: curls?.[i] || (holds && !i ? [.9, 1, .5] : undefined) })), p = body(h, true), { hip, tilt, bend } = p;
-  return { ...p, hip: [hip[0] + clamp(turn, -.3, .3) * .15, hip[1], hip[2] + lean * .5], tilt: [tilt[0] + lean * .9, tilt[1], tilt[2]], bend: [bend[0] + lean * .7, bend[1] + clamp(turn, -.4, .4) * .3, bend[2]], look: [lerp(-.3, .24, smooth(.15, .5, h)), sin(t * .8) * .05 + clamp(turn, -.4, .4) * .8, sin(t * .6) * .04], ear: [0, .1], ...arms(r, l) };
+  return { ...p, hip: [hip[0] + clamp(turn, -.3, .3) * .15, hip[1], hip[2] + lean * .5], tilt: [tilt[0] + lean * .9, tilt[1], tilt[2]], bend: [bend[0] + lean * .7, bend[1] + clamp(turn, -.4, .4) * .3, bend[2]], look: [lerp(-.3, .24, smooth(.15, .5, h)), sin(t * .8) * .05 + clamp(turn, -.4, .4) * .8, sin(t * .6) * .04], ear: [0, .1], ...arms(r, one ? hung(1) : l) };
 };
 // An animal lying across both arms. c: how it lies, from cradle() in touch.js
 export const carrying = c => { const z = clamp(.15 + min(c.deep, .22) - PALM, .19, .31), y = .85 - clamp(c.tall - .22, 0, .3) * .5; return { ...HELD, hand: [[-c.wide - .03, y + c.up[0], z], [c.wide + .03, y + c.up[1], z]], dir: pair(-.5, 0, .85), back: pair(0, -cos(c.lean), -sin(c.lean)), curl: [[.1, .12, .1], [.1, .12, .1]], bend: [-.05, 0, 0], look: [.16, 0, 0] }; };

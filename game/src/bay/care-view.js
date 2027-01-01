@@ -238,7 +238,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
     // ERIS's place and pose while it is at it
     pose(t) {
       if (walk < 1 || !a?.grip) return; const { hands: H } = hands, far = clamp(Math.max(H[0].at[2], H[1].at[2]) - .36, 0, .16);
-      return tending(t, { h: low, spots: H, gaps: [0, 0], curls: H.map(h => h.curl), lean: far - up - recoil[0] * .05, turn: view_ });
+      return tending(t, { h: low, spots: H, gaps: [0, 0], curls: H.map(h => h.curl), one: a.trouble.tool === 'shade', lean: far - up - recoil[0] * .05, turn: view_ });
     },
   };
 }
