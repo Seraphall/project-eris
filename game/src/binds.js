@@ -10,7 +10,7 @@ export const ACTIONS = {
   closer: { name: 'Zoom in', keys: ['Equal', 'NumpadAdd'], pad: 7 }, further: { name: 'Zoom out', keys: ['Minus', 'NumpadSubtract'], pad: 6 },
   menu: { name: 'ERIS\'s menu', keys: ['KeyC'], pad: 9 }, log: { name: 'Collection log', keys: ['KeyL'], pad: 8 }, close: { name: 'Close a message', keys: [], pad: 1, fixed: 'Escape' },
   mute: { name: 'Sound on or off', keys: ['KeyM'], pad: null }, full: { name: 'Fullscreen', keys: ['KeyG'], pad: null }, eyes: { name: 'Through ERIS\'s eyes', keys: ['KeyV'], pad: 11, spare: true },
-  mouse: { name: 'Lock or free the mouse', keys: ['KeyX', 'Mouse2'], spare: true },
+  mouse: { name: 'Lock or free the mouse', keys: ['KeyX', 'Mouse2'], spare: true }, target: { name: 'Keep what the circle is on as the target', keys: [], pad: 10, spare: true },
 };
 export const SLOTS = 2, FEEL = { speed: 1, invert: false, swap: false };       // speed: how fast looking around goes. invert: up and down. swap: the sticks
 const KEY = 'eris.controls', TAKEN = /^(Escape|Tab|Control|Alt|Meta|OS|ContextMenu|F\d|Lang|Convert|NonConvert|Unidentified|Audio|Media|Volume|Browser|Power|Sleep|WakeUp|PrintScreen)|^$/;       // these belong to the browser, the system or the menus

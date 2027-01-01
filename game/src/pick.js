@@ -15,19 +15,14 @@ export function makePicker() {
   };
 }
 
-// The ring in the middle of the screen, for a controller. What the player moves it onto becomes the target. It only changes a target while the stick is turning the view:
-// the camera also moves by itself when ERIS walks, and a target would be lost on the way to it.
-const DWELL = .08, MOVED = .25;       // DWELL: seconds on something before it counts, so that sweeping past doesn't. MOVED: how long after letting go of the stick it still counts as turning
+// The ring in the middle of the screen, for a controller. What it is on is the soft target, for as long as it stays there.
+const DWELL = .08, STAY = .2;       // DWELL: seconds on something before it counts, so that sweeping past doesn't. STAY: how long it still counts after slipping off, so that it doesn't flicker
 
 export function makeRing() {
-  let on = null, next = null, since = 0, moved = -99;       // on: what it is on and has dealt with already
-  return {
-    // t: what is under the ring, or null. now: the target. turning: the stick is moving the view. Returns a new target, or null to leave it as it is.
-    over(t, now, turning, clock) {
-      if (turning) moved = clock; if (t !== next) { next = t; since = clock; } if (!t) { on = null; return null; }
-      if (t === on || clock - since < DWELL || now && now !== t && clock - moved > MOVED) return null; on = t; return t;
-    },
-    // Something else was picked, or the target was let go of: what is under the ring now doesn't count until the ring has been off it
-    settle() { on = next; },
-  };
+  let on = null, next = null, since = 0, last = -99;
+  // t: what is under the ring, or null. Returns the soft target, or null.
+  return { over(t, clock) {
+    if (t !== next) { next = t; since = clock; } if (t && clock - since >= DWELL) on = t; if (t && t === on) last = clock;
+    if (on && (on.on === false || clock - last > STAY)) on = null; return on;
+  } };
 }

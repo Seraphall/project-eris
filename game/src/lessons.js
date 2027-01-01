@@ -27,7 +27,7 @@ export const LESSONS = [
     'The house on the compass is the base. The places that need help show up once ERIS has been near them, and fill in when they are well again. A heart is a hurt animal. For a while after asking for the way, a gem shows where to go next.',
     'Push against a ledge in a jump and ERIS holds on to it. Push again to climb up, or pull back to let go.'] },
   { id: 'scan', group: 'Getting around', title: 'Scanning', had: f => f.log, done: c => c.log.size > 0, page: kind => [
-    kind === 'touch' ? 'Tap something to target it, and press the scan button when ERIS is close.' : kind === 'pad' ? 'Look at something with {R} so that the ring is on it, or pick it with {prev} and {next}. {scan} scans it when ERIS is close.' : 'Click something to target it, and press {scan} when ERIS is close.',
+    kind === 'touch' ? 'Tap something to target it, and press the scan button when ERIS is close.' : kind === 'pad' ? 'Look at something with {R} so that the ring is on it, and {scan} scans it when ERIS is close. {target} keeps it as the target, also when the ring moves on. {prev} and {next} pick one too.' : 'Click something to target it, and press {scan} when ERIS is close.',
     'The scanner needs a clear view. When a rock or a wall is in the way, try from another side. It doesn\'t reach into deep water either, unless it is sealed.',
     'Every scan goes in the collection, behind the book button. What is still missing there says where to look.',
     `The box at the top says what to do next. ${{ touch: 'Hold it and ERIS points the way. On a phone, a tap folds it down or opens it.', keys: 'Click it or press {point}, and ERIS points the way.', pad: 'Press {point} and ERIS points the way.' }[kind]}`] },
