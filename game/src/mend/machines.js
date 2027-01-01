@@ -129,7 +129,7 @@ export const BROKEN = {
       waves.forEach((m, i) => { const u = frac(swing / PI / 3 + i / 3); m.position.y = 1.5; m.scale.set(.6 + u * 2.6, 1, .6 + u * 2.6); m.material.opacity = run * (1 - u) * .5; m.visible = run > .02; }); flakes(t, k, many); };
   },
 
-  // Driftholm: a winch that flies a kite. Missing: the spring that keeps its line tight
+  // Driftholm: a winch that flies a kite. Missing: the iris that keeps its line tight
   kitewinch(g) {
     const stone = mat('#756f8a', { rough: .9, rim: .2 }), cap = mat('#b3abbd', { rough: .9, rim: .2 }), brass = mat('#c79a5b', { rough: .45, metal: .35, rim: .3 }), pale = mat('#e8c98a', { rough: .4, metal: .35, rim: .4 }), wood = mat('#8d6a4e', { rough: .9, rim: .2 }), dark = mat('#35314a', { rough: 1, rim: 0 }), rope = mat('#e9e2cc', { rough: .95, rim: .2 });
     add(g, cyl(1.02, 1.14, .22, 10), stone, [0, .08, 0]); add(g, cyl(.9, .94, .08, 10), cap, [0, .22, 0]); const table = group(g, [0, .26, 0]); add(table, cyl(.72, .76, .09, 16), brass, [0, .04, 0]); add(table, box(1.3, .1, .8, .03), wood, [0, .13, 0]);
@@ -137,7 +137,7 @@ export const BROKEN = {
     const drum = group(table, [0, .86, 0]); add(drum, cyl(.19, .19, .84, 12), wood, [0, 0, 0], [0, 0, PI / 2]); add(drum, cyl(.05, .05, 1.36, 8), dark, [0, 0, 0], [0, 0, PI / 2]); for (const s of [-1, 1]) add(drum, cyl(.34, .34, .05, 14), brass, [s * .38, 0, 0], [0, 0, PI / 2]); const coil = group(drum); for (let i = 0; i < 9; i++) add(coil, ring(.215 + (i % 2) * .008, .035, 16), rope, [-.29 + i * .072, 0, 0], [0, PI / 2, 0]);
     around(6, a => add(drum, box(.06, .16, .05, .01), pale, [.415, Math.cos(a) * .2, Math.sin(a) * .2], [a, 0, 0]));
     const crank = group(drum, [-.7, 0, 0]); bar(crank, [0, 0, 0], [0, .36, 0], .06, brass); bar(crank, [0, .34, 0], [-.24, .34, 0], .07, pale);
-    add(table, box(.05, .62, .5, .02), dark, [.66, .5, 0]); add(table, cyl(.05, .05, .13, 8), pale, [.72, .72, 0], [0, 0, PI / 2]); const part = group(table, [.75, .72, 0]); { const pts = [...Array(70)].map((_, i) => { const u = i / 69, a = u * TAU * 4; return V(0, Math.cos(a) * (.04 + u * .24), Math.sin(a) * (.04 + u * .24)); }); add(part, new T.TubeGeometry(new T.CatmullRomCurve3(pts), 110, .02, 5), mat('#d79a4a', { rough: .35, metal: .4, rim: .6 })); }
+    add(table, box(.05, .62, .5, .02), dark, [.66, .5, 0]); add(table, cyl(.05, .05, .13, 8), pale, [.72, .72, 0], [0, 0, PI / 2]); const part = group(table, [.75, .72, 0]); { const glass = mat('#cfe4ff', { glow: 1 }); add(part, ring(.24, .036, 12), glass, [0, 0, 0], [0, PI / 2, 0]); add(part, new T.IcosahedronGeometry(.08, 0), glass); around(3, a => add(part, box(.02, .17, .02, .004), pale, [0, Math.cos(a) * .15, Math.sin(a) * .15], [a, 0, 0])); }
     bar(table, [0, .16, -.34], [0, 1.18, -.62], .07, brass); add(table, ring(.09, .025, 12), pale, [0, 1.26, -.65]);      // the eye that the line runs through
     // The kite
     const kite = group(g), cloth = c => mat(c, { rough: .75, rim: .4, glow: .1, double: true }), tri = (a, b, c, m) => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute([...a, ...b, ...c], 3)); q.computeVertexNormals(); return add(kite, q, m); };

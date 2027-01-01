@@ -1,15 +1,15 @@
 // The line under the goal that follows the tool a world has the parts for: which part can be had right now, and where. No rendering.
 import { CROPS, HELPERS, ITEMS, UPGRADES } from './rules.js';
 
-const OWN = { meadow: 'grips', coast: 'emitter', ice: 'heat', sky: 'glider', city: 'dive' };
-// The tool to follow here, or '' . The light scanner has its parts on two worlds.
-export function toolFor(here, kit) { const own = OWN[here]; if (own && !kit.has(own)) return own; return ['meadow', 'forest'].includes(here) && !kit.has('light') ? 'light' : ''; }
+const OWN = { meadow: 'grips', forest: 'light', coast: 'emitter', ice: 'heat', sky: 'glider', city: 'dive' };
+// The tool to follow here, or ''. Every world has all the parts of its own.
+export function toolFor(here, kit) { const own = OWN[here]; return own && !kit.has(own) ? own : ''; }
 
 // where: { grow(crop): places, or null while it can't be grown here. friend(id): places, picked(item): places of plants that give it, loose(item): places of parts that can be taken, pod() }
 // Returns { tool, text, places() } or null. Nothing shows until ERIS holds one of the parts, so that a tool isn't given away.
 export function nextPart(here, kit, station, where) {
   const tool = toolFor(here, kit); if (!tool) return null; const { needs, name } = UPGRADES[tool], short = Object.keys(needs).filter(k => kit.bag[k] < needs[k]), line = (k, places) => ({ tool, text: `${name}: ${ITEMS[k].name.toLowerCase()}, ${kit.bag[k]} of ${needs[k]}`, places: () => places });
-  if (short.length === Object.keys(needs).length && !short.some(k => kit.bag[k] > 0 && k !== 'spores')) return null;
+  if (short.length === Object.keys(needs).length && !short.some(k => kit.bag[k] > 0)) return null;
   if (!short.length) return { tool, text: `${name}: everything is here. Make it at the workbench on the ship.`, places: where.pod };
   const found = [];       // [how good it is to do now, the part, where]
   for (const k of short) {

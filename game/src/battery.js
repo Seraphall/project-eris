@@ -8,7 +8,7 @@ export const CELL = 25, FIRST = 4;                       // one bar on the scree
 export const CELLS = [
   { spring: 1, resin: 2, fibre: 2 },
   { lodestone: 1, silk: 2, cane: 2 },
-  { spring: 2, wax: 3, lace: 2 },
+  { iris: 1, wax: 3, lace: 2 },       // the last of the three dawn irises
   { lodestone: 2, rubber: 3, lacquer: 2 },
 ];
 // Only the speed at which ERIS meets the ground counts, in metres a second. Low gravity or an open glider makes for a soft landing from any height.

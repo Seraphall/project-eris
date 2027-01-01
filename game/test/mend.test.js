@@ -19,7 +19,7 @@ import { CITY_LAND, seaAt } from '../src/city/level.js';
 import { FILL, MAP, makeTrail } from '../src/ice/trail.js';
 
 const LANDS = { meadow: VALLEY, forest: FOREST_LAND, coast: COAST_LAND, ice: ICE_LAND, sky: SKY_LAND, city: CITY_LAND }, far = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
-const FROM = { gasket: 'city', coil: 'ice', tongue: 'coast', lodestone: 'sky', spring: 'meadow' };       // the world each part comes from
+const FROM = { gasket: 'city', coil: 'ice', tongue: 'coast', lodestone: 'sky', spring: 'meadow', iris: 'forest' };       // the world each part comes from
 
 test('every machine stands on level ground, dry, with nothing in it and nothing crowding it', () => {
   for (const id of PLANET_IDS) {
@@ -44,8 +44,8 @@ test('each part comes from another world, and every machine has its words and it
   }
 });
 test('a part that a tool still needs can not go into a machine', () => {
-  const kit = makeKit({ bag: { gasket: 1, spring: 3 } }); assert.equal(kit.spare('gasket'), 0); assert.equal(kit.spare('spring'), 0); kit.gain('gasket', 1); assert.equal(kit.spare('gasket'), 1); kit.gain('spring', 1); assert.equal(kit.spare('spring'), 1);
-  const made = makeKit({ upgrades: ['dive', 'grips'], bag: { gasket: 1, spring: 2 } }); assert.equal(made.spare('gasket'), 1); assert.equal(made.spare('spring'), 1, 'the light scanner takes one');
+  const kit = makeKit({ bag: { gasket: 1, spring: 2 } }); assert.equal(kit.spare('gasket'), 0); assert.equal(kit.spare('spring'), 0); kit.gain('gasket', 1); assert.equal(kit.spare('gasket'), 1); kit.gain('spring', 1); assert.equal(kit.spare('spring'), 1);
+  const made = makeKit({ upgrades: ['dive', 'grips'], bag: { gasket: 1, spring: 2 } }); assert.equal(made.spare('gasket'), 1); assert.equal(made.spare('spring'), 2, 'only the grips take any');
 });
 test('three of each part are enough for the tool and the machine, with one left over', () => {
   for (const id of PLANET_IDS) { const { part } = MENDS[id]; if (part === 'spring') continue; const tool = Object.values(UPGRADES).reduce((n, u) => n + (u.needs[part] || 0), 0), used = PLANET_IDS.filter(p => MENDS[p].part === part).length; assert.equal(3 - tool - used, 1, part); }

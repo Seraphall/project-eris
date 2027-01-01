@@ -16,6 +16,7 @@ import { COVES } from '../src/coast/level.js';
 import { VALLEYS } from '../src/ice/level.js';
 import { SLUICES } from '../src/city/tide.js';
 import { LOOSE } from '../src/sky/level.js';
+import { EYES } from '../src/night/level.js';
 
 globalThis.matchMedia ??= () => ({ matches: false });
 const every = globalThis.setInterval; globalThis.setInterval = (...a) => every(...a).unref();
@@ -32,7 +33,7 @@ test('a fixture takes one spare part, once, and never one that a tool still need
 });
 // 100% must never become impossible: a part that can only be found a few times has to be enough for everything it goes into, whatever the player spends it on first
 test('there are enough ancient parts for every tool, machine and fixture', () => {
-  const found = { tongue: Object.keys(COVES).length, coil: Object.keys(VALLEYS).length, gasket: SLUICES.length, spring: PONDS.length, lodestone: LOOSE.length }, more = new Set(Object.values(HELPERS).map(h => h.gives)), sum = (list, part) => list.reduce((n, needs) => n + (needs[part] || 0), 0);
+  const found = { tongue: Object.keys(COVES).length, coil: Object.keys(VALLEYS).length, gasket: SLUICES.length, spring: PONDS.length, lodestone: LOOSE.length, iris: Object.keys(EYES).length }, more = new Set(Object.values(HELPERS).map(h => h.gives)), sum = (list, part) => list.reduce((n, needs) => n + (needs[part] || 0), 0);
   for (const part in found) {
     const once = sum(Object.values(UPGRADES).map(u => u.needs), part) + [...Object.values(MENDS), ...Object.values(FIXTURES)].filter(m => m.part === part).length, other = sum(PARTNERS.map(needsOf), part) + sum(CELLS, part);
     assert.ok(more.has(part) || once + other <= found[part], `${part}: ${once + other} needed, ${found[part]} to be found`);
@@ -57,7 +58,7 @@ test('the planter grows every plant there is, each in the climate it likes at ho
 test('every partner has its own piece of gear, made of things that can be found', () => {
   assert.deepEqual([...PARTNERS].sort(), Object.keys(SKILL).sort()); assert.equal(new Set(PARTNERS.map(titleOf)).size, 24);
   for (const [planet, h] of Object.entries(HOMES)) for (const id of h.of) { assert.ok(PLANETS.find(p => p.id === planet).entries.some(e => e.id === id), id); assert.ok(HELPERS[id] && GEAR[SKILL[id]]); for (const k in needsOf(id)) assert.ok(ITEMS[k], k); }
-  const kit = makeKit({ bag: { spring: 9, lodestone: 9, fibre: 9, spores: 9, cane: 9, wax: 9, silk: 9, rubber: 9 }, upgrades: ALL, even: true }); assert.ok(makeGear(kit, 'dewback')); assert.ok(!makeGear(kit, 'dewback')); assert.ok(!makeGear(kit, 'heron')); assert.equal(kit.bag.spring, 8); assert.equal(kit.bag.fibre, 7);
+  const kit = makeKit({ bag: { spring: 9, lodestone: 9, fibre: 9, powder: 9, cane: 9, wax: 9, silk: 9, rubber: 9 }, upgrades: ALL, even: true }); assert.ok(makeGear(kit, 'dewback')); assert.ok(!makeGear(kit, 'dewback')); assert.ok(!makeGear(kit, 'heron')); assert.equal(kit.bag.spring, 8); assert.equal(kit.bag.fibre, 7);
   assert.deepEqual(makeKit(kit.save()).save().gear, ['dewback']); assert.deepEqual(makeKit({ gear: ['nope', 'pipfox'] }).save().gear, ['pipfox']);
 });
 test('gear never uses up what a tool still needs, and shows only for animals befriended', () => {

@@ -10,8 +10,8 @@ import { ANSWER, GROW, HOLLOW, KEEPER, KEPT, STONES, SYMBOLS, TURNERS, door, ins
 const DT = 1 / 60, PONDS = ['east', 'west', 'south'], spot = p => { enter(VALLEY); return makeBody(p.x, p.z); };
 function walk(b, points, jump) { let far = 9; for (const p of points) for (let t = 0; t < 9; t += DT) { const dx = p.x - b.x, dz = p.z - b.z; far = Math.hypot(dx, dz); if (far < .15) break; const v = Math.min(4, far * 6); stepBody(b, { x: dx / far * v, z: dz / far * v, jump: jump && b.grounded, hold: true }, DT); } return far; }
 
-test('the light scanner needs the lens from Gloamwold', () => {
-  const kit = makeKit({ bag: { spring: 1, resin: 2, spores: 4 } }); assert.ok(!kit.craft('light')); kit.gain('lens', 1); assert.ok(kit.craft('light')); assert.equal(kit.bag.lens, 0); assert.ok(UPGRADES.light.needs.lens);
+test('the light scanner needs the lens from the tall tower', () => {
+  const kit = makeKit({ bag: { powder: 4, gum: 2, iris: 1 } }); assert.ok(!kit.craft('light')); kit.gain('lens', 1); assert.ok(kit.craft('light')); assert.equal(kit.bag.lens, 0); assert.ok(UPGRADES.light.needs.lens);
 });
 test('each stone names a different place in the row, and the door opens only on the right symbols', () => {
   assert.deepEqual(STONES.map(s => s.n), [1, 2, 3]); assert.deepEqual(ANSWER.map(i => SYMBOLS[i]), STONES.map(s => s.symbol)); const h = makeHollow(null, PONDS); assert.ok(!h.open); let opened = 0;

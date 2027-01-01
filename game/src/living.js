@@ -4,6 +4,8 @@ import ERIS from './eris.js';
 import { PONDS, smooth } from './level.js';
 
 const { mat, cyl } = ERIS;
+// Plants that only lose a part of their model when they are picked, and keep the rest as it was: the first part that comes off, counted as in PLANTS
+export const SHEDS = { hushcap: 2 };                                                      // the white spots, which are its spores
 export const feet = { value: new T.Vector3() };                                          // where ERIS stands
 export const reach = { value: PONDS.map(p => new T.Vector3(p.x, p.z, 0)) };                     // how far each pond's water has spread: x, z, radius
 const beds = { value: PONDS.map(p => new T.Vector4(p.x, p.z, p.r, 0)) };                 // x, z, radius, how full

@@ -2,7 +2,7 @@
 import * as T from 'three';
 import ERIS from '../eris.js';
 import { hash, random, smooth } from '../level.js';
-import { bake, merge } from '../living.js';
+import { SHEDS, bake, merge } from '../living.js';
 
 const { mat, add, group, cyl, box } = ERIS, PI = Math.PI, STEPS = 40;
 const tuft = (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3, 4].flatMap(i => { const a = i * 1.7, c = Math.cos(a), s = Math.sin(a), w = .022, h = .24 + (i % 3) * .1, o = i ? .05 : 0, x = c * o, z = s * o; return [x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * h * .45, h, z + s * h * .45]; }), 3)); g.computeVertexNormals(); return g; })();
@@ -27,7 +27,7 @@ export function buildPlots(scene, { plots, wide, soil, grass, mix }, { height, g
     const matrix = (s, k) => M.compose(V.set(...s.p), Q.setFromEuler(E.set(0, s.turn, 0)), S.setScalar(Math.max(.0001, k * s.size)));
     let drawn = -9; const all = [crops, extra, blades], life = (s, k) => k < 0 ? 0 : s.from ? smooth(s.from, Math.min(1, s.from + .32), k) : .32 + .68 * smooth(0, .8, k);
     const show = k => { const step = k < 0 ? -1 : Math.round(k * STEPS); if (step === drawn) return; drawn = step; k = step < 0 ? -1 : step / STEPS; const green = Math.max(0, k); earth.color.lerpColors(pale, lush, smooth(.05, .95, green)); turf.color.copy(earth.color); for (const { made, seeds } of all) for (const m of made) { m.visible = k >= 0; if (!m.visible) continue; seeds.forEach((s, i) => m.setMatrixAt(i, matrix(s, life(s, k)))); m.instanceMatrix.needsUpdate = true; } };
-    const targets = crops.seeds.map((s, i) => { const t = { id: crop, x: s.p[0], y: s.p[1] + (['threadgrass', 'nightbell', 'whisperreed', 'tetherbloom', 'skyplum'].includes(crop) ? .6 : crop === 'lanternkelp' ? .9 : .28) * s.size, z: s.p[2], size: s.size, on: false, pick: full => { crops.made.forEach((m, j) => { if (j && !full) { m.setMatrixAt(i, M.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; } else m.setMatrixAt(i, matrix(s, 1)); m.instanceMatrix.needsUpdate = true; }); } }; found.push(t); return t; });
+    const targets = crops.seeds.map((s, i) => { const t = { id: crop, x: s.p[0], y: s.p[1] + (['threadgrass', 'nightbell', 'whisperreed', 'tetherbloom', 'skyplum'].includes(crop) ? .6 : crop === 'lanternkelp' ? .9 : .28) * s.size, z: s.p[2], size: s.size, on: false, pick: full => { crops.made.forEach((m, j) => { if (!full && j >= (SHEDS[crop] || 1)) { m.setMatrixAt(i, M.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; } else m.setMatrixAt(i, matrix(s, 1)); m.instanceMatrix.needsUpdate = true; }); } }; found.push(t); return t; });
     return { x: px, z: pz, y: height(px, pz), crop, show(k) { show(k); for (const t of targets) t.on = k >= 1; } };
   });
   return { list, found, update(k) { list.forEach((p, i) => p.show(k[i])); } };
