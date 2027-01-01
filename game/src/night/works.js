@@ -164,8 +164,8 @@ export function buildWorks(scene, light, flock) {
     found, mirrors, slid: [], lever, foot, branch, resting, lid: 0, pod, lens: true, door: false, awake: false,       // door: has the listening door opened? awake: have the sleeping seeds been warmed?
     update(dt, clock, deployed, view) {
       this.slid.length = 0; for (const q of sliders) {       // slid: where a ledge has just begun to move
-        q.t += dt; const { k, warn } = slideAt(q.t), { solid } = q.s, shake = warn ? Math.sin(clock * 55) * .012 : 0; if (k !== q.k && (q.k === 0 || q.k === 1)) this.slid.push(solid); q.k = k;
-        setSlider(q.s, k); q.g.position.set(solid.x + shake, solid.y1, solid.z + shake); q.g.visible = k > 0; q.lit.emissiveIntensity = warn ? .5 + .6 * Math.sin(clock * 22) ** 2 : .2 + k * .9;
+        q.t += dt; const { k, dark } = slideAt(q.t), { solid } = q.s; if (k !== q.k && (q.k === 0 || q.k === 1)) this.slid.push(solid); q.k = k;
+        setSlider(q.s, k); q.g.position.set(solid.x, solid.y1, solid.z); q.g.visible = k > 0; q.lit.emissiveIntensity = dark ? 0 : .2 + k * .9; q.lit.color.set(dark ? '#2a2440' : '#b9a2ff');
       }
       lens.visible = this.lens; niche.update(dt, clock, this.door); sleepers.update(dt, clock, this.awake); stand.on = this.door; px.value = view.h * (view.pixels || 1); lit.value.set(light.lit.near, light.lit.west, light.lit.east); for (const p of pools) { p.c.material.uniforms.k.value = light.lit[p.grove]; p.c.visible = light.lit[p.grove] > .01; }
       for (const g of GROVES) { const k = light.lit[g.id], flick = k > .02 && k < .98 ? .75 + .25 * Math.sin(clock * 43) * Math.sin(clock * 17) : 1; heads[g.id].emissiveIntensity = k * 1.5 * flick; heads[g.id].color.lerpColors(cold, hot, k); }

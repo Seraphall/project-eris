@@ -48,11 +48,11 @@ export const ROUTE = [
   { x: 3.8, z: .7, hx: .6, hz: .7, top: 3.3, down: .45 }, { x: 3.9, z: -3.3, hx: .7, hz: .8, top: 3.3 }, { x: .6, z: -3.85, hx: .7, hz: .65, top: 4, down: .45 }, { x: -3.45, z: -3.875, hx: .75, hz: .625, top: 4.2 }, { x: -3.85, z: -.6, hx: .65, hz: .7, top: 4.7, down: .45 },
   { x: -2.35, z: 2.3, hx: .55, hz: .55, top: 7.4, from: 5.6 }, { x: 0, z: .85, hx: .7, hz: .55, top: 8.2, down: .4, slide: [0, 1], lag: 0 }, { x: 2.6, z: 1.9, hx: .5, hz: .5, top: 8.9, from: 5.6 }, { x: 2.25, z: -.9, hx: .55, hz: .7, top: 9.5, down: .4, slide: [1, 0], lag: 2.95 },
 ];
-// A sliding ledge's round in seconds: out (it trembles for the last `warn` of that), on its way in, gone, and on its way out. Returns { k: how far out it is, 0 to 1, warn }
-export const SLIDE = { out: 3.4, warn: .7, move: .6, gone: 1.3 }, ROUND = SLIDE.out + SLIDE.gone + SLIDE.move * 2;
+// A sliding ledge's round in seconds: out (its light blinks three times in the last `warn` of that), on its way in, gone, and on its way out. Returns { k: how far out it is, 0 to 1, dark: is its light off in a blink? }
+export const SLIDE = { out: 3.4, warn: 1, move: .6, gone: 1.3 }, ROUND = SLIDE.out + SLIDE.gone + SLIDE.move * 2;
 export function slideAt(t) {
-  const { out, warn, move, gone } = SLIDE; t %= ROUND; if (t < out) return { k: 1, warn: t > out - warn }; t -= out;
-  return { k: t < move ? 1 - smooth(0, move, t) : t < move + gone ? 0 : smooth(0, move, t - move - gone), warn: false };
+  const { out, warn, move, gone } = SLIDE; t %= ROUND; if (t < out) return { k: 1, dark: t > out - warn && (t - out + warn) / warn * 3 % 1 < .5 }; t -= out;
+  return { k: t < move ? 1 - smooth(0, move, t) : t < move + gone ? 0 : smooth(0, move, t - move - gone), dark: false };
 }
 export const NICHE = { x: 41, z: 12, y: 2.2, yaw: -1.86 };                // a stone niche whose door listens for the sound emitter
 export const SEEDS = { x: 28, z: 28, r: 2.1 };                         // a ring of seeds that sleep until something warms them
