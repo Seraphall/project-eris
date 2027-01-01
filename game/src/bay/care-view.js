@@ -37,6 +37,7 @@ const BIGS = {
 };
 // Where the loops of cable hang on an antler, from the top down, as seen from the head
 const LOOPS = [[.15, .62, -.18], [.2, .47, -.17], [.19, .32, -.12], [.1, .18, -.06]], TURN = { dazzle: -1.25, tear: 1.4, hushowl: 0, foamgull: -1.1, hum: -.35 }, NEARER = { cut: .13, dazzle: .24, hum: .12, tear: .1, leg: .1, fall: .1 }, UPRIGHT = { dazzle: .2, hushowl: .2, cable: .28, weed: .16, cut: .2, singe: .14, hum: .1, cold: .14, dry: .06 }, SIDE = 1.2;       // how far from side on an animal lies, if it isn't the usual, how much nearer to the camera one lies on the table because ERIS needs the room, how far ERIS straightens up at least because of something thin, such as antlers, and how far round the big ones are turned from facing the camera, if they have no `turn` of their own
+const START = [-.34, .1, .34];       // where ERIS's hand starts to reach out: to its right, over the top of the animal, and ahead. Further in or further back, the arm folds up so far that it goes through the shoulder
 const LEAN = [.1, .14, .1], OVER = [0, .85, -.5], RUB = ['dry', 'silt'], WALK = 2.3;       // how a flat hand is curled, from above and from ERIS's side, what is rubbed away and not pulled off, and metres a second on the way to the animal
 const TILT = [[0, .24], [-.2, 0], [.2, 0]];       // how the animal leans while it is too light on that side, in the order of `stones` in props.js: [forward, sideways]
 
@@ -138,7 +139,7 @@ export function makeCareView(scene, { eris, body, shut, wet, table }) {
       if (held[1].tool === undefined && held[0].tool) { goals[0] = goals[flip ? 1 : 0]; }
     } else if (held.length === 1) { const [q] = held, p = seen(q.o.getWorldPosition(V)), i = one(p, q.tool), add = q.to || [0, 0, 0]; goals[i] = { at: within(p.map((v, k) => v + add[k]), i, true), up: q.up, gap: q.gap + (tool && q.tool ? THICK[a.trouble.tool] : 0) + (sore ? .1 : 0), curl: q.curl, pace: sore ? 17 : q.pace }; }
     else if (c.kind === 'stroke' && spots[sel] && !care.gone[sel]) { const p = seen(V.copy(spots[sel].p)), i = one(p, !!tool); goals[i] = { at: within(p, i, true), up: OVER, gap: sore ? .14 : .075, pace: 9 }; }
-    else if (c.kind === 'creep') { const s = goals[0], k = smooth(0, 1, c.share), at = s.at.map((v, n) => lerp([-.24, a.grip.top + .06, .2][n], v, k)); goals[0] = { at: sore ? at.map((v, n) => v + [0, .05, -.06][n]) : at, up: OVER, gap: .01, pace: sore ? 14 : 8, curl: [.12, .2, .12] }; }
+    else if (c.kind === 'creep') { const s = goals[0], k = smooth(0, 1, c.share), at = s.at.map((v, n) => lerp([START[0], a.grip.top + START[1], START[2]][n], v, k)); goals[0] = { at: sore ? at.map((v, n) => v + [-.04, .05, -.03][n]) : at, up: OVER, gap: .01, pace: sore ? 14 : 8, curl: [.12, .2, .12] }; }
     else if (c.kind === 'place') { goals[0].gap = Math.max(goals[0].gap, .05); goals[0].pace = 9; }
     hands.step(dt, goals.map(g => ({ ...g, up: unit(g.up) }))); const [r, l] = hands.hands; low += (Math.max((r.at[1] + l.at[1]) / 2, a.trouble.bay ? a.grip.high - .05 : 0) - low) * (1 - Math.exp(-dt * 5)); const w = job || held.length || c.kind === 'stroke' ? (held.length === 2 ? (r.at[0] + l.at[0]) / 2 : hands.hands[side_ < 0 ? 0 : 1].at[0]) : 0; view_ += (w - view_) * (1 - Math.exp(-dt * 5));
   }

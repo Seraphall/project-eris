@@ -34,7 +34,7 @@ export function placeOn(a, spot, space, at = new T.Vector3(), up = new T.Vector3
   const on = spot.head ? a.g.getObjectByName('head') : a.g; on.updateWorldMatrix(true, false); space.worldToLocal(on.localToWorld(at.copy(spot.at))); up.copy(spot.up).transformDirection(on.matrixWorld); return { at, up: up.transformDirection(space.matrixWorld.clone().invert()) };
 }
 
-// How an animal lies across ERIS's arms, with its nose to ERIS's left. g: the animal, in the size it is carried in, turned the way it is carried, and with nothing around it moved or turned.
+// How an animal lies across ERIS's arms. g: the animal, in the size it is carried in, turned the way it is carried, and with nothing around it moved or turned.
 // Returns { at: where its own middle goes, seen from the middle between ERIS's palms, wide: how far each hand is from that middle, up: how much higher or lower [right, left] is, deep: metres from there to ERIS, lean: how far it is tipped, with the side toward ERIS up }. A wide one is held nearer to the edge on ERIS's side, so that it stays clear of the chest
 export function cradle(g) {
   g.updateMatrixWorld(true); const space = new T.Object3D(); let b = boxIn(g, space); const half = (b.max.z - b.min.z) / 2, lean = half > ROOM + ASIDE && b.max.y - b.min.y < half * FLAT ? Math.min(Math.acos((ROOM + ASIDE) / half) + .08, .8) : 0;       // something wide and flat doesn't fit between ERIS's hands and chest, so it is tipped against ERIS
