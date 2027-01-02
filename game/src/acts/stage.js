@@ -265,7 +265,7 @@ export function makeStage(scene, { animals, targets, solids, floor, height, wet,
   }
   // A scene at one of them: at once when the animal is there already, or it goes there first, with everybody else that the scene needs
   function toSet(a, line, act, eager) {
-    if (!lasting) layDown(); const g = a.g.position, set = lasting.filter(s => s.act === act && usable(s) && dist(s, body) < NEAR && dist(s, body) > 1.5 && Math.abs(s.y - g.y) < (flies(a) ? 12 : 4) && dist(s, g) < 22 * Math.min(1.3, SPEED[a.id] || 1.3)).sort((p, q) => dist(p, g) - dist(q, g))[0]; if (!set) return null;
+    if (!lasting) layDown(); const g = a.g.position, set = lasting.filter(s => s.act === act && usable(s) && dist(s, body) < NEAR && dist(s, body) > 1.5 && Math.abs(s.y - g.y) < (flies(a) ? 16 : 4) && dist(s, g) < 22 * Math.min(1.3, SPEED[a.id] || 1.3)).sort((p, q) => dist(p, g) - dist(q, g))[0]; if (!set) return null;
     const { start } = set.print, where = { x: set.x, y: set.y, z: set.z, yaw: set.yaw, print: set.print, set }, at = i => { const p = spotOf(set, start[i].f, start[i].s); return { ...p, y: act.air ? set.y + start[i].up : floor(p.x, p.z, set.y + .4) }; };
     if (dist(at(0), g) < (act.air ? 3 : 1.2)) { const q = begin(a, line, act, where); if (q) return q; } if (!eager || outing || party) return null;
     const who = [[a, 0]]; for (const [i, m] of (act.cast || []).entries()) { const o = animals.filter(o => fits0(o, m, a) && !who.some(w => w[0] === o) && ready(o) && (act.air || !o.aloft) && dist(o.g.position, set) < BRING / 2).sort((p, q) => dist(p.g.position, set) - dist(q.g.position, set))[0]; if (o) who.push([o, i + 1]); else if (!m.opt) return null; }
