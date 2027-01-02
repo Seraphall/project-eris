@@ -11,8 +11,9 @@ import { sound } from './sound.js';
 import { ITEMS, TREATS } from './station/rules.js';
 import { placeOn, places } from './touch.js';
 import { MOMENTS } from './acts/moments.js';
+import { KINDS } from './danger/temper.js';
 
-const { mat, add, group } = ERIS, COME = 26, STAY = 7, MEET = 13, GREET = 6, VAST = { cloudwhale: 18 };                        // seconds an animal has to get here when it is called and how long it waits, and seconds before one that was offered something gives up
+const { mat, add, group } = ERIS, COME = 26, STAY = 7, MEET = 13, VAST = { cloudwhale: 18 }, CALMING = 2.5, QUIET = 1.2, LOUD = 3.2;                        // seconds an animal has to get here when it is called and how long it waits, and seconds before one that was offered something gives up. VAST: greeted from further away, once it has been called. CALMING: seconds next to a wild animal until it trusts ERIS, which takes moving slower than QUIET (m/s); faster than LOUD, and it starts over
 const PICK = {
   threadgrass: { item: 'seeds', n: 2, text: 'Collect seeds', title: 'Threadgrass seeds', note: 'Dewbacks love these. Stand near one and offer some.' },
   thirstbulb: { item: 'juice', n: 2, text: 'Collect juice', title: 'Thirstbulb juice', note: 'Mud skitters can smell it. Offer a drop to coax one over.' },
@@ -27,7 +28,7 @@ const PICK = {
   lanternkelp: { item: 'pearls', n: 2, text: 'Collect pearls', title: 'Kelp pearls', note: 'They float, and they glow. Rillotters roll them around for a while before they eat them.' },
   nightbell: { item: 'nectar', n: 2, text: 'Collect nectar', title: 'Nightbell nectar', note: 'Moonharts drink this straight from the flower. Hold some out and stand still.' },
 };
-// eats: what wins it over. fly: lands on the hand. small: ERIS bends down to it. treat: what it does once they are friends. far: how close ERIS has to be. gap: about how much room it takes in front of ERIS, in metres. Where exactly it stops comes from its own model, see touch.js. hold: seconds it stays.
+// eats: what wins it over. fly: lands on the hand. small: ERIS bends down to it. treat: what it does once they are friends. far: how close ERIS has to be to a friend, or to one that stands its ground. Other wild ones have to be much closer, see reachTo. gap: about how much room it takes in front of ERIS, in metres. Where exactly it stops comes from its own model, see touch.js. hold: seconds it stays.
 const PET = {
   dewback: { eats: 'seeds', offer: 'Offer seeds', again: 'Pet the dewback', likes: 'Likes threadgrass seeds', far: 6, gap: 1.72, hold: 2.8, won: 'It ate from ERIS\'s hand. This dewback won\'t run from ERIS any more, and it likes to be petted.' },
   skitter: { small: true, treat: 'wave', eats: 'juice', offer: 'Offer juice', again: 'Wave hello', likes: 'Likes thirstbulb juice', far: 4.5, gap: .66, hold: 2.6, won: 'It came right up for a drink. Wave to this skitter and it will wave back.' },
@@ -132,6 +133,14 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, sta
   }
   // Those that stay wild come over as well, each in its own way, and go home again. A few others of their kind only answer.
   function askFor(t) { sound.play(t.id, { horns: true, gain: gainOf(t.id) }); voice(t, { wait: 1.3 }); life.all.filter(a => a.id === t.id && a !== t.a && a.on && Math.hypot(a.x - body.x, a.z - body.z) < CALL).slice(0, 2).forEach((a, i) => voice({ id: a.id, a }, { wait: 2 + i * .6, gain: .7 })); }
+  // Trust. A wild animal doesn't come over by itself: ERIS walks up to it and stays calm beside it for a moment, or calls it with the sound emitter. Food does the same for those that eat.
+  // One that stands its ground is offered its treat from outside its circle, and a friend comes from further away.
+  const trust = new WeakMap(), closeTo = t => (MOMENTS[t.id]?.gap || 1.8) + 1.2, reachTo = (a, c) => a.friend || KINDS[a.id] ? c.far : c.fly ? 3.2 : Math.max(1.9, c.gap + .9), trusts = a => (trust.get(a) || 0) >= 1 || called?.a === a;
+  function winOver(dt, t) {
+    const a = t && (t.a && kindOf(t.a) ? t.a : MOMENTS[t.id] ? stage()?.of(t) : null), c = a && kindOf(a); if (!a || a.friend || c && !c.fly) return; const d = Math.hypot(t.x - body.x, t.z - body.z), speed = body.hush ? 0 : Math.hypot(body.vx, body.vz), was = trust.get(a) || 0;
+    if (speed > LOUD && d < 5) trust.set(a, 0); else if (speed < QUIET && d < (c ? reachTo(a, c) : closeTo(t)) + .4) trust.set(a, Math.min(1, was + dt / CALMING));
+  }
+  const shyOf = (t, r) => ({ text: 'Stay calm', at: t, r, on: () => false, likes: 'Stay calm beside it' });
   let coming = null; const met = new Set();
   function come(a) { coming = { a, sec: 1.5 }; }
   // What ERIS notes about it, the first time that it meets one of this kind. Meeting one teaches its call, too.
@@ -159,14 +168,17 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, sta
       if (p) return { text: p.text, at: t, r: 2.3, on: () => !t.bare, run() {
         t.bare = 100; t.pick(false); sound.play(p.item); bare.push(t); kit.gain(p.item, p.n); if (!told.has(p.item)) { told.add(p.item); ui.tell(p.title, p.note, { sec: 6 }); }
       } };
-      const own = t && !c && t.on !== false && MOMENTS[t.id] ? stage()?.of(t) : null, far0 = VAST[t?.id] || GREET; if (own && Math.hypot(t.x - body.x, t.z - body.z) < far0 && stage().can(own)) return { text: `Greet the ${word(t.id)}`, at: t, r: far0, tall: VAST[t.id] || 6, afloat: true, on: () => t.on !== false && stage().can(own), run() { stage().visit(own, hello); } };
+      const own = t && !c && t.on !== false && MOMENTS[t.id] ? stage()?.of(t) : null, vast = VAST[t?.id], r0 = own ? vast || closeTo(t) : 0, next = own && Math.hypot(t.x - body.x, t.z - body.z) < r0 && Math.abs(t.y - body.y) < (vast || 3.5) && stage().can(own);
+      if (next && (vast ? own.visit : trusts(own))) return { text: `Greet the ${word(t.id)}`, at: t, r: r0, tall: vast || 3.5, afloat: true, on: () => t.on !== false && stage().can(own), run() { stage().visit(own, hello, true); } };
+      const shy = next && !vast ? shyOf(t, r0) : null, reach = c ? reachTo(t.a, c) : 0; if (shy && (kit.knows(t.id) || !calls(byId[t.id]))) return shy;
       if (t && kit.has('emitter') && calls(byId[t.id]) && !t.a?.hurt && !t.a?.visit && t.on !== false && called?.a !== place(t)) {
-        const far = Math.hypot(t.x - body.x, t.z - body.z), ready = c && far <= c.far && (t.a.friend || !c.eats || bag[c.eats] > 0);       // ready: ERIS can meet it here, which comes first
+        const far = Math.hypot(t.x - body.x, t.z - body.z), ready = c && far <= reach && (!c.fly || t.a.friend || trusts(t.a)) && (t.a.friend || !c.eats || bag[c.eats] > 0);       // ready: ERIS can meet it here, which comes first
         if (!ready && !kit.knows(t.id)) return { text: `Listen to the ${word(t.id)}`, at: t, r: reachOf(t.id, LISTEN), tall: 30, on: () => t.on !== false, run() { hear(t); } };
-        if (!ready && !c || c && !t.a.busy && far > c.far) return { text: `Call the ${word(t.id)}`, at: t, r: reachOf(t.id, CALL), tall: 30, on: () => t.on !== false, run() { if (c) callOver(t.a, body); else if (t.a?.beckon) beckon(t); else { askFor(t); if (own) come(own); } } };
+        if (!ready && !c || c && !t.a.busy && far > reach) return { text: `Call the ${word(t.id)}`, at: t, r: reachOf(t.id, CALL), tall: 30, on: () => t.on !== false, run() { if (c) callOver(t.a, body); else if (t.a?.beckon) beckon(t); else { askFor(t); if (own) come(own); } } };
       }
-      if (c) return { text: t.a.friend ? c.again : c.offer, at: t, r: c.far, on: () => t.on && !t.a.busy && (t.a.friend || !c.eats || bag[c.eats] > 0), likes: !t.a.friend && c.eats && !bag[c.eats] ? c.likes : '', meet: true };
-      return null;
+      if (c && c.fly && !t.a.friend && !trusts(t.a) && t.on && Math.hypot(t.x - body.x, t.z - body.z) <= reach) return shyOf(t, reach);
+      if (c) return { text: t.a.friend ? c.again : c.offer, at: t, r: reach, on: () => t.on && !t.a.busy && (t.a.friend || !c.eats || bag[c.eats] > 0), likes: !t.a.friend && c.eats && !bag[c.eats] ? c.likes : !t.a.friend && Math.hypot(t.x - body.x, t.z - body.z) > reach ? 'Move closer' : '', meet: true };
+      return shy;
     },
     // Meeting an animal: ERIS holds out a hand, it comes over, and the two spend a moment together
     meet(thing, body) {
@@ -195,7 +207,7 @@ export function makePals({ life, eris, ui, scene, modelOf, saved, kit, body, sta
     },
     // target: what ERIS is targeting
     update(dt, camera, body, target) {
-      mark(dt, camera, target); if (coming && (coming.sec -= dt) < 0) { stage()?.visit(coming.a, hello); coming = null; } if (said && (said.sec -= dt) < 0) { ui.tell(said.title, said.text, { sec: 7 }); said = null; }
+      mark(dt, camera, target); winOver(dt, target); if (coming && (coming.sec -= dt) < 0) { stage()?.visit(coming.a, hello); coming = null; } if (said && (said.sec -= dt) < 0) { ui.tell(said.title, said.text, { sec: 7 }); said = null; }
       if (called) { const { a } = called; called.t += dt; if (!a.on || a.call !== called.spot) called = null; else { aside(body); if (a.near && !called.stay) sound.play(a.id, { at: a, treat: true }); if (a.near || called.stay) called.stay += dt; if (called.stay > STAY || !called.stay && called.t > COME) release(); } }
       // Picked plants grow back once ERIS has moved on
       for (let i = bare.length; i--;) { const t = bare[i]; if ((t.bare -= dt) < 1) { t.bare = 1; if (Math.hypot(t.x - body.x, t.z - body.z) > 9) { t.bare = 0; t.pick(true); bare.splice(i, 1); } } }

@@ -4,6 +4,9 @@
 //   f, s, up     metres ahead, to its left, and off the ground, seen from where the first actor began
 //   turn, pitch, roll, hp, hy, hr     which way it faces and leans, and its head
 //   st           what its own model understands: down, treat, hide, sleep, rest, hop ...
+// set: { parts: [[prop, f, s, up, options], ...], wall or side, mid, solid: [[f, s, r, height], ...] }: lasting things that the scene needs. They always stand there, see sets.js, and the animal goes to them.
+//   wall: how far ahead a house's wall is, or side: how far to the left (less than 0: right). mid: what stands in the middle of that wall. fix(i, options) moves part i for now, and it goes back by itself.
+//   put() is for what is small, or what the animal makes or brings along.
 // key: the part that has to be seen for the note. Scenes without one count from a quarter in to near the end.
 import { clamp, lerp, smooth } from '../level.js';
 
@@ -14,7 +17,7 @@ const LEGS = { skitter: .05, moonhart: .62, glintmole: .05, mufflox: .34, pipfox
 export const rest = p => Object.assign(p, { f: 0, s: 0, up: 0, turn: 0, pitch: 0, roll: 0, hp: 0, hy: 0, hr: 0, sx: 1, sy: 1, sz: 1, dim: 0, still: false, gone: false, st: {} }, p.mark);
 
 // tools: what the stage lends to a scene. world(f, s, up) and on(p, f, s, up) give places in the world, mouth(p, out) the tip of somebody's head.
-export function makeCue({ world, on, mouth, prop, head = on, trunk = on, ride = world, dust = () => {}, play = () => {}, wind = 0, spots = [] }) {
+export function makeCue({ world, on, mouth, prop, fix = () => {}, head = on, trunk = on, ride = world, dust = () => {}, play = () => {}, wind = 0, spots = [] }) {
   let t = 0, was = 0; const cue = (at, fn) => { if (was < at && t >= at) fn(); };
   const s = {
     wind, spots, start: 0, radius: 0, lead: {}, e: { f: 1.5, s: 0, up: .9 }, set(now, before) { t = now; was = before; }, cue, lerp, smooth, clamp, near,
@@ -35,7 +38,7 @@ export function makeCue({ world, on, mouth, prop, head = on, trunk = on, ride = 
     // Turns a body or a head toward somebody or some place { f, s }
     face(p, q, k = 1) { p.turn += near(Math.atan2(q.s - p.s, q.f - p.f) + (SIDEWAYS.includes(p.id) ? PI / 2 : 0) - p.turn) * k; }, look(p, q, k = 1) { p.hy += clamp(near(Math.atan2(q.s - p.s, q.f - p.f) - p.turn), -1.2, 1.2) * k; },
     // Things and sounds. puff and beep are for inside a cue
-    put: (name, i, place, o = {}) => prop(name, i, place, o), dust: (at, f, l = 0, n = 4, power = .8) => cue(at, () => dust(world(f, l, .04), n, power)), say: (at, p, pitch = 1, o = {}) => cue(at, () => play(p.id, { at: p, pitch, treat: false, ...o })), snd: (at, name, o = {}) => cue(at, () => play(name, o)), puff: (place, n = 3, power = .6) => dust(place, n, power), beep: (name, p) => play(name, { at: p, gain: .4 }),
+    put: (name, i, place, o = {}) => prop(name, i, place, o), fix, dust: (at, f, l = 0, n = 4, power = .8) => cue(at, () => dust(world(f, l, .04), n, power)), say: (at, p, pitch = 1, o = {}) => cue(at, () => play(p.id, { at: p, pitch, treat: false, ...o })), snd: (at, name, o = {}) => cue(at, () => play(name, o)), puff: (place, n = 3, power = .6) => dust(place, n, power), beep: (name, p) => play(name, { at: p, gain: .4 }),
     // A ring that spreads: on the ground or on water, or upright around somebody who calls
     ring(at, place, size = .5, name = 'ring', o = {}) { const k = (t - at) / (o.sec || .9); if (k > 0 && k < 1) prop(name, `${at}${name}`, place, { size: size * (.15 + .85 * k), sy: 1 - k * .7, thin: 1 - k, ...o }); },
     // Streaks of wind over the scene

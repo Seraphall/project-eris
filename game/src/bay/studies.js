@@ -68,5 +68,5 @@ export const STUDIES = {
   rooftern: ['Dives past the gutter and comes back up with a fish.', 'Sits on the warm side of a chimney.', 'Passes a fish along the whole roof before anyone eats it.'],
   gutterfrog: ['Waits at the end of a pipe for the rain to deliver.', 'Sleeps in the bend, where it is always damp.', 'They sort themselves along the street by how deep they sound.'],
   sillmarten: ['Takes two berries, drops one, and goes back.', 'Lies along a window sill with one leg hanging down.', 'Leaves a berry on the next sill along. Someone else lives there.'],
-  drifteel: ['Opens its mouth and lets the current do the rest.', 'It is hard to tell when it is not resting.', 'Two of them arrive at the same door at the same time, every time.'],
+  drifteel: ['Opens its mouth and lets the current do the rest.', 'It is hard to tell when it is not resting.', 'Two of them arrive at the same corner at the same time, every time.'],
 };

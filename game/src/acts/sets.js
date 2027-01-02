@@ -1,0 +1,39 @@
+// The lasting things that some scenes need: a doorstep, a chimney, a mushroom ring, a stone with salt on it. They stand on the planet from the start, in the same places every time,
+// and an animal that wants to use one goes there. A scene says what it needs with `set`, see cue.js. Nothing large may turn up just because an animal is about to do something.
+import { hash, random } from '../level.js';
+import { covers } from '../physics.js';
+
+const PI = Math.PI, MOST = 9, APART = 13, FLUSH = .25;       // sets for one scene, metres between two of those, and how close to its wall a place may be without being checked
+const gap = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+// From a set's own metres ahead and to the left to the world
+export const spotOf = ({ x, z, yaw }, f, s) => ({ x: x + Math.sin(yaw) * f + Math.cos(yaw) * s, z: z + Math.cos(yaw) * f - Math.sin(yaw) * s });
+
+// scenes: [{ id, line, act, print }] with a set, print from stage.js. homes: { id: [{ x, z }] }, where its animals live, tried first. clear(x, z): does the planet keep nothing else there?
+export function placeSets(scenes, { homes = {}, base, edge = 43, height, solids, targets = [], clear = () => true }) {
+  const all = [], houses = solids.filter(s => s.kind === 'house' && !s.off).sort((a, b) => hash(a.x, a.z) - hash(b.x, b.z));
+  for (const { id, line, act, print } of scenes) {
+    const { parts, wall, side, mid = 0, solid = [] } = act.set, rnd = random([...id].reduce((n, c) => n * 31 + c.charCodeAt(0) | 0, line + 7)), mine = [];
+    const spots = [...parts.map(([, f, s]) => ({ f, s, r: .1 })), ...print.spots, ...solid.map(([f, s, r]) => ({ f, s, r }))];
+    // Level, open ground for everything and everybody in the scene. host: the house that it stands against
+    const room = (x, z, yaw, host) => {
+      const y = height(x, z); if (y < -40 || base && gap(base, { x, z }) < 9 || all.some(o => gap(o, { x, z }) < 3) || mine.some(o => gap(o, { x, z }) < APART)) return null;
+      for (const q of spots) {
+        const p = spotOf({ x, z, yaw }, q.f, q.s), far = Math.hypot(q.f, q.s); if (Math.abs(height(p.x, p.z) - y) > .08 + far * .12 || !clear(p.x, p.z) || targets.some(t => t.on !== false && !t.a && Math.abs(t.y - y) < 4 && gap(t, p) < .9)) return null;
+        const atWall = host && (wall !== undefined ? q.f > wall - FLUSH : (q.s - side) * Math.sign(side) > -FLUSH); if (solids.some(s => !s.off && !(atWall && s === host) && covers(s, p.x, p.z, Math.min(.2, q.r)))) return null;
+      }
+      return { id, line, act, print, x, y, z, yaw };
+    };
+    const keep = o => { if (o) { mine.push(o); all.push(o); } return !!o; };
+    if (wall !== undefined || side !== undefined) {
+      for (const h of houses) { if (mine.length >= MOST) break; for (let k = 0, q0 = Math.floor(rnd() * 4); k < 4; k++) {
+        const q = (q0 + k) % 4, a = h.yaw + q * PI / 2, nx = Math.sin(a), nz = Math.cos(a), deep = q % 2 ? h.hx : h.hz, px = h.x + nx * deep, pz = h.z + nz * deep; let o;       // the middle of this side of the house, and the way out from it
+        if (wall !== undefined) { const yaw = Math.atan2(-nx, -nz); o = { x: px + nx * wall - Math.cos(yaw) * mid, z: pz + nz * wall + Math.sin(yaw) * mid, yaw }; }
+        else { const to = Math.sign(side), yaw = Math.atan2(nz * to, -nx * to); o = { x: px + nx * Math.abs(side) - Math.sin(yaw) * mid, z: pz + nz * Math.abs(side) - Math.cos(yaw) * mid, yaw }; }
+        if (keep(room(o.x, o.z, o.yaw, h))) break;
+      } } continue;
+    }
+    for (const home of homes[id] || []) for (let i = 0; i < 70 && mine.length < MOST; i++) { const w = rnd() * 2 * PI, r = 1.5 + rnd() * 9; if (keep(room(home.x + Math.cos(w) * r, home.z + Math.sin(w) * r, rnd() * 2 * PI))) break; }
+    for (let i = 0; i < 320 && mine.length < MOST; i++) { const w = rnd() * 2 * PI, r = Math.sqrt(rnd()) * edge; keep(room(Math.cos(w) * r, Math.sin(w) * r, rnd() * 2 * PI)); }
+  }
+  return all;
+}

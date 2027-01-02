@@ -14,7 +14,7 @@ import { ITEMS } from '../station/rules.js';
 import { BUNDLES } from './bundles.js';
 import { layOut, makeSpots } from './layout.js';
 import { makeNursed } from './nursed.js';
-import { calm } from '../nature/worlds.js';
+import { calm, uncut } from '../nature/worlds.js';
 import { BETTER } from './gear.js';
 import { finds } from './rules.js';
 import { wear as dress } from './wear.js';
@@ -88,7 +88,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
   const nursed = makeNursed(scene, { bay, modelOf, targets, body, eris, shows, wet, shut, places: where });
 
   // --- Studies: the animals around ERIS show what they do whenever they feel like it. Each of the three lines is a scene in acts/, and it is only written down once the player has seen it.
-  const stage = makeStage(scene, { animals, targets, solids: land.solids, floor, height: land.heightAt, wet, dust, sound: (name, o) => { if (EFFECTS[name]) sound.play(name, o); }, body, busy, sight }), waiting = []; let acting = [];       // acting: the scenes going on that still have something to note down
+  const stage = makeStage(scene, { animals, targets, solids: land.solids, floor, height: land.heightAt, wet, dust, sound: (name, o) => { if (EFFECTS[name]) sound.play(name, o); }, body, busy, sight, base: land.base, edge: Math.min(land.edge || 43, 52), clear: (x, z) => uncut(bay.here, x, z) && [places.patient, places.first, ...places.mounds].every(p => !p || dist(p, { x, z }) > 2.2) }), waiting = []; let acting = [];       // acting: the scenes going on that still have something to note down
   const near = p => Math.hypot(p.x - body.x, p.z - body.z) < Math.max(12, reach[p.id] || 0), canStudy = t => !!t && t.on !== false && STUDIES[t.id] && ui.log.has(t.id) && !bay.studied(t.id) && near(t);
   // sees(target): is it on the screen, with nothing in front of it?
   const inView = q => canStudy(q.a.target) && !ui.state.open && sees(q.a.target);
@@ -138,7 +138,7 @@ export function makeField(scene, { wild, bay, kit, at, modelOf, targets, animals
         }
       }
       nursed.update(dt, t, game, film, busy);
-      if (up) study(dt); else { stage.stop(); acting = []; }
+      if (up) study(dt); stage.dress(dt); if (!up) { stage.stop(); acting = []; }
     },
   };
 }
