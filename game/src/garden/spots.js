@@ -31,8 +31,8 @@ export function makeSpots(planet, kit, now, saved) {
     ready: i => s.k[i] < 0 && kit.bag[seedling] > 0,
     plant(i) { if (!s.ready(i)) return false; kit.bag[seedling]--; s.k[i] = 0; return true; },
     step(dt) { const done = []; s.k.forEach((k, i) => { if (k < 0 || k >= 1) return; s.k[i] = Math.min(1, k + dt / GROW); if (s.k[i] >= 1) done.push(i); }); return done; },
-    // Opens a pod: { item, n }, or null
-    open(i) { if (s.k[i] < 1 || s.got[i]) return null; s.got[i] = true; const g = { item: `${GIFTS[i].item}_${planet}`, n: GIFTS[i].n }; kit.gain(g.item, g.n); return g; },
+    // Opens a pod: { item, n }, or null. there: has ERIS got to it some other way, without the hybrid?
+    open(i, there = false) { if (s.k[i] < 1 && !there || s.got[i]) return null; s.got[i] = true; const g = { item: `${GIFTS[i].item}_${planet}`, n: GIFTS[i].n }; kit.gain(g.item, g.n); return g; },
   };
   return s;
 }
