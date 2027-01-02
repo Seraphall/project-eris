@@ -50,7 +50,7 @@ export function makeShip({ space, grounds, how, onMap, onDome }) {
       PLANETS.forEach((p, i) => {
         const x = 8.65 + i * 1.02; add(still, cyl(.42, .46, .06, 16), dark(), [x, FLOOR + 1.16, -25.18]); const [tx, tz] = TUBS[i]; add(still, box(1, .5, 1, .06), shell(), [tx, FLOOR + .25, tz]); add(still, box(1.04, .05, 1.04, .01), healed[i] ? glow() : dark(), [tx, FLOOR + .42, tz]); add(still, box(.84, .06, .84, .01), mat(healed[i] ? '#4d3a2c' : '#80634a', { rough: 1 }), [tx, FLOOR + .5, tz]);
         if (!healed[i]) return; const [k, size] = KEEPSAKE[p.id], g = group(still, [x, FLOOR + 1.19, -25.18]); g.scale.setScalar(size); g.add(grounds[p.id].modelOf(k).g);
-        const bed = group(root, [tx, FLOOR + .53, tz]); if (tz > -21) bed.rotation.y = PI; GROWS[p.id].forEach((c, n) => { const m = crop(c); m.position.set([-.2, .2, 0][n], 0, [-.15, -.08, .22][n]); m.rotation.y = STANDS[c]?.turn ?? n * 2; m.scale.setScalar(STANDS[c]?.size ?? .85); bed.add(m); }); bake(bed);       // on its own, because plants sway from the ground up
+        const bed = group(root, [tx, FLOOR + .53, tz]); if (tz > -21) bed.rotation.y = PI; GROWS[p.id].forEach((c, n) => { const m = crop(c), { at: [px, pz] = [[-.2, -.15], [.2, -.08], [0, .22]][n], turn = n * 2, size = .85 } = STANDS[c] || {}; m.position.set(px, 0, pz); m.rotation.y = turn; m.scale.setScalar(size); bed.add(m); }); bake(bed);       // on its own, because plants sway from the ground up
       });
       bake(still);
       const hatch = add(root, box(1.86, 2.8, .12, .04), deep(), [stuck.x, 0, stuck.z]), stripe = add(hatch, box(1.7, .08, .14, .01), mat('#ffcf6a', { glow: .5 }), [0, 1.24, 0]); stripe.castShadow = false;
