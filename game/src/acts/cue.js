@@ -5,7 +5,8 @@
 //   turn, pitch, roll, hp, hy, hr     which way it faces and leans, and its head
 //   st           what its own model understands: down, treat, hide, sleep, rest, hop ...
 // set: { parts: [[prop, f, s, up, options], ...], wall or side, mid, solid: [[f, s, r, height], ...] }: lasting things that the scene needs. They always stand there, see sets.js, and the animal goes to them.
-//   wall: how far ahead a house's wall is, or side: how far to the left (less than 0: right). mid: what stands in the middle of that wall. fix(i, options) moves part i for now, and it goes back by itself.
+//   wall: how far ahead a house's wall is, or side: how far to the left (less than 0: right). mid: what stands in the middle of that wall.
+//   roof: on a flat roof instead, close to its edge above the street: 'along' it, with the street to the right, or looking 'out' over it. edge: how far from the edge. fix(i, options) moves part i for now, and it goes back by itself.
 //   put() is for what is small, or what the animal makes or brings along.
 // key: the part that has to be seen for the note. Scenes without one count from a quarter in to near the end.
 import { clamp, lerp, smooth } from '../level.js';
