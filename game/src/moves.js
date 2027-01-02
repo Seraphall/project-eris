@@ -78,6 +78,10 @@ export const MOVES = {
     const y = clamp(h, .3, 1.12), k = smooth(.75, .3, y), high = { ...HELD, hip: [0, .62, -.02], bend: [-.05, 0, 0], look: [.05, 0, 0], hand: pair(.1, min(1.18, y + .14), .26) }, set = low(k, { ...HELD, tilt: [.16, 0, 0], bend: [.2, 0, 0], look: [.12, 0, 0], hand: pair(.11, y, .4) }), off = { ...set, ...flat, tilt: [.02, 0, 0], bend: [.02, 0, 0], hand: pair(.2, y + .02, .28), look: [.1, 0, .08] };
     return through(t, [0, HELD], [.36, high], [.66, set], [.82, set], [1.02, off], [1.2, off], [1.5, STAND]);
   } },
+  // Opens both hands and lets go, looking down after it
+  drop: { sec: 1.1, hit: .3, pose(t) {
+    const open = { ...HELD, hand: pair(.2, .82, .24), back: pair(.9, -.45, 0), look: [.3, 0, 0], curl: flat.curl }; return through(t, [0, HELD], [.34, open], [.7, open], [1.1, STAND]);
+  } },
   // The heat core sits on ERIS's back, and the warmth comes out of its palms
   heat: { sec: 2, hit: 1, close: true, pose(t, h) {
     const y = clamp(h, .35, 1), k = smooth(.7, .3, y), s = sin(t * 38) * .004 * beat(t, .4, 1.4), hold = low(k, { ...flat, ...wide, look: [.04, 0, 0], ear: [0, .4], hand: pair(.1, y, .34).map(([a, b, c]) => [a + s, b, c]), foot: [[-.13, 0, -.12], [.13, 0, .08]] });
@@ -110,7 +114,7 @@ const SPREAD = { hip: [0, .62, -.04], tilt: [-.06, 0, 0], bend: [-.12, 0, 0], lo
 
 // Which move goes with what the interact button says: the whole text, or else its first word. A use can also name its own as `move`.
 const DO = {
-  Ask: 'look', Greet: 'greet', Say: 'look', Let: 'look', Pick: 'lift', Lay: 'place', Push: 'push', Tune: 'push', Send: 'push', Stand: 'push', Turn: 'turn', Close: 'turn', Take: 'pull', Pull: 'pull', Collect: 'pick', Gather: 'pick', Plant: 'plant', Fit: 'place', Tie: 'place', Place: 'place', Light: 'place', Lift: 'lift', Melt: 'heat', Warm: 'heat',
+  Ask: 'look', Greet: 'greet', Say: 'look', Let: 'look', Pick: 'lift', Lay: 'place', Drop: 'drop', Push: 'push', Tune: 'push', Send: 'push', Stand: 'push', Turn: 'turn', Close: 'turn', Take: 'pull', Pull: 'pull', Collect: 'pick', Gather: 'pick', Plant: 'plant', Fit: 'place', Tie: 'place', Place: 'place', Light: 'place', Lift: 'lift', Melt: 'heat', Warm: 'heat',
   Sound: 'note', Play: 'note', Call: 'note', Answer: 'note', Ring: 'knock', Try: 'attempt', Look: 'look', Listen: 'hear', Set: 'setup', Use: 'press', Read: 'press', Return: 'press', Recharge: 'press', Visit: 'press', Tend: 'press', Touch: 'press', Slow: 'press', Wake: 'press', Open: 'press', Climb: 'press', Lean: 'look',
   'Call it back': 'push', 'Open the sluice': 'turn', 'Open the headgate': 'turn', 'Take an ember': 'lift', 'Take the lens': 'lift', 'Take its hand': 'shake', 'Look at the mirror': 'attempt', 'Listen to the horn': 'look', 'Listen to the machine': 'look',
 };

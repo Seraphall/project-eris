@@ -147,13 +147,21 @@ export function buildWorks(scene, heat, lift) {
 export function buildCarry(scene, eris) {
   const hand = eris.root.getObjectByName('hand'), core = mat('#ffb15c', { glow: 1.6, id: 'ember' }), ember = group(hand, [0, -.05, .055], 'ember'), sun = group(hand, [0, -.02, .19], 'held-sun'); add(ember, new T.DodecahedronGeometry(.062, 0), core).castShadow = false; sunModel(sun, .13, mat(SUN, { glow: 1.7, id: 'held-sun' }));
   const light = new T.PointLight('#ff9a4d', 0, 9, 1.5), hotC = new T.Color('#ffb15c'), cool = new T.Color('#8a2a16'), at = new T.Vector3(); scene.add(light); let k = 0;
+  // An ember that ERIS let go of: it falls into the snow and goes out there
+  const spent = mat('#ffb15c', { glow: 1.6, id: 'ember-spent' }), fallen = group(scene, [0, 0, 0], 'fallen-ember'), fall = { t: 9, v: 0, floor: 0, heat: 1 }, OUT = 1.6; add(fallen, new T.DodecahedronGeometry(.062, 0), spent).castShadow = false; fallen.visible = false;       // OUT: seconds until it is gone
   // Sparks the wind tears off an ember
   const N = 26, bits = [...Array(N)].map(() => ({ t: 1, p: new T.Vector3(), v: new T.Vector3() })), torn = new T.InstancedMesh(new T.OctahedronGeometry(.022, 0), new T.MeshBasicMaterial({ color: '#ffb05a' }), N), M = new T.Matrix4(); torn.frustumCulled = false; torn.visible = false; scene.add(torn); let due = 0;
   return {
+    // heat: how hot it still was. floor: the height of the ground under it
+    drop(heat, floor) { ember.getWorldPosition(fallen.position); Object.assign(fall, { t: 0, v: 0, floor: floor + .04, heat }); },
     sun, update(dt, clock, heat, shown = true, wind = 0, dir = [0, 1]) {       // wind: how much of it reaches the ember, blowing along dir
       const has = heat.ember > 0, held = heat.sun === 'held'; ember.visible = has && !held && shown; sun.visible = held; sun.rotation.y = clock; core.color.lerpColors(cool, hotC, heat.ember); core.emissive.copy(core.color); core.emissiveIntensity = .5 + heat.ember * 1.3 + Math.sin(clock * 9) * .1; const want = held ? 9 : has ? 1.2 + heat.ember * 4 : 0; k += (want - k) * Math.min(1, dt * 6);
       hand.getWorldPosition(at); light.position.copy(at); light.position.y += .25; light.intensity = k; light.color.set(held ? '#ffd9a0' : '#ff9a4d');
       if (has && wind > .1) { due += dt * 55 * wind; light.intensity *= .7 + .3 * Math.sin(clock * 31); } else due = 0;
+      fallen.visible = fall.t < OUT; if (fallen.visible) {
+        const p = fallen.position; fall.v -= 9.8 * dt; p.y = Math.max(fall.floor, p.y + fall.v * dt); if (p.y <= fall.floor) fall.t += dt; else fallen.rotation.x += dt * 5;       // it only cools once it lies in the snow
+        const hot = fall.heat * clamp(1 - fall.t / OUT * 1.4); spent.color.lerpColors(cool, hotC, hot); spent.emissive.copy(spent.color); spent.emissiveIntensity = hot * 1.8; fallen.scale.setScalar(Math.max(.01, 1 - smooth(OUT * .6, OUT, fall.t)));
+      }
       let any = false; bits.forEach((b, i) => {
         if (b.t >= 1 && due >= 1) { due--; b.t = 0; b.p.copy(at); b.v.set(dir[0] * 5 + Math.random() - .5, .3 + Math.random() * 1.2, dir[1] * 5 + Math.random() - .5); }
         if (b.t < 1) { any = true; b.t += dt * 2; b.p.addScaledVector(b.v, dt); } torn.setMatrixAt(i, M.makeScale(...Array(3).fill(Math.max(.0001, 1 - b.t))).setPosition(b.p));

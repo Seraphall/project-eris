@@ -233,8 +233,8 @@ export async function play(planet, { gl, eris, canvas, pad, saves, slot, film, b
     if (!p) { feel('confused', 2.6, .1); return ui.tell('Nothing to point at right now', 'What is left for this is hiding, or needs a little more time. The collection log says where everything lives.', { keep: false, sec: 6 }); }
     me.act = { keep: false, kind: 'point', t: 0, thing: { at: p }, pose: ['grass', 'dry', 'sand', 'snow'].includes(underfoot(at.waterAt(body.x, body.z) > body.y + .05)) ? 'point' : 'show' }; feel('alert', SHOW, .1);
   }
-  // What a tapped thing is for. Some things share their place with something that can only be scanned, and a tap may get either one.
-  const SAME = 1.4, offer = t => { const u = useOf(t); return !t || canUse(u) ? u : uses.find(v => canUse(v) && Math.hypot(v.at.x - t.x, v.at.y - t.y, v.at.z - t.z) < SAME) || u; };
+  // What a tapped thing is for. Some things share their place with something that can only be scanned, and a tap may get either one. inHand: a use that is about what ERIS holds, so it never belongs to a thing nearby.
+  const SAME = 1.4, offer = t => { const u = useOf(t); return !t || canUse(u) ? u : uses.find(v => !v.inHand && canUse(v) && Math.hypot(v.at.x - t.x, v.at.y - t.y, v.at.z - t.z) < SAME) || u; };
   // unseen: a use with nothing there to tap, such as bare ground on a bank. It is offered with auto-target off too.
   const usable = () => canUse(offer(me.lock || me.soft)) ? offer(me.lock || me.soft) : ui.state.auto || !me.deployed ? closest() || (canUse(useOf(me.target)) ? useOf(me.target) : null) || closest(true) : uses.find(u => u.unseen && canUse(u)) || null;       // quiet: only when there is nothing else to do, such as asking the partner
   // The best thing to scan: close, near the middle of the view, new things first, and wild animals before friends
