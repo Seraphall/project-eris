@@ -54,9 +54,9 @@ Every merge to `main` that changes the game tests it and publishes `dist-pwa/` o
 
 ## Icon
 
-<img src="icons/icon-192.png" width="96" alt="ERIS's face in front of a green planet">
+<img src="icons/icon-192-round.png" width="96" alt="ERIS's face in front of a green planet">
 
-The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` makes them again after a change to the model; `tools/icon.html` holds the lighting and backgrounds. `icon-1024.png` is for app stores, `maskable-512.png` is for Android, which cuts it to its own shape, and `apple-touch-icon.png` is for iPhones, and `favicon.png` is what browser tabs show.
+The icons in `icons/` are drawn from ERIS's own model. `node tools/icon.mjs` makes them again after a change to the model; `tools/icon.html` holds the lighting and backgrounds. `icon-192-round.png` and `icon-512-round.png` are for the installed game, and have see-through rounded corners because Windows shows them as they are. The others stay square where something else does the rounding: `icon-1024.png` is for app stores, `maskable-512.png` is for Android, which cuts it to its own shape, and `apple-touch-icon.png` is for iPhones, and `favicon.png` is what browser tabs show.
 
 ## Controls
 
