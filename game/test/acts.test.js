@@ -20,8 +20,8 @@ test('every line that can be recorded about an animal is a scene that can be see
 test('the scenes use things that exist, and nothing in them gets lost', () => {
   for (const { id, act, name } of [...list, ...Object.entries(MOMENTS).map(([id, act]) => ({ id, act, name: `${id} greets` }))]) {
     const at = { x: 0, y: 0, z: 0 }, sound = v => { for (const k of ['x', 'y', 'z']) assert.ok(Number.isFinite(v[k]) && Math.abs(v[k]) < 40, `${name} ${k} ${v[k]}`); }, on = (p, f, s = 0, up = 0) => ({ x: p.f + f, y: p.up + up, z: p.s + s });
-    const cue = makeCue({ world: (x, z, y) => ({ x, y, z }), on, mouth: (p, o) => on(p, o), prop(key, i, place, o) { assert.ok(PROPS.includes(key), `${name}: ${key}`); sound(place); for (const k of ['size', 'turn', 'roll', 'pitch']) assert.ok(o[k] === undefined || Number.isFinite(o[k]), `${name}: ${key} ${k}`); }, head: () => ({ ...at }), trunk: () => ({ ...at }), ride: () => ({ ...at, yaw: 0 }), dust() {}, play() {}, wind: 0, spots: [0, 1, 2, 3].map(i => ({ f: 1 + i, s: 0, up: 1 })) });
-    cue.start = 0; cue.radius = 2; cue.e = { f: act.gap || 3, s: .2, up: 1 }; cue.lead = { arc: 1, high: -1, w: 2, sec: 2 }; const cast = [{}, ...(act.cast || [])].map((m, i) => ({ id: m.id || m.ids?.[0] || id, size: 1, mark: { f: m.f || 0, s: m.s || 0, turn: m.turn || 0, up: 0 }, a: { seed: 0, g: { position: at } }, at: i * 100, wakes: 1, now: 0 }));
+    const cue = makeCue({ world: (x, z, y) => ({ x, y, z }), on, mouth: (p, o) => on(p, o), fix(i, o) { assert.ok(act.set?.parts[i], `${name}: part ${i}`); for (const k in o) assert.ok(Number.isFinite(o[k]), `${name}: part ${i} ${k}`); }, prop(key, i, place, o) { assert.ok(PROPS.includes(key), `${name}: ${key}`); sound(place); for (const k of ['size', 'turn', 'roll', 'pitch']) assert.ok(o[k] === undefined || Number.isFinite(o[k]), `${name}: ${key} ${k}`); }, head: () => ({ ...at }), trunk: () => ({ ...at }), ride: () => ({ ...at, yaw: 0 }), dust() {}, play() {}, wind: 0, spots: [0, 1, 2, 3].map(i => ({ f: 1 + i, s: 0, up: 1 })) });
+    for (const [key] of act.set?.parts || []) assert.ok(PROPS.includes(key), `${name}: ${key}`); cue.start = 0; cue.radius = 2; cue.e = { f: act.gap || 3, s: .2, up: 1 }; cue.lead = { arc: 1, high: -1, w: 2, sec: 2 }; const cast = [{}, ...(act.cast || [])].map((m, i) => ({ id: m.id || m.ids?.[0] || id, size: 1, mark: { f: m.f || 0, s: m.s || 0, turn: m.turn || 0, up: 0 }, a: { seed: 0, g: { position: at } }, at: i * 100, wakes: 1, now: 0 }));
     let was = 0; for (let t = 0; t <= act.sec; t += .1) { for (const p of cast) { rest(p); p.arc = p.high = 0; } cue.set(t, was); act.play(t, cue, ...cast); was = t; for (const p of cast) for (const k of ['f', 's', 'up', 'turn', 'pitch', 'roll', 'sx', 'sy', 'sz', 'hp', 'hy', 'hr']) assert.ok(Number.isFinite(p[k]), `${name} ${k} at ${t}`); }
   }
 });
@@ -81,8 +81,17 @@ test('running up to a wild animal ends its scene, and a friend does not mind', (
 });
 
 test('there is a place for the scenes on open ground or in open water', () => {
-  const own = act => act.by || act.ride || act.keep || ['trunk', 'pool', 'home'].includes(act.at);
+  const own = act => act.set || act.by || act.ride || act.keep || ['trunk', 'pool', 'home'].includes(act.at);
   for (const { id, act, line, name } of list) if (!own(act)) { const w = world({ deep: act.at === 'water' ? (act.depth[0] + Math.min(act.depth[1], 3)) / 2 : 0 }), a = w.add(id); w.mates(id, act); if (act.at === 'water' && !w.stage.start(a, [line], true)) { a.g.position.y = a.y = -w.deep; } assert.ok(a.play || w.stage.start(a, [line], true), name); }
+});
+
+test('a scene that needs something lasting happens where that always stands', () => {
+  const houses = () => [[-9, 0], [9, 2], [0, -11]].map(([x, z]) => ({ type: 'box', kind: 'house', x, z, yaw: .3, hx: 1.6, hz: 1.5, y0: -1, y1: 5 }));
+  for (const { id, act, line, name } of list) if (act.set) {
+    const w = world({ solids: act.set.wall || act.set.side ? houses() : [] }), a = w.add(id, 1, 1); w.mates(id, act); w.stage.dress(.1); const { sets } = w.stage, where = () => sets.map(s => [s.line, s.x, s.z].join()).join(' '), was = where(); assert.ok(sets.some(s => s.act === act), `${name}: nowhere to put it`);
+    const s = sets.filter(s => s.act === act).sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))[0]; Object.assign(w.body, { x: s.x + 5, z: s.z + 5 }); assert.ok(w.stage.start(a, [line], true), `${name}: it sets out`);
+    let played = false; w.run(60, { calm: true }, () => { w.stage.dress(1 / 30); played ||= a.play?.line === line && a.play.phase === 'play'; if (!a.play && !played && !a.away) w.stage.start(a, [line], true); }); assert.ok(played, name); assert.equal(where(), was);
+  }
 });
 
 test('observations from before stay as they were', () => {

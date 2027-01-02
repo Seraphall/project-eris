@@ -13,6 +13,7 @@ import { ACTS, SIDEWAYS, STRIDE, keyOf, makeCue, rest } from './cue.js';
 import { MOMENTS } from './moments.js';
 import { propOf } from './props.js';
 import { findWay } from './route.js';
+import { placeSets, spotOf } from './sets.js';
 
 const PI = Math.PI, NEAR = 20, FAR = 30, MOST = 3, WIND = .9;       // metres from ERIS in which animals act by themselves, and beyond which a scene stops. MOST: scenes at a time. WIND: where it blows to
 const FACE = { glintmole: [.21, .46], duskwing: [.02, .12], capling: [.15, .1], skitter: [.12, .18], hopper: [.17, .16], tilecrab: [.14, .32], gutterfrog: [.12, .17], knockshell: [.15, .28], wren: [.2, .14], glassfin: [.1, .24], drifteel: [0, .62], ribbonray: [0, .14], cinderwing: [.02, .1], thrumble: [0, .14], hoopray: [0, .22], wellnewt: [.07, .22], cupsnail: [.14, .3] };       // the mouth of those without a head of their own: how high, and how far forward
@@ -26,9 +27,9 @@ const JOIN = 12, BRING = 95, CALLED = 45, PARTY = 22, TALL = 1.1;       // metre
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = new T.Vector3(), W = new T.Vector3();
 
 // animals: what lives on the planet, with those of its extra area. sight(target): could ERIS see it, if it looked that way? targets: what can be scanned. floor(x, z, y): what stands under a place. wet(x, z): the water there. sound(name, options). busy(a): is it needed for something else?
-export function makeStage(scene, { animals, targets, solids, floor, height, wet, dust, sound, body, sight = () => true, busy = () => false, rnd = Math.random }) {
+export function makeStage(scene, { animals, targets, solids, floor, height, wet, dust, sound, body, sight = () => true, busy = () => false, rnd = Math.random, base, edge, clear }) {
   const on = [], decks = new Map(), pools = {}, prints = new Map(), idle = [];       // decks: the lines that each kind has still to show before it starts over
-  let next = 2, clock = 0, party = null, rest0 = 12, lacking = null;       // party: a scene that is waiting for somebody from further off. lacking: what the last scene had nobody for
+  let next = 2, clock = 0, party = null, rest0 = 12, lacking = null, lasting = null, outing = null;       // party: a scene that is waiting for somebody from further off. lacking: what the last scene had nobody for. lasting: the sets of this planet, see sets.js. outing: animals on their way to one
   const pick = list => list[Math.floor(rnd() * list.length)], dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
   // --- What a scene needs: where everybody and everything in it goes, seen from where the first one stands. Found by playing it once without anybody.
@@ -110,7 +111,7 @@ export function makeStage(scene, { animals, targets, solids, floor, height, wet,
       mouth: (p, out) => { if (p.head) return point(p.head, 0, 0, out); const [y, z] = FACE[p.id] || [.15, .2], o = stand(q, p), k = p.size; return { x: o.x + Math.sin(o.yaw) * (z * k + out), y: o.y + y * k, z: o.z + Math.cos(o.yaw) * (z * k + out) }; },
       head: (p, x, y, z) => point(p.head || p.a.g, x, y, z), trunk: (p, ahead, out) => { const { trunk } = p.a, u = p.u + (Math.sin(p.dir || 0) * ahead) / trunk.r, y = p.y + Math.cos(p.dir || 0) * ahead, r = trunk.skin(u, y) + out; return { x: trunk.x + Math.sin(u) * r, y, z: trunk.z + Math.cos(u) * r }; }, ride: (u, up) => { const r = a.ride(u); return { ...r, y: r.y + up, yaw: r.yaw - where.yaw }; },
       prop(name, i, place, o) { const key = `${name}:${i}`, size = o.size ?? 1; if (size < .012) return; let m = q.props.get(key); if (!m) q.props.set(key, m = Object.assign(get(name), { kind: name })); m.live = q.frame; m.visible = true; m.position.set(place.x, place.y, place.z); const thin = o.thinx ?? 1; if (o.to) { W.set(o.to.x, o.to.y, o.to.z); m.lookAt(W); m.scale.set(1, 1, Math.max(.01, m.position.distanceTo(W))); } else { m.rotation.set(o.pitch || 0, where.yaw + (o.turn || 0), o.roll || 0); m.scale.set(size * thin, size * (o.sy ?? 1), size * thin); } if (m.own) m.material.opacity = m.own * (o.thin ?? 1); if (o.dim !== undefined) { if (!m.lit) { m.lit = m.material; m.material = copyOf(m.lit); } shade(m.material, m.lit, o.dim); } },
-      dust: (p, n, power) => dust?.puff(p.x, p.y, p.z, n, power), play: (name, { at: p, ...o }) => { if (p?.nobody) return; const at = p?.a ? p.a.g.position : p; sound?.(name, { reach: 14, ...o, at: at ? { x: at.x, y: at.y, z: at.z } : undefined }); },
+      fix(i, o) { const p = where.set?.parts[i]; if (!p) return; Object.assign(p.now, o); p.held = clock; }, dust: (p, n, power) => dust?.puff(p.x, p.y, p.z, n, power), play: (name, { at: p, ...o }) => { if (p?.nobody) return; const at = p?.a ? p.a.g.position : p; sound?.(name, { reach: 14, ...o, at: at ? { x: at.x, y: at.y, z: at.z } : undefined }); },
     });
     if (q.moment) { q.cue.lead = where.lead || {}; eris(q); } on.push(q); return q;
   }
@@ -232,15 +233,50 @@ export function makeStage(scene, { animals, targets, solids, floor, height, wet,
   const stays = a => { const m = MOMENTS[a.id]; return !!(m.at || m.fixed); };
   // Can it be called or greeted right now? Not while it is busy with ERIS already, and those on a perch or a round of their own finish their scene first.
   const can = a => !!a && !!MOMENTS[a.id] && a.on !== false && a.target?.on !== false && a.g.visible && (a.show ?? 1) > .9 && !a.hurt && !a.leg && !(a.visit && a.id !== 'cloudwhale') && !a.duty && !busy(a) && !(a.play && (a.play.moment || a.play.called || a.critter && !a.play.trip));
-  function visit(a, then) {
-    if (!can(a)) return false; if (a.play && !a.play.trip) { const away = a.away, q = a.play; unhook(a); if (q.ps.length) drop(q); a.away = away; } if (stays(a)) return !!moment(a, then); const act = MOMENTS[a.id];
+  // here: it stays where it is, because ERIS has come to it
+  function visit(a, then, here) {
+    if (!can(a)) return false; if (a.play && !a.play.trip) { const away = a.away, q = a.play; unhook(a); if (q.ps.length) drop(q); a.away = away; } if (here || stays(a)) return !!moment(a, then); const act = MOMENTS[a.id];
     travelTo(a, () => beside(a, act), { called: true, stop: .5, then: a => { if (Math.hypot(a.g.position.x - body.x, a.g.position.z - body.z) < FAR) moment(a, then); else drop(a.play); } }); return true;
   }
 
   // --- Who acts, and what
   const ready = a => !a.play && !a.away && a.on !== false && a.target?.on !== false && (a.show ?? 1) > .9 && a.g.visible && !a.call && !a.treat && !a.near && !a.hurt && !(a.scare > 0) && !(a.fury > .05) && !a.leg && !(a.id === 'hushowl' && a.fly > 0) && !a.duty && !(a.id === 'anchorback' && a.hold > .1) && !(a.id === 'gardenback' && a.sleep > .1) && !busy(a);
   const canDo = (a, act, line) => !(act.only && !act.only(a)) && !(a.id === 'slumberback' && line !== 1 && a.wake < .9) && (act.air || act.keep || act.fixed || !(a.aloft && a.y - height(a.x, a.z) > .3));
-  function start(a, lines, eager) { for (const line of lines) { const act = ACTS[a.id]?.[line]; if (!act || !canDo(a, act, line)) continue; lacking = null; const where = site(a, act, eager), q = where && begin(a, line, act, where); if (q) return q; if (lacking && eager && invite(a, line, lacking)) return null; } return null; }
+  function start(a, lines, eager) { for (const line of lines) { const act = ACTS[a.id]?.[line]; if (!act || !canDo(a, act, line)) continue; if (act.set) { const q = toSet(a, line, act, eager); if (q) return q; continue; } lacking = null; const where = site(a, act, eager), q = where && begin(a, line, act, where); if (q) return q; if (lacking && eager && invite(a, line, lacking)) return null; } return null; }
+
+  // --- Lasting things on the planet that scenes need, see sets.js
+  const aimed = (id, act) => printOf(act, id, 1), SHOWN = 46, REGROW = .07, usable = s => !(s.no > clock) && wet(s.x, s.z) < s.y + .25 && !on.some(q => q.where.set === s);       // SHOWN: metres at which they are drawn. REGROW: how fast what was eaten comes back
+  function layDown() {
+    for (let i = solids.length; i--;) if (solids[i].kind === 'set') solids.splice(i, 1); const homes = {}, scenes = [];
+    for (const a of animals) { const h = a.homes?.[a.i] || a.home, p = Array.isArray(h) ? { x: h[0], z: h[1] } : h || a.g.position; if (!a.kind && (p.x || p.z)) (homes[a.id] ||= []).push({ x: p.x, z: p.z }); }
+    for (const id of new Set(animals.map(a => a.id))) (ACTS[id] || []).forEach((act, line) => { if (act.set) scenes.push({ id, line, act, print: aimed(id, act) }); }); scenes.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.line - b.line);
+    lasting = placeSets(scenes, { homes, base, edge, height, solids, targets, clear });
+    for (const s of lasting) { s.parts = s.act.set.parts.map(([name, f, l, up, o]) => { const p = spotOf(s, f, l); return { name, x: p.x, y: (s.act.air || s.act.set.wall ? s.y : height(p.x, p.z)) + up, z: p.z, o, now: { ...o } }; }); for (const [f, l, r, tall] of s.act.set.solid || []) { const p = spotOf(s, f, l); solids.push({ type: 'cyl', kind: 'set', x: p.x, z: p.z, r, y0: s.y - .5, y1: s.y + tall }); } }
+  }
+  // Draws those close enough, and lets go back to normal what no scene is moving
+  function dress(dt) {
+    if (!lasting) layDown(); for (const s of lasting) {
+      const near = dist(s, body) < SHOWN; if (near && !s.g) { s.g = new T.Group(); s.g.name = 'set'; for (const p of s.parts) { p.m = propOf(p.name); p.m.name = 'set'; if (p.o.dim !== undefined) { p.lit = p.m.material; p.m.material = copyOf(p.lit); } s.g.add(p.m); } scene.add(s.g); } if (!s.g) continue; s.g.visible = near; if (!near) continue;
+      for (const p of s.parts) {
+        const { m, now } = p; if (p.held !== clock) for (const n in now) { const d = (p.o[n] ?? (['size', 'sy', 'thinx'].includes(n) ? 1 : 0)) - now[n]; now[n] += n === 'size' ? Math.sign(d) * Math.min(Math.abs(d), dt * REGROW) : d * (1 - Math.exp(-dt * 3)); }
+        const size = Math.max(.001, now.size ?? 1), thin = now.thinx ?? 1; m.visible = size > .012; m.position.set(p.x, p.y, p.z); m.rotation.set(now.pitch || 0, s.yaw + (now.turn || 0), now.roll || 0); m.scale.set(size * thin, size * (now.sy ?? 1), size * thin); if (p.lit) shade(m.material, p.lit, now.dim);
+      }
+    }
+  }
+  // A scene at one of them: at once when the animal is there already, or it goes there first, with everybody else that the scene needs
+  function toSet(a, line, act, eager) {
+    if (!lasting) layDown(); const g = a.g.position, set = lasting.filter(s => s.act === act && usable(s) && dist(s, body) < NEAR && dist(s, body) > 1.5 && Math.abs(s.y - g.y) < (flies(a) ? 12 : 4) && dist(s, g) < 22 * Math.min(1.3, SPEED[a.id] || 1.3)).sort((p, q) => dist(p, g) - dist(q, g))[0]; if (!set) return null;
+    const { start } = set.print, where = { x: set.x, y: set.y, z: set.z, yaw: set.yaw, print: set.print, set }, at = i => { const p = spotOf(set, start[i].f, start[i].s); return { ...p, y: act.air ? set.y + start[i].up : floor(p.x, p.z, set.y + .4) }; };
+    if (dist(at(0), g) < (act.air ? 3 : 1.2)) { const q = begin(a, line, act, where); if (q) return q; } if (!eager || outing || party) return null;
+    const who = [[a, 0]]; for (const [i, m] of (act.cast || []).entries()) { const o = animals.filter(o => fits0(o, m, a) && !who.some(w => w[0] === o) && ready(o) && (act.air || !o.aloft) && dist(o.g.position, set) < BRING / 2).sort((p, q) => dist(p.g.position, set) - dist(q.g.position, set))[0]; if (o) who.push([o, i + 1]); else if (!m.opt) return null; }
+    const me = outing = { a, line, act, where, t: 0, left: who.length, tries: 0, bad: false, list: who.map(w => w[0]) };
+    for (const [o, i] of who) travelTo(o, at(i), { stop: .3, hold: i ? a : undefined, then(o, left) { if (outing !== me) return; me.left--; if (left > 1.5) me.bad = true; } }); return a.play;
+  }
+  function escort(dt) {
+    const { a, line, act, where, list } = outing; outing.t += dt; const end = () => { outing = null; for (const o of list) if (o.play?.trip && !o.play.home) drop(o.play); };
+    if (outing.bad) { where.set.no = clock + 90; return end(); } if (outing.t > 50 || list.some(o => !o.play?.trip || o.play.home) || dist(a.g.position, body) > FAR || wet(where.x, where.z) > where.y + .25) return end(); if (outing.left > 0) return;
+    if (begin(a, line, act, where)) { const deck = lines(a.id), i = deck.indexOf(line); if (i >= 0) deck.splice(i, 1); outing = null; } else if (++outing.tries > 20) end();
+  }
   const noise = () => body.hush ? 0 : Math.hypot(body.vx, body.vz);
   function spoiled(q) {       // ERIS is too close or too loud for a wild one, or somebody is called away
     if (q.trip) { const { a } = q; return a.call || a.treat || a.hurt || a.on === false && !a.critter || busy(a); } if (q.moment) return q.a.on === false && !q.a.critter || busy(q.a) || !stays(q.a) && Math.hypot(q.a.g.position.x - body.x, q.a.g.position.z - body.z) > FAR;
@@ -253,11 +289,11 @@ export function makeStage(scene, { animals, targets, solids, floor, height, wet,
     const a = pick(idle), deck = lines(a.id), all = [...deck, ...[0, 1, 2].filter(i => !deck.includes(i))], n = a.nextLine || 0, q = start(a, [all[n]], true); a.nextLine = q || n > 1 ? 0 : n + 1; if (q) { const i = deck.indexOf(q.line); if (i >= 0) deck.splice(i, 1); return true; } if (n > 1) a.rested = clock + 3; return false;
   }
   return {
-    on, start, ready, step, drop, site, floor, height, can, visit, of: t => animals.find(a => a.target === t),
-    stop() { party = null; while (on.length) drop(on[0], true); },
+    on, start, ready, step, drop, dress, get sets() { return lasting || []; }, site, floor, height, can, visit, of: t => animals.find(a => a.target === t),
+    stop() { party = outing = null; while (on.length) drop(on[0], true); },
     // look(q): does the player see it right now? onSeen(id, line): an observation. calm: nothing is to begin
     update(dt, t, { look, onSeen, calm } = {}) {
-      clock = t; for (const q of [...on]) { if (q.over) continue; if (q.phase !== 'go' && spoiled(q)) { drop(q); continue; } step(q, dt, look); if (q.good) { q.good = false; onSeen?.(q.id, q.line); } } if (calm) return; if (party) gather(dt); next -= dt;
+      clock = t; for (const q of [...on]) { if (q.over) continue; if (q.phase !== 'go' && spoiled(q)) { drop(q); continue; } step(q, dt, look); if (q.good) { q.good = false; onSeen?.(q.id, q.line); } } if (outing) escort(dt); if (calm) return; if (party) gather(dt); next -= dt;
       if (next < 0) next = on.filter(q => !q.trip && !q.moment).length >= MOST ? 1 : some() ? 1.6 + rnd() * 2.4 : .4;
     },
   };
