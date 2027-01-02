@@ -96,18 +96,20 @@ export function buildSpots(planet, at, { scene, saved, kit, played, modelOf }) {
     return { root, p, q, plant, pod, job, target: { id: spots.hybrid, x: p.x, y: p.y + .4, z: p.z, on: false }, lid: { x: q.x, y: q.y + (HIGH[id] || .3) + (HIGH[id] ? .2 : 0), z: q.z } };
   });
   if (id === 'sky') { const was = land.rise; land.rise = planet.land.rise = b => was?.(b) || all.reduce((k, a) => k || a.job.rise(b), 0); }
+  // A pod high up can be reached without the hybrid too, such as by gliding over from the wind on the basin's rim. Whoever stands next to it can open it.
+  const onTop = (a, b) => !!HIGH[id] && b.grounded && b.y > a.q.y + HIGH[id] - .2 && Math.hypot(b.x - a.q.x, b.z - a.q.z) < 1.8;
   let start = true;
   return {
     spots, targets: all.flatMap(a => [a.target, ...(a.job.target ? [a.job.target] : [])]), save: spots.save,
     // While ERIS carries a hybrid that could go in a ring, that is what is next once the planet is well
     goal: () => { const left = all.filter((_, i) => spots.ready(i) && alive(i)); return left.length ? [`Plant a ${h.name.toLowerCase()} in a ring of pale stones: ${spots.planted} of ${all.length} planted.`, () => left.map(a => a.p)] : ''; },
-    uses: ({ me, ui, feel, store }) => all.flatMap((a, i) => [
+    uses: ({ me, body, ui, feel, store }) => all.flatMap((a, i) => [
       { get text() { return spots.ready(i) && alive(i) ? `Plant a ${h.name.toLowerCase()}` : 'Look at the ring'; }, only: 'ring' + i, at: { x: a.p.x, y: a.p.y + .2, z: a.p.z }, r: 1.7, on: () => !!me.deployed && spots.k[i] < 0, run() {
         if (spots.ready(i) && alive(i)) { spots.plant(i); sound.play('dig'); sound.play('sprout', { wait: .35 }); feel('happy', 3, .5); ui.tell('Planted', `A ${h.name.toLowerCase()}, in the middle of the ring. It will be grown in less than a minute.`, { keep: false, sec: 6 }); return store(); }
         ui.tell('A ring of pale stones', `The soil in the middle is soft and dark, with room for one plant. ${WORDS[id][0]} ${alive(i) ? 'Neither of the plants from the greenhouse would do. Something that is a bit of both might.' : 'Nothing takes root here until the land around it has recovered.'}`, { learn: 'rings', sec: 11 }); feel(alive(i) ? 'neutral' : 'speechless', 2.2, .3);
       } },
-      { text: 'Open the seed pod', only: 'seedpod' + i, at: a.lid, r: 1.5, on: () => spots.k[i] >= 1 && !spots.got[i] && a.job.done(), run() {
-        const g = spots.open(i); if (!g) return; const { name } = ITEMS[g.item], rare = g.item.startsWith('rare_'); sound.play('pop'); sound.play('found', { wait: .25 }); feel('love', 3, .4); ui.tell(g.n > 1 ? `${g.n} times ${name}` : name, rare ? 'A seed that looks like no other. The greenhouse has a bed for it.' : 'Dried leaves and resin, packed by something with small paws. The wildlife bay can use these.', { kind: 'Seed pod', sec: 9 }); store();
+      { text: 'Open the seed pod', only: 'seedpod' + i, at: a.lid, r: 1.5, on: () => !spots.got[i] && a.job.done() && (spots.k[i] >= 1 || onTop(a, body)), run() {
+        const g = spots.open(i, onTop(a, body)); if (!g) return; const { name } = ITEMS[g.item], rare = g.item.startsWith('rare_'); sound.play('pop'); sound.play('found', { wait: .25 }); feel('love', 3, .4); ui.tell(g.n > 1 ? `${g.n} times ${name}` : name, rare ? 'A seed that looks like no other. The greenhouse has a bed for it.' : 'Dried leaves and resin, packed by something with small paws. The wildlife bay can use these.', { kind: 'Seed pod', sec: 9 }); store();
       } },
     ]),
     update(dt, { ui, me, body, clock, view, feel, store }) {

@@ -62,6 +62,7 @@ test('climates are saved, and a save from before them starts with the planet\'s 
 test('a ring takes one seedling, carries on while ERIS is away, and its pod opens once', () => {
   const c = clock(), kit = makeKit({ bag: { start_springbulb: 1 } }), s = makeSpots('meadow', kit, c.now); assert.ok(s.plant(0)); assert.ok(!s.plant(1)); assert.equal(s.open(0), null); assert.deepEqual(s.step(GROW / 2), []);
   const saved = JSON.parse(JSON.stringify(s.save())); c.t += GROW; const t = makeSpots('meadow', kit, c.now, saved); assert.deepEqual(t.k, [1, -1, -1]); assert.equal(t.open(0).item, 'rare_meadow'); assert.equal(t.open(0), null); assert.ok(makeSpots('meadow', kit, c.now, t.save()).got[0]);
+  assert.equal(t.open(1), null); assert.equal(t.open(1, true).item, 'remedy_meadow'); assert.equal(t.open(1, true), null);       // reached without the hybrid
   for (const id of IDS) { assert.equal(SPOTS[id].length, GIFTS.length); for (const g of GIFTS) assert.ok(ITEMS[`${g.item}_${id}`]); } assert.ok(makeSpots('sky', kit, c.now, { k: 'x', got: 3 }));
 });
 test('rings and pods stand on open, fairly flat ground, away from the base, solid things and cut ground', () => {
