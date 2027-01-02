@@ -88,6 +88,8 @@ const OLD = at(-1.85, 19.55, 0);                                       // a clea
 const film = (x, z) => z > BASE.z - 2 && Math.abs(x - BASE.x + 3) < 6, MARKS = [...Object.values(WHEELS), GAUGE, LINES, GATE, MOUTH, STELE, EAR, ICE];
 export const open = (x, z, pad = .1) => near(BASE, x, z) > 2.4 && near(dome, x, z) > 2.9 && offStation(BASE, x, z) && near(WELL, x, z) > WELL.r + 2 && MARKS.every(p => near(p, x, z) > 1.9) && near(TOWER, x, z) > 4 && near(OLD, x, z) > 3
   && solids.every(s => s.type === 'box' ? s.kind !== 'house' || near(s, x, z) > Math.hypot(s.hx, s.hz) + pad : near(s, x, z) > s.r + pad);
+// Clear of the sloped foot of the causeway? It comes down to the street there, and a plant under it would stick out through the stone.
+export const offRamp = (x, z, pad = .6) => { const r = BRIDGE.ramp, dx = x - r.x, dz = z - r.z, c = Math.cos(BRIDGE.yaw), s = Math.sin(BRIDGE.yaw); return Math.abs(dx * c - dz * s) > r.hx + pad || Math.abs(dx * s + dz * c) > BRIDGE.half + pad; };
 // Houses along the streets. None of their roofs can be reached, and none stands close to the tower or in front of the base.
 const rnd = random(97);
 export const HOUSES = [];
