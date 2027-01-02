@@ -7,7 +7,7 @@ import { buildDaylight, tint } from '../daylight.js';
 import { buildDeep } from '../dive.js';
 import { WATER, waterUniforms } from '../waterlook.js';
 import { drawGust } from '../gustview.js';
-import { BASE, GUSTS, HOUSES, WELL, drop, heightAt, inWell, open, sea, seaAt, solids, terrain, vents } from './level.js';
+import { BASE, GUSTS, HOUSES, WELL, drop, heightAt, inWell, offRamp, open, sea, seaAt, solids, terrain, vents } from './level.js';
 import { offBay } from '../station/places.js';
 import { LEVELS } from './tide.js';
 import { PLANTS, soaked, water } from './flora.js';
@@ -76,7 +76,7 @@ export function buildWorld(scene) {
   // --- Plants and rocks, drawn as instances
   const E = new T.Euler(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3();
   function plant(parts, spots, { shadow = true } = {}) { const ms = spots.map(([x, y, z, k, turn, tilt = 0]) => new T.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * .7)), S.setScalar(k))), made = parts.map(([geo, color, o, d]) => scatter(scene, geo, soaked(color, o, d), ms, shadow)); return { made, ms }; }
-  function spots(n, max, k0, k1, tilt, ok) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 40) { const a = rnd() * 6.283, r = max * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r, y = heightAt(x, z); if (ok(y, x, z) && open(x, z) && uncut('city', x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offBay(BASE, q[0], q[2])); }
+  function spots(n, max, k0, k1, tilt, ok) { const out = []; let guard = 0; while (out.length < n && guard++ < n * 40) { const a = rnd() * 6.283, r = max * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r, y = heightAt(x, z); if (ok(y, x, z) && open(x, z) && uncut('city', x, z)) out.push([x, y - .03, z, k0 + rnd() * (k1 - k0), rnd() * 6.3, (rnd() - .5) * tilt]); } return out.filter(q => offBay(BASE, q[0], q[2]) && offRamp(q[0], q[2])); }
   const some = (id, list, y, o, gone) => { const { made, ms } = plant(PLANTS[id], list, o); list.forEach((q, i) => found.push({ id, x: q[0], y: q[1] + y, z: q[2], size: q[3], ...(gone && { pick: full => { for (const m of made.slice(gone)) { m.setMatrixAt(i, full ? ms[i] : ms[i].clone().scale(S.setScalar(.01))); } } }) })); };
   const rooted = solids.filter(s => s.kind === 'kelp').map(s => [s.x, s.ground - .1, s.z, s.size, s.turn]); some('lanternkelp', [...rooted, ...spots(26, 50, .5, .75, 0, (y, x, z) => y < -2 && y > -5 && !(Math.abs(x) < 3 && z < -6))], .9, {}, 2);
   plant([[strapForest(), '#5f8f4a', { rough: .6, rim: .3, double: true }, { limp: true }]], spots(70, 60, .8, 1.5, 0, (y, x, z) => y < -7 && Math.abs(x) > 3.4), { shadow: false });
