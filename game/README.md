@@ -107,7 +107,7 @@ With a controller, what the ring in the middle of the screen is on is the soft t
 
 The order for the bumpers and R is in `src/pick.js`: everything comes up once, and after five seconds without a press it starts over with what is closest.
 
-With something in its arms (a hurt animal, an ember or the sun), ERIS can't scan, and can only do what that thing is for. A use that fits says so with `hands: true`, and the bumpers only go through those. Anything else says "Hands full".
+With something in its arms (a hurt animal, an ember or the sun), ERIS can't scan, and can only do what that thing is for. A use that fits says so with `hands: true`, and the bumpers only go through those. Anything else says "Hands full". An ember can be let go of anywhere with *Drop the ember*, which is what Interact does while there is nothing else to do with it.
 
 From 1000 by 600 pixels, unless it is played by touch, the menus are windows in the middle, with ERIS on the left. All of that is at the end of `src/style.css`; `--stage` is the share of a window that stays clear, and `ui.js` moves the view there. A menu frees a locked mouse and locks it again after. The mouse pointer is drawn in ERIS's colours by `src/cursor.js`.
 
@@ -316,7 +316,7 @@ Falling builds up speed, and only the speed at which ERIS lands counts. At full 
 
 Water that is in the joints stays there during a jump, so hopping costs the same as wading. The way to the market sluice in Fathomstead costs about 6, and nothing that heals a world without the seal needs a longer wade.
 
-On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried ember, or standing right by the ember well, builds up heat, and that heat carries ERIS through a draft for a while. About twelve seconds with a fresh ember is too hot. The heat core keeps ERIS level.
+On Hoarfell a full cold draft freezes ERIS in about three seconds. A carried ember, or standing right by the ember well, builds up heat, and that heat carries ERIS through a draft for a while. About twelve seconds with a fresh ember is too hot. Returning the ember to a fire or dropping it stops the heat. The heat core keeps ERIS level: neither drafts nor an ember change how warm it is. It doesn't protect from the blast of a steam vent.
 
 Damage shows on ERIS: scuffs and soot that grow as the battery drops, frost when it is cold, a red glow when it is hot, sparks when it is hit, and a limp on the last bar. At zero ERIS shuts down and wakes in its cradle on the ship with the same scene as loading a game. Nothing is lost, and the base comes back too. Nothing may say who brings ERIS back.
 
@@ -563,7 +563,7 @@ ERIS can wade, and the current carries it back when the water gets too deep.
 
 ## How the frozen world works
 
-Hoarfell has three valleys, each with a cold hearth and a chill stack that blows freezing wind over it. Take an ember from the well north of the base, or from a hearth that already burns, and carry it to the next hearth. An ember lasts 28 seconds in still air. Full wind puts it out in just over a second, and it warms up again beside a fire. The streaks of snow show where the wind blows.
+Hoarfell has three valleys, each with a cold hearth and a chill stack that blows freezing wind over it. Take an ember from the well north of the base, or from a hearth that already burns, and carry it to the next hearth. An ember lasts 28 seconds in still air. Full wind puts it out in just over a second, and it warms up again beside a fire. ERIS can put it back in a fire, or drop it in the snow, where it goes out. *Drop the ember* isn't offered within 4.5 metres of a cold hearth that could take it. The streaks of snow show where the wind blows.
 
 1. **Pine wood, west:** the wind never stops, but an old wall keeps it off. Walk along the wall, not straight across.
 2. **Lake shore, east:** the wind comes in gusts, with a few seconds of calm between them. Run over the ice from one standing stone to the next. The ice is slippery. The hearth lies under a snowdrift (sound emitter): a deep note brings down the shelf of snow above it, which sweeps the hearth clear and piles up as a wall against the wind.
