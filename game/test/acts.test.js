@@ -86,9 +86,9 @@ test('there is a place for the scenes on open ground or in open water', () => {
 });
 
 test('a scene that needs something lasting happens where that always stands', () => {
-  const houses = () => [[-9, 0], [9, 2], [0, -11]].map(([x, z]) => ({ type: 'box', kind: 'house', x, z, yaw: .3, hx: 1.6, hz: 1.5, y0: -1, y1: 5 }));
-  for (const { id, act, line, name } of list) if (act.set) {
-    const w = world({ solids: act.set.wall || act.set.side || act.set.roof ? houses() : [] }), a = w.add(id, 1, 1); w.mates(id, act); w.stage.dress(.1); const { sets } = w.stage, where = () => sets.map(s => [s.line, s.x, s.z].join()).join(' '), was = where(); assert.ok(sets.some(s => s.act === act), `${name}: nowhere to put it`);
+  const houses = whole => [[-9, 0], [9, 2], [0, -11]].map(([x, z]) => ({ whole, type: 'box', kind: 'house', x, z, yaw: .3, hx: 1.6, hz: 1.5, y0: -1, y1: 5 }));
+  for (const { id, act, line, name } of list) if (act.set) for (const whole of act.set.roof ? [0, .8] : [0]) {
+    const w = world({ solids: act.set.wall || act.set.side || act.set.roof ? houses(whole) : [] }), a = w.add(id, 1, 1); w.mates(id, act); w.stage.dress(.1); const { sets } = w.stage, where = () => sets.map(s => [s.line, s.x, s.z].join()).join(' '), was = where(); assert.ok(sets.some(s => s.act === act), `${name}: nowhere to put it`);
     const s = sets.filter(s => s.act === act).sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))[0]; Object.assign(w.body, { x: s.x + 5, z: s.z + 5 }); assert.ok(w.stage.start(a, [line], true), `${name}: it sets out`);
     let played = false; w.run(60, { calm: true }, () => { w.stage.dress(1 / 30); played ||= a.play?.line === line && a.play.phase === 'play'; if (!a.play && !played && !a.away) w.stage.start(a, [line], true); }); assert.ok(played, name); assert.equal(where(), was);
   }

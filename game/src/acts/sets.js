@@ -3,14 +3,17 @@
 import { hash, random } from '../level.js';
 import { covers } from '../physics.js';
 
-const PI = Math.PI, MOST = 9, APART = 13, FLUSH = .25;       // sets for one scene, metres between two of those, and how close to its wall a place may be without being checked
+const PI = Math.PI, MOST = 9, APART = 13, ROOFS = 16, BETWEEN = 7, FLUSH = .25;       // sets for one scene, metres between two of those, the same for those on roofs, and how close to its wall a place may be without being checked
 const gap = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
 // From a set's own metres ahead and to the left to the world
 export const spotOf = ({ x, z, yaw }, f, s) => ({ x: x + Math.sin(yaw) * f + Math.cos(yaw) * s, z: z + Math.cos(yaw) * f - Math.sin(yaw) * s });
 
-// How high the flat roof of a house is, or null for one with a pointed roof, a high one or one whose top storey is missing. Built up the same way as in city/world.js.
+// The roof of a house, as it is built in city/world.js. Those that are `whole` have a pointed one, the others are flat. pitched: metres from the eaves to the tip
+const EAVES = 1.1036, pitched = h => h.whole > .42 ? 1 + h.whole : 0;       // EAVES: how far a pointed roof sticks out, times half the width of the house
+const slope = h => (x, z) => { const c = Math.cos(h.yaw), n = Math.sin(h.yaw), dx = x - h.x, dz = z - h.z; return h.y1 + .02 + pitched(h) * (1 - Math.min(1, Math.max(Math.abs(dx * c - dz * n) / (h.hx * EAVES), Math.abs(dx * n + dz * c) / (h.hz * EAVES)))); };
+// How high its walls go, or null for a high house, and for a flat one whose top storey is missing
 function topOf(h) {
-  const ground = h.ground ?? h.y0 + 1; if (h.whole > .42 || h.y1 - ground > 7) return null; let y = ground - .8; while (y < h.y1 - .4) y += Math.min(2.5, h.y1 - y); return h.y1 - y > .05 ? null : y + .05;
+  const ground = h.ground ?? h.y0 + 1; if (h.y1 - ground > 7) return null; if (pitched(h)) return h.y1; let y = ground - .8; while (y < h.y1 - .4) y += Math.min(2.5, h.y1 - y); return h.y1 - y > .05 ? null : y + .05;
 }
 
 // scenes: [{ id, line, act, print }] with a set, print from stage.js. homes: { id: [{ x, z }] }, where its animals live, tried first. clear(x, z): does the planet keep nothing else there?
@@ -31,9 +34,9 @@ export function placeSets(scenes, { homes = {}, base, edge = 43, height, solids,
     const keep = o => { if (o) { mine.push(o); all.push(o); } return !!o; };
     if (roof) {       // only on low houses, see topOf: from the street, nobody can see what happens high up
       for (const h of houses) {
-        const y = topOf(h); if (mine.length >= MOST) break; if (y === null) continue; for (const q of rnd() < .5 ? [0, 2] : [2, 0]) {       // the sides above the streets
-          const a = h.yaw + q * PI / 2, nx = Math.sin(a), nz = Math.cos(a), yaw = roof === 'out' ? a : Math.atan2(nz, -nx), on = h.hz - rim, x = h.x + nx * on - (roof === 'out' ? Math.cos(yaw) : Math.sin(yaw)) * mid, z = h.z + nz * on - (roof === 'out' ? -Math.sin(yaw) : Math.cos(yaw)) * mid, o = { id, line, act, print, x, y, z, yaw };
-          const fits = [...print.start, ...parts.map(([, f, s]) => ({ f, s })), ...solid.map(([f, s]) => ({ f, s }))].every(q => { const p = spotOf(o, q.f, q.s); return covers(h, p.x, p.z, -.02) && !houses.some(b => b !== h && b.y1 > y && covers(b, p.x, p.z, .2)); }); if (!fits || all.some(b => b.act.set.roof && gap(b, o) < 1.6) || mine.some(b => gap(b, o) < APART)) continue; keep(o); break;
+        const y = topOf(h), rise = pitched(h) ? slope(h) : null; if (mine.length >= ROOFS) break; if (y === null) continue; for (const q of rnd() < .5 ? [0, 2] : [2, 0]) {       // the sides above the streets
+          const a = h.yaw + q * PI / 2, nx = Math.sin(a), nz = Math.cos(a), yaw = roof === 'out' ? a : Math.atan2(nz, -nx), on = rise ? h.hz * EAVES - rim - .12 : h.hz - rim, x = h.x + nx * on - (roof === 'out' ? Math.cos(yaw) : Math.sin(yaw)) * mid, z = h.z + nz * on - (roof === 'out' ? -Math.sin(yaw) : Math.cos(yaw)) * mid, o = { id, line, act, print, x, y: rise ? rise(x, z) : y, z, yaw, rise };
+          const fits = [...print.start, ...parts.map(([, f, s]) => ({ f, s })), ...solid.map(([f, s]) => ({ f, s }))].every(q => { const p = spotOf(o, q.f, q.s); return covers(h, p.x, p.z, rise ? .1 : -.02) && !houses.some(b => b !== h && b.y1 > y && covers(b, p.x, p.z, .2)); }); if (!fits || all.some(b => b.act.set.roof && gap(b, o) < 1.6) || mine.some(b => gap(b, o) < BETWEEN)) continue; keep(o); break;
         }
       } continue;
     }
