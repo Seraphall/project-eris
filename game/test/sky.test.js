@@ -59,6 +59,10 @@ test('warm air lifts the stone, cooling sets it down, and over its place it slip
   assert.ok(b.set, `still up at ${b.x - goal.x}, ${b.z - goal.z}, ${b.h}`); assert.ok(t < 150, `took ${t}`); assert.ok(!b.heat());
   const k = flyer(); k.load({ x: 1e9, z: goal.z }); assert.equal(k.x, DOCK.x + E); k.load(null); assert.ok(Math.abs(k.x - start.x) < .01);
 });
+test('the marks on the floor tell where the balloon comes down', () => {
+  const b = flyer(); assert.equal(b.forecast(), null); for (let i = 0; i < 3; i++) b.heat(); const at = { x: b.x, h: b.h, warm: b.warm }, f = b.forecast(); assert.deepEqual({ x: b.x, h: b.h, warm: b.warm }, at); assert.ok(f.path.length > 50); assert.ok(!f.set);
+  let came = ''; for (let t = 0; t < 60 && came !== 'down'; t += DT) came = b.step(DT); assert.equal(came, 'down'); assert.ok(Math.hypot(b.x - f.x, b.z - f.z) < .5, `said ${f.x}, ${f.z}, came down at ${b.x}, ${b.z}`);
+});
 test('ERIS can climb onto the deck, and rides on it', () => {
   enter(SKY_LAND); settle(0); setBalloon(start.x, start.z, 0, false); const b = makeBody(start.x + 3, start.z + 1); run(b, [start.x, start.z], 4.6, 5, c => c.grounded && c.y < DOCK.y + 1); assert.ok(Math.abs(b.y - deck.y1) < .1, `at ${b.y - DOCK.y}`);
   for (let h = 0; h < 6; h += 1.5 * DT) { setBalloon(start.x, start.z, h, false); stepBody(b, { x: 0, z: 0 }, DT); } for (let h = 6; h > 0; h -= 1.15 * DT) { setBalloon(start.x, start.z, h, false); stepBody(b, { x: 0, z: 0 }, DT); assert.ok(b.y > deck.y1 - .3); } setBalloon(start.x, start.z, 0, false); assert.ok(DECK.over > 1.4);
