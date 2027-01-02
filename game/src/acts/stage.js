@@ -251,7 +251,8 @@ export function makeStage(scene, { animals, targets, solids, floor, height, wet,
     for (const a of animals) { const h = a.homes?.[a.i] || a.home, p = Array.isArray(h) ? { x: h[0], z: h[1] } : h || a.g.position; if (!a.kind && (p.x || p.z)) (homes[a.id] ||= []).push({ x: p.x, z: p.z }); }
     for (const id of new Set(animals.map(a => a.id))) (ACTS[id] || []).forEach((act, line) => { if (act.set) scenes.push({ id, line, act, print: aimed(id, act) }); }); scenes.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.line - b.line);
     lasting = placeSets(scenes, { homes, base, edge, height, solids, targets, clear });
-    for (const s of lasting) { s.parts = s.act.set.parts.map(([name, f, l, up, o]) => { const p = spotOf(s, f, l); if (s.rise) o = { ...o, sy: 1.35 }; return { name, x: p.x, y: (s.rise ? s.rise(p.x, p.z) - .36 : s.act.air || s.act.set.wall ? s.y : height(p.x, p.z)) + up, z: p.z, o, now: { ...o } }; });       // on a slope it goes down into the roof for (const [f, l, r, tall] of s.act.set.solid || []) { const p = spotOf(s, f, l), y = s.rise?.(p.x, p.z) ?? s.y; solids.push({ type: 'cyl', kind: 'set', x: p.x, z: p.z, r, y0: y - .5, y1: y + tall }); } }
+    // A chimney on a slope is longer, and goes down into the roof
+    for (const s of lasting) { s.parts = s.act.set.parts.map(([name, f, l, up, o]) => { const p = spotOf(s, f, l); if (s.rise) o = { ...o, sy: 1.35 }; return { name, x: p.x, y: (s.rise ? s.rise(p.x, p.z) - .36 : s.act.air || s.act.set.wall ? s.y : height(p.x, p.z)) + up, z: p.z, o, now: { ...o } }; }); for (const [f, l, r, tall] of s.act.set.solid || []) { const p = spotOf(s, f, l), y = s.rise?.(p.x, p.z) ?? s.y; solids.push({ type: 'cyl', kind: 'set', x: p.x, z: p.z, r, y0: y - .5, y1: y + tall }); } }
   }
   // Draws those close enough, and lets go back to normal what no scene is moving
   function dress(dt) {
